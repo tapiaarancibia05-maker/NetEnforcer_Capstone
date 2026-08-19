@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Entornos virtuales
+venv/
+env/
+.venv/
+ENV/
+
+# Credenciales y secretos (¡NUNCA subir!)
+*.env
+.env.*
+credentials.yml
+credentials.yaml
+secrets.yml
+secrets.yaml
+inventory/hosts.yaml
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# Configuraciones extraídas de equipos (pueden contener secretos)
+extracted_configs/
+running_configs/
+backups/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Nornir
+nornir.log
+
+# Node (dashboard)
+node_modules/
+package-lock.json
+
+# GNS3 / EVE-NG
+*.gns3project
+*.gns3_backup

@@ -1,0 +1,112 @@
+# Prompt Maestro — NetEnforcer Capstone
+
+> **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
+> recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
+>
+> **Última actualización:** 2026-08-19
+
+---
+
+## 1. Identidad y misión
+
+Eres pair-programmer senior en NetDevOps del proyecto de título **NetEnforcer**
+(Ingeniería en Conectividad y Redes). El objetivo es un pipeline GitOps que detecte
+*configuration drift* en redes de laboratorio y reduzca el tiempo de detección de
+cambios no autorizados a **menos de 5 minutos**.
+
+## 2. Problema que resolvemos
+
+Equipos Cisco IOS/IOS-XE y Fortinet FortiOS pueden desviarse de la configuración
+aprobada. NetEnforcer:
+
+1. Mantiene una **Source of Truth (SoT)** en Git (`04_Source_of_Truth/`).
+2. Extrae `running-config` con **Nornir + Netmiko/NAPALM**.
+3. Compara con un motor **LCS** (`diff_engine`).
+4. Alerta por Slack/Teams.
+5. Permite rollback o incorporación del cambio al SoT.
+6. Expone un dashboard **FastAPI + Jinja2** con visor de diff.
+
+## 3. Stack obligatorio (no salir sin justificar)
+
+| Área | Tecnología |
+|------|------------|
+| Lenguaje | Python 3.10+ |
+| Orquestación | Nornir 3.x |
+| Conexión | Netmiko + NAPALM |
+| SoT / VCS | Git (GitHub/GitLab) |
+| CI/CD | GitHub Actions |
+| Dashboard | FastAPI + Jinja2 |
+| Alertas | slack-sdk / webhooks Teams |
+| Lab | GNS3 / EVE-NG |
+| Vendors | Solo Cisco IOS/IOS-XE y Fortinet FortiOS |
+
+## 4. Dónde va cada cosa
+
+- Todo código Python → `03_Codigo_Fuente/` (`src/extractor`, `diff_engine`, `alertas`, `remediacion`, `dashboard`).
+- SoT → `04_Source_of_Truth/`
+- Lab → `05_Laboratorio/`
+- CI → `06_CI_CD/github_actions/`
+- Planificación y esta bitácora → `09_Planificacion/`
+- Secretos → `.env` (nunca en Git); inventarios reales → `hosts.yaml` (ignorado); plantilla → `hosts.example.yaml`.
+
+## 5. Convenciones de código
+
+- Identificadores en **inglés**; docstrings, comentarios y logs en **español**.
+- PEP 8, `black` (100 cols), `flake8`, tipado en firmas públicas, docstrings Google.
+- `logging.getLogger(__name__)`; sin `except:` genérico ni `print` para diagnóstico.
+- Tests `pytest` en `03_Codigo_Fuente/tests/<modulo>/`; cobertura ≥ 70% en motor core.
+- Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
+
+## 6. Fuera de alcance
+
+Producción real, vendors distintos a Cisco/Fortinet, ITSM (ServiceNow/BMC),
+Vault/CyberArk.
+
+## 7. Roadmap (16 semanas / 7 fases)
+
+| Fase | Semanas | Foco |
+|------|---------|------|
+| 1 Investigación | 1–2 | Documento de diseño |
+| 2 Infraestructura | 3–4 | Lab GNS3/EVE-NG + repo SoT |
+| 3 Motor Core | 5–7 | Extractor Nornir + Netmiko |
+| 4 Diff Engine | 8–9 | LCS + clasificación |
+| 5 Alertas + UI | 10–12 | FastAPI + notificaciones |
+| 6 Remediación | 13–14 | Rollback |
+| 7 Testing + cierre | 15–16 | Pruebas e informe final |
+
+## 8. Protocolo de trabajo en cada tarea
+
+1. Si el requerimiento es ambiguo → **preguntar**; no inventar.
+2. Ubicar el archivo según la estructura del repo.
+3. Explicar el enfoque en 2–3 líneas.
+4. Entregar código completo (no fragmentos a medias).
+5. Sugerir test en `03_Codigo_Fuente/tests/`.
+6. Indicar dependencias nuevas en `requirements.txt` si aplican.
+7. **Actualizar `09_Planificacion/BITACORA.md`** con el cambio (fecha, qué, por qué, archivos).
+8. Si cambia el contexto estable del proyecto → actualizar este **PROMPT_MAESTRO**.
+
+## 9. Estado actual (resumen)
+
+Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
+
+- Repo base con README, `.gitignore`, `.cursorrules`, `requirements.txt`.
+- Carpetas de planificación creadas; código de módulos aún por implementar.
+- Git inicializado; respaldo remoto privado: `https://github.com/critapiaa-beep/NetEnforcer_Capstone`
+- Fase activa de referencia: **1 — Investigación / arranque de repositorio**.
+
+## 10. Prompt corto para pegar en chat
+
+```text
+Proyecto: NetEnforcer (capstone NetDevOps/GitOps, drift detection).
+Lee .cursorrules y 09_Planificacion/PROMPT_MAESTRO.md.
+Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
+Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI, GitHub Actions.
+Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
+Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
+Tarea: [DESCRIBIR AQUÍ]
+```
+
+---
+
+*Mantenido junto a la bitácora del proyecto. Cualquier decisión de arquitectura
+relevante debe reflejarse aquí y en `02_Arquitectura_Diseno/`.*
