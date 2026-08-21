@@ -91,7 +91,9 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 
 - Repo base con README, `.gitignore`, `.cursorrules`, `requirements.txt`.
 - Carpetas de planificación creadas; código de módulos aún por implementar.
-- Git inicializado; respaldo remoto privado: `https://github.com/critapiaa-beep/NetEnforcer_Capstone`
+- Git inicializado; respaldo remoto privado:
+  `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
+  (antes `critapiaa-beep`; transferencia aceptada).
 - Fase activa de referencia: **1 — Investigación / arranque de repositorio**.
 
 ## 10. Prompt corto para pegar en chat
