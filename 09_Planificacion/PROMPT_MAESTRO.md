@@ -94,6 +94,7 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 - Git inicializado; respaldo remoto privado:
   `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
   (antes `critapiaa-beep`; transferencia aceptada).
+- **Cuenta GitHub canónica (todos los git futuros):** `tapiaarancibia05-maker`
 - Fase activa de referencia: **1 — Investigación / arranque de repositorio**.
 
 ## 10. Prompt corto para pegar en chat
@@ -102,6 +103,7 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 Proyecto: NetEnforcer (capstone NetDevOps/GitOps, drift detection).
 Lee .cursorrules y 09_Planificacion/PROMPT_MAESTRO.md.
 Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
+Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.

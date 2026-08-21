@@ -28,6 +28,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-20 | 1 | Respaldo completo en GitHub (docs + bitácora) |
 | 2026-08-20 | 1 | Transferencia de repos a `tapiaarancibia05-maker` (pendiente aceptar) |
 | 2026-08-20 | 1 | Transferencias aceptadas; remoto actualizado a cuenta nueva |
+| 2026-08-20 | 1 | Cuenta canónica GitHub: `tapiaarancibia05-maker` |
 
 ---
 
@@ -151,6 +152,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - remoto Git `origin`
 - **Notas:** URL canónica:
   `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
+
+### 2026-08-20 — Cuenta GitHub canónica para todos los git futuros
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Se fijó `tapiaarancibia05-maker` como única cuenta para operaciones
+  git/gh del proyecto (push, PRs, invitaciones, repos nuevos). Se añadió regla
+  Cursor `github-cuenta-canonica.mdc` y se actualizó el prompt maestro.
+- **Por qué:** Evitar seguir usando `critapiaa-beep` tras el traspaso y el
+  bloqueo 2FA de la cuenta antigua.
+- **Archivos:**
+  - `.cursor/rules/github-cuenta-canonica.mdc`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+  - `09_Planificacion/BITACORA.md`
+- **Notas:** Requiere autenticar `gh` en esta PC como
+  `tapiaarancibia05-maker` (`gh auth login` / `gh auth switch`).
 
 ---
 
