@@ -26,6 +26,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-20 | 1 | Invitación colaborador `connymagnetic` (write) |
 | 2026-08-20 | 1 | Invitación colaborador `Gioborga` (write) |
 | 2026-08-20 | 1 | Respaldo completo en GitHub (docs + bitácora) |
+| 2026-08-20 | 1 | Transferencia de repos a `tapiaarancibia05-maker` (pendiente aceptar) |
+| 2026-08-20 | 1 | Transferencias aceptadas; remoto actualizado a cuenta nueva |
 
 ---
 
@@ -120,6 +122,35 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `01_Documentacion/Marco_Teorico/Analisis_Competencias_Perfil_Egreso.docx`
   - `02_Arquitectura_Diseno/Estrategia_Infraestructura_Virtual.docx`
 - **Notas:** Sin secretos ni inventarios reales.
+
+### 2026-08-20 — Transferencia de repos a cuenta nueva
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Se inició la transferencia de todos los repositorios de
+  `critapiaa-beep` hacia `tapiaarancibia05-maker`, incluido
+  `NetEnforcer_Capstone` y 6 repos adicionales.
+- **Por qué:** Continuar el trabajo desde la cuenta nueva (acceso web a
+  `critapiaa-beep` bloqueado por 2FA sin recovery).
+- **Archivos:** (cambio en GitHub; bitácora local)
+- **Notas:** Pendiente: aceptar las transferencias iniciando sesión como
+  `tapiaarancibia05-maker`. Luego actualizar `origin` local y reinvitar
+  colaboradores (`Gioborga`, `connymagnetic`) si hiciera falta.
+
+### 2026-08-20 — Transferencias aceptadas y remoto actualizado
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Se verificó que los 7 repos ya pertenecen a
+  `tapiaarancibia05-maker`. Se actualizó `origin` local de NetEnforcer a la
+  nueva URL. Colaboradores `Gioborga` y `connymagnetic` conservan write;
+  `critapiaa-beep` quedó como colaborador write tras la transferencia.
+- **Por qué:** Cerrar el traspaso de cuenta y dejar el workspace apuntando al
+  dueño correcto.
+- **Archivos:**
+  - `09_Planificacion/BITACORA.md`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+  - remoto Git `origin`
+- **Notas:** URL canónica:
+  `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
 
 ---
 
