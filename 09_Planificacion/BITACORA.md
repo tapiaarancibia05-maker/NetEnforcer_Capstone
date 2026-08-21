@@ -23,6 +23,9 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08 (previo) | 0 / 1 | Arranque del repositorio base |
 | 2026-08-19 | 1 | Prompt maestro + bitácora + regla Cursor |
 | 2026-08-19 | 1 | Respaldo inicial en GitHub (repo privado) |
+| 2026-08-20 | 1 | Invitación colaborador `connymagnetic` (write) |
+| 2026-08-20 | 1 | Invitación colaborador `Gioborga` (write) |
+| 2026-08-20 | 1 | Respaldo completo en GitHub (docs + bitácora) |
 
 ---
 
@@ -80,6 +83,43 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Repositorio **privado** (respaldo). El entregable final del título
   pide un repo público; se puede cambiar la visibilidad más adelante. Sin
   secretos ni inventarios reales.
+
+### 2026-08-20 — Invitación de colaborador en GitHub
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Se envió invitación de colaborador con permiso **write** (`push`)
+  al usuario `connymagnetic` en el repo privado NetEnforcer_Capstone.
+- **Por qué:** Permitir trabajo en equipo sobre el respaldo remoto del título.
+- **Archivos:** (cambio en GitHub; sin código local)
+- **Notas:** La persona debe aceptar la invitación en GitHub o por correo.
+  Pendiente: usuarios de las otras personas del equipo (si aplica).
+
+### 2026-08-20 — Invitación de colaborador `Gioborga`
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Se envió invitación de colaborador con permiso **write** (`push`)
+  al usuario `Gioborga`.
+- **Por qué:** Completar el acceso del equipo al repo privado del título.
+- **Archivos:** (cambio en GitHub; sin código local)
+- **Notas:** Debe aceptar la invitación en GitHub o por correo.
+
+### 2026-08-20 — Respaldo completo en GitHub
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Commit y push de bitácora (colaboradores) y documentos nuevos:
+  mapeo/autoevaluación de competencias, diario de reflexión, análisis de
+  perfil de egreso, estrategia de infraestructura virtual y división de roles.
+- **Por qué:** Mantener el remoto sincronizado como respaldo del trabajo del
+  equipo.
+- **Archivos:**
+  - `09_Planificacion/BITACORA.md`
+  - `09_Planificacion/Division_Roles_Equipo.docx`
+  - `01_Documentacion/Informe_Final/Mapeo_Competencias_Perfil_Egreso.docx`
+  - `01_Documentacion/Marco_Teorico/1.1_APT122_AutoevaluacionCompetenciasFase1_COMPLETADA.docx`
+  - `01_Documentacion/Marco_Teorico/1.2_APT122_DiarioReflexionFase1_COMPLETADA.docx`
+  - `01_Documentacion/Marco_Teorico/Analisis_Competencias_Perfil_Egreso.docx`
+  - `02_Arquitectura_Diseno/Estrategia_Infraestructura_Virtual.docx`
+- **Notas:** Sin secretos ni inventarios reales.
 
 ---
 
