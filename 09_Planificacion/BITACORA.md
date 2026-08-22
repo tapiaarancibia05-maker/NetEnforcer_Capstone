@@ -29,6 +29,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-20 | 1 | Transferencia de repos a `tapiaarancibia05-maker` (pendiente aceptar) |
 | 2026-08-20 | 1 | Transferencias aceptadas; remoto actualizado a cuenta nueva |
 | 2026-08-20 | 1 | Cuenta canónica GitHub: `tapiaarancibia05-maker` |
+| 2026-08-21 | 1 | Invitación colaborador `isidjaramillo` (write) |
+| 2026-08-21 | 1 | Respaldo pre-reunión afinamiento Fase 1 (20:30) |
 
 ---
 
@@ -167,6 +169,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `09_Planificacion/BITACORA.md`
 - **Notas:** Requiere autenticar `gh` en esta PC como
   `tapiaarancibia05-maker` (`gh auth login` / `gh auth switch`).
+
+### 2026-08-21 — Invitación de colaborador `isidjaramillo`
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Se envió invitación de colaborador con permiso **write** (`push`)
+  al usuario `isidjaramillo` en
+  `tapiaarancibia05-maker/NetEnforcer_Capstone`.
+- **Por qué:** Incorporar al equipo de trabajo del título.
+- **Archivos:** (cambio en GitHub; bitácora local)
+- **Notas:** Debe aceptar la invitación en GitHub o por correo. Equipo write
+  actual (tras aceptar): `Gioborga`, `connymagnetic`, `isidjaramillo`.
+
+### 2026-08-21 — Respaldo pre-reunión afinamiento Fase 1
+
+- **Fase:** 1 — Investigación / gobernanza del proyecto
+- **Qué:** Push de bitácora (invitación `isidjaramillo`) y actualización del
+  mapeo de competencias al perfil de egreso, antes de la reunión de equipo
+  a las 20:30 para afinar detalles de Fase 1.
+- **Por qué:** Dejar el remoto sincronizado como base común para la reunión.
+- **Archivos:**
+  - `09_Planificacion/BITACORA.md`
+  - `01_Documentacion/Informe_Final/Mapeo_Competencias_Perfil_Egreso.docx`
+- **Notas:** Objetivo de la reunión: cerrar gaps de Fase 1 (documento de
+  diseño, diagramas, modelo de datos).
 
 ---
 
