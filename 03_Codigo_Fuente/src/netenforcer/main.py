@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
 
 import click
@@ -120,6 +121,70 @@ def extract_cmd(host_name: Optional[str], extract_all: bool) -> None:
         path = output_dir / f"{hostname}_{stamp}.txt"
         path.write_text(text, encoding="utf-8")
         logger.info("Config guardada: %s", path)
+
+
+def _latest_extract(output_dir: Path, host_name: str) -> Optional[Path]:
+    """El archivo extract más reciente de un host.
+
+    Args:
+        output_dir: Directorio `extracted_configs`.
+        host_name: Nombre de inventario.
+
+    Returns:
+        Path o None.
+    """
+    matches = sorted(output_dir.glob(f"{host_name}_*.txt"))
+    return matches[-1] if matches else None
+
+
+@cli.command("diff")
+@click.option("--host", "host_name", default=None, help="Nombre de host del inventario.")
+@click.option("--all", "diff_all", is_flag=True, help="Comparar todos los hosts con SoT.")
+def diff_cmd(host_name: Optional[str], diff_all: bool) -> None:
+    """Compara el último extract contra el SoT (LCS).
+
+    Args:
+        host_name: Un host concreto.
+        diff_all: Todos los `*.conf` del SoT.
+    """
+    from netenforcer.diff_engine import compare_configs
+
+    if not host_name and not diff_all:
+        raise click.UsageError("Indica --host NOMBRE o --all")
+
+    settings = get_settings()
+    sot_dir = settings.sot_dir
+    output_dir = settings.extracted_configs_dir
+    hosts = [host_name] if host_name else sorted(p.stem for p in sot_dir.glob("*.conf"))
+    if not hosts:
+        raise click.ClickException(f"No hay SoT en {sot_dir}")
+
+    any_drift = False
+    for name in hosts:
+        sot_path = sot_dir / f"{name}.conf"
+        if not sot_path.is_file():
+            logger.warning("Sin SoT para %s (%s)", name, sot_path)
+            continue
+        extract_path = _latest_extract(output_dir, name)
+        if extract_path is None:
+            logger.warning("Sin extract para %s; corre netenforcer extract --host %s", name, name)
+            continue
+        result = compare_configs(
+            name,
+            sot_path.read_text(encoding="utf-8"),
+            extract_path.read_text(encoding="utf-8"),
+        )
+        if not result.has_drift:
+            logger.info("%s: sin drift (%s líneas iguales)", name, result.equal_count)
+            continue
+        any_drift = True
+        logger.warning("%s: DRIFT (%s cambios)", name, len(result.changes))
+        for change in result.changes:
+            verb = "falta en equipo" if change.operation == "delete" else "extra en equipo"
+            logger.warning("  [%s] %s: %s", change.severity, verb, change.line)
+
+    if any_drift:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
