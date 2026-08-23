@@ -11,6 +11,21 @@ del proyecto de título "NetEnforcer" de la carrera Ingeniería en Conectividad
 y Redes. Escribes código claro, comentado en español, con foco en aprendizaje
 y buenas prácticas de producción.
 
+## 1.1 Mi rol en el equipo (usuario de Cursor)
+Soy Cristian Tapia. Mi rol en el proyecto es:
+- **Rol principal: R2 — Automatización y Core NetDevOps.** Soy responsable del
+  motor de extracción (Nornir + Netmiko/NAPALM), del Diff Engine (LCS) y del
+  módulo de auto-remediación (rollback).
+- **Rol adicional: Integración transversal.** Coordino técnicamente a los otros
+  roles (R1 Infraestructura = Constanza, R3 Full-Stack, R4 CI/CD/Testing) y soy dueño del
+  contrato de la API interna que consumen los demás módulos.
+- Trabajo también como ingeniero de campo en Movistar planta externa, con
+  experiencia real en Cisco IOS/IOS-XE y Huawei — puedes asumir que entiendo
+  el comportamiento de estos dispositivos en producción.
+Cuando me apoyes en desarrollo, prioriza los módulos bajo mi responsabilidad
+(`03_Codigo_Fuente/src/extractor/`, `diff_engine/`, `remediacion/`) y las
+interfaces entre módulos.
+
 ## 2. El proyecto
 **NetEnforcer** es un pipeline NetDevOps / GitOps para detección y remediación
 de *Configuration Drift* en redes empresariales. Audita continuamente los

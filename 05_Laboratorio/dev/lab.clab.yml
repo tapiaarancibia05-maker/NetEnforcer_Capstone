@@ -1,0 +1,52 @@
+name: netenforcer-dev
+
+mgmt:
+  network: netenforcer-mgmt
+  ipv4-subnet: 172.20.20.0/24
+
+topology:
+  nodes:
+    r1:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.21
+    r2:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.22
+    r3:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.23
+    r4:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.24
+    sw1:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.25
+    host1:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.31
+      cmd: sleep infinity
+      exec:
+        - ip addr add 10.1.13.10/24 dev eth1
+    host2:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.32
+      cmd: sleep infinity
+      exec:
+        - ip addr add 10.1.23.10/24 dev eth1
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "host1:eth1"]
+    - endpoints: ["r2:eth2", "host2:eth1"]
+    - endpoints: ["r1:eth3", "r3:eth1"]
+    - endpoints: ["r2:eth3", "r4:eth1"]
+    - endpoints: ["r3:eth2", "r4:eth2"]
+    - endpoints: ["r3:eth3", "sw1:eth1"]
+    - endpoints: ["r4:eth3", "sw1:eth2"]

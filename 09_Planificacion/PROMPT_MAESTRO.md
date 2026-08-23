@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-08-19
+> **Última actualización:** 2026-08-22
 
 ---
 
@@ -48,6 +48,7 @@ aprobada. NetEnforcer:
 - CI → `06_CI_CD/github_actions/`
 - Planificación y esta bitácora → `09_Planificacion/`
 - Secretos → `.env` (nunca en Git); inventarios reales → `hosts.yaml` (ignorado); plantilla → `hosts.example.yaml`.
+- AWS CLI de este proyecto → perfil `cursor` (usuario IAM `Cursor`), región `us-east-1`. Keys en `~/.aws`, no en el repo.
 
 ## 5. Convenciones de código
 
@@ -96,6 +97,7 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   (antes `critapiaa-beep`; transferencia aceptada).
 - **Cuenta GitHub canónica (todos los git futuros):** `tapiaarancibia05-maker`
 - Fase activa de referencia: **1 — Investigación / arranque de repositorio**.
+- **R1 (Infraestructura):** llamarla **Constanza** (María Constanza Bravo).
 
 ## 10. Prompt corto para pegar en chat
 
@@ -104,6 +106,7 @@ Proyecto: NetEnforcer (capstone NetDevOps/GitOps, drift detection).
 Lee .cursorrules y 09_Planificacion/PROMPT_MAESTRO.md.
 Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
+R1 Infraestructura: Constanza (no «María»).
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
