@@ -36,7 +36,9 @@ black --check --line-length 100 src tests
 flake8 --max-line-length 100 src tests
 pytest
 netenforcer extract --all
-netenforcer extract --host srl1
+netenforcer extract --host r1
+netenforcer diff --all
+netenforcer diff --host r1
 ```
 
 Los running-config se guardan en `extracted_configs/` (ignorado por Git).

@@ -9,3 +9,4 @@ test:
 
 run:
 	netenforcer extract --all
+	netenforcer diff --all

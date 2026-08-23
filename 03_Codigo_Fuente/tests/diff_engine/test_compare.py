@@ -1,0 +1,46 @@
+"""Tests del Diff Engine (LCS)."""
+
+from netenforcer.diff_engine.compare import compare_configs
+from netenforcer.diff_engine.normalize import normalize_config
+
+
+def test_normalize_quita_ruido_vtysh() -> None:
+    """Encabezados de vtysh no entran al LCS."""
+    text = (
+        "Building configuration...\n"
+        "Current configuration:\n"
+        "hostname r1\n"
+        "!\n"
+        "end\n"
+    )
+    assert normalize_config(text) == ["hostname r1"]
+
+
+def test_compare_sin_drift() -> None:
+    """SoT y running equivalentes tras normalizar."""
+    sot = "hostname r1\ninterface eth1\n ip address 10.1.12.1/24\n"
+    running = (
+        "Building configuration...\n"
+        "hostname r1\n"
+        "interface eth1\n"
+        " ip address 10.1.12.1/24\n"
+        "end\n"
+    )
+    result = compare_configs("r1", sot, running)
+    assert result.has_drift is False
+    assert result.equal_count == 3
+
+
+def test_compare_detecta_linea_faltante() -> None:
+    """Una línea solo en SoT es delete."""
+    sot = "hostname r1\ninterface eth1\n"
+    running = "hostname r1\n"
+    result = compare_configs("r1", sot, running)
+    assert any(c.operation == "delete" and "interface eth1" in c.line for c in result.changes)
+    """Una IP solo en running es insert high."""
+    sot = "hostname r1\ninterface eth1\n"
+    running = "hostname r1\ninterface eth1\n ip address 10.9.9.9/24\n"
+    result = compare_configs("r1", sot, running)
+    assert result.has_drift is True
+    assert any(c.operation == "insert" and "10.9.9.9" in c.line for c in result.changes)
+    assert any(c.severity == "high" for c in result.changes)

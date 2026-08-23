@@ -37,6 +37,10 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-22 | 2 | Lab local ampliado: r3, r4, sw1, host2 |
 | 2026-08-22 | 2 | Handoff AWS para Constanza (R1) |
 | 2026-08-22 | 2 | Prompt setup PC/Cursor de Constanza |
+| 2026-08-22 | 2 | Prompt Cursor para crear VPC/EC2 AWS Fase A |
+| 2026-08-22 | 4 | Diff Engine LCS SoT vs extract |
+| 2026-08-22 | 4 | Pruebas manuales drift en r1 (OK) |
+| 2026-08-22 | 1 | Resumen de logros del día para el equipo |
 
 ---
 
@@ -276,6 +280,44 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** Constanza debe respaldar y trabajar contra el mismo repo.
 - **Archivos:** `09_Planificacion/PROMPT_CURSOR_Setup_PC_Constanza.md`
 - **Notas:** El remoto canónico es GitHub, no GitLab.
+
+### 2026-08-22 — Prompt crear infra de red AWS (Fase A)
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Prompt autocontenido para que Cursor cree VPC `10.10.0.0/16`,
+  subnet, SG y EC2 `t3.xlarge` en us-east-1, sin clab ni secretos en Git.
+- **Por qué:** Constanza/R1 necesita un encargo ejecutable, no solo el handoff.
+- **Archivos:** `09_Planificacion/PROMPT_CURSOR_AWS_Infra_FaseA.md`
+
+### 2026-08-22 — Diff Engine LCS (R2)
+
+- **Fase:** 4 — Diff Engine (anticipo sobre el lab local)
+- **Qué:** Comparador LCS línea a línea SoT vs último extract, CLI
+  `netenforcer diff --all`, clasificación high/medium/low. Validado en lab:
+  r1–r4 y sw1 sin drift.
+- **Por qué:** El extractor ya entrega running-config; el core R2 sigue con
+  la detección de drift.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/`
+  - `03_Codigo_Fuente/tests/diff_engine/`
+  - `03_Codigo_Fuente/src/netenforcer/main.py`
+
+### 2026-08-22 — Pruebas manuales de drift (R2)
+
+- **Fase:** 4 — Diff Engine
+- **Qué:** Cristian validó en lab: cambio manual en r1 con vtysh, extract +
+  diff detecta DRIFT; rollback contra SoT y vuelve a sin drift.
+- **Por qué:** Cerrar el ciclo extractor → comparación con evidencia real.
+- **Archivos:** (sin cambio de código; validación operativa)
+- **Notas:** Remediación automática aún no implementada.
+
+### 2026-08-22 — Resumen de logros para el equipo
+
+- **Fase:** 1–4 (comunicado interno)
+- **Qué:** Nota simple de lo hecho hoy (lab, extractor, diff, AWS, GitHub)
+  para Constanza, Isidora y Giovanni.
+- **Por qué:** Que el equipo pueda ponerse al día sin leer toda la bitácora.
+- **Archivos:** `09_Planificacion/Bitacora/2026-08-22_Resumen_Logros_Equipo.md`
 
 ---
 

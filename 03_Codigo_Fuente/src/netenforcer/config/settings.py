@@ -22,6 +22,7 @@ class Settings(BaseSettings):
         lab_enable_password: Enable secret (si aplica).
         extracted_configs_dir: Directorio de salida de running-config.
         nornir_inventory_dir: Carpeta con hosts/groups/defaults YAML.
+        sot_dir: Carpeta SoT FRR (`04_Source_of_Truth/frr`).
     """
 
     model_config = SettingsConfigDict(
@@ -35,6 +36,7 @@ class Settings(BaseSettings):
     lab_enable_password: str = ""
     extracted_configs_dir: Path = _CODE_ROOT / "extracted_configs"
     nornir_inventory_dir: Path = _CODE_ROOT / "config" / "inventory"
+    sot_dir: Path = _REPO_ROOT / "04_Source_of_Truth" / "frr"
 
 
 def get_settings() -> Settings:
