@@ -1,0 +1,7 @@
+---
+# Usuario y password se inyectan en runtime desde Settings (.env).
+# No coloques secretos reales en este archivo.
+port: 22
+connection_options:
+  netmiko:
+    extras: {}

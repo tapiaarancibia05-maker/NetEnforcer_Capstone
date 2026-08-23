@@ -1,0 +1,43 @@
+---
+r1:
+  hostname: 172.20.20.21
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-r1
+r2:
+  hostname: 172.20.20.22
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-r2
+r3:
+  hostname: 172.20.20.23
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-r3
+r4:
+  hostname: 172.20.20.24
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-r4
+sw1:
+  hostname: 172.20.20.25
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-sw1
+host1:
+  hostname: 172.20.20.31
+  groups:
+    - alpine
+  data:
+    container: clab-netenforcer-dev-host1
+host2:
+  hostname: 172.20.20.32
+  groups:
+    - alpine
+  data:
+    container: clab-netenforcer-dev-host2

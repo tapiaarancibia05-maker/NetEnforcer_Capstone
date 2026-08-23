@@ -31,6 +31,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-20 | 1 | Cuenta canónica GitHub: `tapiaarancibia05-maker` |
 | 2026-08-21 | 1 | Invitación colaborador `isidjaramillo` (write) |
 | 2026-08-21 | 1 | Respaldo pre-reunión afinamiento Fase 1 (20:30) |
+| 2026-08-22 | 2 | AWS CLI: perfil `cursor` como default del proyecto |
+| 2026-08-22 | 1 | R1 se nombra Constanza (trato) |
+| 2026-08-22 | 2 | Lab local FRR: OSPF + SoT mínima |
+| 2026-08-22 | 2 | Lab local ampliado: r3, r4, sw1, host2 |
+| 2026-08-22 | 2 | Handoff AWS para Constanza (R1) |
+| 2026-08-22 | 2 | Prompt setup PC/Cursor de Constanza |
 
 ---
 
@@ -193,6 +199,83 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `01_Documentacion/Informe_Final/Mapeo_Competencias_Perfil_Egreso.docx`
 - **Notas:** Objetivo de la reunión: cerrar gaps de Fase 1 (documento de
   diseño, diagramas, modelo de datos).
+
+### 2026-08-22 — AWS CLI: perfil Cursor por defecto
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Se dejó el usuario IAM `Cursor` como perfil AWS por defecto de este
+  proyecto (`cursor` y `[default]` en la máquina local). Convención documentada
+  para no mezclar con el perfil `cristian`.
+- **Por qué:** La CLI no usaba perfil default; el laboratorio cloud (ADR-001)
+  debe ejecutarse siempre con el mismo principal IAM.
+- **Archivos:**
+  - `.env.example` — `AWS_PROFILE=cursor`, región `us-east-1`
+  - `.env` — local, ignorado por git
+  - `.cursor/rules/aws-perfil-cursor.mdc`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+- **Notas:** Access keys no van en el repositorio ni en esta bitácora.
+
+### 2026-08-22 — R1: nombre de trato Constanza
+
+- **Fase:** 1 — Gobernanza / equipo
+- **Qué:** A R1 Infraestructura se la nombra **Constanza** (nombre completo:
+  María Constanza Bravo). Queda en reglas de Cursor, prompt maestro y ADR-001.
+- **Por qué:** El nombre de trato del equipo es Constanza, no María.
+- **Archivos:**
+  - `.cursor/rules/equipo-nombres.mdc`
+  - `.cursorrules`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+  - `02_Arquitectura_Diseno/Diagramas_Arquitectura/ADR-001_Eleccion_Cloud_Provider.md`
+- **Notas:** Correos y cuentas técnicas no se cambian.
+
+### 2026-08-22 — Config mínima FRR (OSPF) y SoT local
+
+- **Fase:** 2 — Infraestructura (lab local)
+- **Qué:** Se cargó hostname, direccionamiento e OSPF area 0 entre r1 y r2
+  (punto a punto). host1 tiene IP LAN. La misma config quedó en el lab y en
+  `04_Source_of_Truth/frr/` para el Diff Engine.
+- **Por qué:** El running-config vacío no servía para comparar drift.
+- **Archivos:**
+  - `05_Laboratorio/dev/lab.clab.yml`
+  - `05_Laboratorio/dev/frr/`
+  - `04_Source_of_Truth/frr/r1.conf`, `r2.conf`
+  - `05_Laboratorio/dev/README.md`
+- **Notas:** Adyacencia OSPF en Full. No hacer `docker restart` de los nodos FRR
+  (rompe enlaces clab).
+
+### 2026-08-22 — Lab local más grande (4 routers + sw1 + 2 hosts)
+
+- **Fase:** 2 — Infraestructura (lab local)
+- **Qué:** Se eliminaron los contenedores sueltos de clab/srlinux. Se amplió la
+  topología a r1–r4, sw1 (L3 con FRR) y host1–host2, OSPF Full en todos los
+  adyacencias. Inventario Nornir y SoT actualizados.
+- **Por qué:** El arquetipo de 2 routers era insuficiente para demostrar drift
+  en una red más realista. Nokia sigue fuera de este PC.
+- **Archivos:**
+  - `05_Laboratorio/dev/lab.clab.yml`
+  - `05_Laboratorio/dev/frr/`
+  - `03_Codigo_Fuente/config/inventory/hosts.yaml`
+  - `04_Source_of_Truth/frr/`
+- **Notas:** Bind-mount de `/etc/frr` no funciona en Docker Desktop; configs se
+  aplican con `docker cp` + `vtysh -b`.
+
+### 2026-08-22 — Handoff infra AWS para Constanza (R1)
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Documento de qué levantar en AWS (VPC, EC2, SG, fases A/B, imágenes,
+  budgets) para que R1 no reutilice `VPCtest` ni subdimensione RAM de Nokia.
+- **Por qué:** El lab local ya extrae config; el siguiente cuello es la VM cloud.
+- **Archivos:** `05_Laboratorio/AWS_Handoff_R1_Constanza.md`
+- **Notas:** Sin secretos ni keys.
+
+### 2026-08-22 — Prompt setup PC de Constanza (Cursor)
+
+- **Fase:** 2 — Infraestructura / onboarding
+- **Qué:** Prompt para clonar GitHub, `gh`, AWS CLI y mismas reglas Cursor en el
+  PC de R1, sin copiar keys de Cristian.
+- **Por qué:** Constanza debe respaldar y trabajar contra el mismo repo.
+- **Archivos:** `09_Planificacion/PROMPT_CURSOR_Setup_PC_Constanza.md`
+- **Notas:** El remoto canónico es GitHub, no GitLab.
 
 ---
 

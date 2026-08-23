@@ -1,0 +1,46 @@
+"""Ajustes de NetEnforcer leídos desde `.env` (Pydantic Settings).
+
+Las credenciales no se hardcodean: viven en variables de entorno.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_CODE_ROOT = Path(__file__).resolve().parents[3]
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+class Settings(BaseSettings):
+    """Parámetros de runtime del extractor.
+
+    Attributes:
+        lab_username: Usuario SSH del laboratorio.
+        lab_password: Contraseña SSH.
+        lab_enable_password: Enable secret (si aplica).
+        extracted_configs_dir: Directorio de salida de running-config.
+        nornir_inventory_dir: Carpeta con hosts/groups/defaults YAML.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=(_REPO_ROOT / ".env", _CODE_ROOT / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    lab_username: str = "admin"
+    lab_password: str = "admin"
+    lab_enable_password: str = ""
+    extracted_configs_dir: Path = _CODE_ROOT / "extracted_configs"
+    nornir_inventory_dir: Path = _CODE_ROOT / "config" / "inventory"
+
+
+def get_settings() -> Settings:
+    """Carga settings desde el entorno.
+
+    Returns:
+        Instancia de `Settings`.
+    """
+    return Settings()

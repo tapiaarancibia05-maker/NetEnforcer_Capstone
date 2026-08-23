@@ -19,13 +19,16 @@ env/
 ENV/
 
 # Credenciales y secretos (¡NUNCA subir!)
+.env
 *.env
 .env.*
+!.env.example
 credentials.yml
 credentials.yaml
 secrets.yml
 secrets.yaml
 inventory/hosts.yaml
+!03_Codigo_Fuente/config/inventory/hosts.yaml
 *.pem
 *.key
 
@@ -56,3 +59,6 @@ package-lock.json
 # GNS3 / EVE-NG
 *.gns3project
 *.gns3_backup
+
+# Runtime Containerlab (claves TLS, state, authorized_keys)
+05_Laboratorio/dev/clab-netenforcer-dev/

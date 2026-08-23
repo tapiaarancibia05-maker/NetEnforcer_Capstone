@@ -1,0 +1,19 @@
+---
+srlinux:
+  platform: nokia_srl
+  connection_options:
+    netmiko:
+      extras:
+        device_type: nokia_srl
+frr:
+  platform: linux
+  connection_options:
+    netmiko:
+      extras:
+        device_type: linux
+alpine:
+  platform: linux
+  connection_options:
+    netmiko:
+      extras:
+        device_type: linux
