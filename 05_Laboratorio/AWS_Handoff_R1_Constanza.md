@@ -1,6 +1,11 @@
 # Handoff R1 (Constanza) — Infra AWS NetEnforcer
 
-**Fecha:** 22 agosto 2026  
+> **23 ago 2026:** tamaños y presupuesto vigentes en  
+> [`Solucion_Infra_AWS_v2_Creditos.md`](./Solucion_Infra_AWS_v2_Creditos.md)  
+> (créditos USD 101 hasta el 2 dic; **no** usar t3.xlarge 24/7).  
+> Este archivo queda como contexto de red/SG; **no** seguir la tabla t3.xlarge de la Fase A.
+
+**Fecha:** 22 agosto 2026 (red/SG); costos actualizados 23 ago  
 **De:** Cristian (R2)  
 **Para:** Constanza (R1 Infraestructura)  
 **Base:** ADR-001 + lab local ya operativo en Docker
