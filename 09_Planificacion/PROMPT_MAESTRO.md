@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-08-22
+> **Última actualización:** 2026-08-23
 
 ---
 
@@ -96,8 +96,12 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
   (antes `critapiaa-beep`; transferencia aceptada).
 - **Cuenta GitHub canónica (todos los git futuros):** `tapiaarancibia05-maker`
-- Fase activa de referencia: **1 — Investigación / arranque de repositorio**.
+- Fase activa de referencia: **2 — Infraestructura** (lab local FRR + EC2 AWS).
 - **R1 (Infraestructura):** llamarla **Constanza** (María Constanza Bravo).
+- **AWS (23 ago 2026):** cuenta Free plan; EC2 `i-074bb42f940068d89` `m7i-flex.large` Ubuntu 24.04; Docker + Containerlab; topología `05_Laboratorio/dev/lab.clab.yml`. `t3.large` no se puede. **Estado al cierre del 23 ago: stopped.** Start solo para demo/pruebas. Acceso: SSM (`sudo docker`) y SSH 22 desde IP de Cristian.
+- **R2 vs AWS (23 ago noche):** `netenforcer diff --all` contra running-config de la EC2: **sin drift** (r1–r4, sw1) tras filtrar ruido vtysh. OSPF Full r1–r2 y r1–r3.
+- **Registro del día:** [`2026-08-23_Registro_R1_R2.md`](./2026-08-23_Registro_R1_R2.md)
+- **Pruebas manuales R2:** [`07_Pruebas/Manual_Pruebas_R2_AWS.md`](../07_Pruebas/Manual_Pruebas_R2_AWS.md)
 
 ## 10. Prompt corto para pegar en chat
 

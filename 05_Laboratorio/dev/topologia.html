@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Containerlab — netenforcer-dev</title>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    body { margin: 0; font-family: Segoe UI, sans-serif; background: #0f172a; color: #e2e8f0; }
+    header { padding: 16px 24px; border-bottom: 1px solid #334155; }
+    h1 { margin: 0 0 4px; font-size: 1.15rem; }
+    .sub { color: #94a3b8; font-size: 0.9rem; }
+    #net { height: 420px; background: #fff; margin: 16px 24px; border-radius: 12px; }
+    table { border-collapse: collapse; margin: 0 24px 24px; width: calc(100% - 48px); }
+    th, td { border: 1px solid #334155; padding: 8px 10px; text-align: left; }
+    th { background: #1e293b; }
+    code { color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Containerlab <code>netenforcer-dev</code></h1>
+    <p class="sub">Datos del lab en AWS (inspect). Grafo interactivo: arrastra nodos. Equivale a la vista web de <code>containerlab graph</code>.</p>
+  </header>
+  <div id="net"></div>
+  <table>
+    <thead>
+      <tr><th>Nodo</th><th>Contenedor</th><th>Imagen</th><th>Estado</th><th>Mgmt IPv4</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>host1</td><td>clab-netenforcer-dev-host1</td><td>alpine:3</td><td>running</td><td>172.20.20.31</td></tr>
+      <tr><td>host2</td><td>clab-netenforcer-dev-host2</td><td>alpine:3</td><td>running</td><td>172.20.20.32</td></tr>
+      <tr><td>r1</td><td>clab-netenforcer-dev-r1</td><td>frr:10.0.0</td><td>running</td><td>172.20.20.21</td></tr>
+      <tr><td>r2</td><td>clab-netenforcer-dev-r2</td><td>frr:10.0.0</td><td>running</td><td>172.20.20.22</td></tr>
+      <tr><td>r3</td><td>clab-netenforcer-dev-r3</td><td>frr:10.0.0</td><td>running</td><td>172.20.20.23</td></tr>
+      <tr><td>r4</td><td>clab-netenforcer-dev-r4</td><td>frr:10.0.0</td><td>running</td><td>172.20.20.24</td></tr>
+      <tr><td>sw1</td><td>clab-netenforcer-dev-sw1</td><td>frr:10.0.0</td><td>running</td><td>172.20.20.25</td></tr>
+    </tbody>
+  </table>
+  <script>
+    const nodes = new vis.DataSet([
+      { id: "host1", label: "host1\n172.20.20.31", color: "#86efac" },
+      { id: "host2", label: "host2\n172.20.20.32", color: "#86efac" },
+      { id: "r1", label: "r1\n172.20.20.21", color: "#7dd3fc" },
+      { id: "r2", label: "r2\n172.20.20.22", color: "#7dd3fc" },
+      { id: "r3", label: "r3\n172.20.20.23", color: "#7dd3fc" },
+      { id: "r4", label: "r4\n172.20.20.24", color: "#7dd3fc" },
+      { id: "sw1", label: "sw1\n172.20.20.25", color: "#fde047" },
+    ]);
+    const edges = new vis.DataSet([
+      { from: "r1", to: "r2", label: "eth1" },
+      { from: "r1", to: "host1", label: "eth2" },
+      { from: "r2", to: "host2", label: "eth2" },
+      { from: "r1", to: "r3", label: "eth3" },
+      { from: "r2", to: "r4", label: "eth3" },
+      { from: "r3", to: "r4", label: "eth2" },
+      { from: "r3", to: "sw1", label: "eth3" },
+      { from: "r4", to: "sw1", label: "eth3" },
+    ]);
+    new vis.Network(document.getElementById("net"), { nodes, edges }, {
+      nodes: { shape: "box", font: { multi: true } },
+      edges: { font: { size: 10, align: "middle" } },
+      physics: { barnesHut: { springLength: 140 } },
+    });
+  </script>
+</body>
+</html>

@@ -62,3 +62,7 @@ package-lock.json
 
 # Runtime Containerlab (claves TLS, state, authorized_keys)
 05_Laboratorio/dev/clab-netenforcer-dev/
+
+# JSON generado para AWS SSM (payloads base64)
+05_Laboratorio/Scripts_Setup/ssm-*-params.json
+!05_Laboratorio/Scripts_Setup/ssm-bootstrap-params.json

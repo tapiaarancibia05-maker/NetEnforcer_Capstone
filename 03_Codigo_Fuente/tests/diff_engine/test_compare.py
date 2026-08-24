@@ -16,6 +16,12 @@ def test_normalize_quita_ruido_vtysh() -> None:
     assert normalize_config(text) == ["hostname r1"]
 
 
+def test_normalize_ignora_bom_y_building() -> None:
+    """UTF-8 BOM de PowerShell no debe marcar drift."""
+    text = "\ufeffBuilding configuration...\nhostname r1\n"
+    assert normalize_config(text) == ["hostname r1"]
+
+
 def test_compare_sin_drift() -> None:
     """SoT y running equivalentes tras normalizar."""
     sot = "hostname r1\ninterface eth1\n ip address 10.1.12.1/24\n"

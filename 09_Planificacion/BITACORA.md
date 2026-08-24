@@ -41,6 +41,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-22 | 4 | Diff Engine LCS SoT vs extract |
 | 2026-08-22 | 4 | Pruebas manuales drift en r1 (OK) |
 | 2026-08-22 | 1 | Resumen de logros del día para el equipo |
+| 2026-08-23 | 2 | Solución infra AWS v2 (créditos USD 101 a dic) |
+| 2026-08-23 | 1 | Apuntes presentación avances R2 |
+| 2026-08-23 | 2 | EC2 lab AWS: m7i-flex.large + Docker/clab + FRR |
+| 2026-08-23 | 3–4 | Prueba R2 extract+diff contra lab AWS (sin drift) |
+| 2026-08-23 | 3–4 | Manual paso a paso pruebas R2 vs AWS |
+| 2026-08-23 | 4 | Falso drift Building configuration (BOM) |
+| 2026-08-23 | 2 | Stop EC2 lab (fin de sesión) |
+| 2026-08-23 | 1–4 | Registro del día R1+R2 + respaldo GitHub |
 
 ---
 
@@ -318,6 +326,69 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   para Constanza, Isidora y Giovanni.
 - **Por qué:** Que el equipo pueda ponerse al día sin leer toda la bitácora.
 - **Archivos:** `09_Planificacion/Bitacora/2026-08-22_Resumen_Logros_Equipo.md`
+
+### 2026-08-23 — Solución infra AWS v2 (créditos)
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Nueva guía de sizing: 1× `t3.large` con stop, sin xlarge 24/7, sin
+  segunda EC2; ADR-001-A; reutilizar VPC que ya creó Constanza.
+- **Por qué:** USD 101,36 de crédito hasta el 2 dic 2026.
+- **Archivos:**
+  - `05_Laboratorio/Solucion_Infra_AWS_v2_Creditos.md`
+  - `02_Arquitectura_Diseno/Diagramas_Arquitectura/ADR-001-A_Sizing_EC2_Creditos.md`
+
+### 2026-08-23 — Apuntes presentación avances R2
+
+- **Fase:** 1 — Comunicación de equipo
+- **Qué:** Guion 8–10 min + demo para Meet (lab, extract/diff, AWS v2, pendientes).
+- **Archivos:** `08_Presentaciones/2026-08-23_Apuntes_Avances_R2.md`
+
+### 2026-08-23 — Lab AWS R1: instancia 8 GB + Docker + Containerlab + FRR
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Se redimensionó `netenforcer-lab1` a `m7i-flex.large` (8 GB) porque `t3.large` está bloqueado por Free plan. Se recortó el SG (SSH solo IP de Cristian). Se instaló Docker + Containerlab por SSM y se desplegó `lab.clab.yml` (4× FRR + sw1 + 2 hosts) con SoT OSPF. Vecinos r1↔r2 y r1↔r3 en Full.
+- **Por qué:** Tener infra de equipo/demo en AWS sin romper el techo de créditos ni el Free plan.
+- **Archivos:**
+  - `05_Laboratorio/Scripts_Setup/bootstrap-ec2-docker-clab.sh`
+  - `05_Laboratorio/Scripts_Setup/gen-ssm-apply-frr.py`
+  - `05_Laboratorio/Solucion_Infra_AWS_v2_Creditos.md`
+  - `02_Arquitectura_Diseno/Diagramas_Arquitectura/ADR-001-A_Sizing_EC2_Creditos.md`
+- **Notas:** No hacer `docker restart` ni matar PID 1 en nodos FRR. IP pública cambia en cada start. Budgets 40/80 y Tailscale siguen pendientes. Stop la VM al terminar la sesión.
+
+### 2026-08-23 — Prueba R2: extract + diff sobre el lab AWS
+
+- **Fase:** 3–4 — Extractor / Diff Engine
+- **Qué:** Se extrajo `show running-config` de r1–r4 y sw1 en la EC2 (mismo `docker exec` + `vtysh` que el extractor) y se corrió `netenforcer diff --all` contra la SoT. Resultado: **sin drift** en los 5 nodos. OSPF Full r1↔r2 y r1↔r3; ping host1→r1 `10.1.13.1` OK.
+- **Por qué:** Confirmar que la infra de R1 es usable por el pipeline de R2, no solo que Docker está instalado.
+- **Archivos:** extracts en `03_Codigo_Fuente/extracted_configs/` (gitignored)
+- **Notas:** El extractor Nornir aún no corre *dentro* de la EC2 (Docker socket es local). Esta prueba replica el camino `docker exec` vía SSM.
+
+### 2026-08-23 — Manual de pruebas R2 contra AWS
+
+- **Fase:** 3–4 — Extractor / Diff Engine
+- **Qué:** Runbook para repetir a mano: start/SSM, Docker/OSPF/ping, extract en EC2, diff en PC, inyección de drift y stop.
+- **Por qué:** Poder validar el lab sin depender de una sesión de Cursor.
+- **Archivos:** `07_Pruebas/Manual_Pruebas_R2_AWS.md`, `07_Pruebas/probar-r2-aws.ps1`
+
+### 2026-08-23 — Diff: falso drift `Building configuration...`
+
+- **Fase:** 4 — Diff Engine
+- **Qué:** El script de prueba AWS guardó extracts con BOM UTF-8; esa marca hacía que `Building configuration...` no se filtrara y el diff marcara 1 cambio por nodo (falso).
+- **Por qué:** La prueba R2 no debe fallar por ruido de `vtysh`.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py`, `03_Codigo_Fuente/tests/diff_engine/test_compare.py`, `07_Pruebas/probar-r2-aws.ps1`
+
+### 2026-08-23 — Stop EC2 lab (fin de sesión)
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Stop de `netenforcer-lab` (`i-074bb42f940068d89`, `m7i-flex.large`). No terminate.
+- **Por qué:** Cerrar el cómputo del día y no gastar créditos.
+
+### 2026-08-23 — Registro local R1+R2 y respaldo GitHub
+
+- **Fase:** 1–4 — Documentación / cierre de jornada
+- **Qué:** Acta fechada de infra AWS (R1) y pruebas extractor/diff/SSM/grafo (R2); push a `origin`.
+- **Por qué:** Trazabilidad del capstone y copia remota.
+- **Archivos:** `09_Planificacion/2026-08-23_Registro_R1_R2.md`
 
 ---
 

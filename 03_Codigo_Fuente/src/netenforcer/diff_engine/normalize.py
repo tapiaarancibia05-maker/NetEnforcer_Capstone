@@ -24,12 +24,16 @@ def normalize_config(text: str) -> list[str]:
     Returns:
         Líneas no vacías, sin `!` solos ni ruido de vtysh.
     """
+    cleaned = text.lstrip("\ufeff")
     lines: list[str] = []
-    for raw in text.splitlines():
-        line = raw.strip()
+    for raw in cleaned.splitlines():
+        line = raw.strip().lstrip("\ufeff")
         if not line or line == "!":
             continue
-        if line.lower() in _SKIP_EXACT:
+        lowered = line.lower()
+        if lowered in _SKIP_EXACT:
+            continue
+        if lowered.startswith("building configuration"):
             continue
         lines.append(line)
     return lines

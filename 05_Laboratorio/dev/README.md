@@ -52,3 +52,8 @@ cd C:\Users\tapia\Documentos\NetEnforcer_Capstone\03_Codigo_Fuente
 .\venv\Scripts\activate
 netenforcer extract --all
 ```
+
+Lab en **AWS** (extract por SSM, diff en el PC):  
+[`07_Pruebas/Manual_Pruebas_R2_AWS.md`](../../07_Pruebas/Manual_Pruebas_R2_AWS.md)
+
+Vista web de la topología: abre `topologia.html` (doble clic) o, para la UI oficial de Containerlab, ejecuta `05_Laboratorio/Scripts_Setup/abrir-web-containerlab.ps1` y luego `http://127.0.0.1:50080`.
