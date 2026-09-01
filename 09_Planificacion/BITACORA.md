@@ -49,6 +49,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-23 | 4 | Falso drift Building configuration (BOM) |
 | 2026-08-23 | 2 | Stop EC2 lab (fin de sesión) |
 | 2026-08-23 | 1–4 | Registro del día R1+R2 + respaldo GitHub |
+| 2026-08-30 | 5 | Guía dashboard full-stack + Node.js instalado (Isidora) |
+| 2026-08-30 | 5 | Backend FastAPI del dashboard conectado al diff_engine (Isidora) |
 
 ---
 
@@ -389,6 +391,110 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Qué:** Acta fechada de infra AWS (R1) y pruebas extractor/diff/SSM/grafo (R2); push a `origin`.
 - **Por qué:** Trazabilidad del capstone y copia remota.
 - **Archivos:** `09_Planificacion/2026-08-23_Registro_R1_R2.md`
+
+### 2026-08-30 — Guía dashboard full-stack, Node.js y proyecto Vite (Isidora)
+
+- **Fase:** 5 — Alertas + UI (arranque)
+- **Qué:** Isidora definió su rol de desarrolladora full-stack para el dashboard
+  (conectar la maqueta React ya diseñada al `diff_engine` real vía una API
+  FastAPI) y se creó una guía paso a paso con glosario. Se instaló Node.js LTS
+  24.19.0 + npm 11.17.0 (vía winget) y se generó el proyecto base
+  `dashboard-frontend` con Vite (plantilla React) dentro de
+  `03_Codigo_Fuente/`; `npm install` y `npm run dev` verificados sin errores.
+  Se instaló Tailwind CSS v4 (`tailwindcss` + `@tailwindcss/vite`) y
+  `lucide-react`; se limpió el CSS de demo de Vite y se confirmó build
+  (`npm run build`) generando CSS de Tailwind correctamente.
+- **Por qué:** El dashboard (Fase 5) no tenía dueño de implementación ni ruta
+  de arranque definida; la maqueta React existía solo como snippet suelto.
+- **Archivos:**
+  - `09_Planificacion/Guia_Dashboard_FullStack_Isidora.md`
+  - `03_Codigo_Fuente/dashboard-frontend/` (proyecto Vite nuevo)
+  - `03_Codigo_Fuente/dashboard-frontend/vite.config.js`
+  - `03_Codigo_Fuente/dashboard-frontend/src/index.css`
+- **Notas:** Stack asumido para el dashboard: **React (Vite) + FastAPI como
+  API JSON**, pendiente de confirmar formalmente y reflejar en
+  `PROMPT_MAESTRO.md` §3 (hoy documenta "FastAPI + Jinja2, sin Node
+  obligatorio"). `node_modules`/`dist` ya cubiertos por `.gitignore` raíz.
+  Tailwind resolvió v4 (no v3): setup vía plugin de Vite, sin
+  `tailwind.config.js`/`postcss.config.js`. Se migró la maqueta React
+  completa (visor de drift, sidebar, stats, diff viewer) a `src/App.jsx` con
+  `mockDevices` como datos de ejemplo; `npm run build` y `npm run dev`
+  verificados sin errores (CSS de Tailwind generado ~18.5 KB con las clases
+  reales de la maqueta). Verificación visual en navegador pendiente por parte
+  de Isidora — no se pudo confirmar el render final desde esta sesión.
+  Próximo paso: backend FastAPI mínimo con los mismos datos mock (Paso 5 de
+  la guía).
+
+### 2026-08-30 — Backend FastAPI del dashboard conectado al diff_engine real (Isidora)
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se cerró el ciclo completo del dashboard (Pasos 5–9 de la guía).
+  Se creó el venv de `03_Codigo_Fuente/` (no existía en este equipo) y se
+  instalaron `requirements.txt` + el paquete `netenforcer` en modo editable.
+  Se agregó `netenforcer/dashboard/service.py` (lee `hosts.yaml` + SoT +
+  último extract por host, sin pasar por Nornir/SSH) y
+  `netenforcer/dashboard/api.py` (FastAPI: `GET /api/devices`,
+  `GET /api/devices/{id}`, CORS habilitado para `localhost:5173`). El
+  frontend (`App.jsx`) se reescribió para consumir esa API con `fetch`,
+  reemplazando `mockDevices`, y se agregaron estados de carga y error
+  (pantalla de "API no disponible", "sin extract reciente" como tercer
+  estado `no-data` además de `sync`/`drift`). Se agregaron tests
+  (`tests/dashboard/test_service.py`, 5 casos) y se corrigió una dependencia
+  faltante (`pydantic-settings`, usada por `config/settings.py` pero ausente
+  de `requirements.txt`).
+- **Por qué:** Cerrar el ciclo extractor → diff_engine → dashboard con datos
+  reales, no solo con `mockDevices`, y dejar la Fase 5 con un backend
+  probado en vez de solo una maqueta visual.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/service.py` (nuevo)
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/api.py` (nuevo)
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+  - `03_Codigo_Fuente/dashboard-frontend/index.html`
+  - `03_Codigo_Fuente/tests/dashboard/test_service.py` (nuevo)
+  - `03_Codigo_Fuente/requirements.txt`
+  - `09_Planificacion/Guia_Dashboard_FullStack_Isidora.md`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+- **Notas:**
+  - Probado end-to-end: backend + frontend corriendo juntos, `/api/devices`
+    responde JSON con la forma esperada, CORS confirmado, 404 en equipo
+    inexistente.
+  - Estado real hoy: como ni el lab local ni la EC2 AWS están corriendo, los
+    5 equipos con SoT (`r1`-`r4`, `sw1`) devuelven `no-data` — comportamiento
+    correcto, no un bug. La lógica de `sync`/`drift` se validó con extracts
+    sintéticos y con `pytest` (5/5 verdes, `service.py` al 95% de cobertura).
+  - `host1`/`host2` (grupo `alpine`) quedan fuera del dashboard a propósito:
+    no tienen archivo `.conf` en `04_Source_of_Truth/frr/`, así que no se
+    consideran equipos monitoreados.
+  - El botón "Auto-Remediar (Rollback)" sigue sin funcionalidad — Fase 6
+    (Remediación) no ha arrancado.
+  - **Pendiente crítico:** verificación visual en navegador real. Esta
+    sesión no tiene forma de abrir un navegador; Isidora debe correr
+    `uvicorn netenforcer.dashboard.api:app --reload --port 8000` y
+    `npm run dev` (en `dashboard-frontend/`) y confirmar que se ve y
+    funciona como se espera antes de dar la Fase 5 por iniciada de verdad.
+  - `PROMPT_MAESTRO.md` §3/§4/§9 actualizados con el stack real del
+    dashboard (React+Vite+FastAPI); queda pendiente ratificarlo con el
+    resto del equipo (Cristian, Constanza, Giovanni).
+
+### 2026-08-30 — Fix comando uvicorn en PowerShell (Isidora)
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** El comando sugerido `venv\Scripts\uvicorn ...` fallaba en
+  PowerShell (`El módulo 'venv' no pudo cargarse`) porque PowerShell no
+  ejecuta rutas relativas sin el prefijo `.\`. Se corrigió a
+  `.\venv\Scripts\python.exe -m uvicorn netenforcer.dashboard.api:app
+  --reload --port 8000` (más robusto que invocar el `.exe` shim
+  directamente) en los dos lugares donde aparecía en la guía.
+- **Por qué:** Isidora lo ejecutó siguiendo la guía tal cual y se bloqueó;
+  el error es específico de PowerShell, no un problema del backend.
+- **Archivos:** `09_Planificacion/Guia_Dashboard_FullStack_Isidora.md`
+- **Notas:** Verificado en esta sesión que el comando corregido sí funciona
+  (`Running uvicorn 0.30.1 with CPython 3.11.9 on Windows`). **Isidora
+  confirmó visualmente en su navegador que el dashboard carga y muestra los
+  equipos detectados** — queda cerrado el pendiente crítico de verificación
+  visual del cierre del ciclo (entrada anterior del mismo día). Fase 5 del
+  dashboard: base full-stack operativa de punta a punta (inventario → SoT →
+  extract → diff → API → UI).
 
 ---
 

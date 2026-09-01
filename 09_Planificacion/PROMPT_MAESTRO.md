@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-08-23
+> **Última actualización:** 2026-08-30
 
 ---
 
@@ -24,7 +24,9 @@ aprobada. NetEnforcer:
 3. Compara con un motor **LCS** (`diff_engine`).
 4. Alerta por Slack/Teams.
 5. Permite rollback o incorporación del cambio al SoT.
-6. Expone un dashboard **FastAPI + Jinja2** con visor de diff.
+6. Expone un dashboard con visor de diff: **FastAPI como API JSON** +
+   **React (Vite)** como frontend (ver nota en §3; reemplaza la idea original
+   de Jinja2 server-side).
 
 ## 3. Stack obligatorio (no salir sin justificar)
 
@@ -35,14 +37,22 @@ aprobada. NetEnforcer:
 | Conexión | Netmiko + NAPALM |
 | SoT / VCS | Git (GitHub/GitLab) |
 | CI/CD | GitHub Actions |
-| Dashboard | FastAPI + Jinja2 |
+| Dashboard | FastAPI (API JSON) + React (Vite) — ver nota |
 | Alertas | slack-sdk / webhooks Teams |
 | Lab | GNS3 / EVE-NG |
 | Vendors | Solo Cisco IOS/IOS-XE y Fortinet FortiOS |
 
+> **Nota (2026-08-30):** el dashboard se implementó como **React + Vite**
+> (conserva la maqueta de Isidora tal cual) consumiendo una **API JSON de
+> FastAPI** (`netenforcer.dashboard.api`), no como Jinja2 server-side. Esto
+> introduce Node.js como dependencia de desarrollo del frontend — antes el
+> stack decía explícitamente "sin Node obligatorio". Decisión tomada por
+> Isidora para el arranque de Fase 5; pendiente de ratificar con el equipo.
+
 ## 4. Dónde va cada cosa
 
 - Todo código Python → `03_Codigo_Fuente/` (`src/extractor`, `diff_engine`, `alertas`, `remediacion`, `dashboard`).
+- Frontend del dashboard → `03_Codigo_Fuente/dashboard-frontend/` (proyecto Vite/React; requiere `npm install`).
 - SoT → `04_Source_of_Truth/`
 - Lab → `05_Laboratorio/`
 - CI → `06_CI_CD/github_actions/`
@@ -102,6 +112,16 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 - **R2 vs AWS (23 ago noche):** `netenforcer diff --all` contra running-config de la EC2: **sin drift** (r1–r4, sw1) tras filtrar ruido vtysh. OSPF Full r1–r2 y r1–r3.
 - **Registro del día:** [`2026-08-23_Registro_R1_R2.md`](./2026-08-23_Registro_R1_R2.md)
 - **Pruebas manuales R2:** [`07_Pruebas/Manual_Pruebas_R2_AWS.md`](../07_Pruebas/Manual_Pruebas_R2_AWS.md)
+- **Dashboard (30 ago 2026, Isidora — Fase 5 en arranque):** backend
+  `netenforcer.dashboard.api` (FastAPI) + frontend `dashboard-frontend`
+  (React/Vite) conectados end-to-end vía `GET /api/devices` y
+  `/api/devices/{id}`. Estado real hoy: `r1`-`r4`/`sw1` sin extract (lab
+  parado) → `no-data`; lógica de `sync`/`drift` probada con datos sintéticos
+  y con `pytest` (`tests/dashboard/test_service.py`, 5 tests, 95% cobertura
+  del servicio). Guía completa:
+  [`Guia_Dashboard_FullStack_Isidora.md`](./Guia_Dashboard_FullStack_Isidora.md).
+  Pendiente: verificación visual en navegador (esta sesión no tiene uno) y
+  ratificar con el equipo el cambio de stack del dashboard.
 
 ## 10. Prompt corto para pegar en chat
 
