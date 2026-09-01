@@ -13,6 +13,7 @@ paramiko==3.4.0
 pyyaml==6.0.1
 jinja2==3.1.4
 ruamel.yaml==0.18.6
+pydantic-settings==2.15.0
 
 # --- Diff engine (LCS y análisis textual) ---
 deepdiff==7.0.1

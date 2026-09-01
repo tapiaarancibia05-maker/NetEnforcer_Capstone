@@ -1,0 +1,87 @@
+"""Tests del servicio del dashboard (inventario + SoT + extracts -> DeviceDetail)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from netenforcer.config.settings import Settings
+from netenforcer.dashboard.service import get_device, list_devices
+
+_HOSTS_YAML = """
+r1:
+  hostname: 172.20.20.21
+  groups:
+    - frr
+r2:
+  hostname: 172.20.20.22
+  groups:
+    - frr
+sin_sot:
+  hostname: 172.20.20.99
+  groups:
+    - frr
+"""
+
+
+def _build_settings(tmp_path: Path) -> Settings:
+    inventory_dir = tmp_path / "inventory"
+    sot_dir = tmp_path / "sot"
+    extracted_dir = tmp_path / "extracted"
+    inventory_dir.mkdir()
+    sot_dir.mkdir()
+    extracted_dir.mkdir()
+    (inventory_dir / "hosts.yaml").write_text(_HOSTS_YAML, encoding="utf-8")
+    (sot_dir / "r1.conf").write_text("hostname r1\ninterface eth1\n", encoding="utf-8")
+    (sot_dir / "r2.conf").write_text("hostname r2\n", encoding="utf-8")
+    return Settings(
+        nornir_inventory_dir=inventory_dir,
+        sot_dir=sot_dir,
+        extracted_configs_dir=extracted_dir,
+    )
+
+
+def test_host_sin_sot_queda_fuera(tmp_path: Path) -> None:
+    """`sin_sot` está en hosts.yaml pero no tiene .conf: no se monitorea."""
+    settings = _build_settings(tmp_path)
+    ids = [d.id for d in list_devices(settings)]
+    assert "sin_sot" not in ids
+    assert set(ids) == {"r1", "r2"}
+
+
+def test_host_sin_extract_es_no_data(tmp_path: Path) -> None:
+    """Con SoT pero sin extract, el estado es `no-data` y el diff está vacío."""
+    settings = _build_settings(tmp_path)
+    device = get_device("r1", settings)
+    assert device is not None
+    assert device.status == "no-data"
+    assert device.diff == []
+
+
+def test_extract_igual_a_sot_es_sync(tmp_path: Path) -> None:
+    """Extract idéntico al SoT (tras normalizar) da `sync` y solo líneas unchanged."""
+    settings = _build_settings(tmp_path)
+    (settings.extracted_configs_dir / "r1_20260830T000000Z.txt").write_text(
+        "Building configuration...\nhostname r1\ninterface eth1\nend\n", encoding="utf-8"
+    )
+    device = get_device("r1", settings)
+    assert device is not None
+    assert device.status == "sync"
+    assert all(line.type == "unchanged" for line in device.diff)
+
+
+def test_extract_con_cambios_es_drift(tmp_path: Path) -> None:
+    """Una línea agregada en el equipo se marca `added` y dispara drift."""
+    settings = _build_settings(tmp_path)
+    (settings.extracted_configs_dir / "r2_20260830T000000Z.txt").write_text(
+        "hostname r2\nno ip domain-lookup\n", encoding="utf-8"
+    )
+    device = get_device("r2", settings)
+    assert device is not None
+    assert device.status == "drift"
+    added = [line for line in device.diff if line.type == "added"]
+    assert any("no ip domain-lookup" in line.text for line in added)
+
+
+def test_get_device_inexistente_devuelve_none(tmp_path: Path) -> None:
+    settings = _build_settings(tmp_path)
+    assert get_device("no-existe", settings) is None
