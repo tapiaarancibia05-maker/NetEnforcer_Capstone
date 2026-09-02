@@ -28,19 +28,22 @@ class DiffResult:
     changes: list[LineChange] = field(default_factory=list)
 
 
-def compare_configs(host: str, sot_text: str, running_text: str) -> DiffResult:
+def compare_configs(
+    host: str, sot_text: str, running_text: str, *, kind: str = "frr"
+) -> DiffResult:
     """Compara textos de SoT y running.
 
     Args:
         host: Nombre de inventario.
         sot_text: Contenido aprobado.
         running_text: Extraído del dispositivo.
+        kind: Tipo de config (`frr` o `iptables`).
 
     Returns:
         Diff con cambios clasificados.
     """
-    sot = normalize_config(sot_text)
-    running = normalize_config(running_text)
+    sot = normalize_config(sot_text, kind=kind)
+    running = normalize_config(running_text, kind=kind)
     opcodes: list[Opcode] = line_opcodes(sot, running)
     changes: list[LineChange] = []
     equal = 0
@@ -48,5 +51,7 @@ def compare_configs(host: str, sot_text: str, running_text: str) -> DiffResult:
         if op == "equal":
             equal += 1
             continue
-        changes.append(LineChange(operation=op, line=line, severity=classify_line(line)))
+        changes.append(
+            LineChange(operation=op, line=line, severity=classify_line(line, kind=kind))
+        )
     return DiffResult(host=host, has_drift=bool(changes), equal_count=equal, changes=changes)

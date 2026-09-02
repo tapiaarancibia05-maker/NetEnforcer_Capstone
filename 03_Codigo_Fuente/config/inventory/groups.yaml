@@ -11,6 +11,12 @@ frr:
     netmiko:
       extras:
         device_type: linux
+firewall:
+  platform: linux
+  connection_options:
+    netmiko:
+      extras:
+        device_type: linux
 alpine:
   platform: linux
   connection_options:

@@ -5,16 +5,19 @@ Corre con: `uvicorn netenforcer.dashboard.api:app --reload --port 8000`
 
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from netenforcer.config.settings import get_settings
+from netenforcer.dashboard.attribution_service import get_attribution, list_attribution
 from netenforcer.dashboard.service import DeviceDetail, get_device, list_devices
 
-app = FastAPI(title="NetEnforcer Dashboard API")
+app = FastAPI(title="NetEnforcer Dashboard API", version="1.1.0")
 
+_settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=_settings.cors_origin_list(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -51,3 +54,18 @@ def api_get_device(device_id: str) -> dict:
     if device is None:
         raise HTTPException(status_code=404, detail="Equipo no encontrado")
     return _detail(device)
+
+
+@app.get("/api/attribution")
+def api_list_attribution(refresh: bool = Query(False)) -> list[dict]:
+    """Atribucion (quien/cuando) para hosts con login RADIUS."""
+    return [a.to_dict() for a in list_attribution(refresh=refresh)]
+
+
+@app.get("/api/devices/{device_id}/attribution")
+def api_get_attribution(device_id: str, refresh: bool = Query(False)) -> dict:
+    """Atribucion de un equipo."""
+    item = get_attribution(device_id, refresh=refresh)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Sin atribucion para este equipo")
+    return item.to_dict()

@@ -1,0 +1,7 @@
+# Usuarios lab AAA (FreeRADIUS) — append a mods-config/files/authorize
+
+operador1 Cleartext-Password := "LabOp1!"
+	Reply-Message := "NetEnforcer lab - operador1"
+
+operador2 Cleartext-Password := "LabOp2!"
+	Reply-Message := "NetEnforcer lab - operador2"

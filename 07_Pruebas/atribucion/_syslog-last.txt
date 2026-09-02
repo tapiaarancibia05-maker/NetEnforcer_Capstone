@@ -1,0 +1,9 @@
+Sep  2 01:14:26 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T01:14:26Z source=ne-auth-vtysh
+Sep  2 01:15:07 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T01:15:06Z source=ne-auth-vtysh
+Sep  2 01:15:43 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T01:15:43Z source=ne-auth-vtysh
+Sep  2 02:01:02 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T02:01:02Z source=ne-auth-vtysh
+Sep  2 02:02:30 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T02:02:30Z source=ne-auth-vtysh
+Sep  2 02:03:05 r1 device-config: config change via vtysh by=operador1 host=r1 at=2026-09-02T02:03:05Z source=ne-auth-vtysh session=interactive
+Sep  2 02:03:05 r1 device-auth: logout user=operador1 host=r1 at=2026-09-02T02:03:05Z source=ne-auth-vtysh
+Sep  2 02:03:26 r1 device-auth: login failure user=operador 1 host=r1 at=2026-09-02T02:03:25Z source=ne-auth-vtysh
+Sep  2 02:03:39 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T02:03:39Z source=ne-auth-vtysh

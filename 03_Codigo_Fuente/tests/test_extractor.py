@@ -8,6 +8,7 @@ import pytest
 
 from netenforcer.extractor.base import ConfigExtractor
 from netenforcer.extractor.frr import FrrExtractor
+from netenforcer.extractor.iptables import IptablesExtractor
 from netenforcer.extractor.srlinux import SrlinuxExtractor
 
 
@@ -72,3 +73,22 @@ def test_frr_extractor_usa_docker_si_hay_container(monkeypatch: pytest.MonkeyPat
     text = FrrExtractor().extract(task)
     assert "hostname r1" in text
     task.run.assert_not_called()
+
+
+def test_iptables_extractor_usa_docker(monkeypatch: pytest.MonkeyPatch) -> None:
+    """fw1 extrae iptables-save -t filter por docker exec."""
+
+    def fake_docker(container: str, command: list[str], timeout: int = 60) -> str:
+        assert container == "clab-netenforcer-dev-fw1"
+        assert command == ["iptables-save", "-t", "filter"]
+        return "*filter\n:FORWARD DROP [0:0]\nCOMMIT\n"
+
+    monkeypatch.setattr(
+        "netenforcer.extractor.iptables.extract_via_docker",
+        fake_docker,
+    )
+    task = MagicMock()
+    task.host.name = "fw1"
+    task.host.data = {"container": "clab-netenforcer-dev-fw1"}
+    text = IptablesExtractor().extract(task)
+    assert "*filter" in text

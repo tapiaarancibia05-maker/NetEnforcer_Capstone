@@ -1,0 +1,50 @@
+{
+  "schema": "netenforcer.attribution_report.v1",
+  "generated_at": "2026-09-02T02:20:32.877526+00:00",
+  "hosts": [
+    {
+      "schema": "netenforcer.attribution_report.v1",
+      "generated_at": "2026-09-02T02:20:32.868968+00:00",
+      "host": "r1",
+      "has_drift": true,
+      "diff": {
+        "equal_count": 19,
+        "changes": [
+          {
+            "operation": "insert",
+            "line": "description CAMBIO-OPERADOR1-PRUEBA",
+            "severity": "low"
+          }
+        ]
+      },
+      "attribution": {
+        "user": "operador1",
+        "confidence": "high",
+        "method": "syslog_correlation",
+        "login_log": "Sep  2 02:02:30 r1 device-auth: login success user=operador1 host=r1 at=2026-09-02T02:02:30Z source=ne-auth-vtysh",
+        "config_log": "Sep  2 02:03:05 r1 device-config: config change via vtysh by=operador1 host=r1 at=2026-09-02T02:03:05Z source=ne-auth-vtysh session=interactive",
+        "failed_logins_recent": 1,
+        "notes": "Usuario identificado: login RADIUS + device-config en syslog."
+      }
+    },
+    {
+      "schema": "netenforcer.attribution_report.v1",
+      "generated_at": "2026-09-02T02:20:32.868996+00:00",
+      "host": "r2",
+      "has_drift": false,
+      "diff": {
+        "equal_count": 19,
+        "changes": []
+      },
+      "attribution": {
+        "user": null,
+        "confidence": "none",
+        "method": "syslog_correlation",
+        "login_log": null,
+        "config_log": null,
+        "failed_logins_recent": 0,
+        "notes": "Sin drift: no se busca responsable."
+      }
+    }
+  ]
+}

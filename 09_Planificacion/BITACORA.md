@@ -49,8 +49,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-08-23 | 4 | Falso drift Building configuration (BOM) |
 | 2026-08-23 | 2 | Stop EC2 lab (fin de sesión) |
 | 2026-08-23 | 1–4 | Registro del día R1+R2 + respaldo GitHub |
+| 2026-08-25 | 1 | Presentación R2 equipo (slides HTML + guion) |
+| 2026-08-25 | 2 | Lab canónico = solo AWS (PC = código/Git/diff) |
 | 2026-08-30 | 5 | Guía dashboard full-stack + Node.js instalado (Isidora) |
 | 2026-08-30 | 5 | Backend FastAPI del dashboard conectado al diff_engine (Isidora) |
+| 2026-09-01 | 5 | Buzón mensajes equipo + resumen prototipo para Isidora (R3) |
+| 2026-09-01 | 2 | Lab canónico unificado: FRR + módulo AAA en netenforcer-lab |
+| 2026-09-01 | 3–4 | Sandbox apagada; lab canónico listo para extract+diff (sin drift) |
+| 2026-09-01 | 4 | fw1 en SoT + diff engine (iptables); registro sot_registry |
+| 2026-09-01 | 4 | Guía CLI paso a paso + script probar-cli.ps1 |
 
 ---
 
@@ -392,6 +399,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** Trazabilidad del capstone y copia remota.
 - **Archivos:** `09_Planificacion/2026-08-23_Registro_R1_R2.md`
 
+### 2026-08-25 — Presentación avances R2 para reunión de equipo
+
+- **Fase:** 1 — Comunicación de equipo
+- **Qué:** Slides HTML con diagramas (pipeline, topología interactiva, barras de avance, AWS) y guion markdown con mermaid para Meet.
+- **Por qué:** Mostrar avances R2 con gráficos sin depender de capturas en vivo.
+- **Archivos:** `08_Presentaciones/2026-08-25_Presentacion_R2_Equipo.html`, `08_Presentaciones/2026-08-25_Avances_R2_Equipo.md`
+
+### 2026-08-25 — Lab canónico: solo AWS
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Acuerdo de equipo: topología, configs en vivo, nodos nuevos y demos solo en la EC2. Docker Desktop queda opcional. Documentado en prompt maestro, solución AWS v2 y README del lab.
+- **Por qué:** Un solo lab vivo, alineado con créditos (stop fuera de uso) y con extract/diff reales.
+- **Archivos:** `09_Planificacion/PROMPT_MAESTRO.md`, `05_Laboratorio/dev/README.md`, `05_Laboratorio/Solucion_Infra_AWS_v2_Creditos.md`
+
 ### 2026-08-30 — Guía dashboard full-stack, Node.js y proyecto Vite (Isidora)
 
 - **Fase:** 5 — Alertas + UI (arranque)
@@ -494,7 +515,111 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   equipos detectados** — queda cerrado el pendiente crítico de verificación
   visual del cierre del ciclo (entrada anterior del mismo día). Fase 5 del
   dashboard: base full-stack operativa de punta a punta (inventario → SoT →
-  extract → diff → API → UI).
+  extract → diff → API → UI.
+
+### 2026-09-01 — Buzón de mensajes para Isidora (resumen prototipo dashboard)
+
+- **Fase:** 5 — Alertas + UI (comunicación de equipo)
+- **Qué:** Carpeta `09_Planificacion/Mensajes_Equipo/` con README, mensaje
+  `Isidora_R3.md` (resumen del prototipo full-stack post-sync GitHub) y reglas
+  en `.cursor/rules/mensajes-equipo.mdc` + `.kiro/steering/mensajes-equipo.md`
+  para que Cursor/Kiro respondan a «¿hay mensajes para mí?».
+- **Por qué:** Isidora debe poder abrir su IDE y recibir contexto del estado del
+  dashboard sin depender de chat con R2.
+- **Archivos:**
+  - `09_Planificacion/Mensajes_Equipo/README.md`
+  - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`
+  - `.cursor/rules/mensajes-equipo.mdc`
+  - `.kiro/steering/mensajes-equipo.md`
+- **Notas:** Mensaje 1 en estado `nuevo`; Isidora puede marcarlo `leído` al verlo.
+
+### 2026-09-01 — Lab canónico unificado: FRR + módulo AAA en netenforcer-lab
+
+- **Fase:** 2 — Infraestructura
+- **Qué:** Integración del sandbox AAA (fw1, RADIUS, syslog, host-aaa, auth) en
+  `lab.clab.yml` del lab canónico sin romper el core FRR (r1–r4, sw1, host1/2).
+  Archivos en `05_Laboratorio/dev/aaa/`; scripts SSM
+  `gen-ssm-deploy-merged-lab.py`, `gen-ssm-upload-merged-lab.py`,
+  `fix-merged-lab-ec2.sh`. Desplegado y verificado en EC2 `netenforcer-lab`.
+- **Por qué:** Un solo lab vivo para extract/diff, demos R2 y atribución AAA;
+  evitar mantener dos EC2 con topologías divergentes.
+- **Archivos:**
+  - `05_Laboratorio/dev/lab.clab.yml`
+  - `05_Laboratorio/dev/aaa/**`
+  - `05_Laboratorio/Scripts_Setup/deploy-lab-merged-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/fix-merged-lab-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/gen-ssm-*-merged-lab.py`
+  - `05_Laboratorio/dev/README.md`
+- **Notas:** Verificado OSPF Full r1↔r2/r3, fw1 iptables baseline, RADIUS
+  Access-Accept operador1, `ne-auth-vtysh.sh r1 --check` OK. `netenforcer-sandbox`
+  queda como respaldo histórico; trabajo nuevo solo en lab canónico.
+
+### 2026-09-01 — Sandbox apagada; lab canónico listo para diff engine
+
+- **Fase:** 3–4 — Motor core + diff
+- **Qué:** EC2 `netenforcer-sandbox` detenida (ahorro créditos). Actualizado
+  `07_Pruebas/probar-r2-aws.ps1` para lab unificado (12 contenedores). Añadido
+  `07_Pruebas/README_DIFF_LAB_AWS.md`. Ejecutado pipeline SSM extract +
+  `netenforcer diff --all`: **sin drift** en r1–r4 y sw1.
+- **Por qué:** Un solo lab operativo; el diff engine corre desde el PC con
+  extracts vía SSM (no `extract --all` local contra AWS).
+- **Archivos:** `07_Pruebas/probar-r2-aws.ps1`, `07_Pruebas/README_DIFF_LAB_AWS.md`
+- **Notas:** Comando habitual: `.\07_Pruebas\probar-r2-aws.ps1`
+
+### 2026-09-01 — fw1 integrado al SoT y al diff engine (iptables)
+
+- **Fase:** 4 — Diff Engine
+- **Qué:** SoT canónica `04_Source_of_Truth/fw1/fw1.rules`; registro
+  `config/sot_registry.py`; extractor `IptablesExtractor`; normalización
+  iptables (`state`→`conntrack`, sin contadores/nat); `fw1` en `hosts.yaml`
+  (grupo `firewall`). `probar-r2-aws.ps1` extrae y diff incluye fw1.
+- **Por qué:** Parte 7 sandbox (fw1 en revisión automática) cerrada en lab
+  canónico; un solo pipeline diff para FRR + firewall.
+- **Archivos:**
+  - `04_Source_of_Truth/fw1/fw1.rules`
+  - `03_Codigo_Fuente/src/netenforcer/config/sot_registry.py`
+  - `03_Codigo_Fuente/src/netenforcer/extractor/iptables.py`
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py`
+  - `03_Codigo_Fuente/config/inventory/hosts.yaml`
+  - `07_Pruebas/probar-r2-aws.ps1`
+- **Notas:** Verificado `netenforcer diff --all` → r1–r4, sw1, **fw1** sin drift.
+
+### 2026-09-01 — Guía CLI paso a paso y script `probar-cli.ps1`
+
+- **Fase:** 4 — Diff / pruebas R2
+- **Qué:** `07_Pruebas/CLI_PASO_A_PASO.md` (instalación, pipeline AWS, diff por
+  host, prueba de drift, troubleshooting) y `probar-cli.ps1` (entrada única:
+  pipeline completo, `-SoloDiff`, `-HostName`).
+- **Por qué:** Dejar el lab listo para demo y uso diario sin recordar comandos SSM.
+- **Archivos:** `07_Pruebas/CLI_PASO_A_PASO.md`, `07_Pruebas/probar-cli.ps1`,
+  `03_Codigo_Fuente/README.md`, `07_Pruebas/README_DIFF_LAB_AWS.md`
+
+### 2026-09-01 — Atribución drift + syslog portada al lab canónico
+
+- **Fase:** 4 — Diff / pruebas R2
+- **Qué:** Módulo `atribucion/correlate.py`, comando CLI `netenforcer informe`,
+  script `07_Pruebas/probar-atribucion.ps1` (extract SSM + syslog EC2 lab +
+  informe quién/cuándo). Sección 4.1 en `CLI_PASO_A_PASO.md`.
+- **Por qué:** Recuperar el flujo del sandbox AAA (`probar-atribucion-sandbox.ps1`)
+  sobre `netenforcer-lab` (`clab-netenforcer-dev-syslog`).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/atribucion/`,
+  `03_Codigo_Fuente/src/netenforcer/main.py`, `07_Pruebas/probar-atribucion.ps1`,
+  `07_Pruebas/CLI_PASO_A_PASO.md`
+
+### 2026-09-02 — App NetEnforcer en EC2: pipeline, API y atribucion
+
+- **Fase:** 4–5 — Motor core + dashboard / integracion
+- **Que:** Modulo `pipeline` (`netenforcer pipeline`), deploy EC2
+  (`install-netenforcer-ec2.sh`, cron 5 min, systemd API), endpoints
+  `/api/attribution`, contrato `dashboard/API.md`, `deploy-ec2-app.ps1`,
+  `README_EC2_APP.md`.
+- **Por que:** Correr diff engine y atribucion en la misma EC2 del lab (ADR-001-A)
+  sin depender del PC; base para que Isidora consuma atribucion desde la API.
+- **Archivos:** `src/netenforcer/pipeline/`, `extractor/runner.py`,
+  `dashboard/attribution_service.py`, `dashboard/api.py`, `config/settings.py`,
+  `05_Laboratorio/Scripts_Setup/install-netenforcer-ec2.sh`,
+  `07_Pruebas/deploy-ec2-app.ps1`, `tests/dashboard/test_attribution_api.py`
+- **Notas:** Deploy verificado en EC2 (sep 2026): API activa, pipeline extract+diff+atribucion OK; r1 drift + operador1 via `/api/devices/r1/attribution`.
 
 ---
 

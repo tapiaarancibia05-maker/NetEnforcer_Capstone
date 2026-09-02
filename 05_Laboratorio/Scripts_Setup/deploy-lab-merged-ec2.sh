@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Despliega lab unificado (FRR + AAA) en EC2 netenforcer-lab.
+# Requiere archivos en /opt/netenforcer/lab/ (lab.clab.yml + aaa/ + SoT FRR).
+set -euo pipefail
+
+LAB_ROOT="${LAB_ROOT:-/opt/netenforcer/lab}"
+CLAB_PREFIX="clab-netenforcer-dev"
+SOT_FRR="${SOT_FRR:-/opt/netenforcer/lab/sot/frr}"
+
+echo "=== CLAB DEPLOY ==="
+cd "$LAB_ROOT"
+containerlab deploy -t "$LAB_ROOT/lab.clab.yml" --reconfigure
+
+echo "=== FRR SoT ==="
+touch /tmp/vtysh.conf
+for n in r1 r2 r3 r4 sw1; do
+  C="${CLAB_PREFIX}-${n}"
+  docker cp "${SOT_FRR}/${n}.conf" "${C}:/etc/frr/frr.conf"
+  docker cp "${SOT_FRR}/../daemons.conf" "${C}:/etc/frr/daemons" 2>/dev/null \
+    || docker cp "${LAB_ROOT}/frr/daemons.conf" "${C}:/etc/frr/daemons"
+  docker cp /tmp/vtysh.conf "${C}:/etc/frr/vtysh.conf"
+  docker exec "${C}" chown frr:frr /etc/frr/frr.conf /etc/frr/daemons /etc/frr/vtysh.conf
+done
+
+sleep 2
+for n in r1 r2 r3 r4 sw1; do
+  C="${CLAB_PREFIX}-${n}"
+  docker exec "${C}" sh -c 'pkill -9 ospfd 2>/dev/null || true; rm -f /var/run/frr/ospfd.pid'
+done
+sleep 2
+for n in r1 r2 r3 r4 sw1; do
+  C="${CLAB_PREFIX}-${n}"
+  docker exec "${C}" sh -c 'pgrep zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
+  docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1
+done
+sleep 3
+for n in r1 r2 r3 r4 sw1; do docker exec "${CLAB_PREFIX}-${n}" vtysh -b; done
+sleep 5
+
+echo "=== RADIUS ==="
+RAD="${CLAB_PREFIX}-radius"
+docker cp "${LAB_ROOT}/aaa/radius/authorize.lab" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
+docker cp "${LAB_ROOT}/aaa/radius/clients.lab.conf" "${RAD}:/etc/raddb/clients.lab.conf"
+docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
+docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
+sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
+sed -i '/authorize\.lab/d' /tmp/authorize
+echo '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
+echo '$INCLUDE authorize.lab' >> /tmp/authorize
+docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
+docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
+docker restart "${RAD}"
+sleep 4
+
+echo "=== FW1 BASELINE ==="
+docker cp "${LAB_ROOT}/aaa/fw1-baseline-rules.sh" "${CLAB_PREFIX}-fw1:/tmp/fw1-baseline-rules.sh"
+docker exec "${CLAB_PREFIX}-fw1" sh /tmp/fw1-baseline-rules.sh
+
+echo "=== AUTH SCRIPT ==="
+mkdir -p "${LAB_ROOT}/aaa/auth"
+chmod +x "${LAB_ROOT}/aaa/auth/ne-auth-vtysh.sh"
+
+echo "=== CHECKS ==="
+docker ps --format '{{.Names}} {{.Status}}' | grep netenforcer-dev
+docker exec "${CLAB_PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
+docker exec "${CLAB_PREFIX}-host-aaa" ping -c 2 -W 2 10.2.10.1 || true
+docker exec "${RAD}" radtest operador1 'LabOp1!' 127.0.0.1 0 testing123 2>&1 | tail -3
+NE_USER=operador1 NE_PASS='LabOp1!' "${LAB_ROOT}/aaa/auth/ne-auth-vtysh.sh" r1 --check
+
+echo "DEPLOY_MERGED_OK"

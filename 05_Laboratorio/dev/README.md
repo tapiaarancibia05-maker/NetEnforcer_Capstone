@@ -1,12 +1,31 @@
-# Laboratorio de desarrollo local (Containerlab)
+# Laboratorio Containerlab (YAML compartido)
 
-**Lab en esta PC (Docker Desktop):** 4 routers FRR + 1 switch L3 (FRR) + 2 hosts Alpine.
+**Lab canónico del equipo (desde 25 ago 2026):** EC2 AWS (`netenforcer-lab`, Containerlab nativo).  
+Ahí se actualiza topología, configs en vivo, nodos nuevos y demos. El PC = Cursor/Git/`netenforcer diff` o `07_Pruebas/probar-r2-aws.ps1`.
 
-Nokia SR Linux no se usa aquí (no bootea en Docker Desktop). `sw1` es un **L3 switch** con FRR/OSPF.
+**Desde 2026-09-01:** el lab canónico incluye el **módulo AAA** (fw1, RADIUS, syslog, host-aaa) integrado en la misma topología — antes vivía solo en `netenforcer-sandbox`.
 
-Management: `172.20.20.0/24`.
+**Esta carpeta:** el mismo `lab.clab.yml` / SoT FRR + `aaa/` para firewall/auth. El deploy en Docker Desktop abajo es **opcional** (respaldo offline), no la fuente de verdad del lab.
 
-## Desplegar
+Topología: 4 routers FRR + 1 switch L3 (FRR) + 2 hosts Alpine + **fw1 + RADIUS + syslog + host-aaa**.  
+Nokia SR Linux no bootea en Docker Desktop; `sw1` es FRR L3. En AWS, Nokia/firewall quedan para fases posteriores (créditos).
+
+Management: `172.20.20.0/24` (dentro de Docker/clab, no es CIDR de la VPC).
+
+## Desplegar en EC2 (lab unificado)
+
+```bash
+# En netenforcer-lab vía SSM (desde el PC, tras generar JSON):
+cd 05_Laboratorio/Scripts_Setup
+python gen-ssm-upload-merged-lab.py
+python gen-ssm-deploy-merged-lab.py   # deploy + clab --reconfigure
+# Si FRR/RADIUS fallan, post-fix:
+python gen-ssm-fix-merged-lab.py
+```
+
+Archivos en la EC2: `/opt/netenforcer/lab/` (`lab.clab.yml`, `aaa/`, `sot/frr/`).
+
+## Desplegar local (Docker Desktop, opcional)
 
 ```powershell
 cd C:\Users\tapia\Documentos\NetEnforcer_Capstone\05_Laboratorio\dev
@@ -24,12 +43,25 @@ No usar `docker restart` en nodos FRR (corta los veth).
 ## Topología
 
 ```
+                    host-aaa ---- fw1 ---- r1 -------- r2 ---- host2
+                                  |  \     |          |
+                               radius syslog r3 -------- r4
+                                            |          |
+host1 ---- r1 (eth2)                        +--- sw1 --+
+```
+
+**Core FRR** (sin cambios de IP desde ago 2025):
+
+```
 host1 ---- r1 -------- r2 ---- host2
             |          |
            r3 -------- r4
             |          |
             +--- sw1 --+
 ```
+
+**Módulo AAA** (añadido sep 2026): `host-aaa` → `fw1` → `r1:eth4` (10.2.20.0/24); `fw1` enlaza `radius` y `syslog`.  
+Detalle: [`aaa/README.md`](aaa/README.md).
 
 OSPF area 0 en todos los enlaces entre r1–r4 y sw1. Las LAN hacia host1/host2 no anuncian OSPF.
 
@@ -42,8 +74,18 @@ OSPF area 0 en todos los enlaces entre r1–r4 y sw1. Las LAN hacia host1/host2 
 | sw1 | 172.20.20.25 | 10.1.35.2 (r3), 10.1.45.2 (r4) |
 | host1 | 172.20.20.31 | 10.1.13.10 |
 | host2 | 172.20.20.32 | 10.1.23.10 |
+| host-aaa | 172.20.20.33 | 10.2.10.10 (LAN no confiable) |
+| radius | 172.20.20.40 | — |
+| syslog | 172.20.20.41 | — |
+| fw1 | 172.20.20.50 | 10.2.10.1 (LAN), 10.2.20.1 (hacia r1) |
 
-SoT: `04_Source_of_Truth/frr/`.
+SoT: `04_Source_of_Truth/frr/`; fw1 baseline: `dev/aaa/sot/fw1-baseline.rules`.
+
+## Acceso autenticado (EC2)
+
+```bash
+sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
+```
 
 ## Extraer configs
 

@@ -1,0 +1,1 @@
+{"commands":["containerlab deploy -t /opt/netenforcer/lab/lab.clab.yml --reconfigure 2>&1 | tail -n 15","sleep 5","docker exec clab-netenforcer-dev-r1 ip -br addr","echo REDEPLOY_OK"]}

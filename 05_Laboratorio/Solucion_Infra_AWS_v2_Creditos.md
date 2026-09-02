@@ -1,9 +1,11 @@
 # Solución de infraestructura AWS — v2 (créditos hasta dic 2026)
 
 **Estado:** vigente para R1/R2  
-**Fecha:** 23 agosto 2026  
+**Fecha:** 23 agosto 2026 (enmienda 25 ago: lab canónico = solo AWS)  
 **Reemplaza en tamaños/costo:** el handoff del 22 ago (`t3.xlarge` 24/7) y la 2.ª EC2 del ADR-001.  
 **No cambia:** región `us-east-1`, lab containerizado, vendors del ADR (Nokia/cEOS **después**).
+
+**Lab canónico:** actualizaciones de topología/configs/demos → **EC2**. PC local no es el lab del equipo.
 
 ---
 
