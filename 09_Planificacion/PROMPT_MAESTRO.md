@@ -127,6 +127,9 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   Buzón: [`Mensajes_Equipo/Isidora_R3.md`](./Mensajes_Equipo/Isidora_R3.md).
 - **Pruebas R2:** [`07_Pruebas/CLI_PASO_A_PASO.md`](../07_Pruebas/CLI_PASO_A_PASO.md),
   [`README_EC2_APP.md`](../07_Pruebas/README_EC2_APP.md).
+- **Tarea R2 pendiente (Cristian):** incorporar cambios planificados a SoT
+  (`netenforcer sot promote`) — ver [`TAREAS_R2_Cristian.md`](./TAREAS_R2_Cristian.md).
+  Preguntar en Cursor: *«¿qué tarea tengo?»*
 - **Pendiente:** remediación/rollback (Fase 6), alertas Slack/Teams, nginx público.
 
 ## 10. Prompt corto para pegar en chat

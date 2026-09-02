@@ -26,6 +26,9 @@ se identifica como **Isidora / R3**, o abre sesión indicando rol R3:
 2. Resumir los mensajes con estado **`nuevo`** (fecha, de quién, asunto, puntos clave).
 3. Si no hay mensajes `nuevo`, decirlo explícitamente.
 
+**Nota:** Isidora (R3) trabaja en **VS Code**, no en Cursor/Kiro. Sus mensajes
+están en `Isidora_R3.md` para leerlos en el repo; no asumir asistente IA en su IDE.
+
 ## Al crear mensajes nuevos
 
 - Añadir sección numerada en el archivo del destinatario (`Mensaje N — …`).
