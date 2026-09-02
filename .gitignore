@@ -66,3 +66,6 @@ package-lock.json
 # JSON generado para AWS SSM (payloads base64)
 05_Laboratorio/Scripts_Setup/ssm-*-params.json
 !05_Laboratorio/Scripts_Setup/ssm-bootstrap-params.json
+
+# Trabajo local — no subir a GitHub hasta nuevo aviso
+Local_NoGit/

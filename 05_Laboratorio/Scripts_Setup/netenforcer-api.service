@@ -1,0 +1,16 @@
+[Unit]
+Description=NetEnforcer Dashboard API (FastAPI)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/netenforcer/app/03_Codigo_Fuente
+EnvironmentFile=/opt/netenforcer/app/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/netenforcer/app/03_Codigo_Fuente/venv/bin/uvicorn netenforcer.dashboard.api:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

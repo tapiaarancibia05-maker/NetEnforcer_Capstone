@@ -31,9 +31,14 @@ $script = @'
 set -eu
 echo "===DOCKER==="
 docker ps --format "{{.Names}} {{.Status}}"
-R1=$(docker ps --format "{{.Names}}" | grep -E "r1$" | head -n 1)
-H1=$(docker ps --format "{{.Names}}" | grep -E "host1$" | head -n 1)
+FRR_COUNT=$(docker ps --format "{{.Names}}" | grep -cE 'clab-netenforcer-dev-r[1-4]$|clab-netenforcer-dev-sw1$' || true)
+AAA_COUNT=$(docker ps --format "{{.Names}}" | grep -cE 'clab-netenforcer-dev-(fw1|radius|syslog|host-aaa)$' || true)
+echo "===COUNTS==="
+echo "frr=${FRR_COUNT} aaa=${AAA_COUNT}"
+R1=$(docker ps --format "{{.Names}}" | grep -E "dev-r1$" | head -n 1)
+H1=$(docker ps --format "{{.Names}}" | grep -E "dev-host1$" | head -n 1)
 if [ -z "$R1" ]; then echo "NO_R1"; exit 1; fi
+if [ "$FRR_COUNT" -lt 5 ]; then echo "FRR_INCOMPLETE"; exit 1; fi
 echo "===R1_NAME==="
 echo "$R1"
 echo "===R1_INT==="
@@ -43,10 +48,13 @@ docker exec "$R1" vtysh -c "show ip ospf neighbor" || true
 echo "===PING==="
 docker exec "$H1" ping -c 2 -W 2 10.1.13.1 || true
 for n in r1 r2 r3 r4 sw1; do
-  C=$(docker ps --format "{{.Names}}" | grep -E "${n}$" | head -n 1)
+  C=$(docker ps --format "{{.Names}}" | grep -E "dev-${n}$" | head -n 1)
   echo "===RUN_${n}==="
   docker exec "$C" vtysh -c "show running-config" || true
 done
+FW=$(docker ps --format "{{.Names}}" | grep -E "dev-fw1$" | head -n 1)
+echo "===RUN_fw1==="
+docker exec "$FW" iptables-save -t filter || true
 echo "===END==="
 '@
 
@@ -77,6 +85,13 @@ if ($inv.Status -ne "Success") {
 }
 
 Write-Host $text.Substring(0, [Math]::Min(1800, $text.Length))
+if ($text -match "FRR_INCOMPLETE") { throw "Faltan contenedores FRR (r1-r4, sw1). Corre fix en la EC2." }
+if ($text -notmatch "frr=5") {
+    Write-Host "AVISO: se esperaban 5 nodos FRR en COUNTS." -ForegroundColor Yellow
+}
+if ($text -notmatch "aaa=4") {
+    Write-Host "AVISO: modulo AAA incompleto (fw1/radius/syslog/host-aaa). Diff FRR sigue igual." -ForegroundColor Yellow
+}
 if ($text -notmatch "Full") {
     throw "OSPF no esta en Full. Mira el bloque R1_OSPF arriba."
 }
@@ -87,7 +102,7 @@ if ($text -notmatch "0% packet loss" -and $text -notmatch "2 packets received") 
 Write-Host "=== 3/4 Guardar extracts en tu PC ===" -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $ExtractDir | Out-Null
 $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
-foreach ($n in @("r1", "r2", "r3", "r4", "sw1")) {
+foreach ($n in @("r1", "r2", "r3", "r4", "sw1", "fw1")) {
     $marker = "===RUN_${n}==="
     $idx = $text.IndexOf($marker)
     if ($idx -lt 0) { throw "No vino running-config de $n" }

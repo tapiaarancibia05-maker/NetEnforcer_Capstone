@@ -3,64 +3,18 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
 import click
 from nornir import InitNornir
-from nornir.core.task import Result, Task
 
 from netenforcer.config.settings import get_settings
-from netenforcer.extractor.frr import FrrExtractor
-from netenforcer.extractor.srlinux import SrlinuxExtractor
+from netenforcer.config.sot_registry import get_entry, iter_entries
+from netenforcer.extractor.runner import extract_hosts
 from netenforcer.utils.logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
-
-_EXTRACTORS = {
-    "srlinux": SrlinuxExtractor,
-    "frr": FrrExtractor,
-}
-
-
-def _apply_credentials(nr, username: str, password: str) -> None:
-    """Inyecta usuario/clave desde Settings en el inventario.
-
-    Args:
-        nr: Instancia Nornir.
-        username: Usuario SSH.
-        password: Contraseña SSH.
-    """
-    nr.inventory.defaults.username = username
-    nr.inventory.defaults.password = password
-    for host in nr.inventory.hosts.values():
-        if not host.username:
-            host.username = username
-        if not host.password:
-            host.password = password
-
-
-def _extract_task(task: Task) -> Result:
-    """Tarea Nornir que despacha al extractor del grupo del host.
-
-    Args:
-        task: Tarea Nornir.
-
-    Returns:
-        Resultado con el texto de configuración.
-    """
-    groups = {g.name if hasattr(g, "name") else str(g) for g in task.host.groups}
-    extractor_cls = None
-    for group_name, cls in _EXTRACTORS.items():
-        if group_name in groups:
-            extractor_cls = cls
-            break
-    if extractor_cls is None:
-        logger.warning("Sin extractor para %s (grupos=%s); se omite", task.host.name, groups)
-        return Result(host=task.host, result="", skipped=True)
-    config_text = extractor_cls().extract(task)
-    return Result(host=task.host, result=config_text)
 
 
 @click.group()
@@ -72,55 +26,67 @@ def cli() -> None:
 @cli.command("extract")
 @click.option("--host", "host_name", default=None, help="Nombre de host del inventario.")
 @click.option("--all", "extract_all", is_flag=True, help="Extraer todos los hosts.")
-def extract_cmd(host_name: Optional[str], extract_all: bool) -> None:
+@click.option(
+    "--monitored",
+    "monitored_only",
+    is_flag=True,
+    help="Solo hosts con SoT registrada (r1-r4, sw1, fw1).",
+)
+def extract_cmd(
+    host_name: Optional[str],
+    extract_all: bool,
+    monitored_only: bool,
+) -> None:
     """Extrae running-config y lo guarda en disco.
 
     Args:
         host_name: Un host concreto.
         extract_all: Extraer el inventario completo.
+        monitored_only: Solo hosts del registro SoT (recomendado en EC2).
     """
-    if not host_name and not extract_all:
-        raise click.UsageError("Indica --host NOMBRE o --all")
+    if not host_name and not extract_all and not monitored_only:
+        raise click.UsageError("Indica --host NOMBRE, --all o --monitored")
 
     settings = get_settings()
-    inventory_dir = settings.nornir_inventory_dir
-    nr = InitNornir(
-        runner={"plugin": "threaded", "options": {"num_workers": 10}},
-        inventory={
-            "plugin": "SimpleInventory",
-            "options": {
-                "host_file": str(inventory_dir / "hosts.yaml"),
-                "group_file": str(inventory_dir / "groups.yaml"),
-                "defaults_file": str(inventory_dir / "defaults.yaml"),
-            },
-        },
-        logging={"enabled": False},
-    )
-    _apply_credentials(nr, settings.lab_username, settings.lab_password)
 
     if host_name:
-        nr = nr.filter(name=host_name)
-        if not nr.inventory.hosts:
+        host_ids = [host_name]
+        inventory_dir = settings.nornir_inventory_dir
+        nr = InitNornir(
+            runner={"plugin": "threaded", "options": {"num_workers": 1}},
+            inventory={
+                "plugin": "SimpleInventory",
+                "options": {
+                    "host_file": str(inventory_dir / "hosts.yaml"),
+                    "group_file": str(inventory_dir / "groups.yaml"),
+                    "defaults_file": str(inventory_dir / "defaults.yaml"),
+                },
+            },
+            logging={"enabled": False},
+        )
+        if host_name not in nr.inventory.hosts:
             raise click.ClickException(f"Host no encontrado: {host_name}")
+    elif monitored_only:
+        host_ids = [e.host_id for e in iter_entries()]
+    else:
+        inventory_dir = settings.nornir_inventory_dir
+        nr = InitNornir(
+            runner={"plugin": "threaded", "options": {"num_workers": 1}},
+            inventory={
+                "plugin": "SimpleInventory",
+                "options": {
+                    "host_file": str(inventory_dir / "hosts.yaml"),
+                    "group_file": str(inventory_dir / "groups.yaml"),
+                    "defaults_file": str(inventory_dir / "defaults.yaml"),
+                },
+            },
+            logging={"enabled": False},
+        )
+        host_ids = list(nr.inventory.hosts.keys())
 
-    result = nr.run(task=_extract_task, name="extract-running-config")
-    output_dir = settings.extracted_configs_dir
-    output_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-
-    for hostname, multi in result.items():
-        first = multi[0]
-        skipped = bool(getattr(first, "skipped", False))
-        if skipped:
-            logger.info("Se omite %s (sin extractor de running-config)", hostname)
-            continue
-        if multi.failed or not first.result:
-            logger.error("No se guardó config de %s", hostname)
-            continue
-        text = str(multi[0].result)
-        path = output_dir / f"{hostname}_{stamp}.txt"
-        path.write_text(text, encoding="utf-8")
-        logger.info("Config guardada: %s", path)
+    saved = extract_hosts(host_ids, settings)
+    if not saved:
+        raise click.ClickException("No se guardo ningun extract")
 
 
 def _latest_extract(output_dir: Path, host_name: str) -> Optional[Path]:
@@ -153,37 +119,118 @@ def diff_cmd(host_name: Optional[str], diff_all: bool) -> None:
         raise click.UsageError("Indica --host NOMBRE o --all")
 
     settings = get_settings()
-    sot_dir = settings.sot_dir
     output_dir = settings.extracted_configs_dir
-    hosts = [host_name] if host_name else sorted(p.stem for p in sot_dir.glob("*.conf"))
-    if not hosts:
-        raise click.ClickException(f"No hay SoT en {sot_dir}")
+
+    if host_name:
+        entry = get_entry(host_name)
+        if entry is None:
+            raise click.ClickException(f"Sin SoT registrada para: {host_name}")
+        hosts_to_check = [entry]
+    else:
+        hosts_to_check = list(iter_entries())
 
     any_drift = False
-    for name in hosts:
-        sot_path = sot_dir / f"{name}.conf"
+    for entry in hosts_to_check:
+        sot_path = entry.resolve(settings)
         if not sot_path.is_file():
-            logger.warning("Sin SoT para %s (%s)", name, sot_path)
+            logger.warning("Sin SoT para %s (%s)", entry.host_id, sot_path)
             continue
-        extract_path = _latest_extract(output_dir, name)
+        extract_path = _latest_extract(output_dir, entry.host_id)
         if extract_path is None:
-            logger.warning("Sin extract para %s; corre netenforcer extract --host %s", name, name)
+            logger.warning(
+                "Sin extract para %s; corre netenforcer extract --host %s",
+                entry.host_id,
+                entry.host_id,
+            )
             continue
         result = compare_configs(
-            name,
+            entry.host_id,
             sot_path.read_text(encoding="utf-8"),
             extract_path.read_text(encoding="utf-8"),
+            kind=entry.kind,
         )
         if not result.has_drift:
-            logger.info("%s: sin drift (%s líneas iguales)", name, result.equal_count)
+            logger.info("%s: sin drift (%s líneas iguales)", entry.host_id, result.equal_count)
             continue
         any_drift = True
-        logger.warning("%s: DRIFT (%s cambios)", name, len(result.changes))
+        logger.warning("%s: DRIFT (%s cambios)", entry.host_id, len(result.changes))
         for change in result.changes:
             verb = "falta en equipo" if change.operation == "delete" else "extra en equipo"
             logger.warning("  [%s] %s: %s", change.severity, verb, change.line)
 
     if any_drift:
+        raise SystemExit(1)
+
+
+@cli.command("informe")
+@click.option(
+    "--syslog-file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="Archivo syslog local (device-auth / device-config).",
+)
+@click.option(
+    "--syslog-docker",
+    is_flag=True,
+    help="Leer syslog del contenedor lab (EC2; ver SYSLOG_CONTAINER en .env).",
+)
+@click.option(
+    "--host",
+    "host_names",
+    multiple=True,
+    help="Host a correlacionar (default: r1, r2 con login RADIUS).",
+)
+@click.option(
+    "--json-out",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Ruta para guardar informe JSON.",
+)
+def informe_cmd(
+    syslog_file: Optional[Path],
+    syslog_docker: bool,
+    host_names: tuple[str, ...],
+    json_out: Optional[Path],
+) -> None:
+    """Diff + atribucion: cruza drift con syslog (quien/cuando)."""
+    from netenforcer.atribucion import (
+        build_reports,
+        default_attribution_hosts,
+        render_text,
+        write_json_report,
+    )
+    from netenforcer.atribucion.syslog_lab import fetch_lab_syslog
+
+    if not syslog_file and not syslog_docker:
+        raise click.UsageError("Indica --syslog-file RUTA o --syslog-docker")
+    if syslog_file and syslog_docker:
+        raise click.UsageError("Usa solo uno: --syslog-file o --syslog-docker")
+
+    settings = get_settings()
+    hosts = list(host_names) if host_names else default_attribution_hosts()
+    if syslog_docker:
+        syslog_text = fetch_lab_syslog(settings)
+    else:
+        syslog_text = syslog_file.read_text(encoding="utf-8")  # type: ignore[union-attr]
+    reports = build_reports(syslog_text, hosts, settings)
+
+    click.echo(render_text(reports))
+
+    out_path = json_out or settings.attribution_json_path
+    write_json_report(reports, out_path)
+    logger.info("Informe JSON: %s", out_path)
+
+    if any(r.has_drift for r in reports):
+        raise SystemExit(1)
+
+
+@cli.command("pipeline")
+def pipeline_cmd() -> None:
+    """Extract + diff + atribucion (cron EC2)."""
+    from netenforcer.pipeline.run import run_pipeline
+
+    result = run_pipeline()
+    if result.get("diff", {}).get("any_drift"):
         raise SystemExit(1)
 
 

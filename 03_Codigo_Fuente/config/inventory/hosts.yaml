@@ -41,3 +41,9 @@ host2:
     - alpine
   data:
     container: clab-netenforcer-dev-host2
+fw1:
+  hostname: 172.20.20.50
+  groups:
+    - firewall
+  data:
+    container: clab-netenforcer-dev-fw1

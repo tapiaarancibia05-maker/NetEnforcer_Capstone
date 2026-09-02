@@ -7,16 +7,25 @@ from typing import Literal
 Severity = Literal["high", "medium", "low"]
 
 
-def classify_line(line: str) -> Severity:
+def classify_line(line: str, *, kind: str = "frr") -> Severity:
     """Asigna severidad a una línea de drift.
 
     Args:
         line: Línea de config (ya normalizada).
+        kind: Tipo de config (`frr` o `iptables`).
 
     Returns:
-        `high` si toca interfaz/OSPF, `medium` hostname, `low` el resto.
+        Severidad según impacto en red.
     """
     lowered = line.lower().lstrip()
+    if kind == "iptables":
+        if lowered.startswith("-a forward") and "drop" in lowered:
+            return "high"
+        if lowered.startswith("-a forward"):
+            return "high"
+        if lowered.startswith(":forward "):
+            return "high"
+        return "medium"
     if lowered.startswith("hostname "):
         return "medium"
     if lowered.startswith(("interface ", "ip address", "router ospf", "ospf ", "network ")):

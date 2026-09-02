@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Post-deploy: FRR OSPF + RADIUS + auth (lab unificado).
+set -euo pipefail
+PREFIX="clab-netenforcer-dev"
+LAB="/opt/netenforcer/lab"
+SOT="${LAB}/sot/frr"
+
+touch /tmp/vtysh.conf
+for n in r1 r2 r3 r4 sw1; do
+  C="${PREFIX}-${n}"
+  docker cp "${SOT}/${n}.conf" "${C}:/etc/frr/frr.conf"
+  docker cp "${LAB}/sot/daemons.conf" "${C}:/etc/frr/daemons"
+  docker cp /tmp/vtysh.conf "${C}:/etc/frr/vtysh.conf"
+  docker exec "${C}" chown frr:frr /etc/frr/frr.conf /etc/frr/daemons /etc/frr/vtysh.conf
+done
+
+for n in r1 r2 r3 r4 sw1; do
+  C="${PREFIX}-${n}"
+  docker exec "${C}" sh -c 'pkill -9 ospfd 2>/dev/null || true; rm -f /var/run/frr/ospfd.pid'
+done
+sleep 2
+for n in r1 r2 r3 r4 sw1; do
+  C="${PREFIX}-${n}"
+  docker exec "${C}" sh -c 'pgrep zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
+  docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1
+done
+sleep 3
+for n in r1 r2 r3 r4 sw1; do docker exec "${PREFIX}-${n}" vtysh -b; done
+sleep 5
+
+RAD="${PREFIX}-radius"
+docker cp "${LAB}/aaa/radius/authorize.lab" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
+docker cp "${LAB}/aaa/radius/clients.lab.conf" "${RAD}:/etc/raddb/clients.lab.conf"
+docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
+docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
+sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
+sed -i '/authorize\.lab/d' /tmp/authorize
+printf '%s\n' '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
+printf '%s\n' '$INCLUDE authorize.lab' >> /tmp/authorize
+docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
+docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
+docker restart "${RAD}"
+sleep 4
+
+chmod +x "${LAB}/aaa/auth/ne-auth-vtysh.sh"
+sed -i 's/\r$//' "${LAB}/aaa/auth/ne-auth-vtysh.sh"
+
+docker exec "${PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
+docker exec "${RAD}" radtest operador1 'LabOp1!' 127.0.0.1 0 testing123 2>&1 | tail -2
+NE_USER=operador1 NE_PASS='LabOp1!' "${LAB}/aaa/auth/ne-auth-vtysh.sh" r1 --check
+echo FIX_MERGED_OK

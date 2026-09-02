@@ -68,9 +68,10 @@ Sin ese plugin la sesión interactiva no existe; `aws ssm send-command` (el scri
 docker ps --format '{{.Names}} {{.Status}}'
 ```
 
-**Bien:** 7 líneas `Up`, nombres tipo `clab-netenforcer-dev-r1`, `r2`, `r3`, `r4`, `sw1`, `host1`, `host2`.  
-**Mal:** 0 líneas → avisa a Constanza; no sigas.  
-**Prohibido:** `docker restart` en esos nombres.
+**Bien:** 12 líneas `Up` (5 FRR + sw1 + 2 hosts + 4 AAA: fw1, radius, syslog, host-aaa).  
+También puede aparecer `gns3-server` (opcional, no es parte del lab canónico).  
+**Mal:** menos de 5 nodos FRR `Up` → redeploy/fix (ver `README_DIFF_LAB_AWS.md`).  
+**Prohibido:** `docker restart` en nodos FRR.
 
 Si el nombre no es `clab-netenforcer-dev-r1` sino otro (cópialo de `docker ps`) y úsalo en los comandos de abajo.
 

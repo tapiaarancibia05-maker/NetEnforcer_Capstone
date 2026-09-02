@@ -25,17 +25,19 @@ sin_sot:
 
 def _build_settings(tmp_path: Path) -> Settings:
     inventory_dir = tmp_path / "inventory"
-    sot_dir = tmp_path / "sot"
+    sot_root = tmp_path / "sot_root"
+    frr_dir = sot_root / "frr"
     extracted_dir = tmp_path / "extracted"
     inventory_dir.mkdir()
-    sot_dir.mkdir()
+    frr_dir.mkdir(parents=True)
     extracted_dir.mkdir()
     (inventory_dir / "hosts.yaml").write_text(_HOSTS_YAML, encoding="utf-8")
-    (sot_dir / "r1.conf").write_text("hostname r1\ninterface eth1\n", encoding="utf-8")
-    (sot_dir / "r2.conf").write_text("hostname r2\n", encoding="utf-8")
+    (frr_dir / "r1.conf").write_text("hostname r1\ninterface eth1\n", encoding="utf-8")
+    (frr_dir / "r2.conf").write_text("hostname r2\n", encoding="utf-8")
     return Settings(
         nornir_inventory_dir=inventory_dir,
-        sot_dir=sot_dir,
+        sot_root=sot_root,
+        sot_dir=frr_dir,
         extracted_configs_dir=extracted_dir,
     )
 

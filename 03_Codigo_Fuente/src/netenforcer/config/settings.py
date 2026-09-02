@@ -23,6 +23,7 @@ class Settings(BaseSettings):
         extracted_configs_dir: Directorio de salida de running-config.
         nornir_inventory_dir: Carpeta con hosts/groups/defaults YAML.
         sot_dir: Carpeta SoT FRR (`04_Source_of_Truth/frr`).
+        sot_root: Raíz del SoT (`04_Source_of_Truth/`).
     """
 
     model_config = SettingsConfigDict(
@@ -36,7 +37,20 @@ class Settings(BaseSettings):
     lab_enable_password: str = ""
     extracted_configs_dir: Path = _CODE_ROOT / "extracted_configs"
     nornir_inventory_dir: Path = _CODE_ROOT / "config" / "inventory"
+    sot_root: Path = _REPO_ROOT / "04_Source_of_Truth"
     sot_dir: Path = _REPO_ROOT / "04_Source_of_Truth" / "frr"
+    state_dir: Path = _CODE_ROOT / "var" / "netenforcer"
+    syslog_container: str = "clab-netenforcer-dev-syslog"
+    dashboard_cors_origins: str = "http://localhost:5173"
+
+    @property
+    def attribution_json_path(self) -> Path:
+        """Ruta del ultimo informe de atribucion (pipeline / API)."""
+        return self.state_dir / "attribution" / "latest.json"
+
+    def cors_origin_list(self) -> list[str]:
+        """Origenes CORS separados por coma."""
+        return [o.strip() for o in self.dashboard_cors_origins.split(",") if o.strip()]
 
 
 def get_settings() -> Settings:

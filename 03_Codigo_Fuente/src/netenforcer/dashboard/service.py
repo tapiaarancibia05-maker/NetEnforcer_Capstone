@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from netenforcer.config.settings import Settings, get_settings
+from netenforcer.config.sot_registry import get_entry, iter_entries
 from netenforcer.diff_engine.lcs import line_opcodes
 from netenforcer.diff_engine.normalize import normalize_config
 
@@ -16,6 +17,7 @@ _GROUP_LABELS = {
     "frr": "FRR (Linux)",
     "srlinux": "Nokia SR Linux",
     "alpine": "Host Linux",
+    "firewall": "Firewall Linux",
 }
 
 _OP_TO_DIFF_TYPE = {"equal": "unchanged", "insert": "added", "delete": "removed"}
@@ -67,7 +69,10 @@ def _device_type(groups: list[str]) -> str:
 
 def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail | None:
     """Arma un `DeviceDetail`, o None si el host no tiene SoT (no se monitorea)."""
-    sot_path = settings.sot_dir / f"{name}.conf"
+    entry = get_entry(name)
+    if entry is None:
+        return None
+    sot_path = entry.resolve(settings)
     if not sot_path.is_file():
         return None
 
@@ -82,8 +87,8 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
             id=name, ip=ip, type=device_type, role=role, status="no-data", last_check=None
         )
 
-    sot_lines = normalize_config(sot_path.read_text(encoding="utf-8"))
-    running_lines = normalize_config(extract_path.read_text(encoding="utf-8"))
+    sot_lines = normalize_config(sot_path.read_text(encoding="utf-8"), kind=entry.kind)
+    running_lines = normalize_config(extract_path.read_text(encoding="utf-8"), kind=entry.kind)
     opcodes = line_opcodes(sot_lines, running_lines)
     diff = [DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line) for op, line in opcodes]
     has_drift = any(d.type != "unchanged" for d in diff)
@@ -104,10 +109,15 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
 
 
 def list_devices(settings: Settings | None = None) -> list[DeviceDetail]:
-    """Equipos con SoT definida (los demás quedan fuera del dashboard)."""
+    """Equipos con SoT definida en el registro (los demás quedan fuera del dashboard)."""
     settings = settings or get_settings()
     hosts = _load_hosts(settings)
-    devices = (_build_device(settings, name, cfg or {}) for name, cfg in sorted(hosts.items()))
+    monitored = {e.host_id for e in iter_entries()}
+    devices = (
+        _build_device(settings, name, cfg or {})
+        for name, cfg in sorted(hosts.items())
+        if name in monitored
+    )
     return [d for d in devices if d is not None]
 
 

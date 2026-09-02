@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NetEnforcer R2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #0a0e16;
+    --surface: #121a26;
+    --surface-2: #1a2433;
+    --border: #263244;
+    --border-soft: #1c2734;
+    --text: #e8edf4;
+    --text-muted: #8695a8;
+    --text-faint: #5b6b80;
+    --accent: #5b9aff;
+    --accent-soft: rgba(91, 154, 255, 0.12);
+    --accent-line: rgba(91, 154, 255, 0.35);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.12);
+    --warn: #f0b429;
+    --warn-soft: rgba(240, 180, 41, 0.12);
+    --bad: #f2555a;
+    --bad-soft: rgba(242, 85, 90, 0.14);
+    --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+    --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "IBM Plex Mono", "SF Mono", Consolas, monospace;
+    --bar-h: 60px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    scroll-snap-type: y mandatory;
+    overflow-y: scroll;
+    height: 100vh;
+  }
+
+  section {
+    min-height: 100vh;
+    scroll-snap-align: start;
+    scroll-margin-top: var(--bar-h);
+    padding: calc(var(--bar-h) + 40px) 64px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-bottom: 1px solid var(--border-soft);
+    position: relative;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .eyebrow .idx {
+    font-weight: 600;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 3rem;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0 0 14px;
+    text-wrap: balance;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--text);
+    margin: 0 0 28px;
+    text-wrap: balance;
+    max-width: 46ch;
+  }
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+
+  p, li { font-size: 1.02rem; line-height: 1.62; color: #c7d1de; max-width: 62ch; }
+  strong { color: var(--text); font-weight: 600; }
+  ul { padding-left: 1.2em; margin: 10px 0; }
+  li { margin-bottom: 6px; }
+
+  .lede { font-size: 1.12rem; color: var(--text-muted); max-width: 56ch; margin: 0 0 6px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .grid2.wide-left { grid-template-columns: 1.2fr 1fr; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+  }
+  .card > p:last-child, .card > ul:last-child { margin-bottom: 0; }
+  .card-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin: 0 0 12px;
+  }
+
+  figure { margin: 0; }
+  figure.diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px 14px;
+  }
+  figure.diagram svg { width: 100%; height: auto; display: block; }
+  figcaption {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; }
+  th {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.76rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  td { color: #c7d1de; }
+  td code, li code, p code {
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+  .table-wrap { overflow-x: auto; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(52,211,153,0.3); }
+  .chip.warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(240,180,41,0.3); }
+  .chip.bad { color: var(--bad); background: var(--bad-soft); border-color: rgba(242,85,90,0.3); }
+  .chip.next { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+
+  .status-grid { display: flex; flex-direction: column; gap: 10px; }
+  .status-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+  }
+  .status-row .name { font-size: 0.95rem; color: var(--text); font-weight: 500; }
+  .status-row .name small { display: block; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-faint); font-weight: 400; margin-top: 2px; }
+
+  .term {
+    background: #060a11;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    line-height: 1.7;
+    overflow-x: auto;
+  }
+  .term .prompt { color: var(--text-faint); }
+  .term .ok-line { color: var(--ok); }
+  .term .bad-line { color: var(--bad); }
+  .term .warn-line { color: var(--warn); }
+  .term .dim { color: var(--text-faint); }
+
+  .agenda-list { list-style: none; padding: 0; margin: 0; max-width: 44ch; }
+  .agenda-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 1.08rem;
+    color: var(--text);
+  }
+  .agenda-list li:last-child { border-bottom: none; }
+  .agenda-list .n { font-family: var(--font-mono); color: var(--accent); font-size: 0.9rem; min-width: 1.4em; }
+  .agenda-list .d { font-family: var(--font-mono); color: var(--text-faint); font-size: 0.82rem; margin-left: auto; }
+
+  code.node-r { color: var(--accent); }
+  code.node-sw { color: var(--warn); }
+  code.node-h { color: var(--ok); }
+
+  .hint { font-size: 0.88rem; color: var(--text-faint); margin-top: 20px; }
+
+  /* top bar */
+  #topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--bar-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: rgba(10, 14, 22, 0.86);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-soft);
+    z-index: 20;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+  #topbar .mark { display: flex; align-items: baseline; gap: 10px; color: var(--text-muted); }
+  #topbar .mark b { color: var(--text); font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.02em; }
+  #topbar .pos { color: var(--text-faint); display: flex; gap: 10px; align-items: baseline; }
+  #topbar .pos .cur { color: var(--accent); font-weight: 600; }
+  #topbar .pos .label { color: var(--text-muted); min-width: 11ch; text-align: right; }
+
+  /* dot nav */
+  #dotnav {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 20;
+  }
+  #dotnav button {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    border: 1px solid var(--text-faint);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  #dotnav button:hover { border-color: var(--accent); }
+  #dotnav button.active { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+  #dotnav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  @media (max-width: 900px) {
+    .grid2, .grid2.wide-left { grid-template-columns: 1fr; }
+    section { padding: calc(var(--bar-h) + 28px) 24px 40px; }
+    h1 { font-size: 2.1rem; }
+    h2 { font-size: 1.5rem; }
+    #dotnav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+
+<div id="topbar">
+  <div class="mark"><b>NetEnforcer</b><span>· reunión R1–R4</span></div>
+  <div class="pos"><span class="cur" id="posCur">01</span><span>/ 09</span><span class="label" id="posLabel">Portada</span></div>
+</div>
+
+<nav id="dotnav" aria-label="Navegación de secciones"></nav>
+
+<section id="s0">
+  <span class="eyebrow"><span class="idx">R2</span> Automatización de red · 25 ago 2026</span>
+  <h1>NetEnforcer — Avances R2</h1>
+  <p class="lede">Cristian Tapia · Motor extract + diff · integración transversal del pipeline</p>
+  <p class="hint">Scroll o Page Down para avanzar · Repo: github.com/tapiaarancibia05-maker/NetEnforcer_Capstone</p>
+</section>
+
+<section id="s1">
+  <span class="eyebrow"><span class="idx">§</span> Agenda</span>
+  <h2>Qué revisamos hoy</h2>
+  <ol class="agenda-list">
+    <li><span class="n">01</span> Problema y meta<span class="d">contexto</span></li>
+    <li><span class="n">02</span> Pipeline R2 implementado<span class="d">estado</span></li>
+    <li><span class="n">03</span> Topología del lab<span class="d">infraestructura</span></li>
+    <li><span class="n">04</span> Lab AWS y pruebas R2<span class="d">validación</span></li>
+    <li><span class="n">05</span> Evidencia del diff<span class="d">resultados</span></li>
+    <li><span class="n">06</span> Pendientes y pedidos<span class="d">acuerdos</span></li>
+    <li><span class="n">07</span> Preguntas<span class="d">cierre</span></li>
+  </ol>
+</section>
+
+<section id="s2">
+  <span class="eyebrow"><span class="idx">§1</span> Contexto</span>
+  <h2>1. Problema y meta</h2>
+  <div class="grid2">
+    <div class="card">
+      <p class="card-label">Configuration drift</p>
+      <p>El equipo real de un router se desvía silenciosamente de la configuración aprobada en Git, sin que nadie lo note hasta que causa un incidente.</p>
+      <ul>
+        <li><strong>SoT</strong> — única fuente de verdad, versionada en Git</li>
+        <li><strong>Extract</strong> — running-config real, leída del lab</li>
+        <li><strong>Diff (LCS)</strong> — compara ambas y marca líneas de más o de menos</li>
+      </ul>
+      <p>Meta: detectar el drift en <strong>menos de 5 minutos</strong> desde que ocurre (automatización por cron — pendiente, ver sección 6).</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 640 260" role="img" aria-label="SoT en Git y running-config del lab entran al Diff Engine LCS, que resuelve en sin drift o DRIFT">
+        <defs>
+          <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="IBM Plex Mono, monospace" font-size="13">
+          <rect x="30" y="26" width="180" height="58" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="120" y="50" text-anchor="middle" fill="currentColor" font-weight="600">SoT (Git)</text>
+          <text x="120" y="68" text-anchor="middle" fill="var(--text-faint)" font-size="11">config aprobada</text>
+
+          <rect x="30" y="172" width="180" height="58" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="120" y="196" text-anchor="middle" fill="currentColor" font-weight="600">Running-config</text>
+          <text x="120" y="214" text-anchor="middle" fill="var(--text-faint)" font-size="11">estado real del lab</text>
+
+          <rect x="270" y="99" width="180" height="64" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="360" y="126" text-anchor="middle" fill="currentColor" font-weight="600">Diff Engine</text>
+          <text x="360" y="145" text-anchor="middle" fill="var(--text-faint)" font-size="11">algoritmo LCS</text>
+
+          <rect x="520" y="26" width="100" height="50" rx="6" fill="var(--ok-soft)" stroke="var(--ok)"/>
+          <text x="570" y="56" text-anchor="middle" fill="var(--ok)" font-weight="600">sin drift</text>
+
+          <rect x="520" y="182" width="100" height="50" rx="6" fill="var(--bad-soft)" stroke="var(--bad)"/>
+          <text x="570" y="212" text-anchor="middle" fill="var(--bad)" font-weight="600">DRIFT</text>
+
+          <path d="M210,55 L270,120" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#ar1)"/>
+          <path d="M210,201 L270,142" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#ar1)"/>
+          <path d="M450,118 L520,60" stroke="var(--ok)" stroke-width="1.5" fill="none" marker-end="url(#ar1)"/>
+          <path d="M450,144 L520,198" stroke="var(--bad)" stroke-width="1.5" fill="none" marker-end="url(#ar1)"/>
+        </g>
+      </svg>
+      <figcaption>SoT (Git) y running-config alimentan el Diff Engine; el resultado bifurca en sin drift / DRIFT.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="s3">
+  <span class="eyebrow"><span class="idx">§2</span> Estado</span>
+  <h2>2. Pipeline R2 (implementado)</h2>
+  <div class="grid2 wide-left">
+    <figure class="diagram">
+      <svg viewBox="0 0 940 260" role="img" aria-label="El lab FRR pasa por el extractor hacia extracted_configs; junto con el SoT en Git alimentan el Diff Engine LCS, que sale por exit 0 sin drift o exit 1 DRIFT">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="IBM Plex Mono, monospace" font-size="13">
+          <rect x="20" y="20" width="150" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="95" y="44" text-anchor="middle" fill="currentColor" font-weight="600">Lab FRR</text>
+          <text x="95" y="61" text-anchor="middle" fill="var(--text-faint)" font-size="10">r1–r4 + sw1 · ver §3</text>
+
+          <rect x="215" y="20" width="140" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="285" y="44" text-anchor="middle" fill="currentColor" font-weight="600">Extractor</text>
+          <text x="285" y="61" text-anchor="middle" fill="var(--text-faint)" font-size="10">docker exec vtysh</text>
+
+          <rect x="400" y="20" width="170" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="485" y="44" text-anchor="middle" fill="currentColor" font-weight="600">extracted_configs</text>
+          <text x="485" y="61" text-anchor="middle" fill="var(--text-faint)" font-size="10">snapshot local</text>
+
+          <rect x="20" y="170" width="150" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="95" y="194" text-anchor="middle" fill="currentColor" font-weight="600">SoT Git</text>
+          <text x="95" y="211" text-anchor="middle" fill="var(--text-faint)" font-size="10">04_Source_of_Truth/frr</text>
+
+          <rect x="620" y="90" width="150" height="76" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="695" y="121" text-anchor="middle" fill="currentColor" font-weight="600">Diff Engine</text>
+          <text x="695" y="140" text-anchor="middle" fill="var(--text-faint)" font-size="10">algoritmo LCS</text>
+
+          <rect x="820" y="20" width="105" height="50" rx="6" fill="var(--ok-soft)" stroke="var(--ok)"/>
+          <text x="872" y="50" text-anchor="middle" fill="var(--ok)" font-weight="600" font-size="12">exit 0</text>
+
+          <rect x="820" y="188" width="105" height="50" rx="6" fill="var(--bad-soft)" stroke="var(--bad)"/>
+          <text x="872" y="218" text-anchor="middle" fill="var(--bad)" font-weight="600" font-size="12">exit 1</text>
+
+          <path d="M170,48 L215,48" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+          <path d="M355,48 L400,48" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+          <path d="M485,76 L640,90" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+          <path d="M170,198 L620,140" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+          <path d="M770,110 L820,45" stroke="var(--ok)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+          <path d="M770,148 L820,213" stroke="var(--bad)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+        </g>
+      </svg>
+      <figcaption>Pipeline real de extremo a extremo — no repite la topología del lab (detalle en §3) para no duplicar información.</figcaption>
+    </figure>
+    <div class="status-grid">
+      <div class="status-row"><div class="name">Extractor</div><span class="chip ok">Completo</span></div>
+      <div class="status-row"><div class="name">Diff Engine (LCS)</div><span class="chip ok">Completo</span></div>
+      <div class="status-row"><div class="name">SoT FRR</div><span class="chip ok">Completo</span></div>
+      <div class="status-row"><div class="name">Cron / alertas / UI<small>automatización + detección &lt;5 min</small></div><span class="chip warn">Pendiente</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="s4">
+  <span class="eyebrow"><span class="idx">§3</span> Infraestructura</span>
+  <h2>3. Topología del lab</h2>
+  <p class="lede" style="margin-bottom:20px">4 routers FRR + switch L3 + 2 hosts · OSPF · red de gestión <code>172.20.20.0/24</code></p>
+  <div class="grid2 wide-left">
+    <figure class="diagram">
+      <svg viewBox="0 0 700 340" role="img" aria-label="Topología: host1 y host2 conectados a r1 y r2; r1 y r2 conectados entre sí y a r3 y r4 respectivamente; r3 y r4 conectados entre sí y ambos a sw1">
+        <defs>
+          <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4">
+            <circle cx="5" cy="5" r="4" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g stroke="var(--border)" stroke-width="2">
+          <line x1="140" y1="52" x2="210" y2="52"/>
+          <line x1="300" y1="52" x2="400" y2="52"/>
+          <line x1="490" y1="52" x2="560" y2="52"/>
+          <line x1="255" y1="74" x2="255" y2="150"/>
+          <line x1="445" y1="74" x2="445" y2="150"/>
+          <line x1="300" y1="172" x2="400" y2="172"/>
+          <line x1="255" y1="194" x2="330" y2="266"/>
+          <line x1="445" y1="194" x2="370" y2="266"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" text-anchor="middle">
+          <rect x="30" y="30" width="110" height="44" rx="6" fill="var(--ok-soft)" stroke="var(--ok)"/>
+          <text x="85" y="57" fill="var(--ok)">host1</text>
+          <rect x="560" y="30" width="110" height="44" rx="6" fill="var(--ok-soft)" stroke="var(--ok)"/>
+          <text x="615" y="57" fill="var(--ok)">host2</text>
+
+          <rect x="210" y="30" width="90" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="255" y="57" fill="var(--accent)">r1</text>
+          <rect x="400" y="30" width="90" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="445" y="57" fill="var(--accent)">r2</text>
+          <rect x="210" y="150" width="90" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="255" y="177" fill="var(--accent)">r3</text>
+          <rect x="400" y="150" width="90" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="445" y="177" fill="var(--accent)">r4</text>
+
+          <rect x="305" y="270" width="90" height="44" rx="6" fill="var(--warn-soft)" stroke="var(--warn)"/>
+          <text x="350" y="297" fill="var(--warn)">sw1</text>
+        </g>
+      </svg>
+      <figcaption>7 nodos containerlab · azul = router FRR (OSPF) · ámbar = switch L3 · verde = host Alpine</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Nodo</th><th>Estado</th><th>Mgmt</th><th>Imagen</th></tr>
+        <tr><td><code class="node-r">r1–r4</code>, <code class="node-sw">sw1</code></td><td><span class="chip ok">running</span></td><td>.21 – .25</td><td>FRR 10.0.0</td></tr>
+        <tr><td><code class="node-h">host1</code>, <code class="node-h">host2</code></td><td><span class="chip ok">running</span></td><td>.31, .32</td><td>Alpine 3</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <span class="eyebrow"><span class="idx">§4</span> Validación</span>
+  <h2>4. Lab AWS + pruebas R2</h2>
+  <div class="grid2">
+    <div class="card">
+      <p class="card-label">Trabajo conjunto con Constanza (rol R1)</p>
+      <p>EC2 <code>m7i-flex.large</code> (8 GB) — el plan free de la cuenta bloquea <code>t3.large</code>.</p>
+      <ul>
+        <li>Docker + Containerlab desplegado en la instancia</li>
+        <li>OSPF Full establecido r1↔r2 y r1↔r3</li>
+        <li><code>netenforcer diff --all</code> → <span class="chip ok">sin drift</span> en los 5 nodos evaluados</li>
+        <li>Script de prueba: <code>probar-r2-aws.ps1</code></li>
+        <li>EC2 se mantiene <strong>detenida</strong> fuera de demo, por consumo de créditos</li>
+      </ul>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 720 200" role="img" aria-label="PC Cristian se conecta por SSM a EC2 con Containerlab, extrae la config de vuelta, y compara contra el SoT en Git">
+        <defs>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="IBM Plex Mono, monospace" font-size="13">
+          <rect x="20" y="65" width="160" height="60" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="100" y="90" text-anchor="middle" fill="currentColor" font-weight="600">PC Cristian</text>
+          <text x="100" y="108" text-anchor="middle" fill="var(--text-faint)" font-size="10">cliente local</text>
+
+          <rect x="290" y="65" width="190" height="60" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="385" y="90" text-anchor="middle" fill="currentColor" font-weight="600">EC2 AWS</text>
+          <text x="385" y="108" text-anchor="middle" fill="var(--text-faint)" font-size="10">Containerlab</text>
+
+          <rect x="560" y="65" width="140" height="60" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="630" y="90" text-anchor="middle" fill="currentColor" font-weight="600">SoT Git</text>
+          <text x="630" y="108" text-anchor="middle" fill="var(--text-faint)" font-size="10">comparación</text>
+
+          <path d="M180,82 L290,82" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#ar3)"/>
+          <text x="235" y="72" text-anchor="middle" fill="var(--text-faint)" font-size="10">SSM</text>
+
+          <path d="M290,108 L180,108" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#ar3)"/>
+          <text x="235" y="128" text-anchor="middle" fill="var(--text-faint)" font-size="10">extract</text>
+
+          <path d="M180,95 C 260,160 460,160 560,95" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#ar3)"/>
+          <text x="380" y="168" text-anchor="middle" fill="var(--text-faint)" font-size="10">diff vs SoT</text>
+        </g>
+      </svg>
+      <figcaption>SSM hacia la instancia, extracción de vuelta al cliente, diff local contra el SoT en Git.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="s6">
+  <span class="eyebrow"><span class="idx">§5</span> Resultados</span>
+  <h2>5. Evidencia del diff</h2>
+  <div class="grid2">
+    <div class="card">
+      <p class="card-label">Caso OK — config = SoT</p>
+      <div class="term">
+<span class="prompt">$</span> netenforcer diff --all
+<span class="ok-line">r1: sin drift (19 líneas iguales)</span>
+<span class="ok-line">r2: sin drift (19 líneas iguales)</span>
+<span class="dim">...</span>
+<span class="ok-line">PRUEBA OK: lab AWS vivo y sin drift vs SoT.</span></div>
+    </div>
+    <div class="card">
+      <p class="card-label">Caso DRIFT — IP extra en r1</p>
+      <div class="term">
+<span class="prompt">$</span> netenforcer diff --all
+<span class="bad-line">r1: DRIFT (1 cambio)</span>
+<span class="warn-line">  [low] extra en equipo: ip address 10.1.13.99/24</span>
+<span class="bad-line">PRUEBA FALLIDA</span></div>
+      <p class="hint" style="margin-top:14px">Demo en vivo: configurar la IP en vtysh → correr diff → revertir.</p>
+    </div>
+  </div>
+</section>
+
+<section id="s7">
+  <span class="eyebrow"><span class="idx">§6</span> Acuerdos</span>
+  <h2>6. Pendientes y pedidos al equipo</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Ítem</th><th>Responsable</th><th>Estado</th></tr>
+      <tr><td>Tailscale org + acceso del equipo</td><td>R2 (Cristian)</td><td><span class="chip warn">Pendiente</span></td></tr>
+      <tr><td>Cron cada 5 min en EC2</td><td>R2 (Cristian)</td><td><span class="chip warn">Pendiente</span></td></tr>
+      <tr><td>Budgets AWS 40 / 80</td><td>R1 (Constanza)</td><td><span class="chip warn">Pendiente</span></td></tr>
+      <tr><td>Contrato API diff → dashboard</td><td>R2 (Cristian) + Isidora</td><td><span class="chip next">Próximo</span></td></tr>
+      <tr><td>CI / tests de integración</td><td>Giovanni</td><td><span class="chip next">Próximo</span></td></tr>
+    </table>
+  </div>
+  <p style="margin-top:22px"><strong>Fase del título:</strong> infraestructura + prototipo, fases 3–4 (extractor + diff) sobre FRR.</p>
+</section>
+
+<section id="s8">
+  <span class="eyebrow"><span class="idx">§7</span> Cierre</span>
+  <h2 style="margin-bottom:18px">7. Preguntas</h2>
+  <p>Repo actualizado: commit <code>a494b3e</code></p>
+  <p>Registro 23 ago: <code>09_Planificacion/2026-08-23_Registro_R1_R2.md</code></p>
+  <p class="chip ok" style="font-size:1rem;margin-top:22px;padding:6px 14px">Gracias — R2</p>
+</section>
+
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section'));
+  var labels = ['Portada','Agenda','Problema y meta','Pipeline R2','Topología del lab','Lab AWS','Evidencia del diff','Pendientes','Preguntas'];
+  var nav = document.getElementById('dotnav');
+  var posCur = document.getElementById('posCur');
+  var posLabel = document.getElementById('posLabel');
+
+  sections.forEach(function (sec, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', (i + 1) + '. ' + labels[i]);
+    b.addEventListener('click', function () { sec.scrollIntoView({ behavior: 'smooth' }); });
+    nav.appendChild(b);
+  });
+  var dots = Array.prototype.slice.call(nav.children);
+
+  function setActive(i) {
+    dots.forEach(function (d, di) { d.classList.toggle('active', di === i); });
+    posCur.textContent = String(i + 1).padStart(2, '0');
+    posLabel.textContent = labels[i] || '';
+  }
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          setActive(sections.indexOf(e.target));
+        }
+      });
+    }, { threshold: 0.6 });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+
+  setActive(0);
+})();
+</script>
+
+</body>
+</html>

@@ -22,6 +22,41 @@ def test_normalize_ignora_bom_y_building() -> None:
     assert normalize_config(text) == ["hostname r1"]
 
 
+def test_normalize_iptables_filtra_nat_y_state() -> None:
+    """iptables-save: solo filter, sin contadores ni módulo state legacy."""
+    raw = """# comment
+*filter
+:FORWARD DROP [12:34]
+-A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+COMMIT
+*nat
+:PREROUTING ACCEPT [0:0]
+COMMIT
+"""
+    assert normalize_config(raw, kind="iptables") == [
+        "*filter",
+        ":FORWARD DROP [0:0]",
+        "-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+        "COMMIT",
+    ]
+
+
+def test_compare_fw1_sin_drift() -> None:
+    """SoT y running fw1 equivalentes tras normalizar iptables."""
+    sot = """*filter
+:FORWARD DROP [0:0]
+-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+COMMIT
+"""
+    running = """*filter
+:FORWARD DROP [99:1]
+-A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+COMMIT
+"""
+    result = compare_configs("fw1", sot, running, kind="iptables")
+    assert result.has_drift is False
+
+
 def test_compare_sin_drift() -> None:
     """SoT y running equivalentes tras normalizar."""
     sot = "hostname r1\ninterface eth1\n ip address 10.1.12.1/24\n"

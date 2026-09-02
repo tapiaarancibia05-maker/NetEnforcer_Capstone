@@ -1,0 +1,34 @@
+---
+description: Buzón de mensajes entre roles del equipo NetEnforcer
+alwaysApply: true
+---
+
+# Mensajes del equipo
+
+## Buzón canónico
+
+Carpeta: `09_Planificacion/Mensajes_Equipo/`
+
+| Rol | Archivo |
+|-----|---------|
+| R3 — Isidora | `09_Planificacion/Mensajes_Equipo/Isidora_R3.md` |
+| R1 — Constanza | *(pendiente)* |
+| R4 — Giovanni | *(pendiente)* |
+
+Índice y convenciones: `09_Planificacion/Mensajes_Equipo/README.md`
+
+## Cuándo leer
+
+Si el usuario pregunta **«¿hay mensajes para mí?»**, **«mensajes para Isidora»**,
+se identifica como **Isidora / R3**, o abre sesión indicando rol R3:
+
+1. Leer el archivo de su rol en `Mensajes_Equipo/`.
+2. Resumir los mensajes con estado **`nuevo`** (fecha, de quién, asunto, puntos clave).
+3. Si no hay mensajes `nuevo`, decirlo explícitamente.
+
+## Al crear mensajes nuevos
+
+- Añadir sección numerada en el archivo del destinatario (`Mensaje N — …`).
+- Incluir tabla con fecha, de, estado (`nuevo`), asunto.
+- Registrar en `09_Planificacion/BITACORA.md`.
+- No incluir secretos (passwords, tokens, IPs sensibles).

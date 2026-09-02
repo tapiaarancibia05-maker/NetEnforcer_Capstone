@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-08-30
+> **Última actualización:** 2026-09-01 (merge local + remoto Isidora 30 ago)
 
 ---
 
@@ -106,12 +106,13 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
   (antes `critapiaa-beep`; transferencia aceptada).
 - **Cuenta GitHub canónica (todos los git futuros):** `tapiaarancibia05-maker`
-- Fase activa de referencia: **2 — Infraestructura** (lab local FRR + EC2 AWS).
+- Fase activa de referencia: **2 — Infraestructura** (lab canónico en AWS).
 - **R1 (Infraestructura):** llamarla **Constanza** (María Constanza Bravo).
-- **AWS (23 ago 2026):** cuenta Free plan; EC2 `i-074bb42f940068d89` `m7i-flex.large` Ubuntu 24.04; Docker + Containerlab; topología `05_Laboratorio/dev/lab.clab.yml`. `t3.large` no se puede. **Estado al cierre del 23 ago: stopped.** Start solo para demo/pruebas. Acceso: SSM (`sudo docker`) y SSH 22 desde IP de Cristian.
+- **Lab canónico (decisión 25 ago 2026):** toda actualización de topología, configs en vivo, nodos nuevos y demos se hacen **solo en la EC2 AWS**. El PC = Cursor + Git + `netenforcer diff` / scripts; Docker Desktop local es **opcional / respaldo**, no SoT del lab.
+- **AWS:** cuenta Free plan; EC2 `i-074bb42f940068d89` `m7i-flex.large` Ubuntu 24.04; Docker + Containerlab; YAML `05_Laboratorio/dev/lab.clab.yml`. `t3.large` bloqueado. **Stop** fuera de trabajo (créditos). Acceso: SSM (`sudo docker`). Tras cada start puede hacer falta redeploy clab + aplicar SoT FRR.
 - **R2 vs AWS (23 ago noche):** `netenforcer diff --all` contra running-config de la EC2: **sin drift** (r1–r4, sw1) tras filtrar ruido vtysh. OSPF Full r1–r2 y r1–r3.
-- **Registro del día:** [`2026-08-23_Registro_R1_R2.md`](./2026-08-23_Registro_R1_R2.md)
-- **Pruebas manuales R2:** [`07_Pruebas/Manual_Pruebas_R2_AWS.md`](../07_Pruebas/Manual_Pruebas_R2_AWS.md)
+- **Registro 23 ago:** [`2026-08-23_Registro_R1_R2.md`](./2026-08-23_Registro_R1_R2.md)
+- **Pruebas R2 AWS:** [`07_Pruebas/Manual_Pruebas_R2_AWS.md`](../07_Pruebas/Manual_Pruebas_R2_AWS.md)
 - **Dashboard (30 ago 2026, Isidora — Fase 5 en arranque):** backend
   `netenforcer.dashboard.api` (FastAPI) + frontend `dashboard-frontend`
   (React/Vite) conectados end-to-end vía `GET /api/devices` y
@@ -120,8 +121,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   y con `pytest` (`tests/dashboard/test_service.py`, 5 tests, 95% cobertura
   del servicio). Guía completa:
   [`Guia_Dashboard_FullStack_Isidora.md`](./Guia_Dashboard_FullStack_Isidora.md).
-  Pendiente: verificación visual en navegador (esta sesión no tiene uno) y
-  ratificar con el equipo el cambio de stack del dashboard.
+  Pendiente: ratificar con el equipo el cambio de stack del dashboard.
+- **Mensajes entre roles:** buzón en
+  [`Mensajes_Equipo/`](./Mensajes_Equipo/README.md) (ej. resumen para Isidora
+  en `Isidora_R3.md`; Cursor/Kiro lo leen si pregunta «¿hay mensajes para mí?»).
 
 ## 10. Prompt corto para pegar en chat
 
@@ -131,6 +134,7 @@ Lee .cursorrules y 09_Planificacion/PROMPT_MAESTRO.md.
 Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza (no «María»).
+Lab canónico: EC2 AWS (Containerlab). PC = código/Git/diff; no usar Docker Desktop como lab del equipo.
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.

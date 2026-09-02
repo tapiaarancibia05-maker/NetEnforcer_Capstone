@@ -19,4 +19,4 @@ El lab local FRR ya cubre desarrollo R2.
 
 ## Consecuencia
 
-El diagrama de dos VM del ADR-001 queda como **visión 2027 / más crédito**, no como spend de este semestre.
+El diagrama de dos VM del ADR-001 (lab + app) queda como **visión 2027 / más crédito**, no como spend de este semestre.

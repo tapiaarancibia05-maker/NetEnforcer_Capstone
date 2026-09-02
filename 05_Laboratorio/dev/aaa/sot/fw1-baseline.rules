@@ -1,0 +1,12 @@
+# SoT — fw1 baseline (sincronizado con 04_Source_of_Truth/fw1/fw1.rules)
+
+*filter
+:INPUT ACCEPT [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -i eth1 -o eth2 -p icmp -j ACCEPT
+-A FORWARD -i eth1 -o eth2 -p tcp --dport 22 -j ACCEPT
+-A FORWARD -i eth2 -o eth1 -j DROP
+-A FORWARD -i eth1 -o eth3 -j ACCEPT
+COMMIT

@@ -2,9 +2,14 @@
 
 vtysh agrega encabezados (`Building configuration...`) que no son config
 real. Se quitan para no marcarlos como drift.
+
+iptables-save incluye timestamps, contadores y tablas nat/docker: se
+filtran para comparar solo la tabla *filter* relevante del lab.
 """
 
 from __future__ import annotations
+
+import re
 
 _SKIP_EXACT = {
     "building configuration...",
@@ -14,16 +19,66 @@ _SKIP_EXACT = {
     "no ipv6 forwarding",
 }
 
+_CHAIN_COUNTER = re.compile(r"^(:[A-Z]+)\s+(\S+)\s+\[\d+:\d+\]$")
+_STATE_MODULE = re.compile(
+    r"-m state --state (RELATED,ESTABLISHED|ESTABLISHED,RELATED)"
+)
+_TCP_MATCH = re.compile(r"-p tcp -m tcp --dport")
 
-def normalize_config(text: str) -> list[str]:
+
+def normalize_config(text: str, *, kind: str = "frr") -> list[str]:
     """Devuelve líneas de config comparables.
 
     Args:
-        text: Running-config o archivo SoT.
+        text: Running-config, SoT o iptables-save.
+        kind: ``frr`` (default) o ``iptables``.
 
     Returns:
-        Líneas no vacías, sin `!` solos ni ruido de vtysh.
+        Líneas no vacías listas para LCS.
     """
+    if kind == "iptables":
+        return normalize_iptables(text)
+    return _normalize_frr(text)
+
+
+def normalize_iptables(text: str) -> list[str]:
+    """Normaliza salida de ``iptables-save -t filter`` para diff.
+
+    Args:
+        text: Texto crudo de iptables-save (puede incluir otras tablas).
+
+    Returns:
+        Líneas de la tabla filter, sin ruido de runtime.
+    """
+    cleaned = text.lstrip("\ufeff")
+    in_filter = False
+    lines: list[str] = []
+    for raw in cleaned.splitlines():
+        line = raw.strip().lstrip("\ufeff")
+        if not line or line.startswith("#"):
+            continue
+        if line == "*filter":
+            in_filter = True
+            lines.append(line)
+            continue
+        if not in_filter:
+            continue
+        if line == "COMMIT":
+            lines.append(line)
+            break
+        if line.startswith("*"):
+            break
+        match = _CHAIN_COUNTER.match(line)
+        if match:
+            lines.append(f"{match.group(1)} {match.group(2)} [0:0]")
+            continue
+        line = _STATE_MODULE.sub(r"-m conntrack --ctstate \1", line)
+        line = _TCP_MATCH.sub("-p tcp --dport", line)
+        lines.append(line)
+    return lines
+
+
+def _normalize_frr(text: str) -> list[str]:
     cleaned = text.lstrip("\ufeff")
     lines: list[str] = []
     for raw in cleaned.splitlines():
