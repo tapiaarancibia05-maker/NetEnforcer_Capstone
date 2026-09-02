@@ -621,6 +621,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/deploy-ec2-app.ps1`, `tests/dashboard/test_attribution_api.py`
 - **Notas:** Deploy verificado en EC2 (sep 2026): API activa, pipeline extract+diff+atribucion OK; r1 drift + operador1 via `/api/devices/r1/attribution`.
 
+### 2026-09-02 — SoT GitOps desde GitHub + PAT en EC2 (verificado)
+
+- **Fase:** 4–5 — Motor core + integración transversal
+- **Qué:** Script `sync-sot-github-ec2.sh` (clone shallow o `git checkout` de
+  `04_Source_of_Truth/` desde `main`); integrado en `netenforcer-pipeline-ec2.sh`
+  antes de extract/diff. SoT `fw1/fw1.rules` commiteada en GitHub. Deploy EC2
+  completo (`deploy-ec2-app.ps1`); `GITHUB_TOKEN` (PAT read-only) configurado en
+  `/opt/netenforcer/app/.env`. Commit `5654238` pusheado a `main`.
+- **Por qué:** La SoT canónica vive en GitHub; la EC2 debe alinearse sin depender
+  del deploy SSM manual cada vez que cambia la SoT (GitOps real).
+- **Archivos:**
+  - `05_Laboratorio/Scripts_Setup/sync-sot-github-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/netenforcer-pipeline-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/gen-ssm-install-netenforcer.py`
+  - `04_Source_of_Truth/fw1/fw1.rules`, `04_Source_of_Truth/README.md`
+  - `07_Pruebas/README_EC2_APP.md`
+  - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md` (mensaje 3)
+- **Notas:** Verificado vía SSM: sync OK (r1–sw1 + fw1.rules desde GitHub);
+  pipeline 6 hosts; API `r1` drift + atribución `operador1` confianza `high`.
+  Pendiente R3/R1: nginx + frontend en EC2.
+
 ---
 
 ## Plantilla para copiar

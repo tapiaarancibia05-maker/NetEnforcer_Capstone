@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-09-01 (merge local + remoto Isidora 30 ago)
+> **Última actualización:** 2026-09-02 (pipeline EC2, SoT GitOps, atribución API)
 
 ---
 
@@ -100,31 +100,34 @@ Vault/CyberArk.
 
 Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 
-- Repo base con README, `.gitignore`, `.cursorrules`, `requirements.txt`.
-- Carpetas de planificación creadas; código de módulos aún por implementar.
-- Git inicializado; respaldo remoto privado:
-  `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
-  (antes `critapiaa-beep`; transferencia aceptada).
-- **Cuenta GitHub canónica (todos los git futuros):** `tapiaarancibia05-maker`
-- Fase activa de referencia: **2 — Infraestructura** (lab canónico en AWS).
-- **R1 (Infraestructura):** llamarla **Constanza** (María Constanza Bravo).
-- **Lab canónico (decisión 25 ago 2026):** toda actualización de topología, configs en vivo, nodos nuevos y demos se hacen **solo en la EC2 AWS**. El PC = Cursor + Git + `netenforcer diff` / scripts; Docker Desktop local es **opcional / respaldo**, no SoT del lab.
-- **AWS:** cuenta Free plan; EC2 `i-074bb42f940068d89` `m7i-flex.large` Ubuntu 24.04; Docker + Containerlab; YAML `05_Laboratorio/dev/lab.clab.yml`. `t3.large` bloqueado. **Stop** fuera de trabajo (créditos). Acceso: SSM (`sudo docker`). Tras cada start puede hacer falta redeploy clab + aplicar SoT FRR.
-- **R2 vs AWS (23 ago noche):** `netenforcer diff --all` contra running-config de la EC2: **sin drift** (r1–r4, sw1) tras filtrar ruido vtysh. OSPF Full r1–r2 y r1–r3.
-- **Registro 23 ago:** [`2026-08-23_Registro_R1_R2.md`](./2026-08-23_Registro_R1_R2.md)
-- **Pruebas R2 AWS:** [`07_Pruebas/Manual_Pruebas_R2_AWS.md`](../07_Pruebas/Manual_Pruebas_R2_AWS.md)
-- **Dashboard (30 ago 2026, Isidora — Fase 5 en arranque):** backend
-  `netenforcer.dashboard.api` (FastAPI) + frontend `dashboard-frontend`
-  (React/Vite) conectados end-to-end vía `GET /api/devices` y
-  `/api/devices/{id}`. Estado real hoy: `r1`-`r4`/`sw1` sin extract (lab
-  parado) → `no-data`; lógica de `sync`/`drift` probada con datos sintéticos
-  y con `pytest` (`tests/dashboard/test_service.py`, 5 tests, 95% cobertura
-  del servicio). Guía completa:
-  [`Guia_Dashboard_FullStack_Isidora.md`](./Guia_Dashboard_FullStack_Isidora.md).
-  Pendiente: ratificar con el equipo el cambio de stack del dashboard.
-- **Mensajes entre roles:** buzón en
-  [`Mensajes_Equipo/`](./Mensajes_Equipo/README.md) (ej. resumen para Isidora
-  en `Isidora_R3.md`; Cursor/Kiro lo leen si pregunta «¿hay mensajes para mí?»).
+- **Repo:** `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
+  (privado). Cuenta canónica: `tapiaarancibia05-maker`.
+- **Fases activas:** **4 Diff Engine** (cerrada en lab) + **5 Alertas/UI** (en curso).
+- **R1 Infraestructura:** **Constanza**. **R3 Full-Stack:** **Isidora**.
+- **Lab canónico:** EC2 `netenforcer-lab` (`i-074bb42f940068d89`), Containerlab
+  `clab-netenforcer-dev-*`, región `us-east-1`, perfil AWS `cursor`. PC =
+  código + Git + scripts; no Docker Desktop como lab del equipo.
+- **SoT GitOps:** `04_Source_of_Truth/` en GitHub `main` (FRR r1–r4, sw1, fw1).
+  Registro: `config/sot_registry.py`. En EC2, `sync-sot-github-ec2.sh` baja la
+  SoT antes de cada pipeline (PAT read-only en `.env`; no commitear).
+- **Motor R2 en EC2 (sep 2026):** cron cada 5 min → sync SoT → extract (6 hosts)
+  → diff LCS → atribución syslog. CLI: `netenforcer pipeline`, `informe`,
+  `extract --monitored`. Deploy: `07_Pruebas/deploy-ec2-app.ps1`.
+- **API FastAPI** (`:8000`, systemd `netenforcer-api`): contrato
+  [`dashboard/API.md`](../03_Codigo_Fuente/src/netenforcer/dashboard/API.md).
+  Endpoints: `/api/devices`, `/api/devices/{id}`, `/api/attribution`,
+  `/api/devices/{id}/attribution?refresh=true`. CORS configurable
+  (`DASHBOARD_CORS_ORIGINS` en `.env`).
+- **Atribución:** módulo `atribucion/` (correlate + syslog_lab); demo r1 drift
+  → `operador1`, confianza `high` (RADIUS + device-config en syslog).
+- **Dashboard (Isidora — Fase 5):** React/Vite local (`:5173`) consume API.
+  **Pendiente R3 (+ R1 nginx):** servir `dashboard-frontend/dist` en EC2,
+  proxy `/api` → `:8000`, bloque atribución en UI, rollback (cuando exista R2).
+  Guía: [`Guia_Dashboard_FullStack_Isidora.md`](./Guia_Dashboard_FullStack_Isidora.md).
+  Buzón: [`Mensajes_Equipo/Isidora_R3.md`](./Mensajes_Equipo/Isidora_R3.md).
+- **Pruebas R2:** [`07_Pruebas/CLI_PASO_A_PASO.md`](../07_Pruebas/CLI_PASO_A_PASO.md),
+  [`README_EC2_APP.md`](../07_Pruebas/README_EC2_APP.md).
+- **Pendiente:** remediación/rollback (Fase 6), alertas Slack/Teams, nginx público.
 
 ## 10. Prompt corto para pegar en chat
 
@@ -133,9 +136,10 @@ Proyecto: NetEnforcer (capstone NetDevOps/GitOps, drift detection).
 Lee .cursorrules y 09_Planificacion/PROMPT_MAESTRO.md.
 Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
-R1 Infraestructura: Constanza (no «María»).
-Lab canónico: EC2 AWS (Containerlab). PC = código/Git/diff; no usar Docker Desktop como lab del equipo.
-Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI, GitHub Actions.
+R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
+Lab canónico: EC2 netenforcer-lab (Containerlab). SoT en GitHub main; EC2 sync antes del pipeline.
+Motor EC2: cron pipeline + API :8000 (contrato dashboard/API.md). Pendiente: nginx + frontend en EC2.
+Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
 Tarea: [DESCRIBIR AQUÍ]
