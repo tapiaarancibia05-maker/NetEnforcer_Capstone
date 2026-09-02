@@ -2,7 +2,8 @@
 
 > **Destinatario:** Isidora Jaramillo (R3)  
 > **Canal:** repo Git `NetEnforcer_Capstone` — carpeta `09_Planificacion/Mensajes_Equipo/`  
-> **Si abres Cursor/Kiro y preguntas «¿hay mensajes para mí?», el asistente debe leer este archivo.**
+> **IDE R3:** **VS Code** (no Kiro). Al iniciar sesión, abre este archivo en el repo
+> o en GitHub y revisa los mensajes con estado `nuevo`.
 
 ---
 
@@ -75,7 +76,7 @@ Solo aparecen hosts con archivo `.conf` en `04_Source_of_Truth/` (sin SoT no se 
 
 - `09_Planificacion/Guia_Dashboard_FullStack_Isidora.md` — tu guía paso a paso  
 - Entradas del **30-ago** en `BITACORA.md` y `PROMPT_MAESTRO.md`  
-- `.kiro/steering/` — reglas del proyecto para Kiro (equivalente a `.cursor/rules`)
+- Cristian (R2) usa **Cursor** con reglas en `.cursor/rules/`; tú trabajas en **VS Code**
 
 ---
 

@@ -642,6 +642,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   pipeline 6 hosts; API `r1` drift + atribución `operador1` confianza `high`.
   Pendiente R3/R1: nginx + frontend en EC2.
 
+### 2026-09-02 — Tarea R2 promote SoT + corrección buzón Isidora (VS Code)
+
+- **Fase:** 5–6 — GitOps (diseño) + coordinación equipo
+- **Qué:** Archivo `TAREAS_R2_Cristian.md` (incorporar cambios planificados a SoT /
+  `netenforcer sot promote`); regla Cursor `tareas-r2-cristian.mdc`. Corrección:
+  Isidora (R3) usa **VS Code**, no Kiro/Cursor, para leer `Isidora_R3.md`.
+- **Por qué:** Retomar diseño promote baseline en próxima sesión; alinear docs del
+  buzón de mensajes con el IDE real de R3.
+- **Archivos:**
+  - `09_Planificacion/TAREAS_R2_Cristian.md`
+  - `.cursor/rules/tareas-r2-cristian.mdc`
+  - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `README.md`
+  - `.cursor/rules/mensajes-equipo.mdc`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+
 ---
 
 ## Plantilla para copiar
