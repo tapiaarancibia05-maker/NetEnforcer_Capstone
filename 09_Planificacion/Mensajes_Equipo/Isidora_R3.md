@@ -12,7 +12,7 @@
 |-------|--------|
 | **Fecha** | 2026-09-01 |
 | **De** | Cristian Tapia (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Qué hay de nuevo en el prototipo de software (post-sync GitHub) |
 
 ### Hola Isidora
@@ -152,7 +152,7 @@ Necesitas `hosts.yaml` con datos y extracts en `extracted_configs/` (o correr co
 |-------|--------|
 | **Fecha** | 2026-09-02 |
 | **De** | Cristian Tapia (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nuevos endpoints REST (quien hizo el cambio) y app en la EC2 |
 
 ### Resumen
@@ -201,3 +201,127 @@ No es bloqueante para lo que ya tienes; es mejora de demo.
 ---
 
 *Fin del mensaje 2.*
+
+---
+
+## Mensaje 3 — Estado al 2 sep: API en EC2 lista, tu turno nginx + UI atribución
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-09-02 |
+| **De** | Cristian Tapia (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Qué avanzó R2, qué puedes consumir ya y qué queda para R3 |
+
+### Hola Isidora
+
+Actualización después del deploy del **2 sep 2026** (`5654238` en `main`).
+El motor ya corre **solo en la EC2**; tu frontend puede apuntar a datos reales
+sin levantar extract ni syslog en tu PC.
+
+---
+
+### Qué avanzó R2 (desde el mensaje 2)
+
+| Entrega | Estado |
+|---------|--------|
+| Pipeline EC2 (cron 5 min) | ✅ sync SoT GitHub → extract → diff → atribución |
+| SoT GitOps | ✅ `04_Source_of_Truth/` se baja de `main` antes de cada diff |
+| 6 hosts monitoreados | ✅ r1–r4, sw1 (FRR) + fw1 (iptables) |
+| API FastAPI `:8000` | ✅ systemd `netenforcer-api`, activa en la EC2 |
+| Atribución en API | ✅ verificada: r1 drift → `operador1`, `confidence: high` |
+| Contrato REST | ✅ `03_Codigo_Fuente/src/netenforcer/dashboard/API.md` v1.1 |
+| Tests API atribución | ✅ `tests/dashboard/test_attribution_api.py` |
+| Deploy desde PC | ✅ `07_Pruebas/deploy-ec2-app.ps1` |
+
+**Flujo actual en producción (lab):**
+
+```
+GitHub (SoT main) ──► EC2 sync-sot-github-ec2.sh
+                           │
+                           ▼
+                    extract Containerlab
+                           │
+                           ▼
+                    diff LCS + atribución syslog
+                           │
+                           ▼
+                    API :8000  ◄── tu React (pendiente en EC2)
+```
+
+---
+
+### Endpoints que ya puedes usar (sin cambios en tu código actual)
+
+| Método | Ruta | Para qué |
+|--------|------|----------|
+| `GET` | `/api/devices` | Lista + `status` (`sync` / `drift` / `no-data`) |
+| `GET` | `/api/devices/{id}` | Detalle + array `diff` para el visor |
+| `GET` | `/api/attribution` | Todos los hosts con usuario atribuido |
+| `GET` | `/api/devices/{id}/attribution` | Bloque atribución de un host |
+| Query | `?refresh=true` | Recalcula atribución desde syslog (solo EC2) |
+
+**Demo lista hoy:** `GET /api/devices/r1` → `status: drift` + diff con línea
+`description CAMBIO-OPERADOR1-PRUEBA`; `GET /api/devices/r1/attribution` →
+`user: operador1`.
+
+**CORS:** en EC2, variable `DASHBOARD_CORS_ORIGINS` en `.env` (plantilla
+`.env.ec2.example`). Añade el origen de tu frontend cuando despliegues.
+
+---
+
+### Qué sigue siendo maqueta / no implementado
+
+| Funcionalidad | Quién | Notas |
+|---------------|-------|-------|
+| Botón **Auto-Remediar** | R2 (Fase 6) | Sin endpoint aún; dejar deshabilitado o «próximamente» |
+| Alertas Slack/Teams en UI | R2 + R3 | Módulo alertas pendiente |
+| **Atribución en el panel** | **R3** | API lista; falta bloque UI en detalle del host |
+| **Dashboard accesible fuera de localhost EC2** | **R3 + Constanza (R1)** | nginx + `npm run build` |
+
+---
+
+### Tu checklist R3 (prioridad sugerida)
+
+1. **`git pull`** — commit `5654238` o posterior en `main`.
+2. **Probar contra API EC2** (con túnel SSM o cuando R1 exponga nginx):
+   - `GET /api/devices` — deberías ver 6 equipos; r1 en `drift`.
+   - `GET /api/devices/r1/attribution` — usuario `operador1`.
+3. **UI — bloque Atribución** (mejora demo, no bloqueante):
+   - En panel de detalle, si `status === 'drift'`, llamar
+     `/api/devices/{id}/attribution`.
+   - Mostrar: `user`, `confidence`, y opcionalmente `loginLog` / `configLog`
+     (texto pequeño o tooltip).
+   - Si `confidence === 'high'`, etiqueta **«Usuario: operador1»** (como en CLI).
+4. **Build producción:** `cd dashboard-frontend && npm run build` → `dist/`.
+5. **Con Constanza (R1):** nginx en EC2:
+   - Servir `dist/` en `/` (o subpath acordado).
+   - Proxy `location /api/` → `http://127.0.0.1:8000/api/`.
+   - Ajustar `VITE_API_URL` o equivalente en el frontend para el host público.
+6. **CORS:** pedir a Cristian que añada tu origen en `DASHBOARD_CORS_ORIGINS`
+   del `.env` de la EC2 cuando tengas URL final.
+7. Marcar este mensaje como `leído` cuando lo hayas visto.
+
+---
+
+### Referencias
+
+| Documento | Contenido |
+|-----------|-----------|
+| `dashboard/API.md` | Contrato REST v1.1 |
+| `07_Pruebas/README_EC2_APP.md` | Arquitectura EC2, cron, logs |
+| `Guia_Dashboard_FullStack_Isidora.md` | Tu guía local React + FastAPI |
+| `07_Pruebas/CLI_PASO_A_PASO.md` | Cómo R2 prueba el lab (contexto) |
+
+---
+
+### Coordinación R2 ↔ R3
+
+- **Rollback:** cuando R2 implemente remediación, definimos
+  `POST /api/devices/{id}/remediate` — te aviso antes de que conectes el botón.
+- **Dudas de contrato JSON:** escríbeme o deja comentario en el PR; el dueño
+  del contrato API es R2.
+
+---
+
+*Fin del mensaje 3.*
