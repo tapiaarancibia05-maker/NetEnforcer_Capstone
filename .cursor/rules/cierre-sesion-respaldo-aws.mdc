@@ -1,0 +1,28 @@
+---
+description: Checklist obligatorio al cerrar sesión o al terminar una actualización (respaldo + apagar AWS)
+alwaysApply: true
+---
+
+# Cierre de sesión / fin de actualización — R1 (Constanza)
+
+Cada vez que ocurra **cualquiera** de estos casos, el asistente **debe** recordarlo de forma explícita (no asumir que Constanza lo recuerda sola):
+
+1. Constanza indica que **terminamos por hoy** / se cierra la sesión.
+2. Se da por **terminada** la tarea o actualización en curso.
+3. Se completa un cambio relevante en el repo o en la infra.
+
+## Texto de recordatorio (usar siempre)
+
+Antes de cerrar el mensaje final, incluir:
+
+> **Antes de cerrar hoy, recuerda:**
+> 1. **Respaldo local** (working tree limpio / commit si aplica).
+> 2. **Respaldo en GitHub** (`git push` a `origin` cuando corresponda).
+> 3. **Apagar las instancias EC2 en AWS** (`netenforcer-lab`, `netenforcer-sandbox` u otras del lab) para no gastar créditos.
+
+## Notas
+
+- No apagar instancias automáticamente salvo que Constanza lo pida de forma explícita.
+- No hacer commit ni push salvo que ella lo pida.
+- Si las instancias ya están `stopped`, indícalo al recordar (ahorra pasos).
+- Perfil AWS: `cursor`, región `us-east-1`, cuenta `217722172106`.
