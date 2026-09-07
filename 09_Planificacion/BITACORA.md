@@ -58,6 +58,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-09-01 | 3–4 | Sandbox apagada; lab canónico listo para extract+diff (sin drift) |
 | 2026-09-01 | 4 | fw1 en SoT + diff engine (iptables); registro sot_registry |
 | 2026-09-01 | 4 | Guía CLI paso a paso + script probar-cli.ps1 |
+| 2026-09-07 | 2 | Regla cierre sesión: respaldo local/GitHub + apagar EC2 |
+| 2026-09-07 | 1 | Acta reunión trabajo 2 en Documentación |
 
 ---
 
@@ -656,6 +658,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `README.md`
   - `.cursor/rules/mensajes-equipo.mdc`
   - `09_Planificacion/PROMPT_MAESTRO.md`
+
+### 2026-09-07 — Regla Cursor: checklist al cerrar sesión (R1)
+
+- **Fase:** 2 — Infraestructura / gobernanza
+- **Qué:** Regla always-apply para recordar a Constanza (R1), al terminar por hoy
+  o al cerrar una actualización: respaldo local, push a GitHub y apagar EC2 del lab.
+- **Por qué:** Evitar gastar créditos AWS y perder trabajo sin respaldo entre sesiones.
+- **Archivos:**
+  - `.cursor/rules/cierre-sesion-respaldo-aws.mdc`
+- **Notas:** No apagar ni hacer push automáticamente; solo recordar. Hoy ambas EC2
+  están `stopped`.
+
+### 2026-09-07 — Acta reunión trabajo 2 en el repo
+
+- **Fase:** 1 — Documentación / gobernanza
+- **Qué:** Se versionó el acta `ACTA REUNION TRABAJO 2.odt` en
+  `01_Documentacion/Actas_Reuniones/` (copia desde SharePoint/OneDrive del grupo).
+- **Por qué:** Dejar las actas del equipo en el repositorio canónico de GitHub.
+- **Archivos:**
+  - `01_Documentacion/Actas_Reuniones/ACTA_REUNION_TRABAJO_2.odt`
+- **Notas:** Subido por Constanza (R1).
 
 ---
 
