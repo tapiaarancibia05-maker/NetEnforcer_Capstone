@@ -60,6 +60,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 | 2026-09-01 | 4 | Guía CLI paso a paso + script probar-cli.ps1 |
 | 2026-09-07 | 2 | Regla cierre sesión: respaldo local/GitHub + apagar EC2 |
 | 2026-09-07 | 1 | Acta reunión trabajo 2 en Documentación |
+| 2026-09-22 | 4 | SoT fw1: regla retorno RADIUS eth3→eth1 |
+| 2026-09-22 | 1 | Prompt informe AFP Uno / Meraki (Claude) + autoevaluación APT122 |
 
 ---
 
@@ -679,6 +681,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:**
   - `01_Documentacion/Actas_Reuniones/ACTA_REUNION_TRABAJO_2.odt`
 - **Notas:** Subido por Constanza (R1).
+
+### 2026-09-22 — Prompt informe AFP Uno / Meraki + autoevaluación Fase 1
+
+- **Fase:** 1 — Documentación / redefinición de alcance
+- **Qué:** Prompt autocontenido para generar en Claude un informe ilustrado
+  (lab híbrido FRR + Meraki Dashboard API, topologías AFP Uno). Se versionó
+  también la autoevaluación APT122 Fase 1 completada en Marco Teórico.
+- **Por qué:** Contexto empresa pasa a AFP Uno (borde Meraki); documentar estrategia
+  de fidelidad del lab sin subir IPs reales de producción.
+- **Archivos:**
+  - `09_Planificacion/PROMPT_Informe_AFP_Uno_Meraki_Claude.md`
+  - `01_Documentacion/Marco_Teorico/1.3_APT122_Autoevaluacion_Fase1_COMPLETADA.docx`
 
 ---
 
