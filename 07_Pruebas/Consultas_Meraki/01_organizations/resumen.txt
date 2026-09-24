@@ -1,0 +1,4 @@
+Se encontraron 1 organizacion(es) asociadas a esta API key.
+- DuocUC (id=1795736)
+
+Una 'organizacion' en Meraki es el nivel mas alto de administracion: agrupa una o mas 'networks' (redes/sitios) y es el nivel donde se gestionan licencias, administradores y (en este caso) las reglas de firewall a nivel organizacional.

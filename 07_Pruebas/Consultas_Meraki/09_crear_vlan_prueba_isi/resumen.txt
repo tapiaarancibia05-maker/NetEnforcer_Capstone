@@ -1,0 +1,7 @@
+Estado inicial: vlansEnabled = False.
+Se habilito el modo VLANs en la red (vlansEnabled=true). Meraki convirtio automaticamente la LAN unica anterior (192.168.128.0/24) en VLAN 1.
+Se creo la VLAN 10 'Prueba_isi' con subred 192.168.10.0/24 y gateway 192.168.10.1.
+
+Verificacion (GET /appliance/vlans): la red tiene ahora 2 VLAN(s): 1=Default, 10=Prueba_isi
+
+La VLAN SI aparece en la respuesta con id=10. Para confirmacion visual, revisar el dashboard de Meraki: Network-wide / Security & SD-WAN > Addressing & VLANs.

@@ -1,0 +1,26 @@
+Fecha/hora (UTC): 2026-09-24T15:16:48.345145+00:00
+Autenticacion: header 'X-Cisco-Meraki-API-Key' (valor NO incluido en esta evidencia)
+
+Esta operacion escribe/modifica configuracion real (no es solo lectura).
+Pasos ejecutados, en orden:
+
+1. GET /networks/{networkId}/appliance/vlans/settings
+   Parametros/body:
+     networkId = N_3893924827815219885
+
+2. PUT /networks/{networkId}/appliance/vlans/settings
+   Parametros/body:
+     networkId = N_3893924827815219885
+     vlansEnabled = True
+
+3. POST /networks/{networkId}/appliance/vlans
+   Parametros/body:
+     networkId = N_3893924827815219885
+     id = 10
+     name = Prueba_isi
+     subnet = 192.168.10.0/24
+     applianceIp = 192.168.10.1
+
+4. GET /networks/{networkId}/appliance/vlans (verificacion)
+   Parametros/body:
+     networkId = N_3893924827815219885

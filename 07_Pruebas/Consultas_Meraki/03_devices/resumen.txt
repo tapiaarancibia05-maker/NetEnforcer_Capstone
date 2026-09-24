@@ -1,0 +1,5 @@
+La red tiene 2 dispositivo(s) inventariado(s).
+- MX Secundario | modelo=MX100 | serial=Q2JN-STXX-JB35 | mac=ac:17:c8:a2:67:b0 | lanIp=None
+- MX Primario | modelo=MX100 | serial=Q2JN-NVG5-GC56 | mac=ac:17:c8:a2:6e:88 | lanIp=None
+
+Esta lista es el inventario real que Meraki tiene de los equipos asociados a la red (equivalente, en el mundo API, a lo que en el capstone se obtiene por SSH/Netmiko para el Catalyst 9200L).

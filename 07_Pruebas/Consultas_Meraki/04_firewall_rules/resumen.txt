@@ -1,0 +1,4 @@
+Esta red tiene 1 regla(s) de firewall L3 configuradas (incluye la regla default).
+- Regla 0: politica=allow, protocolo=Any, origen=Any:Any -> destino=Any:Any | Default rule
+
+Estas reglas se evaluan en orden (de arriba hacia abajo); la primera que coincide con el trafico se aplica. La ultima regla suele ser la regla 'default' implicita que permite todo el trafico restante.

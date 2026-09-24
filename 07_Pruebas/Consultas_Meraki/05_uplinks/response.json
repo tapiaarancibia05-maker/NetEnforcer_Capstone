@@ -1,0 +1,48 @@
+{
+  "interfaces": {
+    "wan1": {
+      "enabled": true,
+      "vlanTagging": {
+        "enabled": false
+      },
+      "svis": {
+        "ipv4": {
+          "assignmentMode": "static",
+          "gateway": "201.236.180.57",
+          "address": "201.236.180.59/29",
+          "nameservers": {
+            "addresses": [
+              "200.54.0.10",
+              "200.50.96.90"
+            ]
+          }
+        }
+      },
+      "pppoe": {
+        "enabled": false
+      }
+    },
+    "wan2": {
+      "enabled": true,
+      "vlanTagging": {
+        "enabled": false
+      },
+      "svis": {
+        "ipv4": {
+          "assignmentMode": "static",
+          "gateway": "10.190.2.253",
+          "address": "10.190.2.2/24",
+          "nameservers": {
+            "addresses": [
+              "8.8.8.8",
+              "8.8.4.4"
+            ]
+          }
+        }
+      },
+      "pppoe": {
+        "enabled": false
+      }
+    }
+  }
+}

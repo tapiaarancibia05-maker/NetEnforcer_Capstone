@@ -1,0 +1,5 @@
+El MX reporta 2 interfaz(ces) de uplink configuradas.
+- wan1: enabled=True, vlanTagging={'enabled': False}, svis={'ipv4': {'assignmentMode': 'static', 'gateway': '201.236.180.57', 'address': '201.236.180.59/29', 'nameservers': {'addresses': ['200.54.0.10', '200.50.96.90']}}}
+- wan2: enabled=True, vlanTagging={'enabled': False}, svis={'ipv4': {'assignmentMode': 'static', 'gateway': '10.190.2.253', 'address': '10.190.2.2/24', 'nameservers': {'addresses': ['8.8.8.8', '8.8.4.4']}}}
+
+La configuracion de uplinks define como el MX conecta hacia el proveedor de internet / red externa (WAN1/WAN2), incluyendo si usa IP estatica o DHCP y su configuracion de VLAN.

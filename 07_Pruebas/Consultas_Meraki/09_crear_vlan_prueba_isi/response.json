@@ -1,0 +1,64 @@
+{
+  "/networks/{networkId}/appliance/vlans/settings (GET)": {
+    "vlansEnabled": false
+  },
+  "/networks/{networkId}/appliance/vlans/settings (PUT)": {
+    "vlansEnabled": true
+  },
+  "/networks/{networkId}/appliance/vlans (POST)": {
+    "id": 10,
+    "networkId": "N_3893924827815219885",
+    "name": "Prueba_isi",
+    "applianceIp": "192.168.10.1",
+    "subnet": "192.168.10.0/24",
+    "fixedIpAssignments": {},
+    "reservedIpRanges": [],
+    "dnsNameservers": "upstream_dns",
+    "dhcpHandling": "Run a DHCP server",
+    "dhcpLeaseTime": "1 day",
+    "dhcpBootOptionsEnabled": false,
+    "dhcpOptions": [],
+    "interfaceId": "3893924827815240850",
+    "mandatoryDhcp": {
+      "enabled": false
+    }
+  },
+  "/networks/{networkId}/appliance/vlans (verificacion) (GET)": [
+    {
+      "id": 1,
+      "networkId": "N_3893924827815219885",
+      "name": "Default",
+      "applianceIp": "192.168.128.1",
+      "subnet": "192.168.128.0/24",
+      "fixedIpAssignments": {},
+      "reservedIpRanges": [],
+      "dnsNameservers": "upstream_dns",
+      "dhcpHandling": "Run a DHCP server",
+      "dhcpLeaseTime": "1 day",
+      "dhcpBootOptionsEnabled": false,
+      "dhcpOptions": [],
+      "interfaceId": "3893924827815240849",
+      "mandatoryDhcp": {
+        "enabled": false
+      }
+    },
+    {
+      "id": 10,
+      "networkId": "N_3893924827815219885",
+      "name": "Prueba_isi",
+      "applianceIp": "192.168.10.1",
+      "subnet": "192.168.10.0/24",
+      "fixedIpAssignments": {},
+      "reservedIpRanges": [],
+      "dnsNameservers": "upstream_dns",
+      "dhcpHandling": "Run a DHCP server",
+      "dhcpLeaseTime": "1 day",
+      "dhcpBootOptionsEnabled": false,
+      "dhcpOptions": [],
+      "interfaceId": "3893924827815240850",
+      "mandatoryDhcp": {
+        "enabled": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+[
+  {
+    "id": "1795736",
+    "name": "DuocUC",
+    "url": "https://n917.dashboard.meraki.com/o/C71O1c/manage/organization/overview",
+    "samlConsumerUrls": null,
+    "samlConsumerUrl": null,
+    "api": {
+      "enabled": true
+    },
+    "licensing": {
+      "model": "co-term"
+    },
+    "cloud": {
+      "region": {
+        "name": "North America",
+        "host": {
+          "name": "United States"
+        }
+      }
+    },
+    "management": {
+      "details": [
+        {
+          "name": "customer number",
+          "value": "21115773"
+        }
+      ]
+    }
+  }
+]

@@ -680,6 +680,31 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `01_Documentacion/Actas_Reuniones/ACTA_REUNION_TRABAJO_2.odt`
 - **Notas:** Subido por Constanza (R1).
 
+### 2026-09-24 — Exploración API Meraki: consultas reales + creación de VLAN de prueba (Isidora)
+
+- **Fase:** 3 — Motor Core (extractor Meraki)
+- **Qué:** Script `07_Pruebas/Consultas_Meraki/meraki_lab_test.py` (SDK oficial
+  `meraki`, solo lectura) que documenta 8 consultas reales contra la
+  organización trial DuocUC (organizations, networks, devices, firewall
+  rules, uplinks, IP pública real; switch ports/wireless omitidos porque la
+  red trial no tiene esos equipos). Detectó que la red trae un par HA de
+  MX100 y que el nombre de cada equipo no coincide con su rol HA real
+  reportado por la API. Además, script `meraki_crear_vlan.py` que habilitó
+  VLANs en la red y creó la VLAN `Prueba_isi` (id 10, `192.168.10.0/24`,
+  gateway `192.168.10.1`), verificada en el dashboard de Meraki.
+- **Por qué:** Documentar y validar cómo responde la API de Meraki, como
+  evidencia y material de metodología, antes de construir el extractor real
+  para la parte Meraki de la topología híbrida (MX/MS130/APs).
+- **Archivos:** `07_Pruebas/Consultas_Meraki/` (scripts, evidencias
+  `01_organizations/` a `06_uplink_public_ip/` y `09_crear_vlan_prueba_isi/`,
+  `README.md`), `03_Codigo_Fuente/requirements.txt` (dependencia `meraki`),
+  `.env.example` (placeholder `MERAKI_API_KEY`)
+- **Notas:** Todas las consultas de exploración son `GET` (solo lectura); la
+  creación de la VLAN es el único cambio real y se ejecutó con confirmación
+  explícita de Isidora antes de correrla. La API key vive solo en un `.env`
+  local (ignorado por git) y nunca se commitea ni aparece en la evidencia
+  guardada.
+
 ---
 
 ## Plantilla para copiar

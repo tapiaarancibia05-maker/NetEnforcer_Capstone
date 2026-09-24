@@ -1,0 +1,7 @@
+Metodo: GET
+Endpoint: /organizations/{organizationId}/appliance/uplink/statuses
+Fecha/hora (UTC): 2026-09-24T14:51:25.484824+00:00
+Autenticacion: header 'X-Cisco-Meraki-API-Key' (valor NO incluido en esta evidencia)
+Parametros:
+  organizationId = 1795736
+  networkIds = ['N_3893924827815219885']

@@ -1,0 +1,40 @@
+[
+  {
+    "lat": -33.4389081233032,
+    "lng": -70.6470992043615,
+    "address": "",
+    "serial": "Q2JN-STXX-JB35",
+    "mac": "ac:17:c8:a2:67:b0",
+    "wan1Ip": "192.168.1.42",
+    "wan2Ip": null,
+    "tags": [
+      "recently-added"
+    ],
+    "url": "https://n917.dashboard.meraki.com/NetEnforcer_Duoc/n/wSHeacDCb/manage/nodes/new_list/189218150311856",
+    "networkId": "N_3893924827815219885",
+    "name": "MX Secundario",
+    "details": [],
+    "model": "MX100",
+    "firmware": "wired-18-1-07",
+    "floorPlanId": null
+  },
+  {
+    "lat": -33.43890812330321,
+    "lng": -70.64709920436145,
+    "address": "",
+    "serial": "Q2JN-NVG5-GC56",
+    "mac": "ac:17:c8:a2:6e:88",
+    "wan1Ip": "192.168.1.44",
+    "wan2Ip": null,
+    "tags": [
+      "recently-added"
+    ],
+    "url": "https://n917.dashboard.meraki.com/NetEnforcer_Duoc/n/wSHeacDCb/manage/nodes/new_list/189218150313608",
+    "networkId": "N_3893924827815219885",
+    "name": "MX Primario",
+    "details": [],
+    "model": "MX100",
+    "firmware": "wired-18-1-07",
+    "floorPlanId": null
+  }
+]
