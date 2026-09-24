@@ -1,0 +1,25 @@
+[
+  {
+    "id": "N_3893924827815219885",
+    "organizationId": "1795736",
+    "name": "NetEnforcer_Duoc",
+    "productTypes": [
+      "appliance"
+    ],
+    "timeZone": "America/Los_Angeles",
+    "tags": [],
+    "enrollmentString": null,
+    "url": "https://n917.dashboard.meraki.com/NetEnforcer_Duoc/n/wSHeacDCb/manage/clients",
+    "notes": null,
+    "details": [
+      {
+        "productType": "appliance",
+        "name": "operating system",
+        "value": "Meraki"
+      }
+    ],
+    "isBoundToConfigTemplate": false,
+    "isVirtual": false,
+    "group": null
+  }
+]

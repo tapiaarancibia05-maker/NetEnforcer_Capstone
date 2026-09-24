@@ -1,0 +1,5 @@
+Metodo: GET
+Endpoint: /organizations
+Fecha/hora (UTC): 2026-09-24T14:51:22.410314+00:00
+Autenticacion: header 'X-Cisco-Meraki-API-Key' (valor NO incluido en esta evidencia)
+Parametros: (ninguno)

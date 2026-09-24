@@ -1,0 +1,13 @@
+Se reporta el estado de uplinks para 2 dispositivo(s) de la organizacion (equipos con appliance/uplinks, ej. pares HA de MX).
+
+Dispositivo: MX Primario (serial=Q2JN-NVG5-GC56, modelo=MX100, rol HA reportado por la API=spare)
+  - wan1: status=active, IP publica=186.106.31.249, IP interfaz=192.168.1.44, gateway=192.168.1.1, asignada por=dhcp
+  - wan2: status=not connected, IP publica=None, IP interfaz=None, gateway=None, asignada por=None
+
+Dispositivo: MX Secundario (serial=Q2JN-STXX-JB35, modelo=MX100, rol HA reportado por la API=primary)
+  - wan1: status=active, IP publica=186.106.31.249, IP interfaz=192.168.1.42, gateway=192.168.1.1, asignada por=dhcp
+  - wan2: status=not connected, IP publica=None, IP interfaz=None, gateway=None, asignada por=None
+
+A diferencia de '/devices/{serial}/appliance/uplinks/settings' (que muestra la CONFIGURACION que se pidio aplicar), este endpoint muestra el ESTADO real reportado por el equipo, incluyendo 'publicIp': la IP publica con la que cada MX realmente sale a internet por cada WAN. En un par HA, cada MX (primario y secundario) puede reportar su propia IP publica por interfaz.
+
+OJO (posible drift entre etiqueta y estado real): 'MX Primario' tiene rol HA real 'spare'; 'MX Secundario' tiene rol HA real 'primary'. El NOMBRE que el administrador le puso al dispositivo en el dashboard no necesariamente coincide con su rol HA actual (primary/spare) segun la API. Para NetEnforcer esto es un buen ejemplo de por que el 'source of truth' debe basarse en el estado reportado por el equipo/API y no en el nombre o etiqueta asignada manualmente.

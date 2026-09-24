@@ -1,0 +1,4 @@
+La organizacion tiene 1 network(s) (red/sitio).
+- NetEnforcer_Duoc (id=N_3893924827815219885), tipos de producto: appliance
+
+Una 'network' en Meraki representa un sitio fisico o logico (ej. una sucursal). 'productTypes' indica que familias de equipos administra esa red (appliance=MX, switch=MS/MS130, wireless=APs, etc).
