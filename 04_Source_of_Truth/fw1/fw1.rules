@@ -1,6 +1,6 @@
 # Source of Truth — fw1 (iptables filter, lab canónico)
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
-# Última alineación: 2026-09-01 vs netenforcer-lab
+# Última alineación: 2026-09-22 vs netenforcer-lab (baseline AAA)
 
 *filter
 :INPUT ACCEPT [0:0]
@@ -11,4 +11,5 @@
 -A FORWARD -i eth1 -o eth2 -p tcp --dport 22 -j ACCEPT
 -A FORWARD -i eth2 -o eth1 -j DROP
 -A FORWARD -i eth1 -o eth3 -j ACCEPT
+-A FORWARD -i eth3 -o eth1 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 COMMIT
