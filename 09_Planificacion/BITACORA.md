@@ -942,6 +942,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `09_Planificacion/Mensajes_Equipo/README.md`
   - `.cursor/rules/mensajes-equipo.mdc`
 
+### 2026-09-25 — Dashboard en Tailscale, sin túnel SSM
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** nginx en `netenforcer-lab` sirve el build del dashboard solo en
+  la IP de Tailscale y reenvía `/api` a la API en `127.0.0.1:8000`.
+  Desde el PC del equipo la página y `/api/devices` responden. El equipo
+  `meraki` sigue en drift.
+- **Por qué:** El túnel SSM se caía por inactividad y cada persona tenía
+  que abrirlo en PowerShell.
+- **Archivos:**
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+  - `03_Codigo_Fuente/dashboard-frontend/vite.config.js`
+  - `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+  - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`
+  - `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`
+  - `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`
+- **Notas:** No se abrió el puerto 80 a internet. La EC2 tiene que estar
+  encendida. El PC que publicó el dashboard puede estar apagado: la página
+  no depende de él. Quien no esté en esa Tailnet no llega.
+
 ---
 
 ## Plantilla para copiar

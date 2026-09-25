@@ -160,12 +160,14 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   El router de hogar no se vuelve a tocar. Puerto LAN 3 del MX en acceso
   VLAN 1; el resto sigue en trunk. Diagrama:
   `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`.
-- **Dashboard compartido:** la API está en el lab (`127.0.0.1:8000`). La
-  página sigue en Vite local (`:5173`) más túnel SSM `abrir-api-lab.ps1`.
-  nginx del lab solo sirve la CLI web en `127.0.0.1:7680`. Publicar
-  `dashboard-frontend/dist` con proxy `/api` queda pendiente de Isidora (R3)
-  y Constanza (R1). Preferir Tailscale antes que abrir el puerto 80.
-- **Pendiente:** esa publicación del dashboard, atribución en la UI (R3),
+- **Dashboard compartido (2026-09-25):** nginx en `netenforcer-lab` sirve
+  el build en la IP de Tailscale del lab (`http://100.95.238.4/`) y reenvía
+  `/api` a `127.0.0.1:8000`. No hace falta el túnel SSM ni dejar un PC
+  encendido. La EC2 sí tiene que estar encendida. El puerto 80 público
+  no se abrió. Quien no esté en esa Tailnet no llega. Script:
+  `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`. La CLI web sigue
+  en `127.0.0.1:7680`.
+- **Pendiente:** atribución en la UI (R3),
   remediación/rollback (Fase 6, R2), alertas Slack/Teams, pruebas del caso
   Meraki (R4). Documento Word de cambios nuevos de Constanza: aún no adjunto.
 
@@ -178,7 +180,7 @@ Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
 Lab canónico: EC2 netenforcer-lab (Containerlab). SoT en GitHub main; EC2 sync antes del pipeline.
-Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX ya establecido (Docker y subred de la EC2). Dashboard visual aún local; publicarlo en la EC2 es pendiente R3+R1.
+Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX ya establecido (Docker y subred de la EC2). Dashboard en la IP Tailscale del lab (nginx, /api al localhost). No hace falta el túnel SSM ni un PC encendido; la EC2 sí.
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
