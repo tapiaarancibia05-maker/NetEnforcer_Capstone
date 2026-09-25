@@ -171,18 +171,36 @@ def collect_snapshot(client: MerakiDashboard, timespan_seconds: int = 86400) -> 
                     "site_to_site_vpn": client.get_optional(
                         f"/networks/{net_id}/appliance/vpn/siteToSiteVpn"
                     ),
+                    "third_party_vpn_peers": client.get_optional(
+                        f"/networks/{net_id}/appliance/vpn/thirdPartyVPNPeers"
+                    ),
+                    "static_routes": client.get_optional(
+                        f"/networks/{net_id}/appliance/staticRoutes"
+                    ),
                 }
             )
-        raw_changes = client.get_optional(
-            f"/organizations/{org_id}/configurationChanges?timespan={timespan_seconds}&perPage=100"
-        )
+        try:
+            raw_changes = client.get(
+                f"/organizations/{org_id}/configurationChanges"
+                f"?timespan={timespan_seconds}&perPage=100"
+            )
+        except MerakiApiError as exc:
+            logger.warning(
+                "Change log de Meraki no disponible (HTTP %s). Se compara la config.",
+                exc.status,
+            )
+            raw_changes = None
         change_log_available = isinstance(raw_changes, list)
         changes = raw_changes if change_log_available else []
         devices = client.get(f"/organizations/{org_id}/devices")
+        third_party_vpn_peers = client.get_optional(
+            f"/organizations/{org_id}/appliance/vpn/thirdPartyVPNPeers"
+        )
         snapshot_orgs.append(
             {
                 "id": org_id,
                 "name": org.get("name"),
+                "third_party_vpn_peers": third_party_vpn_peers,
                 "devices": [
                     {
                         "serial": device.get("serial"),
@@ -220,6 +238,7 @@ def _config_view(snapshot: dict[str, Any]) -> dict[str, Any]:
                 "id": org.get("id"),
                 "devices": org.get("devices"),
                 "appliance_networks": org.get("appliance_networks"),
+                "third_party_vpn_peers": org.get("third_party_vpn_peers"),
             }
         )
     return {"organizations": orgs}
@@ -272,6 +291,118 @@ def diff_snapshots(
     }
 
 
+def _peer_list(peers: Any) -> list[dict[str, Any]]:
+    """Lista de peers no-Meraki, venga como lista o como objeto ``peers``.
+
+    Args:
+        peers: Respuesta de ``thirdPartyVPNPeers``, o None.
+
+    Returns:
+        Peers sin filtrar. El secreto no se usa al volcar el texto.
+    """
+    if isinstance(peers, dict):
+        raw = peers.get("peers") or []
+    elif isinstance(peers, list):
+        raw = peers
+    else:
+        raw = []
+    return [item for item in raw if isinstance(item, dict)]
+
+
+def _vlan_lines(vlan: dict[str, Any]) -> list[str]:
+    """Líneas comparables de una VLAN: nombre, subred, IP, DHCP y reservas.
+
+    Args:
+        vlan: Objeto de la Dashboard API.
+
+    Returns:
+        Líneas estables, con la IP y el DHCP que el visor debe detectar.
+    """
+    lines = [
+        f"vlan {vlan.get('id')}",
+        f" name {vlan.get('name')}",
+        f" subnet {vlan.get('subnet')}",
+    ]
+    if vlan.get("applianceIp"):
+        lines.append(f" appliance-ip {vlan.get('applianceIp')}")
+    if vlan.get("dhcpHandling"):
+        lines.append(f" dhcp {vlan.get('dhcpHandling')}")
+    dns = vlan.get("dnsNameservers")
+    if dns:
+        lines.append(f" dns {' '.join(str(dns).split())}")
+    reserved = vlan.get("reservedIpRanges") or []
+    if isinstance(reserved, list):
+        for item in reserved:
+            if not isinstance(item, dict):
+                continue
+            lines.append(f" reserved-ip {item.get('start')}-{item.get('end')}")
+    fixed = vlan.get("fixedIpAssignments") or {}
+    if isinstance(fixed, dict):
+        for mac in sorted(fixed):
+            entry = fixed[mac] if isinstance(fixed[mac], dict) else {}
+            lines.append(f" fixed-ip {entry.get('ip')} {entry.get('name') or mac}")
+    return lines
+
+
+def _vpn_lines(vpn: Any, peers: Any) -> list[str]:
+    """Modo VPN, subredes que entran al túnel y peers. Nunca incluye la PSK.
+
+    Args:
+        vpn: Respuesta de ``siteToSiteVpn``.
+        peers: Respuesta de ``thirdPartyVPNPeers``.
+
+    Returns:
+        Líneas de VPN sitio a sitio.
+    """
+    lines: list[str] = []
+    if isinstance(vpn, dict) and vpn.get("mode"):
+        lines.append(f"vpn mode {vpn.get('mode')}")
+        subnets = vpn.get("subnets") or []
+        if isinstance(subnets, list):
+            ordered = sorted(
+                (item for item in subnets if isinstance(item, dict)),
+                key=lambda item: str(item.get("localSubnet") or ""),
+            )
+            for subnet in ordered:
+                use_vpn = "yes" if subnet.get("useVpn") else "no"
+                lines.append(f" vpn subnet {subnet.get('localSubnet')} use-vpn {use_vpn}")
+    for peer in sorted(_peer_list(peers), key=lambda item: str(item.get("name") or "")):
+        name = peer.get("name")
+        lines.append(f"vpn peer {name} public-ip {peer.get('publicIp')}")
+        private = peer.get("privateSubnets") or []
+        if isinstance(private, list):
+            for cidr in sorted(str(item) for item in private):
+                lines.append(f"vpn peer {name} private-subnet {cidr}")
+        if peer.get("ikeVersion"):
+            lines.append(f"vpn peer {name} ike-version {peer.get('ikeVersion')}")
+        if peer.get("localId"):
+            lines.append(f"vpn peer {name} local-id {peer.get('localId')}")
+        if peer.get("remoteId"):
+            lines.append(f"vpn peer {name} remote-id {peer.get('remoteId')}")
+    return lines
+
+
+def _static_route_lines(routes: Any) -> list[str]:
+    """Rutas estáticas: subred e IP de gateway.
+
+    Args:
+        routes: Lista de la API, o None.
+
+    Returns:
+        Una línea por ruta.
+    """
+    if not isinstance(routes, list):
+        return []
+    ordered = sorted(
+        (item for item in routes if isinstance(item, dict)),
+        key=lambda item: str(item.get("subnet") or ""),
+    )
+    return [
+        f"static-route {route.get('name')} subnet {route.get('subnet')} gateway {route.get('gatewayIp')}"
+        for route in ordered
+    ]
+
+
 def snapshot_to_text(snapshot: dict[str, Any]) -> str:
     """Vuelca el snapshot a líneas estables, tipo running-config.
 
@@ -293,11 +424,7 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
             lines.append(f"network {net.get('name')}")
             vlans = net.get("vlans") if isinstance(net.get("vlans"), list) else []
             for vlan in sorted(vlans, key=lambda item: item.get("id") or 0):
-                lines.append(f"vlan {vlan.get('id')}")
-                lines.append(f" name {vlan.get('name')}")
-                lines.append(f" subnet {vlan.get('subnet')}")
-                if vlan.get("applianceIp"):
-                    lines.append(f" appliance-ip {vlan.get('applianceIp')}")
+                lines.extend(_vlan_lines(vlan))
             firewall = net.get("l3_firewall_rules")
             rules = firewall.get("rules") if isinstance(firewall, dict) else None
             for rule in rules or []:
@@ -308,9 +435,9 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
                     f"{rule.get('srcCidr')}:{rule.get('srcPort')} -> "
                     f"{rule.get('destCidr')}:{rule.get('destPort')} {comment}".rstrip()
                 )
-            vpn = net.get("site_to_site_vpn")
-            if isinstance(vpn, dict) and vpn.get("mode"):
-                lines.append(f"vpn mode {vpn.get('mode')}")
+            lines.extend(_static_route_lines(net.get("static_routes")))
+            lines.extend(_vpn_lines(net.get("site_to_site_vpn"), net.get("third_party_vpn_peers")))
+        lines.extend(_vpn_lines(None, org.get("third_party_vpn_peers")))
     return "\n".join(lines) + "\n"
 
 

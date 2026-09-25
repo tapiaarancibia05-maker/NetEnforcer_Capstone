@@ -145,7 +145,9 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   prevista es `deploy-lab-merged-ec2.sh` (reconfigure + SoT). El 2026-09-23
   se observó ese síntoma y **no** se redeployó en la misma sesión.
 - **Meraki (R1, 2026-09-25):** los MX100 se auditan solo por Dashboard API
-  (`netenforcer meraki`). No tienen CLI de configuración. La key vive en
+  (`netenforcer meraki`). Compara VLAN (nombre, subred, IP, DHCP), reglas
+  de firewall, subredes VPN y peers no-Meraki. No guarda la PSK ni la IP
+  pública del uplink. No tienen CLI de configuración. La key vive en
   `/opt/netenforcer/app/.env`, fuera de Git. SoT:
   `04_Source_of_Truth/meraki/netenforcer_duoc.txt`. El dashboard muestra el
   equipo `meraki` en drift: VLAN 1 renombrada y la regla de prueba

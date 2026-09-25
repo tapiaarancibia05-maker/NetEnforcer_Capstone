@@ -19,9 +19,19 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
     """
     lowered = line.lower().lstrip()
     if kind == "meraki":
-        if lowered.startswith(("firewall ", "vpn ")):
+        if lowered.startswith(
+            (
+                "firewall ",
+                "vpn ",
+                "static-route ",
+                "subnet ",
+                "appliance-ip ",
+                "fixed-ip ",
+                "reserved-ip ",
+            )
+        ):
             return "high"
-        if lowered.startswith("vlan ") or lowered.startswith("name "):
+        if lowered.startswith(("vlan ", "name ", "dhcp ", "dns ")):
             return "medium"
         return "low"
     if kind == "iptables":

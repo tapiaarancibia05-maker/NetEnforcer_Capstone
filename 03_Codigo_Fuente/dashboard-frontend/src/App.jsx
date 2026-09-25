@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Server, ShieldAlert, CheckCircle, Clock, Activity, LayoutDashboard, FileTerminal, ArrowRightLeft, Loader2, AlertTriangle, Network } from 'lucide-react';
+import { Server, ShieldAlert, CheckCircle, Clock, Activity, LayoutDashboard, FileTerminal, ArrowRightLeft, Loader2, AlertTriangle, Network, RefreshCw } from 'lucide-react';
 
 // Misma origen: nginx (lab) o el proxy de Vite reenvían /api a la API.
 const API_BASE = '';
@@ -10,36 +10,44 @@ const STATUS_META = {
   'no-data': { icon: Clock, colorClass: 'text-slate-500', badgeIcon: Clock, badgeIconClass: 'text-slate-500' },
 };
 
-function useDevices() {
+function useDevices(reloadToken) {
   const [devices, setDevices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
+    setRefreshing(true);
     fetch(`${API_BASE}/api/devices`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        if (!cancelled) setDevices(data);
+        if (!cancelled) {
+          setDevices(data);
+          setError(null);
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadToken]);
 
-  return { devices, loading, error };
+  return { devices, loading, refreshing, error };
 }
 
-function useDeviceDetail(deviceId) {
+function useDeviceDetail(deviceId, reloadToken) {
   const [device, setDevice] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -66,7 +74,7 @@ function useDeviceDetail(deviceId) {
     return () => {
       cancelled = true;
     };
-  }, [deviceId]);
+  }, [deviceId, reloadToken]);
 
   return { device, loading, error };
 }
@@ -90,8 +98,10 @@ function ApiErrorScreen({ message }) {
 }
 
 export default function App() {
-  const { devices, loading: loadingDevices, error: devicesError } = useDevices();
+  const [reloadToken, setReloadToken] = useState(0);
+  const { devices, loading: loadingDevices, refreshing, error: devicesError } = useDevices(reloadToken);
   const [selectedId, setSelectedId] = useState(null);
+  const refresh = () => setReloadToken((token) => token + 1);
 
   useEffect(() => {
     if (!selectedId && devices.length > 0) {
@@ -99,9 +109,9 @@ export default function App() {
     }
   }, [devices, selectedId]);
 
-  const { device: selectedDevice, loading: loadingDetail, error: detailError } = useDeviceDetail(selectedId);
+  const { device: selectedDevice, loading: loadingDetail, error: detailError } = useDeviceDetail(selectedId, reloadToken);
 
-  if (loadingDevices) {
+  if (loadingDevices && devices.length === 0) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-900 text-slate-400">
         <Loader2 size={28} className="animate-spin mr-3" /> Cargando inventario de equipos…
@@ -109,7 +119,7 @@ export default function App() {
     );
   }
 
-  if (devicesError) {
+  if (devicesError && devices.length === 0) {
     return <ApiErrorScreen message={devicesError} />;
   }
 
@@ -182,9 +192,18 @@ export default function App() {
 
         {/* Top Navbar / Stats */}
         <div className="h-20 bg-slate-800/50 border-b border-slate-700 flex items-center justify-between px-8">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <LayoutDashboard className="text-slate-400" size={20} />
             <span className="text-slate-300 font-medium">Dashboard de Auditoría</span>
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={refreshing}
+              className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-60 text-slate-100 border border-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
+            >
+              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+              Actualizar
+            </button>
           </div>
 
           <div className="flex gap-4">
