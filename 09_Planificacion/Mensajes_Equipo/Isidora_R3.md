@@ -340,12 +340,15 @@ GitHub (SoT main) ──► EC2 sync-sot-github-ec2.sh
 
 ### Hola Isidora
 
-El visor ya no depende del túnel de PowerShell. nginx en `netenforcer-lab`
-sirve la página y reenvía `/api` a la API local.
+El visor ya no depende del túnel de PowerShell ni de Tailscale. nginx en
+`netenforcer-lab` sirve la página en el puerto 80 y reenvía `/api` a la API
+local.
 
-Con Tailscale en la misma red que el lab:
+Desde cualquier lugar, con la EC2 encendida:
 
-`http://100.95.238.4/`
+`http://54.166.12.174/`
+
+Usa `http`, no `https`. No hay login.
 
 ### Qué se ve
 

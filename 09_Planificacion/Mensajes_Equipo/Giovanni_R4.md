@@ -30,8 +30,8 @@ del Dashboard. No hay SSH al MX.
 
 ### Qué te toca
 
-1. El caso se abre en `http://100.95.238.4/` si tienes Tailscale en la
-   misma red que el lab. No hace falta el túnel SSM.
+1. El caso se abre en `http://54.166.12.174/` desde cualquier red, con la
+   EC2 encendida. No hace falta Tailscale ni el túnel SSM.
 2. No escribas un test de CI que llame a la API de Meraki con la key
    del lab, ni que dependa del túnel IPsec.
 3. No commitees `.env`, la API key ni la PSK. No apuntes pruebas a la

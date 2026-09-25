@@ -963,6 +963,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   encendida. El PC que publicó el dashboard puede estar apagado: la página
   no depende de él. Quien no esté en esa Tailnet no llega.
 
+### 2026-09-25 — Dashboard visible fuera de Tailscale
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** nginx escucha en el puerto 80 de todas las interfaces del lab y
+  el grupo de seguridad permite TCP 80. El enlace público responde la página
+  y `/api/devices`.
+- **Por qué:** El equipo tiene que ver el drift desde otros lugares, no solo
+  desde la Tailnet de Constanza.
+- **Archivos:**
+  - `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+  - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`
+  - `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`
+  - `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`
+- **Notas:** No hay login. Quien tenga el enlace ve el lab. La EC2 tiene que
+  estar encendida. En el celular hay que usar `http`, no `https`.
+
 ---
 
 ## Plantilla para copiar
