@@ -161,10 +161,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   VLAN 1; el resto sigue en trunk. Diagrama:
   `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`.
 - **Dashboard compartido (2026-09-25):** nginx en `netenforcer-lab` sirve
-  el build en la IP de Tailscale del lab (`http://100.95.238.4/`) y reenvía
-  `/api` a `127.0.0.1:8000`. No hace falta el túnel SSM ni dejar un PC
-  encendido. La EC2 sí tiene que estar encendida. El puerto 80 público
-  no se abrió. Quien no esté en esa Tailnet no llega. Script:
+  el build en el puerto 80 de la IP elástica (`http://54.166.12.174/`) y
+  reenvía `/api` a `127.0.0.1:8000`. Lo abre cualquiera con el enlace, sin
+  Tailscale y sin dejar un PC encendido. La EC2 sí tiene que estar
+  encendida. No tiene login: quien tenga el enlace ve el lab. Script:
   `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`. La CLI web sigue
   en `127.0.0.1:7680`.
 - **Pendiente:** atribución en la UI (R3),
@@ -180,7 +180,7 @@ Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
 Lab canónico: EC2 netenforcer-lab (Containerlab). SoT en GitHub main; EC2 sync antes del pipeline.
-Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX ya establecido (Docker y subred de la EC2). Dashboard en la IP Tailscale del lab (nginx, /api al localhost). No hace falta el túnel SSM ni un PC encendido; la EC2 sí.
+Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX ya establecido (Docker y subred de la EC2). Dashboard público en la IP elástica del lab, puerto 80 (nginx, /api al localhost). Sin Tailscale y sin PC encendido; la EC2 sí. El enlace no tiene login.
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
