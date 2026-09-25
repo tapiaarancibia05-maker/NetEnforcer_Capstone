@@ -144,19 +144,30 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   enlaces de datos de Containerlab (eth1+) pueden no volver. La recuperación
   prevista es `deploy-lab-merged-ec2.sh` (reconfigure + SoT). El 2026-09-23
   se observó ese síntoma y **no** se redeployó en la misma sesión.
-- **Meraki (R1, 2026-09-24):** los MX de AFP Uno se auditan por Dashboard API,
-  no por VPN de la VPC. Comando en `netenforcer-lab`: `netenforcer meraki`.
-  Key en `/opt/netenforcer/app/.env` (`MERAKI_API_KEY`), fuera de Git.
-  Script local: `05_Laboratorio/Scripts_Setup/subir-meraki-key-lab.ps1`.
-  La config aprobada está en `04_Source_of_Truth/meraki/netenforcer_duoc.txt`.
-  El extract se compara contra esa SoT y el dashboard muestra el equipo `meraki`.
-  El túnel hacia Containerlab termina en la EC2 (IP elástica + IPsec IKEv2),
-  porque los nodos están en `172.20.20.0/24` dentro de Docker, no en la VPC.
-  Script: `05_Laboratorio/Scripts_Setup/instalar-vpn-meraki-ec2.sh`.
-  La red Meraki quedó en modo hub con las VLAN en VPN. El peer no-Meraki
-  no lo acepta esta API key (HTTP 404); hay que crearlo en el dashboard.
-- **Pendiente:** remediación/rollback (Fase 6), alertas Slack/Teams, nginx público.
-  Documento Word de cambios nuevos de Constanza: aún no adjunto en el repo.
+- **Meraki (R1, 2026-09-25):** los MX100 se auditan solo por Dashboard API
+  (`netenforcer meraki`). No tienen CLI de configuración. La key vive en
+  `/opt/netenforcer/app/.env`, fuera de Git. SoT:
+  `04_Source_of_Truth/meraki/netenforcer_duoc.txt`. El dashboard muestra el
+  equipo `meraki` en drift: VLAN 1 renombrada y la regla de prueba
+  `PRUEBANET_ENFORCER`. No promover esa regla ni el rename a la SoT: son
+  la demo.
+- **Túnel (R1, 2026-09-25):** IPsec IKEv2 en la EC2 (strongSwan). El lab
+  inicia hacia el MX. Selectores: `172.20.20.0/24` y `10.10.1.0/24` hacia
+  las dos VLAN del MX. Peer `VPN-PRUEBA` en el dashboard; en el formulario
+  las subredes van en una línea separadas por coma. PSK solo en la EC2.
+  No liberar la IP elástica: el peer apunta a ella. Si cambia la IP pública
+  de la línea de la sala TI, hay que actualizar el extremo remoto en la EC2.
+  El router de hogar no se vuelve a tocar. Puerto LAN 3 del MX en acceso
+  VLAN 1; el resto sigue en trunk. Diagrama:
+  `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`.
+- **Dashboard compartido:** la API está en el lab (`127.0.0.1:8000`). La
+  página sigue en Vite local (`:5173`) más túnel SSM `abrir-api-lab.ps1`.
+  nginx del lab solo sirve la CLI web en `127.0.0.1:7680`. Publicar
+  `dashboard-frontend/dist` con proxy `/api` queda pendiente de Isidora (R3)
+  y Constanza (R1). Preferir Tailscale antes que abrir el puerto 80.
+- **Pendiente:** esa publicación del dashboard, atribución en la UI (R3),
+  remediación/rollback (Fase 6, R2), alertas Slack/Teams, pruebas del caso
+  Meraki (R4). Documento Word de cambios nuevos de Constanza: aún no adjunto.
 
 ## 10. Prompt corto para pegar en chat
 
@@ -167,7 +178,7 @@ Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
 Lab canónico: EC2 netenforcer-lab (Containerlab). SoT en GitHub main; EC2 sync antes del pipeline.
-Motor EC2: cron pipeline + API :8000 (contrato dashboard/API.md). Pendiente: nginx + frontend en EC2.
+Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX ya establecido (Docker y subred de la EC2). Dashboard visual aún local; publicarlo en la EC2 es pendiente R3+R1.
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.

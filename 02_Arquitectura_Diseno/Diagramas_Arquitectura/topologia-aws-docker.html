@@ -140,7 +140,7 @@
         <span>192.168.128.0/24<br>192.168.10.0/24</span>
       </div>
       <p class="meta">Detrás del router Movistar. El peer IPsec en Meraki se llama VPN-PRUEBA.</p>
-      <div class="vpn">IPsec IKEv2 hacia la IP elástica. Túnel no establecido.</div>
+      <div class="vpn">IPsec IKEv2 establecido. El lab inicia hacia el MX.</div>
     </aside>
 
     <section class="aws">
@@ -150,7 +150,7 @@
         <div class="subnet">
           <p class="subnet-label">Subred-netenforcer · 10.10.1.0/24 · us-east-1a</p>
           <div class="ec2">
-            <p class="ec2-label">EC2 netenforcer-lab · m7i-flex.large · 10.10.1.148 · IP elástica 32.193.136.194</p>
+            <p class="ec2-label">EC2 netenforcer-lab · m7i-flex.large · 10.10.1.148 · IP elástica 54.166.12.174</p>
             <div class="docker">
               <p class="docker-label">Docker · red netenforcer-mgmt · 172.20.20.0/24 (gestión)</p>
               <div class="topo">
@@ -248,7 +248,7 @@
 
   <div class="legend">
     <span><i class="swatch"></i>Plano de datos dentro de Docker</span>
-    <span><i class="swatch dashed"></i>IPsec pedido, todavía no establecido</span>
+    <span><i class="swatch"></i>IPsec IKEv2 establecido</span>
     <span>Las IP 172.20.20.x son la gestión de cada contenedor.</span>
   </div>
 </body>
