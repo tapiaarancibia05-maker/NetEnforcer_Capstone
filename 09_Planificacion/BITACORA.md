@@ -980,6 +980,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** No hay login. Quien tenga el enlace ve el lab. La EC2 tiene que
   estar encendida. En el celular hay que usar `http`, no `https`.
 
+### 2026-09-25 — Docs Diff Engine: consumidores, Meraki y dashboard
+
+- **Fase:** 4 — Diff Engine (documentación)
+- **Qué:** Actualización de `diff_engine/README.md`: kinds `frr`/`iptables`/
+  `meraki`, flujo normalize→LCS→classify, quién lo consume (CLI, pipeline,
+  atribución, dashboard vía `service.py`), mapeo opcodes→UI.
+- **Por qué:** Dejar claro que el dashboard público se alimenta del Diff Engine
+  (no de datos hardcodeados) y que Meraki ya entra por el mismo motor.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/README.md`
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py` (docstring kind)
+
 ---
 
 ## Plantilla para copiar
