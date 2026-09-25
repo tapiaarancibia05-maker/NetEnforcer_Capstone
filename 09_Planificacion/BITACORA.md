@@ -992,6 +992,46 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `03_Codigo_Fuente/src/netenforcer/diff_engine/README.md`
   - `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py` (docstring kind)
 
+### 2026-09-25 — Botón Actualizar en el dashboard
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** El visor tiene un botón Actualizar que vuelve a pedir el
+  inventario y el equipo abierto, sin recargar el navegador.
+- **Por qué:** La página solo leía la API al abrirse. Un cambio nuevo no
+  se veía hasta cerrar y volver a entrar.
+- **Archivos:**
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+- **Notas:** El botón muestra el último extracto guardado en el lab. No
+  baja el MX en ese instante. El cron sigue corriendo cada unos 5 minutos.
+
+### 2026-09-25 — El motor compara VLAN, IP y VPN sitio a sitio
+
+- **Fase:** 4 — Diff Engine
+- **Qué:** `netenforcer meraki` ahora vuelca DHCP y DNS de cada VLAN, IP fija
+  o reservada, subredes que entran a la VPN, peers no-Meraki (IP pública y
+  subredes privadas) y rutas estáticas. La PSK no se guarda. Si el change
+  log responde 429, igual se escribe el extracto. En el lab apareció la
+  VLAN 30.
+- **Por qué:** El visor solo veía nombre, subred, IP del MX, firewall y el
+  modo VPN. Un peer o una VLAN nueva no siempre se dibujaban.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/classify.py`
+  - `03_Codigo_Fuente/tests/test_meraki.py`
+- **Notas:** La IP pública del uplink del MX no se compara: la línea de la
+  sala TI cambia y marcaría drift permanente.
+
+### 2026-09-25 — Lab apagado, IP elástica conservada
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** Se apagó `netenforcer-lab`. La sandbox ya estaba apagada. La IP
+  elástica sigue asociada.
+- **Por qué:** Cerrar la sesión sin gastar cómputo y sin perder el destino
+  del peer VPN.
+- **Archivos:** ninguno.
+- **Notas:** Al encender de nuevo, el dashboard vuelve en el mismo enlace.
+  No liberar la IP elástica.
+
 ---
 
 ## Plantilla para copiar

@@ -207,3 +207,110 @@ def test_diff_de_texto_contra_sot() -> None:
     )
     assert "Source of Truth" in report
     assert "CAMBIO:" in report
+
+
+def test_texto_incluye_ip_vpn_y_omite_la_psk() -> None:
+    """VLAN, rutas e IPsec entran al volcado. La PSK no."""
+    snapshot = {
+        "organizations": [
+            {
+                "name": "DuocUC",
+                "devices": [],
+                "appliance_networks": [
+                    {
+                        "name": "NetEnforcer_Duoc",
+                        "vlans": [
+                            {
+                                "id": 1,
+                                "name": "Default",
+                                "subnet": "192.168.128.0/24",
+                                "applianceIp": "192.168.128.1",
+                                "dhcpHandling": "Run a DHCP server",
+                                "dnsNameservers": "upstream_dns",
+                                "fixedIpAssignments": {
+                                    "aa:bb": {"ip": "192.168.128.50", "name": "pc-lab"}
+                                },
+                            }
+                        ],
+                        "site_to_site_vpn": {
+                            "mode": "hub",
+                            "subnets": [{"localSubnet": "192.168.128.0/24", "useVpn": True}],
+                        },
+                        "third_party_vpn_peers": {
+                            "peers": [
+                                {
+                                    "name": "VPN-PRUEBA",
+                                    "publicIp": "203.0.113.10",
+                                    "privateSubnets": ["10.10.1.0/24", "172.20.20.0/24"],
+                                    "secret": "no-debe-salir",
+                                    "ikeVersion": "2",
+                                }
+                            ]
+                        },
+                        "static_routes": [
+                            {
+                                "name": "hacia-lab",
+                                "subnet": "10.9.0.0/24",
+                                "gatewayIp": "192.168.128.2",
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    text = snapshot_to_text(snapshot)
+    assert "appliance-ip 192.168.128.1" in text
+    assert "dhcp Run a DHCP server" in text
+    assert "fixed-ip 192.168.128.50 pc-lab" in text
+    assert "vpn subnet 192.168.128.0/24 use-vpn yes" in text
+    assert "vpn peer VPN-PRUEBA public-ip 203.0.113.10" in text
+    assert "vpn peer VPN-PRUEBA private-subnet 172.20.20.0/24" in text
+    assert "static-route hacia-lab subnet 10.9.0.0/24 gateway 192.168.128.2" in text
+    assert "no-debe-salir" not in text
+    org_text = snapshot_to_text(
+        {
+            "organizations": [
+                {
+                    "name": "DuocUC",
+                    "devices": [],
+                    "third_party_vpn_peers": {
+                        "peers": [
+                            {
+                                "name": "LAB",
+                                "publicIp": "203.0.113.5",
+                                "privateSubnets": ["10.10.1.0/24"],
+                                "secret": "oculta",
+                            }
+                        ]
+                    },
+                }
+            ]
+        }
+    )
+    assert "vpn peer LAB public-ip 203.0.113.5" in org_text
+    assert "oculta" not in org_text
+
+    moved = {
+        "organizations": [
+            {
+                **snapshot["organizations"][0],
+                "appliance_networks": [
+                    {
+                        **snapshot["organizations"][0]["appliance_networks"][0],
+                        "vlans": [
+                            {
+                                "id": 1,
+                                "name": "Default",
+                                "subnet": "192.168.128.0/24",
+                                "applianceIp": "192.168.128.9",
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    diff = config_line_diff(snapshot, moved)
+    assert "- appliance-ip 192.168.128.1" in diff
+    assert "+ appliance-ip 192.168.128.9" in diff
