@@ -31,7 +31,7 @@ def normalize_config(text: str, *, kind: str = "frr") -> list[str]:
 
     Args:
         text: Running-config, SoT o iptables-save.
-        kind: ``frr`` (default) o ``iptables``.
+        kind: ``frr`` (default), ``iptables`` o ``meraki``.
 
     Returns:
         Líneas no vacías listas para LCS.
