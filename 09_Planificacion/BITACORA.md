@@ -853,6 +853,95 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Abrir el HTML en el navegador. Las IP de gestión salen de
   `lab.clab.yml` y las de datos, de la SoT FRR.
 
+### 2026-09-25 — Nueva IP elástica para el túnel
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** Se encendió `netenforcer-lab`, se asignó una IP elástica nueva
+  y strongSwan quedó escuchando en UDP 500 y 4500 con esa identidad.
+  Containerlab volvió a subir con la instancia. La IP anterior se había
+  liberado, así que el peer de Meraki hay que actualizarlo a mano.
+- **Por qué:** Sin una IP fija el MX no tiene a dónde mandar el IKE.
+- **Archivos:**
+  - `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`
+- **Notas:** La PSK no se rotó. El túnel sigue abajo hasta que el peer
+  apunte a la IP nueva y el router de la sala TI deje salir UDP 500/4500.
+  La sandbox sigue apagada.
+
+### 2026-09-25 — Túnel IPsec establecido
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** El lab pasó a iniciar IKE hacia la IP pública del MX. La
+  asociación quedó establecida, con NAT en ambos lados, y el tráfico
+  `172.20.20.0/24` hacia las dos VLAN del MX.
+- **Por qué:** Con el lab en espera no llegaba ningún paquete. El DMZ
+  del router de hogar sí entrega el IKE cuando lo inicia la EC2.
+- **Archivos:**
+  - `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`
+- **Notas:** La identidad del MX es su IP de WAN privada. La PSK no se
+  tocó. La IP pública de la línea puede cambiar; si cambia, hay que
+  volver a apuntar el extremo remoto en la EC2.
+
+### 2026-09-25 — Puerto LAN del MX para un PC
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** El DHCP de las VLAN 1 y 10 ya estaba en «Run a DHCP server».
+  Los puertos LAN 3 a 11 eran trunk y descartaban tráfico sin etiqueta,
+  así que un PC no recibía IP. El puerto 3 quedó en acceso, VLAN 1.
+- **Por qué:** Poder conectar un PC a la LAN del MX y probar el túnel.
+- **Archivos:** ninguno en el repo; el cambio está en el dashboard Meraki.
+- **Notas:** El resto de los puertos LAN sigue en trunk.
+
+### 2026-09-25 — Ping de la LAN del MX a Containerlab
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** Un PC en la VLAN 1 del MX, con IP entregada por DHCP, hizo
+  ping a r1 (`172.20.20.21`) y recibió respuesta.
+- **Por qué:** Comprobar que el túnel IPsec transporta tráfico, no solo
+  que la asociación está establecida.
+- **Archivos:** ninguno.
+- **Notas:** El primer intento perdió un paquete. Los siguientes
+  respondieron cerca de 120 ms.
+
+### 2026-09-25 — Regla de firewall del MX en el dashboard
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** En el MX se creó la regla outbound `PRUEBANET_ENFORCER`
+  (TCP `192.168.128.0/24` hacia puerto 8443). El dashboard del lab la
+  muestra en verde, como línea agregada fuera de la SoT.
+- **Por qué:** Demostrar el mismo visor de drift del equipo con un
+  cambio real del firewall, no con un dibujo en el frontend.
+- **Archivos:** ninguno en el repo. El extract vive en el lab.
+- **Notas:** También sigue el drift del nombre de la VLAN 1
+  (`Default` frente a `Default_LABPrueba`).
+
+### 2026-09-25 — Subred de la EC2 dentro del túnel
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** El peer VPN-PRUEBA y strongSwan anuncian `172.20.20.0/24` y
+  `10.10.1.0/24` hacia las VLAN del MX. El túnel quedó establecido con
+  esos selectores. El router de la sala TI no se modificó.
+- **Por qué:** La subred de la EC2 no estaba en el túnel; solo la red
+  Docker.
+- **Archivos:** ninguno en el repo. El cambio está en Meraki y en la EC2.
+- **Notas:** En el formulario de Meraki las subredes van en una sola
+  línea, separadas por coma.
+
+### 2026-09-25 — Estado para el equipo
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** El plan maestro queda con el túnel establecido, la extracción
+  Meraki solo por API y el dashboard todavía local. Mensajes `nuevo` para
+  Isidora, Cristian y Giovanni con lo que le toca a cada rol.
+- **Por qué:** El resto del equipo no ve la página ni debe promover el
+  drift de la demo a la SoT.
+- **Archivos:**
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+  - `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`
+  - `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`
+  - `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`
+  - `09_Planificacion/Mensajes_Equipo/README.md`
+  - `.cursor/rules/mensajes-equipo.mdc`
+
 ---
 
 ## Plantilla para copiar

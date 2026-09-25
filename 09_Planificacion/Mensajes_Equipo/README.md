@@ -8,9 +8,9 @@ Buzón de mensajes **entre roles**. Cada persona lee su archivo en el IDE que us
 | Rol | Archivo | IDE / cómo leerlo |
 |-----|---------|-------------------|
 | **R3 — Isidora** | [`Isidora_R3.md`](./Isidora_R3.md) | **VS Code** — abrir el archivo en el repo; mensajes `nuevo` |
-| **R2 — Cristian** | *(mensajes salientes en los archivos de cada rol)* | **Cursor** — «¿hay mensajes para mí?» o leer buzón |
-| **R1 — Constanza** | *(pendiente)* | — |
-| **R4 — Giovanni** | *(pendiente)* | — |
+| **R2 — Cristian** | [`Cristian_R2.md`](./Cristian_R2.md) | **Cursor** — «¿hay mensajes para mí?» |
+| **R1 — Constanza** | *(pendiente; ella escribe a los demás)* | — |
+| **R4 — Giovanni** | [`Giovanni_R4.md`](./Giovanni_R4.md) | Abrir el archivo en el repo |
 
 ## Convención
 

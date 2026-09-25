@@ -326,3 +326,50 @@ GitHub (SoT main) ──► EC2 sync-sot-github-ec2.sh
 ---
 
 *Fin del mensaje 3.*
+
+---
+
+## Mensaje 4 — Drift de Meraki visible; falta publicar el dashboard
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-09-25 |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | El visor ya muestra el MX; hay que sacarlo de localhost |
+
+### Hola Isidora
+
+Hoy el equipo `meraki` aparece en el dashboard con drift de verdad. No hay
+que simular el cambio en el frontend.
+
+### Qué se ve
+
+- Rojo en el inventario = el equipo no coincide con la SoT. Verde = coincide.
+- En `meraki`: la VLAN 1 ya no se llama `Default` (está `Default_LABPrueba`)
+  y hay una regla agregada, `PRUEBANET_ENFORCER`.
+- `fw1` también sigue en drift. Los routers y `sw1` están en sincronía.
+
+### Por qué tus compañeros no lo ven
+
+La API ya corre en `netenforcer-lab`, solo en `127.0.0.1:8000`. La página
+la abre cada uno con Vite en el puerto 5173 y un túnel SSM
+(`05_Laboratorio/Scripts_Setup/abrir-api-lab.ps1`). nginx en la EC2 publica
+la consola de los equipos, no este dashboard.
+
+### Qué te toca
+
+1. `git pull` cuando este mensaje esté en `main`.
+2. Con Constanza: construir `dashboard-frontend` (`npm run build`) y
+   servir `dist/` en la EC2. Proxy de `/api` hacia `127.0.0.1:8000`.
+3. Preferir Tailscale para que entre el equipo, antes de abrir el puerto 80
+   a internet.
+4. Sigue pendiente el bloque de atribución en el detalle del equipo.
+   El botón de rollback no se conecta: aún no hay endpoint (lo ve R2).
+
+No cambies el peer de Meraki ni la SoT del MX. La regla de prueba y el
+rename de la VLAN son el drift que queremos mostrar.
+
+---
+
+*Fin del mensaje 4.*
