@@ -38,6 +38,7 @@ Estos dos cambios son la demostración. Si los promueves, desaparece el drift:
 
 El túnel (peer, strongSwan, IP elástica) lo lleva R1. No hace falta
 cambiar el extractor para que el MX «converse» con Containerlab.
+El visor está en `http://100.95.238.4/` (Tailscale del lab).
 
 ---
 

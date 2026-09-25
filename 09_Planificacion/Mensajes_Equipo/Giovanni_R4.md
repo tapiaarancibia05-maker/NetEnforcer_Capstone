@@ -30,9 +30,8 @@ del Dashboard. No hay SSH al MX.
 
 ### Qué te toca
 
-1. Cuando Isidora y Constanza publiquen el dashboard en la EC2, el caso
-   se puede revisar sin túnel SSM. Hoy la página es local (Vite :5173
-   más `abrir-api-lab.ps1`).
+1. El caso se abre en `http://100.95.238.4/` si tienes Tailscale en la
+   misma red que el lab. No hace falta el túnel SSM.
 2. No escribas un test de CI que llame a la API de Meraki con la key
    del lab, ni que dependa del túnel IPsec.
 3. No commitees `.env`, la API key ni la PSK. No apuntes pruebas a la

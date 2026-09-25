@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Server, ShieldAlert, CheckCircle, Clock, Activity, LayoutDashboard, FileTerminal, ArrowRightLeft, Loader2, AlertTriangle, Network } from 'lucide-react';
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000`;
+// Misma origen: nginx (lab) o el proxy de Vite reenvían /api a la API.
+const API_BASE = '';
 
 const STATUS_META = {
   drift: { icon: ShieldAlert, colorClass: 'text-rose-400', badgeIcon: ShieldAlert, badgeIconClass: 'text-rose-500' },
@@ -77,12 +78,11 @@ function ApiErrorScreen({ message }) {
         <AlertTriangle size={48} className="mx-auto mb-4 text-amber-500" />
         <h1 className="text-lg font-semibold text-white mb-2">No se pudo conectar con la API</h1>
         <p className="text-sm text-slate-400">
-          No hay respuesta de <code className="bg-slate-800 px-1 rounded">{API_BASE}</code>.
-          Verifica que el backend esté corriendo:
+          No hay respuesta de <code className="bg-slate-800 px-1 rounded">/api</code> en
+          este mismo sitio. En el lab, nginx debe estar sirviendo el dashboard.
+          En desarrollo local, Vite reenvía <code className="bg-slate-800 px-1 rounded">/api</code> a
+          <code className="bg-slate-800 px-1 rounded">127.0.0.1:8000</code>.
         </p>
-        <pre className="mt-3 bg-slate-950 border border-slate-700 rounded-lg p-3 text-left text-xs text-slate-300 overflow-x-auto">
-          uvicorn netenforcer.dashboard.api:app --reload --port 8000
-        </pre>
         <p className="mt-3 text-xs text-slate-500">{message}</p>
       </div>
     </div>

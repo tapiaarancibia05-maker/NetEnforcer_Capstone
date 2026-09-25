@@ -329,19 +329,23 @@ GitHub (SoT main) ──► EC2 sync-sot-github-ec2.sh
 
 ---
 
-## Mensaje 4 — Drift de Meraki visible; falta publicar el dashboard
+## Mensaje 4 — El dashboard ya está en el lab
 
 | Campo | Valor |
 |-------|--------|
 | **Fecha** | 2026-09-25 |
 | **De** | Constanza (R1) |
 | **Estado** | `nuevo` |
-| **Asunto** | El visor ya muestra el MX; hay que sacarlo de localhost |
+| **Asunto** | Ábrelo por Tailscale; tu pendiente sigue siendo la atribución |
 
 ### Hola Isidora
 
-Hoy el equipo `meraki` aparece en el dashboard con drift de verdad. No hay
-que simular el cambio en el frontend.
+El visor ya no depende del túnel de PowerShell. nginx en `netenforcer-lab`
+sirve la página y reenvía `/api` a la API local.
+
+Con Tailscale en la misma red que el lab:
+
+`http://100.95.238.4/`
 
 ### Qué se ve
 
@@ -350,25 +354,16 @@ que simular el cambio en el frontend.
   y hay una regla agregada, `PRUEBANET_ENFORCER`.
 - `fw1` también sigue en drift. Los routers y `sw1` están en sincronía.
 
-### Por qué tus compañeros no lo ven
-
-La API ya corre en `netenforcer-lab`, solo en `127.0.0.1:8000`. La página
-la abre cada uno con Vite en el puerto 5173 y un túnel SSM
-(`05_Laboratorio/Scripts_Setup/abrir-api-lab.ps1`). nginx en la EC2 publica
-la consola de los equipos, no este dashboard.
-
 ### Qué te toca
 
-1. `git pull` cuando este mensaje esté en `main`.
-2. Con Constanza: construir `dashboard-frontend` (`npm run build`) y
-   servir `dist/` en la EC2. Proxy de `/api` hacia `127.0.0.1:8000`.
-3. Preferir Tailscale para que entre el equipo, antes de abrir el puerto 80
-   a internet.
-4. Sigue pendiente el bloque de atribución en el detalle del equipo.
+1. `git pull` cuando este mensaje esté en `main`. El frontend pide `/api`
+   en el mismo sitio. Vite, en local, reenvía eso a `127.0.0.1:8000`.
+2. Sigue pendiente el bloque de atribución en el detalle del equipo.
    El botón de rollback no se conecta: aún no hay endpoint (lo ve R2).
 
-No cambies el peer de Meraki ni la SoT del MX. La regla de prueba y el
-rename de la VLAN son el drift que queremos mostrar.
+No vuelvas a publicar nginx ni cambies el peer de Meraki ni la SoT del MX.
+La regla de prueba y el rename de la VLAN son el drift que queremos mostrar.
+Para volver a subir un build: `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`.
 
 ---
 
