@@ -1,0 +1,30 @@
+---
+description: Preguntas vs órdenes — cuándo consultar antes de aplicar cambios
+alwaysApply: true
+---
+
+# Preguntas (?) vs órdenes (Constanza / usuario)
+
+## Regla
+
+1. Si el mensaje es una **pregunta** (incluye `?` / signo de interrogación, o pide consejo/opinión/“cómo podría…” sin pedir ejecución):
+   - **Explica** la respuesta.
+   - **No** edites código, configs, infra ni hagas commits/push.
+   - Al final pregunta explícitamente si quiere que lo **apliques** (sí/no), salvo que ya diga “no apliques” / “solo explica”.
+
+2. Si el mensaje es una **orden** (imperativo: “enciende”, “instala”, “revierte”, “sube a GitHub”, “haz X”):
+   - **Aplícalo** sin pedir permiso adicional.
+   - Sigue las demás reglas del proyecto (secretos, no push sin pedirlo, etc.).
+
+## Ejemplos
+
+| Mensaje | Tipo | Acción |
+|---------|------|--------|
+| “¿se puede auto-refrescar el dashboard?” | Pregunta | Explicar + preguntar si aplicar |
+| “añade auto-refresh cada 30s” | Orden | Implementar |
+| “¿cómo verifico drift?” | Pregunta | Explicar pasos; no correr pipeline salvo que pida |
+| “corre el pipeline y muéstrame r1” | Orden | Ejecutar |
+
+## Nota
+
+Si una pregunta mezcla “¿podemos…?” y además “hazlo ahora”, tratarlo como **orden**.

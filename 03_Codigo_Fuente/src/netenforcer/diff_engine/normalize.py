@@ -38,6 +38,8 @@ def normalize_config(text: str, *, kind: str = "frr") -> list[str]:
     """
     if kind == "iptables":
         return normalize_iptables(text)
+    if kind == "meraki":
+        return _normalize_meraki(text)
     return _normalize_frr(text)
 
 
@@ -75,6 +77,23 @@ def normalize_iptables(text: str) -> list[str]:
         line = _STATE_MODULE.sub(r"-m conntrack --ctstate \1", line)
         line = _TCP_MATCH.sub("-p tcp --dport", line)
         lines.append(line)
+    return lines
+
+
+def _normalize_meraki(text: str) -> list[str]:
+    """Conserva la indentación del volcado Meraki y descarta líneas vacías.
+
+    Args:
+        text: SoT o `latest.txt` generado por `snapshot_to_text`.
+
+    Returns:
+        Líneas comparables, con el espacio inicial de cada VLAN.
+    """
+    lines: list[str] = []
+    for raw in text.lstrip("\ufeff").splitlines():
+        line = raw.rstrip()
+        if line.strip():
+            lines.append(line)
     return lines
 
 

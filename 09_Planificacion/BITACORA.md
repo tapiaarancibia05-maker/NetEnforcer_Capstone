@@ -683,6 +683,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `01_Documentacion/Actas_Reuniones/ACTA_REUNION_TRABAJO_2.odt`
 - **Notas:** Subido por Constanza (R1).
 
+### 2026-09-21 — Sandbox R1: CLI web, topología UI y arranque local unificado
+
+- **Fase:** 2 / 5 — Infraestructura + UI (pruebas Constanza en sandbox)
+- **Qué:** CLI web en `netenforcer-sandbox` (ttyd + nginx remoto :7680 → local
+  :17680 por conflicto Windows en :7680). Botón **Ver topología** y
+  `topologia.html` con iconos + **Abrir CLI web**. Scripts PowerShell para
+  levantar/apagar la sandbox en conjunto (EC2 + túneles API :8000 y CLI :17680 +
+  dashboard Vite :5173). Sandbox apagada al cierre.
+- **Por qué:** Simplificar acceso a routers sin SSH manual; repetir el flujo de
+  prueba con un solo comando local la próxima sesión.
+- **Archivos:**
+  - `05_Laboratorio/Scripts_Setup/levantar-sandbox-completo.ps1`
+  - `05_Laboratorio/Scripts_Setup/apagar-sandbox.ps1`
+  - `05_Laboratorio/Scripts_Setup/abrir-api-sandbox.ps1`
+  - `05_Laboratorio/Scripts_Setup/abrir-cli-web-sandbox.ps1`
+  - `05_Laboratorio/Scripts_Setup/ssm-sesion-sandbox-cliweb.json`
+  - `03_Codigo_Fuente/dashboard-frontend/public/topologia.html`
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+- **Notas:** FRR r1–r4 en sandbox siguen sin SoT cargada (solo hostname); aplicar
+  en sesión futura si se necesita OSPF. Sin push a GitHub (pedido Constanza).
+
 ### 2026-09-22 — Prompt informe AFP Uno / Meraki + autoevaluación Fase 1
 
 - **Fase:** 1 — Documentación / redefinición de alcance
@@ -694,6 +715,32 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:**
   - `09_Planificacion/PROMPT_Informe_AFP_Uno_Meraki_Claude.md`
   - `01_Documentacion/Marco_Teorico/1.3_APT122_Autoevaluacion_Fase1_COMPLETADA.docx`
+
+### 2026-09-23 — CLI web de sandbox llevada a netenforcer-lab
+
+- **Fase:** 2 / 5 — Infraestructura + UI
+- **Qué:** Se instaló en `netenforcer-lab` (`i-074bb42f940068d89`) la CLI web
+  ya probada en sandbox: ttyd 1.7.7 + nginx en `127.0.0.1:7680`, systemd
+  `netenforcer-cli-web`, nodos r1–r4, sw1, fw1, hosts, radius y syslog.
+  Verificado en el host: nginx y `/r1/` responden 200; API `:8000` sigue 200;
+  los 11 contenedores `clab-netenforcer-dev-*` siguieron en marcha y el
+  running-config FRR de r1 (IPs + OSPF) no se tocó. Script e túnel local
+  en el repo (`install-cli-web-ec2.sh`, `abrir-cli-web-lab.ps1`, puerto
+  local 17680).
+- **Por qué:** Dejar en el lab canónico lo que Constanza validó en sandbox,
+  sin copiar las configs vacías de FRR de la sandbox.
+- **Archivos:**
+  - `05_Laboratorio/Scripts_Setup/install-cli-web-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/abrir-cli-web-lab.ps1`
+  - `05_Laboratorio/Scripts_Setup/ssm-sesion-lab-cliweb.json`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+- **Notas:** Al encender el lab, r1 solo tenía eth0 (management); eth1+ de
+  Containerlab no volvieron. No se ejecutó `deploy-lab-merged-ec2.sh`
+  (`--reconfigure`) para no recrear contenedores en esta pasada. El `.env`
+  de CORS no estaba en la ruta esperada; no se modificó. Se quitó el sitio
+  default de nginx: queda solo `127.0.0.1:7680` (CLI) y `127.0.0.1:8000`
+  (API). Documento Word de cambios nuevos: no llegó al chat. Sandbox
+  permanece apagada. Lab quedó encendido.
 
 ### 2026-09-24 — Exploración API Meraki: consultas reales + creación de VLAN de prueba (Isidora)
 
@@ -719,6 +766,92 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   explícita de Isidora antes de correrla. La API key vive solo en un `.env`
   local (ignorado por git) y nunca se commitea ni aparece en la evidencia
   guardada.
+
+### 2026-09-24 — Auditoría Meraki por API en netenforcer-lab
+
+- **Fase:** 3–4 — Extractor / diff
+- **Qué:** Comando `netenforcer meraki` que consulta la Dashboard API
+  (equipos, VLANs, firewall L3, VPN sitio a sitio y change log) y compara
+  contra el snapshot anterior en `extracted_configs/meraki/`. Código copiado
+  a `netenforcer-lab`. No se usó VPN, IP elástica ni vMX.
+- **Por qué:** Detectar cambios en los MX sin estar en la LAN. La IP pública
+  del router Movistar es dinámica y no sirve para un customer gateway.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`
+  - `03_Codigo_Fuente/src/netenforcer/main.py`
+  - `03_Codigo_Fuente/src/netenforcer/config/settings.py`
+  - `03_Codigo_Fuente/tests/test_meraki.py`
+  - `05_Laboratorio/Scripts_Setup/subir-meraki-key-lab.ps1`
+  - `.env.example`, `03_Codigo_Fuente/.env.ec2.example`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+- **Notas:** En la EC2 aún no está `MERAKI_API_KEY`. Tests locales: 5 passed.
+  La key se sube con el script, no por Git. Probado el mismo día: VLAN 1
+  `Default` → `Default_Prueba` se detectó. El change log de la org responde
+  404 con esta key. El volcado de texto queda en `extracted_configs/meraki/latest.txt`.
+
+### 2026-09-24 — Meraki en el dashboard, comparado contra la SoT
+
+- **Fase:** 4–5 — Diff + dashboard
+- **Qué:** La config aprobada de los MX queda en
+  `04_Source_of_Truth/meraki/netenforcer_duoc.txt` (VLAN 1 `Default`).
+  `netenforcer meraki` y el pipeline comparan el extract contra ese archivo.
+  El dashboard lista el equipo `meraki` con el mismo visor de líneas
+  (verde lo agregado, rojo lo quitado).
+- **Por qué:** Ver en la pantalla el cambio concreto, igual que en los routers
+  del lab, y no solo un aviso genérico en la consola.
+- **Archivos:**
+  - `04_Source_of_Truth/meraki/netenforcer_duoc.txt`
+  - `04_Source_of_Truth/README.md`
+  - `03_Codigo_Fuente/src/netenforcer/config/sot_registry.py`
+  - `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/service.py`
+  - `03_Codigo_Fuente/src/netenforcer/pipeline/run.py`
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py`
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/classify.py`
+  - `03_Codigo_Fuente/src/netenforcer/atribucion/correlate.py`
+  - `03_Codigo_Fuente/tests/test_meraki.py`
+  - `03_Codigo_Fuente/tests/dashboard/test_service.py`
+  - `05_Laboratorio/Scripts_Setup/sync-sot-github-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/abrir-api-lab.ps1`
+  - `05_Laboratorio/Scripts_Setup/ssm-sesion-lab-api.json`
+- **Notas:** Copiado a `netenforcer-lab` y la API quedó activa. El extract
+  real de la VLAN 1 es `Default_LABPrueba` frente a la SoT `Default`, y
+  `/api/devices/meraki` responde drift con esas dos líneas. El lab no tiene
+  `.git`: el sync de SoT desde GitHub usa `rsync --delete` y había borrado
+  `meraki/`. El script ahora no borra esa carpeta si GitHub aún no la trae.
+  Tests locales de Meraki y del servicio del dashboard: passed.
+
+### 2026-09-24 — Túnel IPsec del MX hacia Containerlab
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** IP elástica asociada a `netenforcer-lab`, UDP 500 y 4500 en el
+  grupo de seguridad, strongSwan en la EC2 escuchando IKEv2, y la red
+  Meraki en modo hub con las VLAN 192.168.128.0/24 y 192.168.10.0/24
+  marcadas para VPN. El tráfico del túnel sale hacia `172.20.20.0/24`.
+- **Por qué:** Los nodos de Containerlab no están en la VPC. El MX, detrás
+  de NAT con IP dinámica, necesita un destino fijo en la EC2.
+- **Archivos:**
+  - `05_Laboratorio/Scripts_Setup/instalar-vpn-meraki-ec2.sh`
+  - `04_Source_of_Truth/meraki/netenforcer_duoc.txt`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+- **Notas:** La API key puede cambiar el modo VPN de la red, pero el alta
+  del peer no-Meraki responde HTTP 404. El túnel queda a la espera de ese
+  peer en el dashboard de Meraki. La PSK vive solo en la EC2. Con la
+  instancia apagada, la IP elástica sigue teniendo costo.
+
+### 2026-09-24 — Diagrama AWS + Docker
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** Dibujo de la red que existe: VPC `10.10.0.0/16`, subred
+  `10.10.1.0/24`, EC2 `m7i-flex.large` y, dentro, Containerlab en
+  `172.20.20.0/24` con los iconos del dashboard. El IPsec hacia el MX
+  queda marcado como no establecido.
+- **Por qué:** Mostrar la topología del lab al estilo del esquema AWS
+  de la empresa, sin inventar cuentas ni un transit gateway.
+- **Archivos:**
+  - `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`
+- **Notas:** Abrir el HTML en el navegador. Las IP de gestión salen de
+  `lab.clab.yml` y las de datos, de la SoT FRR.
 
 ---
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from netenforcer.config.settings import Settings, get_settings
 
-ConfigKind = str  # "frr" | "iptables"
+ConfigKind = str  # "frr" | "iptables" | "meraki"
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,7 @@ SOT_ENTRIES: tuple[SotEntry, ...] = (
     SotEntry("r4", "frr", "frr/r4.conf"),
     SotEntry("sw1", "frr", "frr/sw1.conf"),
     SotEntry("fw1", "iptables", "fw1/fw1.rules"),
+    SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
 )
 
 

@@ -25,4 +25,14 @@ Registro canónico en código: `03_Codigo_Fuente/src/netenforcer/config/sot_regi
 |------|---------|---------|
 | fw1 | `fw1/fw1.rules` | `iptables-save` tabla *filter* (normalizado en diff) |
 
+## Meraki (Dashboard API)
+
+| Host | Archivo | Formato |
+|------|---------|---------|
+| meraki | `meraki/netenforcer_duoc.txt` | Texto estable (org, MX, VLAN, firewall, VPN) |
+
+La SoT guarda el nombre de VLAN aprobado (`Default`). Un cambio en el
+dashboard de Meraki (por ejemplo `Default_Prueba`) se ve como drift hasta
+que esa línea se incorpore a este archivo.
+
 Extract en lab AWS: `iptables-save -t filter` vía SSM (`probar-r2-aws.ps1`).

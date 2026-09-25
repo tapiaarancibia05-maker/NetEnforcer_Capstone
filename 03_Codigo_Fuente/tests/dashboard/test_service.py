@@ -87,3 +87,25 @@ def test_extract_con_cambios_es_drift(tmp_path: Path) -> None:
 def test_get_device_inexistente_devuelve_none(tmp_path: Path) -> None:
     settings = _build_settings(tmp_path)
     assert get_device("no-existe", settings) is None
+
+
+def test_meraki_fuera_de_hosts_se_compara_con_sot(tmp_path: Path) -> None:
+    """Meraki no está en el inventario SSH: igual entra al dashboard vía SoT."""
+    settings = _build_settings(tmp_path)
+    meraki_sot = settings.sot_root / "meraki"
+    meraki_sot.mkdir()
+    (meraki_sot / "netenforcer_duoc.txt").write_text(
+        "vlan 1\n name Default\n", encoding="utf-8"
+    )
+    extracted = settings.extracted_configs_dir / "meraki"
+    extracted.mkdir()
+    (extracted / "latest.txt").write_text("vlan 1\n name Default_Prueba\n", encoding="utf-8")
+
+    device = get_device("meraki", settings)
+    assert device is not None
+    assert device.status == "drift"
+    assert device.type == "Cisco Meraki MX"
+    removed = [line.text for line in device.diff if line.type == "removed"]
+    added = [line.text for line in device.diff if line.type == "added"]
+    assert any("name Default" in text and "Prueba" not in text for text in removed)
+    assert any("Default_Prueba" in text for text in added)

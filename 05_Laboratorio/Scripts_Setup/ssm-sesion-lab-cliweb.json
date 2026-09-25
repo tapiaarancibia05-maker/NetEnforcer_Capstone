@@ -1,0 +1,8 @@
+{
+  "Target": "i-074bb42f940068d89",
+  "DocumentName": "AWS-StartPortForwardingSession",
+  "Parameters": {
+    "portNumber": ["7680"],
+    "localPortNumber": ["17680"]
+  }
+}

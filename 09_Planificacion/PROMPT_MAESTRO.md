@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-09-02 (pipeline EC2, SoT GitOps, atribución API)
+> **Última actualización:** 2026-09-24 (túnel IPsec del MX hacia Containerlab en la EC2)
 
 ---
 
@@ -130,7 +130,33 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 - **Tarea R2 pendiente (Cristian):** incorporar cambios planificados a SoT
   (`netenforcer sot promote`) — ver [`TAREAS_R2_Cristian.md`](./TAREAS_R2_Cristian.md).
   Preguntar en Cursor: *«¿qué tarea tengo?»*
+- **CLI web (R1, validada en sandbox y copiada al lab 2026-09-23):**
+  ttyd + nginx solo en `127.0.0.1:7680` del EC2. Túnel local **17680**
+  (en Windows el 7680 lo ocupa svchost). Scripts:
+  `05_Laboratorio/Scripts_Setup/install-cli-web-ec2.sh`,
+  `abrir-cli-web-lab.ps1`, `ssm-sesion-lab-cliweb.json`.
+  La topología (`dashboard-frontend/public/topologia.html`) abre
+  `http://127.0.0.1:17680/<nodo>/`. No abre el túnel de sandbox y el de lab
+  a la vez (mismo puerto local).
+- **Qué no se copia de sandbox al lab:** running-config FRR de la sandbox
+  (allí los routers quedaron sin SoT/OSPF). El lab conserva su SoT.
+- **Tras un stop/start del lab:** Docker levanta los contenedores, pero los
+  enlaces de datos de Containerlab (eth1+) pueden no volver. La recuperación
+  prevista es `deploy-lab-merged-ec2.sh` (reconfigure + SoT). El 2026-09-23
+  se observó ese síntoma y **no** se redeployó en la misma sesión.
+- **Meraki (R1, 2026-09-24):** los MX de AFP Uno se auditan por Dashboard API,
+  no por VPN de la VPC. Comando en `netenforcer-lab`: `netenforcer meraki`.
+  Key en `/opt/netenforcer/app/.env` (`MERAKI_API_KEY`), fuera de Git.
+  Script local: `05_Laboratorio/Scripts_Setup/subir-meraki-key-lab.ps1`.
+  La config aprobada está en `04_Source_of_Truth/meraki/netenforcer_duoc.txt`.
+  El extract se compara contra esa SoT y el dashboard muestra el equipo `meraki`.
+  El túnel hacia Containerlab termina en la EC2 (IP elástica + IPsec IKEv2),
+  porque los nodos están en `172.20.20.0/24` dentro de Docker, no en la VPC.
+  Script: `05_Laboratorio/Scripts_Setup/instalar-vpn-meraki-ec2.sh`.
+  La red Meraki quedó en modo hub con las VLAN en VPN. El peer no-Meraki
+  no lo acepta esta API key (HTTP 404); hay que crearlo en el dashboard.
 - **Pendiente:** remediación/rollback (Fase 6), alertas Slack/Teams, nginx público.
+  Documento Word de cambios nuevos de Constanza: aún no adjunto en el repo.
 
 ## 10. Prompt corto para pegar en chat
 
