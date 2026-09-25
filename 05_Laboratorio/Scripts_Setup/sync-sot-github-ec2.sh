@@ -34,7 +34,13 @@ _sync_from_shallow_clone() {
   tmp="$(mktemp -d)"
   echo "${LOG_TAG} Clone shallow de origin/${GIT_BRANCH} (solo SoT)..."
   git clone --depth 1 --branch "${GIT_BRANCH}" "$(_git_url)" "${tmp}"
-  rsync -a --delete "${tmp}/04_Source_of_Truth/" "${SOT_DIR}/"
+  # meraki/ puede existir solo en el lab hasta que ese archivo esté en GitHub.
+  # Si GitHub ya lo trae, se copia encima. Si no, no se borra la copia local.
+  rsync -a --delete --exclude 'meraki/' "${tmp}/04_Source_of_Truth/" "${SOT_DIR}/"
+  if [ -d "${tmp}/04_Source_of_Truth/meraki" ]; then
+    mkdir -p "${SOT_DIR}/meraki"
+    rsync -a "${tmp}/04_Source_of_Truth/meraki/" "${SOT_DIR}/meraki/"
+  fi
   rm -rf "${tmp}"
 }
 

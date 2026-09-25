@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     state_dir: Path = _CODE_ROOT / "var" / "netenforcer"
     syslog_container: str = "clab-netenforcer-dev-syslog"
     dashboard_cors_origins: str = "http://localhost:5173"
+    meraki_api_key: str = ""
+    meraki_base_url: str = "https://api.meraki.com/api/v1"
 
     @property
     def attribution_json_path(self) -> Path:

@@ -224,6 +224,31 @@ def informe_cmd(
         raise SystemExit(1)
 
 
+@cli.command("meraki")
+@click.option(
+    "--timespan",
+    default=86400,
+    show_default=True,
+    type=int,
+    help="Segundos de historial del change log de Meraki.",
+)
+def meraki_cmd(timespan: int) -> None:
+    """Baja config y change log de Meraki y avisa si hubo cambios.
+
+    Args:
+        timespan: Ventana de cambios a consultar, en segundos.
+    """
+    from netenforcer.extractor.meraki import MerakiApiError, pull_and_diff
+
+    try:
+        report = pull_and_diff(get_settings(), timespan_seconds=timespan)
+    except MerakiApiError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(report.text)
+    if report.has_changes:
+        raise SystemExit(1)
+
+
 @cli.command("pipeline")
 def pipeline_cmd() -> None:
     """Extract + diff + atribucion (cron EC2)."""

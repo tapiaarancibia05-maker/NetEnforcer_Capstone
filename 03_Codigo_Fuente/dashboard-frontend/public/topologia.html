@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NetEnforcer — Topología</title>
+  <style>
+    :root {
+      --bg: #2f343a;
+      --zone: #e8dcc8;
+      --zone-title: #3f3a32;
+      --line: #111827;
+      --text: #f3f4f6;
+      --muted: #c7ccd1;
+      --card: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      background: #1f2428;
+      border-bottom: 1px solid #111;
+    }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+    a.btn, button.btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 14px; border-radius: 8px; border: 0;
+      background: #10b981; color: #042f2e; font-weight: 700;
+      text-decoration: none; cursor: pointer; font-size: 0.875rem;
+    }
+    a.btn.ghost { background: #374151; color: #e5e7eb; }
+    .stage-wrap { padding: 18px; overflow: auto; }
+    .stage {
+      position: relative;
+      width: 1180px;
+      height: 760px;
+      margin: 0 auto;
+      background: #3a4046;
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 1px #222;
+    }
+    svg.wires {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1;
+    }
+    .wire { stroke: #0a0a0a; stroke-width: 3; fill: none; }
+    .zone {
+      position: absolute;
+      background: var(--zone);
+      border-radius: 18px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.28);
+      z-index: 2;
+      padding: 36px 14px 14px;
+    }
+    .zone h2 {
+      position: absolute; top: 10px; left: 14px; right: 14px;
+      margin: 0; font-size: 0.78rem; color: var(--zone-title);
+      font-weight: 700; letter-spacing: 0.01em;
+    }
+    .device {
+      position: absolute;
+      width: 118px;
+      text-align: center;
+      cursor: pointer;
+      z-index: 3;
+      user-select: none;
+    }
+    .device:hover .icon-wrap { transform: translateY(-3px) scale(1.04); }
+    .device:focus-visible { outline: 2px solid #34d399; outline-offset: 4px; }
+    .icon-wrap {
+      width: 88px; height: 88px; margin: 0 auto;
+      transition: transform 0.15s ease;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.35));
+    }
+    .icon-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .dev-name {
+      margin-top: 4px; font-size: 0.92rem; font-weight: 800;
+      color: #111827; text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .dev-meta {
+      font-size: 0.68rem; color: #374151; line-height: 1.25;
+      font-weight: 600;
+    }
+    .device.outside .dev-name,
+    .device.outside .dev-meta { color: #f9fafb; text-shadow: 0 1px 2px #000; }
+
+    /* Zonas (layout tipo Packet Tracer) */
+    #zone-core { left: 390px; top: 250px; width: 400px; height: 280px; }
+    #zone-hosts { left: 40px; top: 40px; width: 300px; height: 220px; }
+    #zone-aaa { left: 840px; top: 40px; width: 300px; height: 300px; }
+    #zone-access { left: 40px; top: 480px; width: 300px; height: 240px; }
+
+    /* Posiciones absolutas en el stage */
+    #d-r1 { left: 531px; top: 310px; }
+    #d-r2 { left: 420px; top: 400px; }
+    #d-r3 { left: 640px; top: 400px; }
+    #d-r4 { left: 531px; top: 470px; }
+    #d-sw1 { left: 531px; top: 200px; }
+    #d-host1 { left: 90px; top: 90px; }
+    #d-host2 { left: 200px; top: 150px; }
+    #d-fw1 { left: 940px; top: 90px; }
+    #d-radius { left: 860px; top: 200px; }
+    #d-syslog { left: 1020px; top: 200px; }
+    #d-host-aaa { left: 940px; top: 300px; }
+
+    #modal {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.55); align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    #modal.open { display: flex; }
+    .card {
+      width: min(540px, 100%); background: #111827; border: 1px solid #374151;
+      border-radius: 12px; padding: 18px;
+    }
+    .card h3 { margin: 0 0 6px; }
+    .card p { margin: 0 0 12px; color: #9ca3af; font-size: 0.9rem; }
+    pre {
+      margin: 0; background: #030712; border-radius: 8px; padding: 12px;
+      color: #6ee7b7; font-size: 0.8rem; overflow: auto;
+    }
+    .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Topología NetEnforcer</h1>
+      <p class="sub">Estilo visual tipo lab · simulación real en Containerlab (sandbox) · solo iconos, sin configs en el dibujo</p>
+    </div>
+    <div class="row">
+      <a class="btn ghost" href="/">← Dashboard</a>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="zone" id="zone-hosts"><h2>Acceso LAN · hosts de prueba</h2></div>
+      <div class="zone" id="zone-aaa"><h2>Módulo AAA · firewall / auth</h2></div>
+      <div class="zone" id="zone-access"><h2>Nota · Containerlab mgmt 172.20.20.0/24</h2></div>
+      <div class="zone" id="zone-core"><h2>Core OSPF · FRR (r1–r4 + sw1)</h2></div>
+
+      <svg class="wires" viewBox="0 0 1180 760" aria-hidden="true">
+        <!-- host1 - r1 -->
+        <path class="wire" d="M149 178 L149 340 L531 340 L571 360"/>
+        <!-- host2 - r2 -->
+        <path class="wire" d="M259 238 L259 450 L470 450"/>
+        <!-- r1-r2, r1-r3, r2-r4, r3-r4, r3-sw1, r4-sw1 -->
+        <path class="wire" d="M571 390 L480 430"/>
+        <path class="wire" d="M591 390 L680 430"/>
+        <path class="wire" d="M480 470 L571 500"/>
+        <path class="wire" d="M700 470 L611 500"/>
+        <path class="wire" d="M700 430 L591 280"/>
+        <path class="wire" d="M571 500 L571 280"/>
+        <!-- AAA: host-aaa - fw1 - r1 -->
+        <path class="wire" d="M999 300 L999 178"/>
+        <path class="wire" d="M940 140 L780 140 L780 360 L650 360"/>
+        <path class="wire" d="M920 240 L980 178"/>
+        <path class="wire" d="M1080 240 L1018 178"/>
+      </svg>
+
+      <!-- devices: created by JS for click handlers -->
+    </div>
+  </div>
+
+  <div id="modal">
+    <div class="card">
+      <h3 id="m-title">Nodo</h3>
+      <p id="m-sub"></p>
+      <p id="m-cli-hint" style="color:#6ee7b7;font-size:0.85rem"></p>
+      <pre id="m-cmd"></pre>
+      <div class="row">
+        <button class="btn" type="button" id="btn-cli-web">Abrir CLI web</button>
+        <button class="btn ghost" type="button" id="btn-copy">Copiar SSM</button>
+        <button class="btn ghost" type="button" id="btn-close">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEVICES = [
+      { id: "sw1", icon: "switch", title: "sw1", role: "Switch L3 FRR", mgmt: "172.20.20.25", container: "clab-netenforcer-dev-sw1", shell: "vtysh", rack: "Core · L3" },
+      { id: "r1", icon: "router", title: "r1", role: "Router FRR", mgmt: "172.20.20.21", container: "clab-netenforcer-dev-r1", shell: "vtysh", rack: "Core · OSPF" },
+      { id: "r2", icon: "router", title: "r2", role: "Router FRR", mgmt: "172.20.20.22", container: "clab-netenforcer-dev-r2", shell: "vtysh", rack: "Core · OSPF" },
+      { id: "r3", icon: "router", title: "r3", role: "Router FRR", mgmt: "172.20.20.23", container: "clab-netenforcer-dev-r3", shell: "vtysh", rack: "Core · OSPF" },
+      { id: "r4", icon: "router", title: "r4", role: "Router FRR", mgmt: "172.20.20.24", container: "clab-netenforcer-dev-r4", shell: "vtysh", rack: "Core · OSPF" },
+      { id: "host1", icon: "host", title: "host1", role: "Host Alpine", mgmt: "172.20.20.31", container: "clab-netenforcer-dev-host1", shell: "sh", rack: "LAN prueba" },
+      { id: "host2", icon: "host", title: "host2", role: "Host Alpine", mgmt: "172.20.20.32", container: "clab-netenforcer-dev-host2", shell: "sh", rack: "LAN prueba" },
+      { id: "fw1", icon: "firewall", title: "fw1", role: "Firewall", mgmt: "172.20.20.50", container: "clab-netenforcer-dev-fw1", shell: "sh", rack: "AAA" },
+      { id: "radius", icon: "service", title: "radius", role: "RADIUS", mgmt: "172.20.20.40", container: "clab-netenforcer-dev-radius", shell: "sh", rack: "AAA" },
+      { id: "syslog", icon: "service", title: "syslog", role: "Syslog", mgmt: "172.20.20.41", container: "clab-netenforcer-dev-syslog", shell: "sh", rack: "AAA" },
+      { id: "host-aaa", icon: "host", title: "host-aaa", role: "Host AAA", mgmt: "172.20.20.33", container: "clab-netenforcer-dev-host-aaa", shell: "sh", rack: "AAA · LAN" },
+    ];
+
+    const stage = document.getElementById("stage");
+    const modal = document.getElementById("modal");
+    let lastCmd = "";
+    let lastDevice = null;
+    const CLI_WEB_BASE = "http://127.0.0.1:17680";
+
+    function cmdFor(d) {
+      return [
+        "aws ssm start-session --profile cursor --region us-east-1 --target i-030df5c146b501406",
+        `docker exec -it ${d.container} ${d.shell}`,
+      ].join("\n");
+    }
+
+    function openDevice(d) {
+      lastDevice = d;
+      lastCmd = cmdFor(d);
+      document.getElementById("m-title").textContent = d.title.toUpperCase();
+      document.getElementById("m-sub").textContent =
+        `${d.role} · ${d.mgmt} · ${d.rack} · Containerlab en sandbox.`;
+      document.getElementById("m-cli-hint").textContent =
+        `CLI web: ${CLI_WEB_BASE}/${d.id}/  (antes deja corriendo abrir-cli-web-sandbox.ps1)`;
+      document.getElementById("m-cmd").textContent = lastCmd;
+      modal.classList.add("open");
+    }
+
+    DEVICES.forEach((d) => {
+      const el = document.createElement("div");
+      el.className = "device";
+      el.id = `d-${d.id}`;
+      el.tabIndex = 0;
+      el.innerHTML = `
+        <div class="icon-wrap"><img src="/topology-icons/${d.icon}.svg" alt="${d.title}" /></div>
+        <div class="dev-name">${d.title}</div>
+        <div class="dev-meta">${d.role}<br/>${d.mgmt}<br/>${d.rack}</div>
+      `;
+      el.addEventListener("click", () => openDevice(d));
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDevice(d); }
+      });
+      stage.appendChild(el);
+    });
+
+    document.getElementById("btn-close").onclick = () => modal.classList.remove("open");
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    document.getElementById("btn-cli-web").onclick = () => {
+      if (!lastDevice) return;
+      window.open(`${CLI_WEB_BASE}/${lastDevice.id}/`, "_blank", "noopener,noreferrer");
+    };
+    document.getElementById("btn-copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(lastCmd);
+        const b = document.getElementById("btn-copy");
+        b.textContent = "Copiado";
+        setTimeout(() => { b.textContent = "Copiar SSM"; }, 1200);
+      } catch (_) {}
+    };
+  </script>
+</body>
+</html>

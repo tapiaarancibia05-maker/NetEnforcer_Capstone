@@ -78,6 +78,29 @@ def _run_attribution(settings: Settings) -> Path | None:
     return out_path
 
 
+def _extract_meraki(settings: Settings) -> bool:
+    """Baja Meraki y lo deja como extract. No corta el pipeline si la API falla.
+
+    Args:
+        settings: Incluye `MERAKI_API_KEY`.
+
+    Returns:
+        True si se guardó un extract.
+    """
+    if not settings.meraki_api_key.strip():
+        logger.info("Meraki omitido: sin MERAKI_API_KEY")
+        return False
+    from netenforcer.extractor.meraki import MerakiApiError, pull_and_diff
+
+    try:
+        report = pull_and_diff(settings)
+    except MerakiApiError as exc:
+        logger.error("Extract Meraki fallo: %s", exc)
+        return False
+    logger.info("Meraki: %s", "CAMBIO" if report.has_changes else "OK")
+    return True
+
+
 def run_pipeline(settings: Settings | None = None) -> dict[str, object]:
     """Pipeline completo para cron en EC2.
 
@@ -90,9 +113,11 @@ def run_pipeline(settings: Settings | None = None) -> dict[str, object]:
     settings = settings or get_settings()
     settings.state_dir.mkdir(parents=True, exist_ok=True)
 
-    monitored = [e.host_id for e in iter_entries()]
+    monitored = [e.host_id for e in iter_entries() if e.kind != "meraki"]
     logger.info("=== Pipeline: extract (%s) ===", ", ".join(monitored))
     extracted = extract_hosts(monitored, settings)
+    if _extract_meraki(settings):
+        extracted.append("meraki")
 
     logger.info("=== Pipeline: diff ===")
     diff_summary = _run_diff(settings)

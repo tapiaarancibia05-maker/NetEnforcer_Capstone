@@ -18,6 +18,7 @@ _GROUP_LABELS = {
     "srlinux": "Nokia SR Linux",
     "alpine": "Host Linux",
     "firewall": "Firewall Linux",
+    "meraki": "Cisco Meraki MX",
 }
 
 _OP_TO_DIFF_TYPE = {"equal": "unchanged", "insert": "added", "delete": "removed"}
@@ -54,6 +55,10 @@ def _load_hosts(settings: Settings) -> dict:
 
 def _latest_extract(output_dir: Path, host_name: str) -> Path | None:
     """El extract más reciente de un host, o None si no hay ninguno."""
+    if host_name == "meraki":
+        latest = output_dir / "meraki" / "latest.txt"
+        if latest.is_file():
+            return latest
     if not output_dir.is_dir():
         return None
     matches = sorted(output_dir.glob(f"{host_name}_*.txt"))
@@ -79,7 +84,10 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
     groups = host_cfg.get("groups", [])
     ip = host_cfg.get("hostname", "")
     device_type = _device_type(groups)
-    role = groups[0].upper() if groups else "Equipo"
+    if "meraki" in groups:
+        role = "MX"
+    else:
+        role = groups[0].upper() if groups else "Equipo"
 
     extract_path = _latest_extract(settings.extracted_configs_dir, name)
     if extract_path is None:
@@ -113,12 +121,21 @@ def list_devices(settings: Settings | None = None) -> list[DeviceDetail]:
     settings = settings or get_settings()
     hosts = _load_hosts(settings)
     monitored = {e.host_id for e in iter_entries()}
-    devices = (
-        _build_device(settings, name, cfg or {})
+    devices = [
+        device
         for name, cfg in sorted(hosts.items())
         if name in monitored
-    )
-    return [d for d in devices if d is not None]
+        if (device := _build_device(settings, name, cfg or {})) is not None
+    ]
+    if "meraki" in monitored and all(device.id != "meraki" for device in devices):
+        meraki = _build_device(
+            settings,
+            "meraki",
+            {"hostname": "NetEnforcer_Duoc", "groups": ["meraki"]},
+        )
+        if meraki is not None:
+            devices.append(meraki)
+    return devices
 
 
 def get_device(device_id: str, settings: Settings | None = None) -> DeviceDetail | None:

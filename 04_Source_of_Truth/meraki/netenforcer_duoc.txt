@@ -1,0 +1,14 @@
+organization DuocUC
+device MX Primario model MX100 serial Q2JN-NVG5-GC56
+device MX Secundario model MX100 serial Q2JN-STXX-JB35
+network NetEnforcer_Duoc
+vlan 1
+ name Default
+ subnet 192.168.128.0/24
+ appliance-ip 192.168.128.1
+vlan 10
+ name Prueba_isi
+ subnet 192.168.10.0/24
+ appliance-ip 192.168.10.1
+firewall allow Any Any:Any -> Any:Any Default rule
+vpn mode hub

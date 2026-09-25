@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Server, ShieldAlert, CheckCircle, Clock, Activity, LayoutDashboard, FileTerminal, ArrowRightLeft, Loader2, AlertTriangle } from 'lucide-react';
+import { Server, ShieldAlert, CheckCircle, Clock, Activity, LayoutDashboard, FileTerminal, ArrowRightLeft, Loader2, AlertTriangle, Network } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000`;
 
 const STATUS_META = {
   drift: { icon: ShieldAlert, colorClass: 'text-rose-400', badgeIcon: ShieldAlert, badgeIconClass: 'text-rose-500' },
@@ -130,6 +130,14 @@ export default function App() {
             <h1 className="text-xl font-bold tracking-tight">NetEnforcer</h1>
           </div>
           <p className="text-xs text-slate-400">GitOps Network Governance</p>
+          <button
+            type="button"
+            onClick={() => window.open('/topologia.html', '_blank', 'noopener,noreferrer')}
+            className="mt-4 w-full flex items-center justify-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/40 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
+          >
+            <Network size={16} />
+            Ver topología
+          </button>
         </div>
 
         <div className="p-4 flex-1 overflow-y-auto">

@@ -1,0 +1,32 @@
+---
+description: Pruebas e innovaciones de R1 (Constanza) van en EC2 sandbox, no en lab canónico
+alwaysApply: true
+---
+
+# EC2 sandbox para pruebas de Constanza (R1)
+
+## Decisión (2026-09-08)
+
+Constanza desarrolla / prueba ideas nuevas (p. ej. botón de topología en el
+dashboard, click → consola, experimentos de UI/infra) en la EC2 **sandbox**,
+porque es un entorno de prueba y no debe romper el lab canónico.
+
+| Instancia | Instance ID | Uso |
+|-----------|-------------|-----|
+| **netenforcer-sandbox** | `i-030df5c146b501406` | **Pruebas de Constanza** (default para sus experimentos) |
+| **netenforcer-lab** | `i-074bb42f940068d89` | Lab **canónico** del equipo (demos, pipeline R2, SoT) — no experimentar aquí salvo que lo pida |
+
+## Cómo debe actuar el asistente
+
+1. Si Constanza pide encender, desplegar, nginx, topología, SSH/consola web u
+   otras pruebas suyas → usar **`netenforcer-sandbox`** (`i-030df5c146b501406`).
+2. No tocar `netenforcer-lab` para esos experimentos a menos que diga
+   explícitamente “lab canónico” / `netenforcer-lab`.
+3. Al cerrar sesión: recordar apagar **ambas** si estuvieron encendidas.
+4. Región `us-east-1`, perfil AWS `cursor`.
+
+## Nota de contexto
+
+Desde sep 2026 el módulo AAA vive en el lab canónico; la sandbox puede estar
+vacía o desactualizada. Antes de probar, verificar/recrear topología en
+sandbox si hace falta — sin asumir que es un clon 1:1 de `netenforcer-lab`.

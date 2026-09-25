@@ -50,6 +50,10 @@ class AttributionReport:
 
 def latest_extract(extract_dir: Path, host: str) -> Optional[Path]:
     """Último extract de un host (prefiere *_aws.txt del lab EC2)."""
+    if host == "meraki":
+        latest = extract_dir / "meraki" / "latest.txt"
+        if latest.is_file():
+            return latest
     aws = sorted(extract_dir.glob(f"{host}_*_aws.txt"))
     if aws:
         return aws[-1]

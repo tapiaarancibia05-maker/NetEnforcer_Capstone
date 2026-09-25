@@ -18,6 +18,12 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
         Severidad según impacto en red.
     """
     lowered = line.lower().lstrip()
+    if kind == "meraki":
+        if lowered.startswith(("firewall ", "vpn ")):
+            return "high"
+        if lowered.startswith("vlan ") or lowered.startswith("name "):
+            return "medium"
+        return "low"
     if kind == "iptables":
         if lowered.startswith("-a forward") and "drop" in lowered:
             return "high"

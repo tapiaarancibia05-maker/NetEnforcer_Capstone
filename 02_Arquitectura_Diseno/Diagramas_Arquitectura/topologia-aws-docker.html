@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>NetEnforcer — topología AWS y Docker</title>
+  <style>
+    :root {
+      --ink: #1e293b;
+      --muted: #475569;
+      --line: #64748b;
+      --aws: #ff9900;
+      --vpc: #8b5cf6;
+      --subnet: #0ea5e9;
+      --docker: #2563eb;
+      --site: #0f766e;
+      --down: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #f8fafc;
+      color: var(--ink);
+      font-family: "Segoe UI", sans-serif;
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+    .board {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .site {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      align-items: center;
+    }
+    .site .meta, .site .vpn { flex: 1 1 240px; margin: 0; }
+    .site,     .aws, .vpc, .subnet, .ec2, .docker {
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .site {
+      border: 2px solid var(--site);
+      background: #f0fdfa;
+      padding: 12px;
+    }
+    .site h2, .aws-label, .vpc-label, .subnet-label, .ec2-label, .docker-label {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .aws {
+      border: 3px solid var(--aws);
+      background: #fff7ed;
+      padding: 8px;
+    }
+    .vpc {
+      border: 2px solid var(--vpc);
+      background: #f5f3ff;
+      padding: 8px;
+    }
+    .subnet {
+      border: 2px dashed var(--subnet);
+      background: #f0f9ff;
+      padding: 8px;
+    }
+    .ec2 {
+      border: 2px solid #ea580c;
+      background: #fff;
+      padding: 8px;
+    }
+    .docker {
+      border: 2px solid var(--docker);
+      background: #eff6ff;
+      padding: 8px;
+    }
+    .meta { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .vpn {
+      margin-top: 12px;
+      padding: 8px;
+      border: 2px dashed var(--down);
+      border-radius: 8px;
+      color: var(--down);
+      font-size: 12px;
+      font-weight: 650;
+      background: #fffbeb;
+    }
+    .node {
+      width: 96px;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    .node img { width: 40px; height: 40px; }
+    .node strong { display: block; font-size: 13px; }
+    .node span { color: var(--muted); }
+    .topo {
+      position: relative;
+      width: 570px;
+      height: 390px;
+      margin-top: 8px;
+    }
+    .topo svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .topo .node { position: absolute; }
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .swatch {
+      display: inline-block;
+      width: 28px;
+      height: 0;
+      border-top: 3px solid var(--line);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .swatch.dashed { border-top-style: dashed; border-top-color: var(--down); }
+  </style>
+</head>
+<body>
+  <h1>NetEnforcer — red AWS y Containerlab</h1>
+  <p class="sub">us-east-1. Una VPC y una EC2. La red Docker no forma parte del CIDR de la VPC.</p>
+
+  <div class="board">
+    <aside class="site">
+      <h2>Sala TI</h2>
+      <div class="node" style="position:static;margin:8px auto;">
+        <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/firewall.svg" alt="">
+        <strong>MX</strong>
+        <span>192.168.128.0/24<br>192.168.10.0/24</span>
+      </div>
+      <p class="meta">Detrás del router Movistar. El peer IPsec en Meraki se llama VPN-PRUEBA.</p>
+      <div class="vpn">IPsec IKEv2 hacia la IP elástica. Túnel no establecido.</div>
+    </aside>
+
+    <section class="aws">
+      <p class="aws-label">AWS · us-east-1</p>
+      <div class="vpc">
+        <p class="vpc-label">VPC vpc-netenforcer · 10.10.0.0/16</p>
+        <div class="subnet">
+          <p class="subnet-label">Subred-netenforcer · 10.10.1.0/24 · us-east-1a</p>
+          <div class="ec2">
+            <p class="ec2-label">EC2 netenforcer-lab · m7i-flex.large · 10.10.1.148 · IP elástica 32.193.136.194</p>
+            <div class="docker">
+              <p class="docker-label">Docker · red netenforcer-mgmt · 172.20.20.0/24 (gestión)</p>
+              <div class="topo">
+                <svg viewBox="0 0 570 390" aria-label="Enlaces del plano de datos">
+                  <g stroke="#334155" stroke-width="2" fill="none">
+                    <line x1="68" y1="20" x2="183" y2="20"/>
+                    <line x1="223" y1="20" x2="338" y2="20"/>
+                    <line x1="378" y1="20" x2="493" y2="20"/>
+                    <line x1="203" y1="40" x2="203" y2="115"/>
+                    <line x1="358" y1="40" x2="358" y2="115"/>
+                    <line x1="223" y1="135" x2="338" y2="135"/>
+                    <line x1="203" y1="155" x2="280" y2="210"/>
+                    <line x1="358" y1="155" x2="280" y2="210"/>
+                    <line x1="68" y1="320" x2="183" y2="320"/>
+                    <polyline points="183,20 125,20 125,320 183,320"/>
+                    <line x1="223" y1="320" x2="338" y2="320"/>
+                    <line x1="378" y1="320" x2="493" y2="320"/>
+                  </g>
+                  <g fill="#1e293b" font-size="11" font-family="Segoe UI, sans-serif">
+                    <text x="78" y="14">10.1.13.0/24</text>
+                    <text x="240" y="14">10.1.12.0/24</text>
+                    <text x="390" y="14">10.1.23.0/24</text>
+                    <text x="208" y="88">10.1.14.0/24</text>
+                    <text x="363" y="88">10.1.24.0/24</text>
+                    <text x="240" y="128">10.1.34.0/24</text>
+                    <text x="208" y="198">10.1.35.0/24</text>
+                    <text x="330" y="198">10.1.45.0/24</text>
+                    <text x="78" y="312">10.2.10.0/24</text>
+                    <text x="8" y="175">10.2.20.0/24</text>
+                  </g>
+                </svg>
+
+                <div class="node" style="left:0;top:0;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/host.svg" alt="">
+                  <strong>host1</strong>
+                  <span>172.20.20.31<br>10.1.13.10</span>
+                </div>
+                <div class="node" style="left:155px;top:0;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/router.svg" alt="">
+                  <strong>r1</strong>
+                  <span>172.20.20.21</span>
+                </div>
+                <div class="node" style="left:310px;top:0;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/router.svg" alt="">
+                  <strong>r2</strong>
+                  <span>172.20.20.22</span>
+                </div>
+                <div class="node" style="left:465px;top:0;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/host.svg" alt="">
+                  <strong>host2</strong>
+                  <span>172.20.20.32<br>10.1.23.10</span>
+                </div>
+                <div class="node" style="left:155px;top:115px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/router.svg" alt="">
+                  <strong>r3</strong>
+                  <span>172.20.20.23</span>
+                </div>
+                <div class="node" style="left:310px;top:115px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/router.svg" alt="">
+                  <strong>r4</strong>
+                  <span>172.20.20.24</span>
+                </div>
+                <div class="node" style="left:232px;top:210px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/switch.svg" alt="">
+                  <strong>sw1</strong>
+                  <span>172.20.20.25</span>
+                </div>
+                <div class="node" style="left:0;top:300px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/host.svg" alt="">
+                  <strong>host-aaa</strong>
+                  <span>172.20.20.33<br>10.2.10.10</span>
+                </div>
+                <div class="node" style="left:155px;top:300px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/firewall.svg" alt="">
+                  <strong>fw1</strong>
+                  <span>172.20.20.50</span>
+                </div>
+                <div class="node" style="left:310px;top:300px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/service.svg" alt="">
+                  <strong>radius</strong>
+                  <span>172.20.20.40</span>
+                </div>
+                <div class="node" style="left:465px;top:300px;">
+                  <img src="../../03_Codigo_Fuente/dashboard-frontend/public/topology-icons/service.svg" alt="">
+                  <strong>syslog</strong>
+                  <span>172.20.20.41</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="legend">
+    <span><i class="swatch"></i>Plano de datos dentro de Docker</span>
+    <span><i class="swatch dashed"></i>IPsec pedido, todavía no establecido</span>
+    <span>Las IP 172.20.20.x son la gestión de cada contenedor.</span>
+  </div>
+</body>
+</html>
