@@ -1076,6 +1076,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `03_Codigo_Fuente/tests/test_meraki.py`
 - **Notas:** Verificar en EC2: `netenforcer meraki` → sync / sin cambios.
 
+### 2026-09-25 — Redeploy lab + OSPF Full + LAN hosts en área 0
+
+- **Fase:** 2 — Infraestructura / lab canónico
+- **Qué:** Tras reboot, eth1+ caídos → `containerlab destroy/deploy` +
+  `fix-merged-lab-ec2.sh`. OSPF Full en r1–r4 y sw1. Se anunciaron
+  `10.1.13.0/24` (r1) y `10.1.23.0/24` (r2) en área 0; hosts con GW vía FRR.
+  host1↔host2 0% loss.
+- **Por qué:** Plano de datos sin vecinos OSPF ni rutas; LANs de host no
+  estaban en SoT OSPF.
+- **Archivos:**
+  - `04_Source_of_Truth/frr/r1.conf`, `r2.conf`
+  - `05_Laboratorio/dev/frr/r1.conf`, `r2.conf`
+- **Notas:** Cambios SoT locales pendientes de commit/push. Lab sigue
+  `running`.
+
 ---
 
 ## Plantilla para copiar
