@@ -1139,6 +1139,36 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
 - **Notas:** Abrir `topologia.html?v=4`.
 
+### 2026-09-26 — Topología NOC: símbolos de red y estado OSPF por enlace
+
+- **Fase:** 5 — Dashboard / UI (+ API)
+- **Qué:** `topologia.html` rehecha como vista tipo NOC: SVG único con
+  símbolos de red estilo Cisco (router, switch L3, firewall, servidor, host,
+  gateway VPN, appliance Meraki), capas jerárquicas (AAA, core área 0,
+  LAN A/B, sitio Meraki dentro de la EC2), interfaces `ethX` y subred en cada
+  enlace, anillo de estado SoT por nodo (drift pulsa), panel lateral con salud,
+  eventos entre refrescos y leyenda, detalle por nodo (vecinos OSPF, enlaces,
+  comandos SSM), zoom/pan y capas conmutables (interfaces, subredes, mgmt OOB,
+  tráfico). El túnel IPsec termina en `ec2-gw` (strongSwan en el host),
+  no en r1. API: `/api/topology` agrega `aIf`/`bIf`/`subnet` y `state`
+  (up/degraded/down/unknown) por enlace según vecino OSPF Full en esa
+  interfaz; `ospf.neighbors` por router FRR; `summary.ospfAdjUp/Total`;
+  caché de 4 s. Enlace del dashboard pasa a `topologia.html?v=5`.
+- **Por qué:** Antes el estado de un enlace era solo "ambos contenedores
+  arriba" y las líneas OSPF quedaban tapadas por la zona del core; la vista
+  debía mostrar la red como un diagrama de red estándar.
+- **Archivos:**
+  - `03_Codigo_Fuente/dashboard-frontend/public/topologia.html`
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/API.md`
+  - `03_Codigo_Fuente/tests/dashboard/test_topology.py`
+- **Notas:** Tests dashboard 14 OK. Validado con datos simulados (no contra
+  el lab). Falta: build del frontend + `deploy-ec2-app.ps1` y reiniciar
+  `netenforcer-api`; verificar el parser con salida real de `vtysh`. Los
+  iconos de `public/topology-icons/` ya no se usan.
+
 ---
 
 ## Plantilla para copiar

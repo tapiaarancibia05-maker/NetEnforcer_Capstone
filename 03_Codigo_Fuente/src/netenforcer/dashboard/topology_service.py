@@ -6,6 +6,7 @@ import logging
 import re
 import shutil
 import subprocess
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -18,36 +19,240 @@ _CLAB_PREFIX = "clab-netenforcer-dev"
 
 # Nodos dibujados en topologia.html (id → metadatos fijos).
 _TOPOLOGY_NODES: list[dict[str, Any]] = [
-    {"id": "sw1", "kind": "switch", "label": "sw1", "role": "Switch L3", "mgmt": "172.20.20.25", "zone": "core"},
-    {"id": "r1", "kind": "router", "label": "r1", "role": "Router OSPF", "mgmt": "172.20.20.21", "zone": "core"},
-    {"id": "r2", "kind": "router", "label": "r2", "role": "Router OSPF", "mgmt": "172.20.20.22", "zone": "core"},
-    {"id": "r3", "kind": "router", "label": "r3", "role": "Router OSPF", "mgmt": "172.20.20.23", "zone": "core"},
-    {"id": "r4", "kind": "router", "label": "r4", "role": "Router OSPF", "mgmt": "172.20.20.24", "zone": "core"},
-    {"id": "host1", "kind": "host", "label": "host1", "role": "LAN 10.1.13.10", "mgmt": "172.20.20.31", "zone": "hosts"},
-    {"id": "host2", "kind": "host", "label": "host2", "role": "LAN 10.1.23.10", "mgmt": "172.20.20.32", "zone": "hosts"},
-    {"id": "fw1", "kind": "firewall", "label": "fw1", "role": "Firewall AAA", "mgmt": "172.20.20.50", "zone": "aaa"},
-    {"id": "radius", "kind": "service", "label": "radius", "role": "FreeRADIUS", "mgmt": "172.20.20.40", "zone": "aaa"},
-    {"id": "syslog", "kind": "service", "label": "syslog", "role": "Syslog", "mgmt": "172.20.20.41", "zone": "aaa"},
-    {"id": "host-aaa", "kind": "host", "label": "host-aaa", "role": "LAN 10.2.10.10", "mgmt": "172.20.20.33", "zone": "aaa"},
-    {"id": "meraki", "kind": "meraki", "label": "Meraki MX", "role": "VPN hub Duoc", "mgmt": "192.168.128.1", "zone": "wan"},
+    {
+        "id": "sw1",
+        "kind": "switch",
+        "label": "sw1",
+        "role": "Switch L3",
+        "mgmt": "172.20.20.25",
+        "zone": "core",
+    },
+    {
+        "id": "r1",
+        "kind": "router",
+        "label": "r1",
+        "role": "Router OSPF",
+        "mgmt": "172.20.20.21",
+        "zone": "core",
+    },
+    {
+        "id": "r2",
+        "kind": "router",
+        "label": "r2",
+        "role": "Router OSPF",
+        "mgmt": "172.20.20.22",
+        "zone": "core",
+    },
+    {
+        "id": "r3",
+        "kind": "router",
+        "label": "r3",
+        "role": "Router OSPF",
+        "mgmt": "172.20.20.23",
+        "zone": "core",
+    },
+    {
+        "id": "r4",
+        "kind": "router",
+        "label": "r4",
+        "role": "Router OSPF",
+        "mgmt": "172.20.20.24",
+        "zone": "core",
+    },
+    {
+        "id": "host1",
+        "kind": "host",
+        "label": "host1",
+        "role": "LAN 10.1.13.10",
+        "mgmt": "172.20.20.31",
+        "zone": "hosts",
+    },
+    {
+        "id": "host2",
+        "kind": "host",
+        "label": "host2",
+        "role": "LAN 10.1.23.10",
+        "mgmt": "172.20.20.32",
+        "zone": "hosts",
+    },
+    {
+        "id": "fw1",
+        "kind": "firewall",
+        "label": "fw1",
+        "role": "Firewall AAA",
+        "mgmt": "172.20.20.50",
+        "zone": "aaa",
+    },
+    {
+        "id": "radius",
+        "kind": "service",
+        "label": "radius",
+        "role": "FreeRADIUS",
+        "mgmt": "172.20.20.40",
+        "zone": "aaa",
+    },
+    {
+        "id": "syslog",
+        "kind": "service",
+        "label": "syslog",
+        "role": "Syslog",
+        "mgmt": "172.20.20.41",
+        "zone": "aaa",
+    },
+    {
+        "id": "host-aaa",
+        "kind": "host",
+        "label": "host-aaa",
+        "role": "LAN 10.2.10.10",
+        "mgmt": "172.20.20.33",
+        "zone": "aaa",
+    },
+    {
+        "id": "meraki",
+        "kind": "meraki",
+        "label": "Meraki MX",
+        "role": "VPN hub Duoc",
+        "mgmt": "192.168.128.1",
+        "zone": "wan",
+    },
 ]
 
-# Enlaces lógicos (data-plane / AAA / VPN).
+# Enlaces lógicos (data-plane / AAA / VPN). Interfaces y subredes según
+# 05_Laboratorio/dev/lab.clab.yml y la SoT FRR (04_Source_of_Truth/frr/).
 _TOPOLOGY_LINKS: list[dict[str, str]] = [
-    {"id": "host1-r1", "a": "host1", "b": "r1", "kind": "access"},
-    {"id": "host2-r2", "a": "host2", "b": "r2", "kind": "access"},
-    {"id": "r1-r2", "a": "r1", "b": "r2", "kind": "ospf"},
-    {"id": "r1-r3", "a": "r1", "b": "r3", "kind": "ospf"},
-    {"id": "r2-r4", "a": "r2", "b": "r4", "kind": "ospf"},
-    {"id": "r3-r4", "a": "r3", "b": "r4", "kind": "ospf"},
-    {"id": "r3-sw1", "a": "r3", "b": "sw1", "kind": "ospf"},
-    {"id": "r4-sw1", "a": "r4", "b": "sw1", "kind": "ospf"},
-    {"id": "aaa-fw1", "a": "host-aaa", "b": "fw1", "kind": "aaa"},
-    {"id": "fw1-r1", "a": "fw1", "b": "r1", "kind": "aaa"},
-    {"id": "fw1-radius", "a": "fw1", "b": "radius", "kind": "aaa"},
-    {"id": "fw1-syslog", "a": "fw1", "b": "syslog", "kind": "aaa"},
-    {"id": "meraki-lab", "a": "meraki", "b": "r1", "kind": "vpn"},
+    {
+        "id": "host1-r1",
+        "a": "host1",
+        "b": "r1",
+        "kind": "access",
+        "aIf": "eth1",
+        "bIf": "eth2",
+        "subnet": "10.1.13.0/24",
+    },
+    {
+        "id": "host2-r2",
+        "a": "host2",
+        "b": "r2",
+        "kind": "access",
+        "aIf": "eth1",
+        "bIf": "eth2",
+        "subnet": "10.1.23.0/24",
+    },
+    {
+        "id": "r1-r2",
+        "a": "r1",
+        "b": "r2",
+        "kind": "ospf",
+        "aIf": "eth1",
+        "bIf": "eth1",
+        "subnet": "10.1.12.0/24",
+    },
+    {
+        "id": "r1-r3",
+        "a": "r1",
+        "b": "r3",
+        "kind": "ospf",
+        "aIf": "eth3",
+        "bIf": "eth1",
+        "subnet": "10.1.14.0/24",
+    },
+    {
+        "id": "r2-r4",
+        "a": "r2",
+        "b": "r4",
+        "kind": "ospf",
+        "aIf": "eth3",
+        "bIf": "eth1",
+        "subnet": "10.1.24.0/24",
+    },
+    {
+        "id": "r3-r4",
+        "a": "r3",
+        "b": "r4",
+        "kind": "ospf",
+        "aIf": "eth2",
+        "bIf": "eth2",
+        "subnet": "10.1.34.0/24",
+    },
+    {
+        "id": "r3-sw1",
+        "a": "r3",
+        "b": "sw1",
+        "kind": "ospf",
+        "aIf": "eth3",
+        "bIf": "eth1",
+        "subnet": "10.1.35.0/24",
+    },
+    {
+        "id": "r4-sw1",
+        "a": "r4",
+        "b": "sw1",
+        "kind": "ospf",
+        "aIf": "eth3",
+        "bIf": "eth2",
+        "subnet": "10.1.45.0/24",
+    },
+    {
+        "id": "aaa-fw1",
+        "a": "host-aaa",
+        "b": "fw1",
+        "kind": "aaa",
+        "aIf": "eth1",
+        "bIf": "eth1",
+        "subnet": "10.2.10.0/24",
+    },
+    {
+        "id": "fw1-r1",
+        "a": "fw1",
+        "b": "r1",
+        "kind": "aaa",
+        "aIf": "eth2",
+        "bIf": "eth4",
+        "subnet": "10.2.20.0/24",
+    },
+    {
+        "id": "fw1-radius",
+        "a": "fw1",
+        "b": "radius",
+        "kind": "aaa",
+        "aIf": "eth3",
+        "bIf": "eth1",
+        "subnet": "",
+    },
+    {
+        "id": "fw1-syslog",
+        "a": "fw1",
+        "b": "syslog",
+        "kind": "aaa",
+        "aIf": "eth4",
+        "bIf": "eth1",
+        "subnet": "",
+    },
+    {
+        "id": "meraki-lab",
+        "a": "meraki",
+        "b": "r1",
+        "kind": "vpn",
+        "aIf": "",
+        "bIf": "",
+        "subnet": "IPsec IKEv2",
+    },
 ]
+
+# Routers FRR a los que se les consulta la tabla de vecinos OSPF.
+_OSPF_ROUTERS: tuple[str, ...] = ("r1", "r2", "r3", "r4", "sw1")
+
+# Fila de `show ip ospf neighbor` (FRR):
+# 2.2.2.2  1 Full/-  1h02m03s  35.123s 10.1.12.2  eth1:10.1.12.1  0 0 0
+_OSPF_NEIGHBOR_RE = re.compile(
+    r"^(?P<rid>\d+\.\d+\.\d+\.\d+)\s+\d+\s+(?P<state>\S+)\s+.*?"
+    r"(?P<addr>\d+\.\d+\.\d+\.\d+)\s+(?P<iface>[\w.-]+):\d+\.\d+\.\d+\.\d+",
+    re.MULTILINE,
+)
+
+# Caché corta del snapshot: varias pestañas refrescando cada 8 s no deben
+# multiplicar los docker exec en la EC2.
+_CACHE: dict[str, Any] = {"at": 0.0, "data": None}
 
 
 def _run(cmd: list[str], timeout: int = 8) -> tuple[int, str]:
@@ -81,20 +286,54 @@ def _docker_running(container: str) -> bool | None:
     return out.strip().lower() == "true"
 
 
-def _ospf_summary() -> dict[str, Any]:
-    """Vecinos Full en r1 (indicador de convergencia del core)."""
-    container = f"{_CLAB_PREFIX}-r1"
+def parse_ospf_neighbors(output: str) -> list[dict[str, str]]:
+    """Parsea la salida de texto de `show ip ospf neighbor` de FRR.
+
+    Args:
+        output: Salida cruda de vtysh.
+
+    Returns:
+        Lista de vecinos con routerId, state (p. ej. ``Full/-``), address e iface.
+    """
+    return [
+        {
+            "routerId": m.group("rid"),
+            "state": m.group("state"),
+            "address": m.group("addr"),
+            "iface": m.group("iface"),
+        }
+        for m in _OSPF_NEIGHBOR_RE.finditer(output)
+    ]
+
+
+def _ospf_neighbors(router: str) -> list[dict[str, str]] | None:
+    """Vecinos OSPF de un router FRR; None si no se pudo consultar."""
     docker_bin = shutil.which("docker")
     if not docker_bin:
-        return {"available": False, "fullNeighbors": 0, "raw": ""}
+        return None
     code, out = _run(
-        [docker_bin, "exec", container, "vtysh", "-c", "show ip ospf neighbor"],
+        [docker_bin, "exec", f"{_CLAB_PREFIX}-{router}", "vtysh", "-c", "show ip ospf neighbor"],
         timeout=10,
     )
     if code != 0:
-        return {"available": False, "fullNeighbors": 0, "raw": out[-400:]}
-    full = len(re.findall(r"\bFull/", out))
-    return {"available": True, "fullNeighbors": full, "expected": 2, "raw": out[-400:]}
+        return None
+    return parse_ospf_neighbors(out)
+
+
+def _ospf_summary() -> dict[str, Any]:
+    """Vecinos Full en r1 (indicador de convergencia del core)."""
+    neighbors = _ospf_neighbors("r1")
+    if neighbors is None:
+        return {"available": False, "fullNeighbors": 0, "raw": ""}
+    full = sum(1 for n in neighbors if n["state"].startswith("Full"))
+    return {"available": True, "fullNeighbors": full, "expected": 2, "raw": ""}
+
+
+def _is_full_on(neighbors: list[dict[str, str]] | None, iface: str) -> bool | None:
+    """True si hay vecino Full en esa interfaz; None si no hay datos del router."""
+    if neighbors is None:
+        return None
+    return any(n["iface"] == iface and n["state"].startswith("Full") for n in neighbors)
 
 
 def _vpn_summary() -> dict[str, Any]:
@@ -137,30 +376,74 @@ def _dataplane_ping_ok() -> bool | None:
     return code == 0
 
 
-def build_topology(settings: Settings | None = None) -> dict[str, Any]:
+def _link_state(
+    link: dict[str, str],
+    running_map: dict[str, bool | None],
+    ospf_map: dict[str, list[dict[str, str]] | None],
+    vpn: dict[str, Any],
+) -> tuple[str, str]:
+    """Estado de un enlace: ``up`` | ``degraded`` | ``down`` | ``unknown`` + detalle."""
+    if link["kind"] == "vpn":
+        if vpn.get("established"):
+            return "up", "IPsec ESTABLISHED"
+        return ("down", "IPsec DOWN") if vpn.get("available") else ("unknown", "sin strongSwan")
+
+    a_run = running_map.get(link["a"])
+    b_run = running_map.get(link["b"])
+    if a_run is False or b_run is False:
+        caido = link["a"] if a_run is False else link["b"]
+        return "down", f"{caido} down"
+    if a_run is None or b_run is None:
+        return "unknown", "sin dato de contenedores"
+
+    if link["kind"] != "ospf":
+        return "up", "ambos nodos Up"
+
+    a_full = _is_full_on(ospf_map.get(link["a"]), link["aIf"])
+    b_full = _is_full_on(ospf_map.get(link["b"]), link["bIf"])
+    if a_full is None and b_full is None:
+        # Sin vtysh (tests / docker ausente): se conserva el criterio por contenedores.
+        return "up", "ambos nodos Up (OSPF sin dato)"
+    if a_full or b_full:
+        return "up", "OSPF Full"
+    return "degraded", "contenedores Up, sin adyacencia OSPF Full"
+
+
+def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> dict[str, Any]:
     """Arma el snapshot de topología para la UI en vivo.
 
     Args:
         settings: Settings opcionales (tests).
+        max_age: Segundos que se reutiliza el último snapshot (0 = siempre fresco).
 
     Returns:
         Dict con nodes, links, vpn, ospf y resumen.
     """
+    now = time.monotonic()
+    if max_age > 0 and _CACHE["data"] is not None and now - _CACHE["at"] < max_age:
+        return _CACHE["data"]
+
     settings = settings or get_settings()
     monitored = {d.id: d for d in list_devices(settings)}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    nodes: list[dict[str, Any]] = []
     running_map: dict[str, bool | None] = {}
     for meta in _TOPOLOGY_NODES:
         node_id = meta["id"]
         if node_id == "meraki":
-            running: bool | None = True  # remoto; el vivo es el túnel
-            container = None
+            running_map[node_id] = True  # remoto; el vivo es el túnel
         else:
-            container = f"{_CLAB_PREFIX}-{node_id}"
-            running = _docker_running(container)
-        running_map[node_id] = running
+            running_map[node_id] = _docker_running(f"{_CLAB_PREFIX}-{node_id}")
+
+    ospf_map: dict[str, list[dict[str, str]] | None] = {
+        r: (_ospf_neighbors(r) if running_map.get(r) else None) for r in _OSPF_ROUTERS
+    }
+
+    nodes: list[dict[str, Any]] = []
+    for meta in _TOPOLOGY_NODES:
+        node_id = meta["id"]
+        running = running_map[node_id]
+        container = None if node_id == "meraki" else f"{_CLAB_PREFIX}-{node_id}"
 
         mon = monitored.get(node_id)
         if mon is not None:
@@ -172,26 +455,30 @@ def build_topology(settings: Settings | None = None) -> dict[str, Any]:
             last_check = None
             ip = meta["mgmt"]
 
-        if node_id == "meraki":
-            health = "up" if running else "down"
-        elif running is True:
+        if running is True:
             health = "up"
         elif running is False:
             health = "down"
         else:
             health = "unknown"
 
-        nodes.append(
-            {
-                **meta,
-                "ip": ip,
-                "container": container,
-                "running": running,
-                "health": health,
-                "driftStatus": drift_status,
-                "lastCheck": last_check,
+        node: dict[str, Any] = {
+            **meta,
+            "ip": ip,
+            "container": container,
+            "running": running,
+            "health": health,
+            "driftStatus": drift_status,
+            "lastCheck": last_check,
+        }
+        if node_id in _OSPF_ROUTERS:
+            neighbors = ospf_map.get(node_id)
+            node["ospf"] = {
+                "available": neighbors is not None,
+                "fullNeighbors": sum(1 for n in neighbors or [] if n["state"].startswith("Full")),
+                "neighbors": neighbors or [],
             }
-        )
+        nodes.append(node)
 
     ospf = _ospf_summary()
     vpn = _vpn_summary()
@@ -199,27 +486,16 @@ def build_topology(settings: Settings | None = None) -> dict[str, Any]:
 
     links: list[dict[str, Any]] = []
     for link in _TOPOLOGY_LINKS:
-        a_run = running_map.get(link["a"])
-        b_run = running_map.get(link["b"])
-        if link["kind"] == "vpn":
-            up = bool(vpn.get("established"))
-            detail = str(vpn.get("detail", ""))
-        elif a_run is True and b_run is True:
-            up = True
-            detail = "ambos nodos Up"
-        elif a_run is False or b_run is False:
-            up = False
-            detail = "nodo down"
-        else:
-            up = None
-            detail = "sin dato"
-        links.append({**link, "up": up, "detail": detail})
+        state, detail = _link_state(link, running_map, ospf_map, vpn)
+        up: bool | None = True if state == "up" else None if state == "unknown" else False
+        links.append({**link, "state": state, "up": up, "detail": detail})
 
     sync_count = sum(1 for n in nodes if n["driftStatus"] == "sync")
     drift_count = sum(1 for n in nodes if n["driftStatus"] == "drift")
     up_count = sum(1 for n in nodes if n["health"] == "up")
+    ospf_links = [link for link in links if link["kind"] == "ospf"]
 
-    return {
+    data = {
         "generatedAt": stamp,
         "lab": "netenforcer-lab",
         "clabPrefix": _CLAB_PREFIX,
@@ -235,6 +511,8 @@ def build_topology(settings: Settings | None = None) -> dict[str, Any]:
             "drift": drift_count,
             "linksUp": sum(1 for link in links if link["up"] is True),
             "linksTotal": len(links),
+            "ospfAdjUp": sum(1 for link in ospf_links if link["state"] == "up"),
+            "ospfAdjTotal": len(ospf_links),
             "healthy": (
                 up_count >= 11
                 and drift_count == 0
@@ -244,3 +522,6 @@ def build_topology(settings: Settings | None = None) -> dict[str, Any]:
             ),
         },
     }
+    _CACHE["at"] = now
+    _CACHE["data"] = data
+    return data
