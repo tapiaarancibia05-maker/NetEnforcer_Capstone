@@ -81,7 +81,7 @@ def normalize_iptables(text: str) -> list[str]:
 
 
 def _normalize_meraki(text: str) -> list[str]:
-    """Conserva la indentación del volcado Meraki y descarta líneas vacías.
+    """Conserva la indentación del volcado Meraki y descarta vacíos/comentarios.
 
     Args:
         text: SoT o `latest.txt` generado por `snapshot_to_text`.
@@ -92,8 +92,11 @@ def _normalize_meraki(text: str) -> list[str]:
     lines: list[str] = []
     for raw in text.lstrip("\ufeff").splitlines():
         line = raw.rstrip()
-        if line.strip():
-            lines.append(line)
+        if not line.strip():
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        lines.append(line)
     return lines
 
 

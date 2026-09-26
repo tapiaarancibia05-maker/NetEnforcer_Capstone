@@ -209,6 +209,22 @@ def test_diff_de_texto_contra_sot() -> None:
     assert "CAMBIO:" in report
 
 
+def test_text_diff_ignora_comentarios_de_auditoria_en_sot() -> None:
+    """Encabezado `#` en la SoT (modo auditoría) no genera falso drift."""
+    from netenforcer.extractor.meraki import text_diff
+
+    approved = (
+        "# Source of Truth — Meraki (modo auditoría)\n"
+        "# Baseline 2026-09-25\n"
+        "\n"
+        "organization DuocUC\n"
+        "vlan 1\n"
+        " name Default_LABPrueba\n"
+    )
+    current = "organization DuocUC\nvlan 1\n name Default_LABPrueba\n"
+    assert text_diff(approved, current) == ""
+
+
 def test_texto_incluye_ip_vpn_y_omite_la_psk() -> None:
     """VLAN, rutas e IPsec entran al volcado. La PSK no."""
     snapshot = {

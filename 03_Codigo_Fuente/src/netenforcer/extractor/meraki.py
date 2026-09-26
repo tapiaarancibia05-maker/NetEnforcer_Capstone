@@ -18,6 +18,7 @@ import requests
 
 from netenforcer.config.settings import Settings
 from netenforcer.config.sot_registry import get_entry
+from netenforcer.diff_engine.normalize import normalize_config
 
 logger = logging.getLogger(__name__)
 
@@ -444,6 +445,10 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
 def text_diff(approved: str, current_text: str) -> str:
     """Diff unificado entre la SoT y el texto recién extraído.
 
+    Usa la misma normalización Meraki que el Diff Engine (ignora comentarios
+    `#` y líneas vacías) para que un encabezado de auditoría en la SoT no
+    genere falso drift frente al extract vivo.
+
     Args:
         approved: Configuración aprobada (archivo en Git).
         current_text: Volcado actual del equipo.
@@ -451,8 +456,8 @@ def text_diff(approved: str, current_text: str) -> str:
     Returns:
         Diff unificado, o cadena vacía si las líneas coinciden.
     """
-    old_lines = approved.splitlines()
-    new_lines = current_text.splitlines()
+    old_lines = normalize_config(approved, kind="meraki")
+    new_lines = normalize_config(current_text, kind="meraki")
     if old_lines == new_lines:
         return ""
     return "\n".join(
