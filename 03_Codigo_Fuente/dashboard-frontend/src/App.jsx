@@ -3,6 +3,9 @@ import { Server, ShieldAlert, CheckCircle, Clock, Activity, LayoutDashboard, Fil
 
 // Misma origen: nginx (lab) o el proxy de Vite reenvían /api a la API.
 const API_BASE = '';
+// El cron del lab escribe extracts cada 5 min; el UI reconsulta la API sin
+// esperar un clic en «Actualizar» (misma idea que topologia.html).
+const AUTO_REFRESH_MS = 30_000;
 
 const STATUS_META = {
   drift: { icon: ShieldAlert, colorClass: 'text-rose-400', badgeIcon: ShieldAlert, badgeIconClass: 'text-rose-500' },
@@ -19,7 +22,7 @@ function useDevices(reloadToken) {
   useEffect(() => {
     let cancelled = false;
     setRefreshing(true);
-    fetch(`${API_BASE}/api/devices`)
+    fetch(`${API_BASE}/api/devices`, { cache: 'no-store' })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -57,7 +60,7 @@ function useDeviceDetail(deviceId, reloadToken) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(`${API_BASE}/api/devices/${deviceId}`)
+    fetch(`${API_BASE}/api/devices/${deviceId}`, { cache: 'no-store' })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -104,6 +107,13 @@ export default function App() {
   const refresh = () => setReloadToken((token) => token + 1);
 
   useEffect(() => {
+    const timer = setInterval(() => {
+      setReloadToken((token) => token + 1);
+    }, AUTO_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     if (!selectedId && devices.length > 0) {
       setSelectedId(devices[0].id);
     }
@@ -142,7 +152,7 @@ export default function App() {
           <p className="text-xs text-slate-400">GitOps Network Governance</p>
           <button
             type="button"
-            onClick={() => window.open('/topologia.html?v=5', '_blank', 'noopener,noreferrer')}
+            onClick={() => { window.location.href = '/topologia.html?v=5'; }}
             className="mt-4 w-full flex items-center justify-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/40 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
           >
             <Network size={16} />
@@ -200,10 +210,12 @@ export default function App() {
               onClick={refresh}
               disabled={refreshing}
               className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-60 text-slate-100 border border-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
+              title={`También se actualiza solo cada ${AUTO_REFRESH_MS / 1000}s`}
             >
               <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
               Actualizar
             </button>
+            <span className="text-xs text-slate-500">auto {AUTO_REFRESH_MS / 1000}s</span>
           </div>
 
           <div className="flex gap-4">

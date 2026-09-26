@@ -1169,6 +1169,60 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `netenforcer-api`; verificar el parser con salida real de `vtysh`. Los
   iconos de `public/topology-icons/` ya no se usan.
 
+### 2026-09-26 — Dashboard: Ver topología en la misma pestaña
+
+- **Fase:** 5 — Dashboard / UI
+- **Qué:** El botón «Ver topología» deja de usar `window.open(..., '_blank')`
+  y navega con `window.location.href` a `/topologia.html?v=5`, igual que
+  el enlace Dashboard de la vista de topología.
+- **Por qué:** Evitar acumular pestañas al ir y volver entre auditoría y mapa.
+- **Archivos:**
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+- **Notas:** Rebuild Vite + publicar dist en `/var/www/netenforcer-dashboard`.
+
+### 2026-09-26 — Dashboard: auto-refresh del inventario (sin clic)
+
+- **Fase:** 5 — Dashboard / UI
+- **Qué:** El visor de auditoría reconsulta `/api/devices` y el detalle del
+  equipo cada 30 s (`AUTO_REFRESH_MS`), con `cache: 'no-store'`. Indicador
+  «auto 30s» junto al botón Actualizar (el manual sigue disponible).
+- **Por qué:** El cron del lab ya escribía extracts a tiempo (r3 sync a las
+  03:15 UTC tras levantar eth1), pero el React solo pedía datos al montar o
+  al clic; parecía que el backend no se actualizaba.
+- **Archivos:**
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+- **Notas:** Topología ya tenía poll de 8 s; el dashboard queda alineado en
+  idea (intervalo más largo porque el ciclo de auditoría es 5 min).
+
+### 2026-09-26 — Topología: enlace down si la iface está shutdown
+
+- **Fase:** 5 — Dashboard / UI (+ API)
+- **Qué:** `/api/topology` consulta `ip -br link` por contenedor y marca el
+  enlace `down` si `aIf`/`bIf` no está UP (p. ej. `r1:eth4` hacia fw1). Antes
+  los enlaces AAA solo miraban si ambos contenedores corrían, así un
+  `shutdown` no se veía en el mapa.
+- **Por qué:** Tras apagar eth4 de r1 el panel mostraba el enlace fw1↔r1 en Up
+  (verde) pese al drift SoT por `shutdown`.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`
+  - `03_Codigo_Fuente/tests/dashboard/test_topology.py`
+- **Notas:** 7 tests topology OK. Reiniciar `netenforcer-api` en lab.
+
+### 2026-09-26 — Topología: ifaces BusyBox + verificación de todos los enlaces
+
+- **Fase:** 5 — Dashboard / UI (+ API)
+- **Qué:** Fallback `ip -o link` / `ip link` cuando `ip -br` no existe
+  (BusyBox en host1/host2/fw1). Parser usa `state UP|DOWN` y trata
+  `NO-CARRIER` como down. Verificado en lab: matriz 13 enlaces OK; probe
+  shutdown OSPF (r2 eth1) y access (host1 eth1) → API `down` y restore.
+- **Por qué:** Al comprobar todos los enlaces, hosts/fw devolvían None con
+  solo `ip -br`; el peer a veces bastaba, pero el extremo BusyBox no se leía.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`
+  - `03_Codigo_Fuente/tests/dashboard/test_topology.py`
+- **Notas:** radius/syslog sin binario `ip` (se cubre por el extremo fw1).
+  VPN Meraki sigue por strongSwan, no por ifaces.
+
 ---
 
 ## Plantilla para copiar
