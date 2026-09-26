@@ -1091,6 +1091,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Cambios SoT locales pendientes de commit/push. Lab sigue
   `running`.
 
+### 2026-09-25 — fw1 alineado a SoT (regla eth3→eth1)
+
+- **Fase:** 4 — Diff / remediación lab
+- **Qué:** Se reaplicó `fw1-baseline-rules.sh` (regla AAA
+  `eth3→eth1 RELATED,ESTABLISHED`). Pipeline: todos sync incl. fw1.
+  Smoke: host1↔host2, fw1↔r1, Meraki VPN VLANs OK.
+- **Por qué:** Drift tras redeploy; el `lab.clab.yml` no incluía esa regla.
+- **Archivos:** ninguno en Git (solo estado vivo EC2).
+- **Notas:** La regla no afecta el camino Meraki↔mgmt ni OSPF.
+
+### 2026-09-25 — Promote SoT desde extracts vivos (CHG-LAB-20260925)
+
+- **Fase:** 5–6 — GitOps / SoT
+- **Qué:** Promote de r1–r4, sw1, fw1 y meraki (`--force`) desde extracts
+  del lab canónico. Espejo FRR en `05_Laboratorio/dev/frr/`.
+- **Por qué:** Congelar el estado real actual (OSPF con LAN hosts, fw1 AAA,
+  Meraki VLANs 1/10/30) como baseline en Git.
+- **Archivos:**
+  - `04_Source_of_Truth/frr/*`, `fw1/fw1.rules`, `meraki/netenforcer_duoc.txt`
+  - `05_Laboratorio/dev/frr/*`
+- **Notas:** Ticket `CHG-LAB-20260925`. VLAN 30 sigue en SoT Meraki; el túnel
+  lab aún no la incluye (fail ping `.30.1` esperado).
+
 ---
 
 ## Plantilla para copiar

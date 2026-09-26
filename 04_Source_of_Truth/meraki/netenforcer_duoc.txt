@@ -1,9 +1,5 @@
-# Source of Truth — Meraki NetEnforcer_Duoc (modo auditoría)
-# Baseline tomada del extract vivo 2026-09-25 (Dashboard API).
-# A partir de aquí, cualquier desvío en el MX = drift no autorizado
-# hasta un nuevo promote con ticket aprobado.
-#
-# organization DuocUC | network NetEnforcer_Duoc | 2x MX100 HA
+# Source of Truth — Meraki (promovido)
+# ticket=CHG-LAB-20260925 at=2026-09-26T01:35:30Z
 
 organization DuocUC
 device MX PRIMARY model MX100 serial Q2JN-STXX-JB35
