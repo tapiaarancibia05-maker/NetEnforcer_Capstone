@@ -11,8 +11,9 @@
 | Campo | Valor |
 |-------|--------|
 | **Registrada** | 2026-09-02 |
+| **Actualizada** | 2026-09-25 |
 | **Fase** | 5–6 (GitOps / remediación complementaria) |
-| **Estado** | `pendiente` |
+| **Estado** | `en_curso` — CLI + tests listos; pendiente demo end-to-end en lab |
 | **Prioridad** | Media — demo capstone + cierre ciclo GitOps |
 
 ### Contexto (qué problema resuelve)
@@ -53,58 +54,41 @@ Extract (netenforcer extract / pipeline)
 | SoT en GitHub `04_Source_of_Truth/` | ✅ |
 | Sync EC2 (`sync-sot-github-ec2.sh`) | ✅ |
 | Extract + diff + atribución | ✅ |
-| Promote / incorporar SoT | ❌ **esta tarea** |
-| Ventana / ticket planificado (`drift_planned`) | ❌ opcional |
+| Docs promote en `04_Source_of_Truth/README.md` | ✅ (2026-09-25) |
+| CLI `netenforcer sot promote` | ✅ (2026-09-25) |
+| Tests `tests/sot/test_promote.py` | ✅ |
+| Bloqueo Meraki demo (salvo `--force`) | ✅ |
+| Demo end-to-end en lab (r1 → promote → sync) | ⏳ pendiente |
+| Ventana / `drift_planned` | ❌ opcional |
 | Rollback (lab ← SoT) | ❌ Fase 6 |
+| API `POST .../promote-sot` | ❌ opcional (Isidora) |
 
-### Entregables sugeridos (en orden)
-
-1. **Documentación** — Procedimiento en `04_Source_of_Truth/README.md`:
-   cambio planificado → promote manual → push → sync EC2.
-2. **CLI** — `netenforcer sot promote <host> --ticket CHG-XXX [--dry-run]`:
-   - Toma el extract más reciente.
-   - Aplica la misma normalización del diff engine.
-   - Escribe en la ruta SoT (`sot_registry.py`).
-   - Sugiere mensaje de commit (`sot: CHG-042 ...`).
-3. **Tests** — `tests/` para promote con extract de prueba.
-4. **Opcional demo** — r1 con drift de prueba → promote → push → verificar `sync` en API.
-5. **Opcional Fase 5+** — `cambios_planificados.yaml` + estado `drift_planned` en dashboard.
-6. **Opcional API/UI** — `POST /api/devices/{id}/promote-sot` (contrato para Isidora;
-   botón distinto de rollback).
-
-### Procedimiento manual viable hoy (sin código)
+### Uso
 
 ```powershell
-netenforcer extract --host r1
-# Revisar extracted_configs/
-# Copiar contenido normalizado a 04_Source_of_Truth/frr/r1.conf
-git add 04_Source_of_Truth/frr/r1.conf
-git commit -m "sot: CHG-042 descripcion r1 (cambio planificado)"
-git push origin main
-# EC2: sync-sot-github en próximo pipeline → r1 pasa a sync
+netenforcer sot promote r1 --ticket CHG-042 --dry-run
+netenforcer sot promote r1 --ticket CHG-042
 ```
 
-### Relación con otros módulos
+**No** promover `meraki` para borrar el drift de demo (VLAN / `PRUEBANET_ENFORCER`)
+— mensaje R1 2026-09-25.
 
-- **Rollback** (Fase 6): SoT → lab (revertir no autorizado).
-- **Promote** (esta tarea): lab aprobado → SoT (incorporar planificado).
-- **Atribución**: sigue siendo útil en cambios planificados (auditoría).
+### Entregables
+
+1. ~~Documentación~~
+2. ~~CLI~~
+3. ~~Tests~~
+4. **Demo lab** — r1 cambio planificado → promote → push → sync API
+5. Opcional: `drift_planned` / API UI
 
 ### Referencias
 
-- `03_Codigo_Fuente/src/netenforcer/config/sot_registry.py`
-- `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py`
-- `07_Pruebas/CLI_PASO_A_PASO.md`
-- Conversación R2 — 2026-09-02 (diseño promote baseline)
+- `03_Codigo_Fuente/src/netenforcer/sot/promote.py`
+- `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`
 
 ---
 
 ## Cómo marcar completada
 
-Cuando termines, cambia `Estado` a `completada`, añade fecha y entradas en
-`BITACORA.md`. Si implementas API, avisar a Isidora en `Mensajes_Equipo/Isidora_R3.md`.
-
----
-
-*Tareas futuras: añadir secciones nuevas arriba de esta plantilla, una sola
-`tarea activa` a la vez (o marcar varias con prioridad).*
+Cuando la demo end-to-end esté hecha, cambia `Estado` a `completada`, añade
+fecha y entradas en `BITACORA.md`. Si hay API, avisar a Isidora.

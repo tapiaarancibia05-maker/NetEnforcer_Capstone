@@ -9,6 +9,37 @@ carpeta antes de cada diff (`sync-sot-github-ec2.sh`).
 
 Registro canónico en código: `03_Codigo_Fuente/src/netenforcer/config/sot_registry.py`
 
+## Cambio planificado → incorporar a la SoT (promote)
+
+Cuando el lab **ya tiene** el cambio aprobado y Git está atrasado, no es un
+incidente: hay que **actualizar la SoT**.
+
+```powershell
+# 1. Extract fresco
+netenforcer extract --host r1
+
+# 2. Revisar qué se incorporaría (sin escribir)
+netenforcer sot promote r1 --ticket CHG-042 --dry-run
+
+# 3. Escribir SoT local
+netenforcer sot promote r1 --ticket CHG-042
+
+# 4. Versionar
+git add 04_Source_of_Truth/
+git commit -m "sot: CHG-042 promover r1 (cambio planificado)"
+git push origin main
+```
+
+La EC2 toma la nueva SoT en el próximo sync/pipeline → el host pasa a `sync`.
+
+| Situación | Acción |
+|-----------|--------|
+| Cambio **no autorizado** | Rollback (Fase 6) — no promote |
+| Cambio **planificado** (lab FRR/fw1) | `netenforcer sot promote` |
+| Drift **demo Meraki** (VLAN rename / PRUEBANET_ENFORCER) | **No promover** (bloqueado salvo `--force`) |
+
+Módulo: `03_Codigo_Fuente/src/netenforcer/sot/`
+
 ## FRR (routers y switch L3)
 
 | Host | Archivo | Rol |
@@ -31,8 +62,16 @@ Registro canónico en código: `03_Codigo_Fuente/src/netenforcer/config/sot_regi
 |------|---------|---------|
 | meraki | `meraki/netenforcer_duoc.txt` | Texto estable (org, MX, VLAN, firewall, VPN) |
 
-La SoT guarda el nombre de VLAN aprobado (`Default`). Un cambio en el
-dashboard de Meraki (por ejemplo `Default_Prueba`) se ve como drift hasta
-que esa línea se incorpore a este archivo.
+**Modo auditoría (desde 2026-09-25):** la SoT refleja el estado **aprobado**
+del lab Duoc (extract Dashboard API). Tras el sync en EC2, `meraki` debe
+verse `sync`. Cualquier cambio posterior en el Dashboard = **drift**.
 
-Extract en lab AWS: `iptables-save -t filter` vía SSM (`probar-r2-aws.ps1`).
+Para incorporar un cambio planificado en el MX:
+
+```powershell
+netenforcer meraki
+netenforcer sot promote meraki --ticket CHG-XXX --force
+git add 04_Source_of_Truth/meraki/ && git commit && git push
+```
+
+Extract lab AWS: `iptables-save -t filter` vía SSM (`probar-r2-aws.ps1`).

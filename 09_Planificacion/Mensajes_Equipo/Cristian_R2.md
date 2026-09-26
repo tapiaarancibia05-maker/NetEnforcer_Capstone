@@ -12,7 +12,7 @@
 |-------|--------|
 | **Fecha** | 2026-09-25 |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Qué no tocar del MX y qué sigue en tu rol |
 
 ### Hola Cristian

@@ -259,5 +259,77 @@ def pipeline_cmd() -> None:
         raise SystemExit(1)
 
 
+@cli.group("sot")
+def sot_group() -> None:
+    """Operaciones sobre la Source of Truth (promote / GitOps)."""
+
+
+@sot_group.command("promote")
+@click.argument("host_name")
+@click.option(
+    "--ticket",
+    required=True,
+    help="Referencia del cambio planificado (ej. CHG-042).",
+)
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    help="Muestra diff y cuerpo propuesto sin escribir la SoT.",
+)
+@click.option(
+    "--force",
+    is_flag=True,
+    help="Permite hosts de demo bloqueados (meraki). Usar con criterio.",
+)
+def sot_promote_cmd(host_name: str, ticket: str, dry_run: bool, force: bool) -> None:
+    """Incorpora el último extract a la SoT (cambio planificado aprobado).
+
+    Args:
+        host_name: Host del registro SoT (r1, fw1, …).
+        ticket: Ticket / CHG del cambio.
+        dry_run: No escribe disco.
+        force: Omite bloqueo de demo Meraki.
+    """
+    from netenforcer.sot import PromoteError, promote_host
+
+    try:
+        result = promote_host(
+            host_name,
+            ticket,
+            dry_run=dry_run,
+            force=force,
+        )
+    except PromoteError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if result.diff_before.has_drift:
+        click.echo(
+            f"{result.host_id}: {len(result.diff_before.changes)} cambio(s) "
+            f"respecto a la SoT actual (kind={result.kind})"
+        )
+        for change in result.diff_before.changes[:20]:
+            verb = "falta en equipo" if change.operation == "delete" else "extra en equipo"
+            click.echo(f"  [{change.severity}] {verb}: {change.line}")
+        if len(result.diff_before.changes) > 20:
+            click.echo(f"  … y {len(result.diff_before.changes) - 20} más")
+    else:
+        click.echo(f"{result.host_id}: extract ya alineado con la SoT (0 drift)")
+
+    click.echo(f"Extract: {result.extract_path}")
+    click.echo(f"SoT:     {result.sot_path}")
+    if dry_run:
+        click.echo("Dry-run: no se escribió disco.")
+        click.echo("--- cuerpo propuesto (primeras líneas) ---")
+        preview = "\n".join(result.new_body.splitlines()[:25])
+        click.echo(preview)
+        if result.new_body.count("\n") > 25:
+            click.echo("…")
+    else:
+        click.echo("SoT escrita. Siguiente paso:")
+        click.echo(f'  git add {result.sot_path.as_posix()}')
+        click.echo(f'  git commit -m "{result.commit_hint}"')
+        click.echo("  git push origin main")
+
+
 if __name__ == "__main__":
     cli()

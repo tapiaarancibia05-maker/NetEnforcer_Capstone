@@ -1032,6 +1032,37 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Al encender de nuevo, el dashboard vuelve en el mismo enlace.
   No liberar la IP elástica.
 
+### 2026-09-25 — CLI `netenforcer sot promote` (cambio planificado → SoT)
+
+- **Fase:** 5–6 — GitOps / R2
+- **Qué:** Módulo `netenforcer.sot.promote`: copia el último extract normalizado
+  a `04_Source_of_Truth/`; CLI `netenforcer sot promote <host> --ticket …`
+  (`--dry-run`, `--force`). Meraki bloqueado por defecto salvo `--force`.
+  Tests `tests/sot/test_promote.py` (5 OK). Docs en `04_Source_of_Truth/README.md`.
+- **Por qué:** Cerrar el ciclo GitOps: drift planificado deja de ser error al
+  actualizar la SoT (complemento del rollback).
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/sot/`
+  - `03_Codigo_Fuente/src/netenforcer/main.py`
+  - `03_Codigo_Fuente/tests/sot/test_promote.py`
+  - `04_Source_of_Truth/README.md`
+  - `09_Planificacion/TAREAS_R2_Cristian.md`
+- **Notas:** Demo e2e r1 pendiente.
+
+### 2026-09-25 — Baseline Meraki en SoT (modo auditoría)
+
+- **Fase:** 4–5 — Diff / SoT Meraki
+- **Qué:** Se actualizó `04_Source_of_Truth/meraki/netenforcer_duoc.txt` con el
+  extract vivo del MX Duoc (VLANs 1/10/30, firewall PRUEBANET_ENFORCER,
+  peer VPN-PRUEBA). Pasa a **baseline de auditoría**: lo aprobado en Git;
+  desvíos futuros = drift.
+- **Por qué:** R2 necesita contrastar Meraki contra SoT como el resto de la red.
+- **Archivos:**
+  - `04_Source_of_Truth/meraki/netenforcer_duoc.txt`
+  - `04_Source_of_Truth/README.md`
+- **Notas:** Lab Duoc, no producción AFP Uno. Incluye IP elástica del lab en
+  peer VPN (dato de laboratorio).
+
 ---
 
 ## Plantilla para copiar
