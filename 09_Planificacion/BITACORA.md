@@ -1063,6 +1063,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Lab Duoc, no producción AFP Uno. Incluye IP elástica del lab en
   peer VPN (dato de laboratorio).
 
+### 2026-09-25 — Meraki: normalizar comentarios SoT (falso drift auditoría)
+
+- **Fase:** 4 — Diff Engine / extractor Meraki
+- **Qué:** `_normalize_meraki` ignora líneas `#`. `text_diff` del extractor
+  Meraki usa esa normalización al contrastar SoT vs extract (antes era
+  `splitlines` crudo → encabezado de auditoría = falso CAMBIO).
+- **Por qué:** Cerrar baseline modo auditoría sin drift por metadatos en Git.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/diff_engine/normalize.py`
+  - `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`
+  - `03_Codigo_Fuente/tests/test_meraki.py`
+- **Notas:** Verificar en EC2: `netenforcer meraki` → sync / sin cambios.
+
 ---
 
 ## Plantilla para copiar
