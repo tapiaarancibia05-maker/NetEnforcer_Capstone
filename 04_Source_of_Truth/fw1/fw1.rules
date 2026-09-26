@@ -1,6 +1,6 @@
-# Source of Truth — fw1 (iptables filter, lab canónico)
+# Source of Truth — fw1 (iptables filter)
+# Promovido ticket=CHG-LAB-20260925 at=2026-09-26T01:35:30Z
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
-# Última alineación: 2026-09-22 vs netenforcer-lab (baseline AAA)
 
 *filter
 :INPUT ACCEPT [0:0]
