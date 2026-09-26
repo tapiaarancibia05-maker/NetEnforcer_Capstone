@@ -142,7 +142,7 @@ export default function App() {
           <p className="text-xs text-slate-400">GitOps Network Governance</p>
           <button
             type="button"
-            onClick={() => window.open('/topologia.html?v=2', '_blank', 'noopener,noreferrer')}
+            onClick={() => window.open('/topologia.html?v=4', '_blank', 'noopener,noreferrer')}
             className="mt-4 w-full flex items-center justify-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/40 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
           >
             <Network size={16} />

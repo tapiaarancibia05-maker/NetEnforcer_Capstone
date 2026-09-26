@@ -1128,6 +1128,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   - `03_Codigo_Fuente/tests/dashboard/test_topology.py`
 - **Notas:** Desplegado en EC2 lab (`healthy=true` verificado).
 
+### 2026-09-25 — Topología UI: contraste, layout y restore dashboard
+
+- **Fase:** 5 — Dashboard
+- **Qué:** Chips de leyenda con alto contraste; más aire sw1↔r1; restore del
+  `dist` completo tras 403 (faltaba `index.html`).
+- **Por qué:** Legibilidad y evitar solape de iconos; recuperar `/` en nginx.
+- **Archivos:**
+  - `03_Codigo_Fuente/dashboard-frontend/public/topologia.html`
+  - `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`
+- **Notas:** Abrir `topologia.html?v=4`.
+
 ---
 
 ## Plantilla para copiar
