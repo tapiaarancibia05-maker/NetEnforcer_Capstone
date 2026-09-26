@@ -376,11 +376,116 @@ def _dataplane_ping_ok() -> bool | None:
     return code == 0
 
 
+def parse_ip_br_link(output: str) -> dict[str, bool]:
+    """Parsea `ip -br link`: nombre de iface → True si está UP.
+
+    Args:
+        output: Salida cruda de ``ip -br link`` dentro del contenedor.
+
+    Returns:
+        Mapa ``ethX`` → oper UP (sin el sufijo ``@ifN`` de veth).
+    """
+    result: dict[str, bool] = {}
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        name = parts[0].split("@", 1)[0]
+        result[name] = parts[1].upper() == "UP"
+    return result
+
+
+_IP_LINK_RE = re.compile(
+    r"^\d+:\s+(?P<name>[^:@\s]+)(?:@[^:]*)?:\s+<(?P<flags>[^>]*)>(?P<rest>.*)$",
+    re.MULTILINE,
+)
+
+
+def parse_ip_link(output: str) -> dict[str, bool]:
+    """Parsea `ip link` / `ip -o link` (BusyBox y iproute2).
+
+    Prefiere el campo ``state UP|DOWN``; si no viene, exige flag ``UP`` sin
+    ``NO-CARRIER`` (enlace admin-up pero sin peer cuenta como down).
+
+    Args:
+        output: Salida cruda de ``ip link`` o ``ip -o link``.
+
+    Returns:
+        Mapa iface → True si la interfaz está operativa.
+    """
+    result: dict[str, bool] = {}
+    for m in _IP_LINK_RE.finditer(output):
+        name = m.group("name")
+        state_m = re.search(r"\bstate\s+(\w+)", m.group("rest"), re.IGNORECASE)
+        if state_m:
+            result[name] = state_m.group(1).upper() == "UP"
+            continue
+        flags = set(m.group("flags").split(","))
+        result[name] = "UP" in flags and "NO-CARRIER" not in flags
+    return result
+
+
+def _container_ifaces(node_id: str) -> dict[str, bool] | None:
+    """Estado UP/DOWN de las ifaces del contenedor; None si no se pudo leer.
+
+    Intenta ``ip -br`` (iproute2 en FRR) y cae a ``ip -o link`` / ``ip link``
+    para BusyBox (hosts, fw1), que no soporta ``-br``.
+    """
+    if node_id == "meraki":
+        return None
+    docker_bin = shutil.which("docker")
+    if not docker_bin:
+        return None
+    container = f"{_CLAB_PREFIX}-{node_id}"
+    code, out = _run([docker_bin, "exec", container, "ip", "-br", "link"], timeout=6)
+    if code == 0 and out.strip():
+        parsed = parse_ip_br_link(out)
+        if parsed:
+            return parsed
+    for args in (("ip", "-o", "link"), ("ip", "link")):
+        code, out = _run([docker_bin, "exec", container, *args], timeout=6)
+        if code == 0 and out.strip():
+            parsed = parse_ip_link(out)
+            if parsed:
+                return parsed
+    return None
+
+
+def _collect_iface_map(
+    running_map: dict[str, bool | None],
+) -> dict[tuple[str, str], bool | None]:
+    """(node, iface) → UP para los extremos de cada enlace dibujado."""
+    needed: dict[str, set[str]] = {}
+    for link in _TOPOLOGY_LINKS:
+        if link["kind"] == "vpn":
+            continue
+        for side, key in (("a", "aIf"), ("b", "bIf")):
+            iface = link.get(key) or ""
+            if not iface:
+                continue
+            needed.setdefault(link[side], set()).add(iface)
+
+    result: dict[tuple[str, str], bool | None] = {}
+    for node_id, ifaces in needed.items():
+        if running_map.get(node_id) is not True:
+            for iface in ifaces:
+                result[(node_id, iface)] = None
+            continue
+        states = _container_ifaces(node_id)
+        for iface in ifaces:
+            if states is None:
+                result[(node_id, iface)] = None
+            else:
+                result[(node_id, iface)] = states.get(iface)
+    return result
+
+
 def _link_state(
     link: dict[str, str],
     running_map: dict[str, bool | None],
     ospf_map: dict[str, list[dict[str, str]] | None],
     vpn: dict[str, Any],
+    iface_map: dict[tuple[str, str], bool | None] | None = None,
 ) -> tuple[str, str]:
     """Estado de un enlace: ``up`` | ``degraded`` | ``down`` | ``unknown`` + detalle."""
     if link["kind"] == "vpn":
@@ -395,6 +500,17 @@ def _link_state(
         return "down", f"{caido} down"
     if a_run is None or b_run is None:
         return "unknown", "sin dato de contenedores"
+
+    # Shutdown / cable down: prioriza el estado real de la iface sobre
+    # "ambos contenedores Up" (caso típico: eth4 de r1 apagada hacia fw1).
+    if iface_map is not None:
+        for side, key in (("a", "aIf"), ("b", "bIf")):
+            iface = link.get(key) or ""
+            if not iface:
+                continue
+            up = iface_map.get((link[side], iface))
+            if up is False:
+                return "down", f"{link[side]}:{iface} down"
 
     if link["kind"] != "ospf":
         return "up", "ambos nodos Up"
@@ -438,6 +554,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     ospf_map: dict[str, list[dict[str, str]] | None] = {
         r: (_ospf_neighbors(r) if running_map.get(r) else None) for r in _OSPF_ROUTERS
     }
+    iface_map = _collect_iface_map(running_map)
 
     nodes: list[dict[str, Any]] = []
     for meta in _TOPOLOGY_NODES:
@@ -486,7 +603,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
 
     links: list[dict[str, Any]] = []
     for link in _TOPOLOGY_LINKS:
-        state, detail = _link_state(link, running_map, ospf_map, vpn)
+        state, detail = _link_state(link, running_map, ospf_map, vpn, iface_map)
         up: bool | None = True if state == "up" else None if state == "unknown" else False
         links.append({**link, "state": state, "up": up, "detail": detail})
 

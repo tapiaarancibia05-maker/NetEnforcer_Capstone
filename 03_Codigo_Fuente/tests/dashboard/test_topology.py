@@ -53,6 +53,17 @@ def test_build_topology_with_mocks(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(topo, "_docker_running", lambda _c: True)
     monkeypatch.setattr(
         topo,
+        "_collect_iface_map",
+        lambda _running: {
+            (link[side], link[key]): True
+            for link in topo._TOPOLOGY_LINKS
+            if link["kind"] != "vpn"
+            for side, key in (("a", "aIf"), ("b", "bIf"))
+            if link.get(key)
+        },
+    )
+    monkeypatch.setattr(
+        topo,
         "_ospf_summary",
         lambda: {"available": True, "fullNeighbors": 2, "expected": 2, "raw": ""},
     )
@@ -117,6 +128,43 @@ def test_link_state_nodo_caido_y_vpn() -> None:
     assert topo._link_state(links["meraki-lab"], {}, {}, {"established": True})[0] == "up"
     assert topo._link_state(links["meraki-lab"], {}, {}, {"available": True})[0] == "down"
     assert topo._link_state(links["meraki-lab"], {}, {}, {"available": False})[0] == "unknown"
+
+
+def test_parse_ip_br_link() -> None:
+    """`ip -br link` distingue UP/DOWN y limpia el sufijo @ifN de veth."""
+    raw = (
+        "eth0             UP             aa:bb:cc:dd:ee:00\n"
+        "eth4@if42        DOWN           aa:c1:ab:67:58:04\n"
+    )
+    assert topo.parse_ip_br_link(raw) == {"eth0": True, "eth4": False}
+
+
+def test_parse_ip_link_busybox() -> None:
+    """BusyBox `ip -o link`: usa `state` y trata NO-CARRIER como down."""
+    raw = (
+        "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000\n"
+        "2: eth1@if10: <BROADCAST,MULTICAST> mtu 1500 qdisc noqueue state DOWN\n"
+        "3: eth2@if11: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP\n"
+        "4: eth3@if12: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 9500 state DOWN\n"
+    )
+    assert topo.parse_ip_link(raw) == {
+        "lo": False,
+        "eth1": False,
+        "eth2": True,
+        "eth3": False,
+    }
+
+
+def test_link_state_iface_down_aaa() -> None:
+    """Enlace AAA (fw1↔r1): iface shutdown = down aunque ambos contenedores Up."""
+    links = {link["id"]: link for link in topo._TOPOLOGY_LINKS}
+    running = {"fw1": True, "r1": True}
+    iface_map = {("fw1", "eth2"): True, ("r1", "eth4"): False}
+    state, detail = topo._link_state(links["fw1-r1"], running, {}, {}, iface_map)
+    assert state == "down"
+    assert "r1:eth4" in detail
+    iface_ok = {("fw1", "eth2"): True, ("r1", "eth4"): True}
+    assert topo._link_state(links["fw1-r1"], running, {}, {}, iface_ok)[0] == "up"
 
 
 def test_links_tienen_interfaces_y_subred() -> None:
