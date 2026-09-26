@@ -74,11 +74,23 @@ Query opcional: `?refresh=true` — relee syslog del contenedor lab y recalcula.
 
 ### `GET /api/topology`
 
-Snapshot para `topologia.html` (auto-refresh ~8s):
+Snapshot para `topologia.html` (auto-refresh ~8s). La API lo cachea 4 s
+(`build_topology(max_age=4.0)`) para que varias pestañas no multipliquen los
+`docker exec` en la EC2.
 
-- `nodes[]`: health (docker Up/Down), `driftStatus` (sync/drift), IP, zona
-- `links[]`: up/down (OSPF/AAA/access/VPN)
-- `ospf.fullNeighbors`, `vpn.established`, `dataplane.host1ToHost2`
+- `nodes[]`: health (docker Up/Down), `driftStatus` (sync/drift), IP, zona.
+  Los routers FRR (r1–r4, sw1) traen además `ospf`:
+  `{available, fullNeighbors, neighbors: [{routerId, state, address, iface}]}`
+  (parseo de `show ip ospf neighbor`).
+- `links[]`: `a`, `b`, `kind` (ospf/aaa/access/vpn), `aIf`, `bIf`, `subnet`,
+  `state` y `up`:
+  - `state = up` → OSPF Full en la interfaz del enlace (o, en AAA/acceso,
+    ambos contenedores Up); `up = true`
+  - `state = degraded` → contenedores Up pero sin adyacencia Full; `up = false`
+  - `state = down` → un extremo caído (o IPsec DOWN); `up = false`
+  - `state = unknown` → sin datos; `up = null`
+- `ospf.fullNeighbors` (r1), `vpn.established`, `dataplane.host1ToHost2`
+- `summary.ospfAdjUp` / `summary.ospfAdjTotal`: adyacencias OSPF Full por enlace
 - `summary.healthy`: red operativa y alineada a SoT
 
 ## Estados

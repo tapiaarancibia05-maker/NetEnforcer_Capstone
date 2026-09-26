@@ -74,5 +74,8 @@ def api_get_attribution(device_id: str, refresh: bool = Query(False)) -> dict:
 
 @app.get("/api/topology")
 def api_topology() -> dict:
-    """Snapshot vivo: nodos, enlaces, OSPF, VPN Meraki y prueba host1→host2."""
-    return build_topology()
+    """Snapshot vivo: nodos, enlaces (estado OSPF por enlace), VPN Meraki y host1→host2.
+
+    Se cachea 4 s para que varias pestañas abiertas no multipliquen los docker exec.
+    """
+    return build_topology(max_age=4.0)

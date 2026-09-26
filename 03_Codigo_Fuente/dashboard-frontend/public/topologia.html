@@ -8,481 +8,973 @@
   <title>NetEnforcer — Topología en vivo</title>
   <style>
     :root {
-      --bg: #1a1f24;
-      --panel: #242a31;
-      --zone: #e8dcc8;
-      --zone-title: #3f3a32;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --ok: #10b981;
+      --bg: #0a0f15;
+      --bg-2: #0f161f;
+      --panel: #121b26;
+      --panel-2: #172231;
+      --line: #223043;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --dim: #5b6b80;
+      --ok: #22c55e;
       --warn: #f59e0b;
       --bad: #ef4444;
       --vpn: #38bdf8;
-      --line-dim: #4b5563;
+      --unk: #64748b;
+      --sym: #1f6fb2;
+      --sym-hi: #5aa9e6;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
     }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      font-family: "Segoe UI", system-ui, sans-serif;
-      background:
-        radial-gradient(1200px 600px at 10% -10%, #243044 0%, transparent 55%),
-        radial-gradient(900px 500px at 100% 0%, #1f3a34 0%, transparent 50%),
-        var(--bg);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
       color: var(--text);
+      display: flex;
+      flex-direction: column;
       min-height: 100vh;
     }
+
+    /* ---------- Header ---------- */
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      padding: 14px 22px;
-      background: rgba(15, 18, 22, 0.92);
-      border-bottom: 1px solid #111;
-      backdrop-filter: blur(8px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      padding: 10px 18px;
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--line);
     }
-    h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
-    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
-    .hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-    .stats {
-      display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 8px; flex: none;
+      background: linear-gradient(135deg, #1f6fb2, #0e3a5f);
+      display: grid; place-items: center;
     }
-    .pill {
+    h1 { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: 0.01em; }
+    .sub { margin: 2px 0 0; color: var(--muted); font-size: 0.78rem; }
+    .live {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 10px; border-radius: 999px;
-      background: #111827; border: 1px solid #374151;
-      font-size: 0.78rem; font-weight: 600;
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+      padding: 3px 8px; border-radius: 4px; margin-left: 6px;
+      background: rgba(34,197,94,0.12); color: var(--ok); border: 1px solid rgba(34,197,94,0.35);
+      vertical-align: middle;
     }
-    .pill .dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--muted);
-      box-shadow: 0 0 0 0 rgba(16,185,129,0.5);
-    }
-    .pill.ok .dot { background: var(--ok); animation: pulse 1.8s infinite; }
-    .pill.bad .dot { background: var(--bad); }
-    .pill.warn .dot { background: var(--warn); }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
-      70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
-      100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
-    }
-    a.btn, button.btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 8px 12px; border-radius: 8px; border: 0;
-      background: var(--ok); color: #042f2e; font-weight: 700;
-      text-decoration: none; cursor: pointer; font-size: 0.85rem;
-    }
-    a.btn.ghost, button.btn.ghost { background: #374151; color: #e5e7eb; }
-    .stage-wrap { padding: 16px; overflow: auto; }
-    .stage {
-      position: relative;
-      width: 1180px;
-      height: 880px;
-      margin: 0 auto;
-      background: #2b3138;
-      border-radius: 14px;
-      box-shadow: inset 0 0 0 1px #111, 0 20px 50px rgba(0,0,0,0.35);
-    }
-    svg.wires {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      z-index: 1;
-    }
-    .wire {
-      fill: none;
-      stroke: var(--line-dim);
-      stroke-width: 3;
-      stroke-linecap: round;
-      transition: stroke 0.35s ease, opacity 0.35s ease;
-    }
-    .wire.up {
-      stroke: var(--ok);
-      stroke-dasharray: 10 8;
-      animation: dash 1.2s linear infinite;
-      filter: drop-shadow(0 0 4px rgba(16,185,129,0.45));
-    }
-    .wire.down { stroke: var(--bad); opacity: 0.85; }
-    .wire.vpn.up {
-      stroke: var(--vpn);
-      filter: drop-shadow(0 0 5px rgba(56,189,248,0.5));
-    }
-    .wire.unknown { stroke: #6b7280; stroke-dasharray: 4 6; }
-    @keyframes dash { to { stroke-dashoffset: -36; } }
-    .zone {
-      position: absolute;
-      background: var(--zone);
-      border-radius: 18px;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.28);
-      z-index: 2;
-      padding: 36px 14px 14px;
-    }
-    .zone.wan {
-      background: linear-gradient(160deg, #0f766e 0%, #115e59 100%);
-    }
-    .zone.wan h2 { color: #ecfdf5; }
-    .zone h2 {
-      position: absolute; top: 10px; left: 14px; right: 14px;
-      margin: 0; font-size: 0.78rem; color: var(--zone-title);
-      font-weight: 700;
-    }
-    .device {
-      position: absolute;
-      width: 118px;
-      text-align: center;
-      cursor: pointer;
-      z-index: 3;
-      user-select: none;
-      padding-bottom: 4px;
-    }
-    .device:hover .icon-wrap { transform: translateY(-3px) scale(1.04); }
-    .device:focus-visible { outline: 2px solid #34d399; outline-offset: 4px; }
-    .icon-wrap {
-      position: relative;
-      width: 88px; height: 88px; margin: 0 auto;
-      transition: transform 0.15s ease;
-      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.35));
-    }
-    .icon-wrap img { width: 100%; height: 100%; object-fit: contain; }
-    .badge {
-      position: absolute; right: -2px; top: -2px;
-      min-width: 18px; height: 18px; padding: 0 4px;
-      border-radius: 999px; font-size: 0.62rem; font-weight: 800;
-      display: flex; align-items: center; justify-content: center;
-      border: 2px solid #1f2937; color: #042f2e; background: var(--muted);
-    }
-    .badge.sync, .badge.up { background: var(--ok); }
-    .badge.drift { background: var(--bad); color: #fff; }
-    .badge.down { background: var(--bad); color: #fff; }
-    .badge.no-data, .badge.unmonitored { background: var(--warn); }
-    .dev-name {
-      margin-top: 4px; font-size: 0.92rem; font-weight: 800;
-      color: #111827;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.45);
-    }
-    .dev-meta {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 3px 6px;
-      border-radius: 7px;
-      font-size: 0.65rem;
-      line-height: 1.25;
-      font-weight: 650;
-      color: #f8fafc;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(148, 163, 184, 0.45);
-      text-shadow: none;
-      max-width: 112px;
-      position: relative;
-      z-index: 5;
-    }
-    .device.outside .dev-name {
-      color: #f9fafb;
-      text-shadow: 0 1px 2px #000;
-    }
-    .device.outside .dev-meta {
-      color: #f8fafc;
-      background: rgba(2, 6, 23, 0.95);
-    }
-    .device.down { opacity: 0.55; filter: grayscale(0.7); }
+    .live .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.6s infinite; }
+    .live.off { background: rgba(239,68,68,0.12); color: var(--bad); border-color: rgba(239,68,68,0.35); }
+    .live.off .dot { animation: none; }
+    @keyframes blink { 50% { opacity: 0.25; } }
 
-    #zone-core { left: 390px; top: 310px; width: 400px; height: 340px; }
-    #zone-hosts { left: 40px; top: 70px; width: 300px; height: 220px; }
-    #zone-aaa { left: 840px; top: 70px; width: 300px; height: 300px; }
-    #zone-access { left: 40px; top: 560px; width: 300px; height: 220px; }
-    #zone-wan { left: 840px; top: 560px; width: 300px; height: 220px; }
+    .kpis { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .kpi {
+      display: flex; flex-direction: column; gap: 1px;
+      padding: 4px 10px 5px; min-width: 78px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+      border-left: 3px solid var(--unk);
+    }
+    .kpi .k { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .kpi .v { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi.ok { border-left-color: var(--ok); }
+    .kpi.warn { border-left-color: var(--warn); }
+    .kpi.bad { border-left-color: var(--bad); }
+    .kpi.ok .v { color: #bbf7d0; }
+    .kpi.bad .v { color: #fecaca; }
+    .kpi.warn .v { color: #fde68a; }
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .clock { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--text); font-weight: 600;
+      text-decoration: none; cursor: pointer; font-size: 0.8rem; font-family: inherit;
+    }
+    .btn:hover { border-color: #35506e; background: #1b2939; }
+    .btn.primary { background: #1f6fb2; border-color: #2b82c9; }
+    .btn.primary:hover { background: #2479bf; }
 
-    /* Más aire vertical: el chip de sw1 no choca con el icono de r1 */
-    #d-sw1 { left: 531px; top: 175px; z-index: 6; }
-    #d-r1 { left: 531px; top: 390px; }
-    #d-r2 { left: 420px; top: 485px; }
-    #d-r3 { left: 640px; top: 485px; }
-    #d-r4 { left: 531px; top: 575px; }
-    #d-host1 { left: 90px; top: 120px; }
-    #d-host2 { left: 200px; top: 180px; }
-    #d-fw1 { left: 940px; top: 120px; }
-    #d-radius { left: 860px; top: 230px; }
-    #d-syslog { left: 1020px; top: 230px; }
-    #d-host-aaa { left: 940px; top: 330px; }
-    #d-meraki { left: 940px; top: 620px; }
-
-    #modal {
-      display: none; position: fixed; inset: 0; z-index: 50;
-      background: rgba(0,0,0,0.55); align-items: center; justify-content: center;
-      padding: 16px;
-    }
-    #modal.open { display: flex; }
-    .card {
-      width: min(560px, 100%); background: #111827; border: 1px solid #374151;
-      border-radius: 12px; padding: 18px;
-    }
-    .card h3 { margin: 0 0 6px; }
-    .card p { margin: 0 0 10px; color: #9ca3af; font-size: 0.9rem; }
-    .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: 0.85rem; margin: 10px 0; }
-    .kv b { color: #d1d5db; }
-    pre {
-      margin: 0; background: #030712; border-radius: 8px; padding: 12px;
-      color: #6ee7b7; font-size: 0.8rem; overflow: auto;
-    }
-    .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .legend {
-      position: absolute; left: 56px; bottom: 36px; z-index: 4;
-      background: rgba(17,24,39,0.92); border: 1px solid #374151;
-      border-radius: 10px; padding: 10px 12px; font-size: 0.72rem; color: #d1d5db;
-    }
-    .legend div { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-    .swatch { width: 22px; height: 3px; border-radius: 2px; }
-    .swatch.ok { background: var(--ok); }
-    .swatch.bad { background: var(--bad); }
-    .swatch.vpn { background: var(--vpn); }
-    .live-clock { font-variant-numeric: tabular-nums; color: #93c5fd; font-size: 0.75rem; }
     .err-banner {
-      display: none; margin: 0 18px; padding: 10px 14px; border-radius: 8px;
-      background: #450a0a; border: 1px solid #7f1d1d; color: #fecaca; font-size: 0.85rem;
+      display: none; padding: 8px 18px; font-size: 0.8rem;
+      background: #3b0d0d; border-bottom: 1px solid #7f1d1d; color: #fecaca;
     }
     .err-banner.show { display: block; }
+
+    /* ---------- Layout ---------- */
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+    .canvas-wrap { position: relative; min-height: 560px; overflow: hidden; background: var(--bg); }
+    #topo { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #topo.panning { cursor: grabbing; }
+
+    .toolbar {
+      position: absolute; left: 12px; top: 12px; z-index: 5;
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .toolbar .group {
+      display: flex; background: rgba(18,27,38,0.92); border: 1px solid var(--line);
+      border-radius: 6px; overflow: hidden;
+    }
+    .toolbar button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 6px 10px; font-size: 0.74rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .toolbar button + button { border-left: 1px solid var(--line); }
+    .toolbar button:hover { color: var(--text); background: #1b2939; }
+    .toolbar button[aria-pressed="true"] { color: #cfe6fb; background: #173a5c; }
+
+    .tooltip {
+      position: absolute; z-index: 10; pointer-events: none; display: none;
+      background: #0b121a; border: 1px solid #2c4058; border-radius: 6px;
+      padding: 8px 10px; font-size: 0.75rem; line-height: 1.45; max-width: 280px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .tooltip b { color: #fff; }
+    .tooltip .mono { font-family: var(--mono); color: var(--muted); }
+
+    /* ---------- SVG ---------- */
+    .zone rect { fill: rgba(31, 52, 77, 0.16); stroke: #26384d; stroke-width: 1.2; stroke-dasharray: 5 4; }
+    .zone.aws rect { fill: rgba(20, 32, 46, 0.35); stroke: #33485f; stroke-dasharray: none; }
+    .zone.site rect { fill: rgba(13, 90, 85, 0.14); stroke: #1f6b66; }
+    .zone .zt { fill: #9fb3c8; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .zone .zs { fill: var(--dim); font-size: 10.5px; font-family: var(--mono); }
+
+    .link .wire { fill: none; stroke-width: 2.6; stroke-linecap: round; transition: stroke 0.3s, opacity 0.2s; }
+    .link .hit { fill: none; stroke: transparent; stroke-width: 14; cursor: help; }
+    .link .flow { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 2 22; opacity: 0.9; }
+    .link.up .wire { stroke: var(--ok); }
+    .link.up .flow { stroke: #d9ffe6; animation: flow 1.4s linear infinite; }
+    .link.degraded .wire { stroke: var(--warn); stroke-dasharray: 8 6; }
+    .link.down .wire { stroke: var(--bad); stroke-dasharray: 3 6; }
+    .link.unknown .wire { stroke: var(--unk); stroke-dasharray: 2 6; }
+    .link.vpn .wire { stroke: var(--vpn); stroke-dasharray: 10 6; }
+    .link.vpn.up .wire { animation: flow 1.2s linear infinite; }
+    .link.vpn.down .wire { stroke: var(--bad); }
+    .link.vpn .flow { display: none; }
+    .link:not(.up) .flow { display: none; }
+    .no-anim .flow, .no-anim .link.vpn .wire, .no-anim .node.drift .halo { animation: none !important; }
+    @keyframes flow { to { stroke-dashoffset: -48; } }
+
+    .if-label rect, .net-label rect { fill: #0b121a; stroke: #26384d; stroke-width: 1; }
+    .if-label text { fill: #a9bbcf; font-size: 9.5px; font-family: var(--mono); }
+    .net-label text { fill: #7f93aa; font-size: 9.5px; font-family: var(--mono); }
+    .hide-if .if-label, .hide-net .net-label, .hide-mgmt .mgmt { display: none; }
+    .mgmt line { stroke: #3a4b60; stroke-width: 1; stroke-dasharray: 2 4; }
+    .mgmt .bus { stroke: #4b5f78; stroke-width: 3; stroke-dasharray: none; }
+    .mgmt text { fill: var(--dim); font-size: 10.5px; font-family: var(--mono); }
+
+    .node { cursor: pointer; }
+    .node .plate { fill: #0f1822; stroke: #2a3c52; stroke-width: 1.5; }
+    .node .ring { fill: none; stroke-width: 2.5; stroke: var(--unk); }
+    .node .halo { fill: none; stroke: var(--bad); stroke-width: 2; opacity: 0; }
+    .node.sync .ring { stroke: var(--ok); }
+    .node.drift .ring { stroke: var(--bad); }
+    .node.drift .halo { animation: halo 1.6s ease-out infinite; }
+    .node.unmonitored .ring, .node.no-data .ring { stroke: #3d5068; }
+    .node.down .ring { stroke: var(--bad); stroke-dasharray: 4 4; }
+    .node.down .sym { opacity: 0.35; filter: grayscale(1); }
+    @keyframes halo { 0% { opacity: 0.8; r: 32; } 100% { opacity: 0; r: 48; } }
+    .node .lbl-bg { fill: rgba(10, 15, 21, 0.88); }
+    .node .name { fill: var(--text); font-size: 12.5px; font-weight: 700; text-anchor: middle; }
+    .node .ip { fill: var(--muted); font-size: 10px; font-family: var(--mono); text-anchor: middle; }
+    .node .tag rect { stroke-width: 1; }
+    .node .tag text { font-size: 8.5px; font-weight: 800; letter-spacing: 0.08em; text-anchor: middle; }
+    .tag.sync rect { fill: rgba(34,197,94,0.14); stroke: rgba(34,197,94,0.5); }
+    .tag.sync text { fill: #86efac; }
+    .tag.drift rect { fill: rgba(239,68,68,0.18); stroke: rgba(239,68,68,0.6); }
+    .tag.drift text { fill: #fca5a5; }
+    .tag.down rect { fill: rgba(239,68,68,0.18); stroke: rgba(239,68,68,0.6); }
+    .tag.down text { fill: #fca5a5; }
+    .tag.neutral rect { fill: rgba(100,116,139,0.14); stroke: rgba(100,116,139,0.45); }
+    .tag.neutral text { fill: #94a3b8; }
+    .node:hover .plate, .node.selected .plate { stroke: var(--sym-hi); }
+    .node.selected .plate { stroke-width: 2.5; }
+    .node:focus { outline: none; }
+    .node:focus-visible .plate { stroke: #fff; stroke-width: 2.5; }
+
+    svg.focus .link, svg.focus .node { opacity: 0.22; transition: opacity 0.15s; }
+    svg.focus .link.hl, svg.focus .node.hl { opacity: 1; }
+
+    /* ---------- Sidebar ---------- */
+    aside {
+      background: var(--bg-2); border-left: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; overflow: auto;
+    }
+    .sec { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .sec h2 {
+      margin: 0 0 10px; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+    }
+    .health-row {
+      display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 0.8rem;
+    }
+    .health-row span:nth-child(odd) { color: var(--muted); }
+    .health-row span:nth-child(even) { font-family: var(--mono); text-align: right; }
+    .s-ok { color: #86efac; } .s-bad { color: #fca5a5; } .s-warn { color: #fde68a; } .s-unk { color: var(--muted); }
+
+    .legend { display: grid; gap: 7px; font-size: 0.76rem; color: #c3cfdc; }
+    .legend .row { display: flex; align-items: center; gap: 10px; }
+    .legend svg { flex: none; }
+
+    .events { list-style: none; margin: 0; padding: 0; font-size: 0.76rem; }
+    .events li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #1c2a3a; }
+    .events li:last-child { border-bottom: 0; }
+    .events time { font-family: var(--mono); color: var(--dim); font-size: 0.7rem; padding-top: 1px; }
+    .events li.empty { display: block; color: var(--dim); }
+    .ev-bad { color: #fca5a5; } .ev-ok { color: #86efac; } .ev-warn { color: #fde68a; }
+
+    .detail { display: none; }
+    aside.has-detail .detail { display: block; }
+    aside.has-detail .overview { display: none; }
+    .detail-head { display: flex; align-items: center; gap: 12px; }
+    .detail-head h3 { margin: 0; font-size: 1.05rem; }
+    .detail-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.78rem; }
+    .detail-head .close { margin-left: auto; }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 0.8rem; }
+    .kv b { color: var(--muted); font-weight: 600; }
+    .kv span { font-family: var(--mono); word-break: break-all; }
+    table.nb { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-family: var(--mono); }
+    table.nb th { text-align: left; color: var(--muted); font-weight: 600; font-family: inherit; padding: 4px 4px; border-bottom: 1px solid var(--line); }
+    table.nb td { padding: 5px 4px; border-bottom: 1px dashed #1c2a3a; }
+    pre {
+      margin: 0; background: #070b10; border: 1px solid var(--line); border-radius: 6px; padding: 10px;
+      color: #9fe3bf; font-size: 0.72rem; overflow-x: auto; white-space: pre;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 0.78rem; margin: 0; }
+
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+      .canvas-wrap { height: 70vh; }
+      aside { border-left: 0; border-top: 1px solid var(--line); }
+      .kpis { margin-left: 0; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>Topología NetEnforcer · en vivo</h1>
-      <p class="sub">Containerlab canónico + Meraki VPN · estado SoT y reachability en tiempo real</p>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="4" r="2.4" fill="#fff"/><circle cx="4" cy="15" r="2.4" fill="#fff"/><circle cx="16" cy="15" r="2.4" fill="#fff"/><path d="M10 4 4 15h12z" fill="none" stroke="#fff" stroke-width="1.4"/></svg>
+      </div>
+      <div>
+        <h1>NetEnforcer · Topología <span class="live" id="live"><span class="dot"></span>EN VIVO</span></h1>
+        <p class="sub">netenforcer-lab · Containerlab <span style="font-family:var(--mono)">netenforcer-dev</span> + sitio Meraki vía IPsec</p>
+      </div>
     </div>
-    <div class="hdr-right">
-      <div class="stats" id="stats">
-        <span class="pill"><span class="dot"></span> cargando…</span>
-      </div>
-      <div class="row">
-        <span class="live-clock" id="clock">—</span>
-        <button class="btn ghost" type="button" id="btn-refresh">Actualizar</button>
-        <a class="btn ghost" href="/">← Dashboard</a>
-      </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="actions">
+      <span class="clock" id="clock">—</span>
+      <button class="btn" type="button" id="btn-refresh" title="Actualizar ahora">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>
+        Actualizar
+      </button>
+      <a class="btn primary" href="/">Dashboard</a>
     </div>
   </header>
   <div class="err-banner" id="err"></div>
 
-  <div class="stage-wrap">
-    <div class="stage" id="stage">
-      <div class="zone" id="zone-hosts"><h2>Acceso LAN · hosts de prueba</h2></div>
-      <div class="zone" id="zone-aaa"><h2>Módulo AAA · firewall / auth</h2></div>
-      <div class="zone" id="zone-access"><h2>Mgmt Containerlab · 172.20.20.0/24</h2></div>
-      <div class="zone" id="zone-core"><h2>Core OSPF · FRR (r1–r4 + sw1)</h2></div>
-      <div class="zone wan" id="zone-wan"><h2>WAN · Meraki Site-to-Site</h2></div>
-
-      <svg class="wires" viewBox="0 0 1180 880" aria-hidden="true">
-        <path id="l-host1-r1" class="wire" d="M149 208 L149 420 L531 420 L571 440"/>
-        <path id="l-host2-r2" class="wire" d="M259 268 L259 535 L470 535"/>
-        <path id="l-r1-r2" class="wire" d="M571 470 L480 520"/>
-        <path id="l-r1-r3" class="wire" d="M591 470 L680 520"/>
-        <path id="l-r2-r4" class="wire" d="M480 555 L571 605"/>
-        <path id="l-r3-r4" class="wire" d="M700 555 L611 605"/>
-        <path id="l-r3-sw1" class="wire" d="M700 520 L591 255"/>
-        <path id="l-r4-sw1" class="wire" d="M571 605 L571 255"/>
-        <path id="l-aaa-fw1" class="wire" d="M999 330 L999 208"/>
-        <path id="l-fw1-r1" class="wire" d="M940 170 L780 170 L780 440 L650 440"/>
-        <path id="l-fw1-radius" class="wire" d="M920 270 L980 208"/>
-        <path id="l-fw1-syslog" class="wire" d="M1080 270 L1018 208"/>
-        <path id="l-meraki-lab" class="wire vpn" d="M999 620 L999 540 L700 540 L650 470"/>
+  <main>
+    <div class="canvas-wrap" id="wrap">
+      <div class="toolbar">
+        <div class="group" role="group" aria-label="Capas">
+          <button type="button" data-layer="if" aria-pressed="true">Interfaces</button>
+          <button type="button" data-layer="net" aria-pressed="true">Subredes</button>
+          <button type="button" data-layer="mgmt" aria-pressed="false">Mgmt OOB</button>
+          <button type="button" data-layer="anim" aria-pressed="true">Tráfico</button>
+        </div>
+        <div class="group" role="group" aria-label="Zoom">
+          <button type="button" id="z-in" title="Acercar">+</button>
+          <button type="button" id="z-out" title="Alejar">−</button>
+          <button type="button" id="z-fit" title="Ajustar a la vista">Ajustar</button>
+        </div>
+      </div>
+      <svg id="topo" viewBox="0 0 1400 860" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Topología de red NetEnforcer">
+        <defs>
+          <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1" fill="#1a2533" />
+          </pattern>
+          <marker id="arr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" fill="#fff" />
+          </marker>
+        </defs>
+        <rect x="-4000" y="-4000" width="9400" height="8860" fill="url(#grid)" />
+        <g id="g-zones"></g>
+        <g id="g-mgmt" class="mgmt"></g>
+        <g id="g-links"></g>
+        <g id="g-labels"></g>
+        <g id="g-nodes"></g>
       </svg>
-
-      <div class="legend">
-        <div><span class="swatch ok"></span> Enlace Up (animación = tráfico vivo)</div>
-        <div><span class="swatch vpn"></span> Túnel IPsec Meraki</div>
-        <div><span class="swatch bad"></span> Down / drift</div>
-        <div>Badge verde = sync SoT · rojo = drift</div>
-      </div>
+      <div class="tooltip" id="tip"></div>
     </div>
-  </div>
 
-  <div id="modal">
-    <div class="card">
-      <h3 id="m-title">Nodo</h3>
-      <p id="m-sub"></p>
-      <div class="kv" id="m-kv"></div>
-      <pre id="m-cmd"></pre>
-      <div class="row">
-        <a class="btn" id="btn-dash" href="#">Ver en dashboard</a>
-        <button class="btn ghost" type="button" id="btn-copy">Copiar SSM</button>
-        <button class="btn ghost" type="button" id="btn-close">Cerrar</button>
+    <aside id="side">
+      <div class="overview">
+        <section class="sec">
+          <h2>Salud del laboratorio</h2>
+          <div class="health-row" id="health"></div>
+        </section>
+        <section class="sec">
+          <h2>Eventos <span id="ev-count" style="font-family:var(--mono);letter-spacing:0">0</span></h2>
+          <ul class="events" id="events"><li class="empty">Sin cambios desde que se abrió la vista.</li></ul>
+        </section>
+        <section class="sec">
+          <h2>Leyenda</h2>
+          <div class="legend" id="legend"></div>
+        </section>
       </div>
-    </div>
-  </div>
+
+      <div class="detail">
+        <section class="sec">
+          <div class="detail-head">
+            <svg id="d-icon" width="44" height="44" viewBox="-30 -30 60 60"></svg>
+            <div>
+              <h3 id="d-title">—</h3>
+              <p id="d-sub">—</p>
+            </div>
+            <button class="btn close" type="button" id="d-close" title="Cerrar (Esc)">✕</button>
+          </div>
+        </section>
+        <section class="sec">
+          <h2>Estado</h2>
+          <div class="kv" id="d-kv"></div>
+        </section>
+        <section class="sec" id="d-ospf-sec">
+          <h2>Vecinos OSPF</h2>
+          <div id="d-ospf"></div>
+        </section>
+        <section class="sec">
+          <h2>Enlaces</h2>
+          <div id="d-links"></div>
+        </section>
+        <section class="sec">
+          <h2>Acceso</h2>
+          <pre id="d-cmd"></pre>
+          <div class="btn-row">
+            <button class="btn" type="button" id="d-copy">Copiar comandos</button>
+            <a class="btn primary" id="d-dash" href="#">Ver diff en dashboard</a>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
 
   <script>
-    const DEVICES = [
-      { id: "sw1", icon: "switch", title: "sw1", role: "Switch L3 FRR", mgmt: "172.20.20.25", container: "clab-netenforcer-dev-sw1", shell: "vtysh", rack: "Core · L3" },
-      { id: "r1", icon: "router", title: "r1", role: "Router FRR", mgmt: "172.20.20.21", container: "clab-netenforcer-dev-r1", shell: "vtysh", rack: "Core · OSPF" },
-      { id: "r2", icon: "router", title: "r2", role: "Router FRR", mgmt: "172.20.20.22", container: "clab-netenforcer-dev-r2", shell: "vtysh", rack: "Core · OSPF" },
-      { id: "r3", icon: "router", title: "r3", role: "Router FRR", mgmt: "172.20.20.23", container: "clab-netenforcer-dev-r3", shell: "vtysh", rack: "Core · OSPF" },
-      { id: "r4", icon: "router", title: "r4", role: "Router FRR", mgmt: "172.20.20.24", container: "clab-netenforcer-dev-r4", shell: "vtysh", rack: "Core · OSPF" },
-      { id: "host1", icon: "host", title: "host1", role: "Host Alpine", mgmt: "172.20.20.31", container: "clab-netenforcer-dev-host1", shell: "sh", rack: "LAN prueba" },
-      { id: "host2", icon: "host", title: "host2", role: "Host Alpine", mgmt: "172.20.20.32", container: "clab-netenforcer-dev-host2", shell: "sh", rack: "LAN prueba" },
-      { id: "fw1", icon: "firewall", title: "fw1", role: "Firewall", mgmt: "172.20.20.50", container: "clab-netenforcer-dev-fw1", shell: "sh", rack: "AAA" },
-      { id: "radius", icon: "service", title: "radius", role: "RADIUS", mgmt: "172.20.20.40", container: "clab-netenforcer-dev-radius", shell: "sh", rack: "AAA" },
-      { id: "syslog", icon: "service", title: "syslog", role: "Syslog", mgmt: "172.20.20.41", container: "clab-netenforcer-dev-syslog", shell: "sh", rack: "AAA" },
-      { id: "host-aaa", icon: "host", title: "host-aaa", role: "Host AAA", mgmt: "172.20.20.33", container: "clab-netenforcer-dev-host-aaa", shell: "sh", rack: "AAA · LAN" },
-      { id: "meraki", icon: "meraki", title: "Meraki MX", role: "MX100 HA", mgmt: "192.168.128.1", container: null, shell: null, rack: "WAN · Duoc", outside: true },
-    ];
+    "use strict";
 
+    // ---------------------------------------------------------------
+    // Modelo estático del lab (posiciones del diagrama). El estado vivo
+    // llega de GET /api/topology; los enlaces e interfaces también.
+    // ---------------------------------------------------------------
     const LAB_INSTANCE = "i-074bb42f940068d89";
     const REFRESH_MS = 8000;
-    const stage = document.getElementById("stage");
-    const modal = document.getElementById("modal");
-    const errEl = document.getElementById("err");
-    let lastCmd = "";
-    let lastDevice = null;
-    let lastTopology = null;
-    let timer = null;
+    const VB = { x: 0, y: 0, w: 1400, h: 860 };
+    const MGMT_Y = 800;
+    const DIFF_NODES = ["r1", "r2", "r3", "r4", "sw1", "fw1", "meraki"];
 
-    function cmdFor(d) {
-      if (!d.container) {
-        return "# Meraki: solo Dashboard API / VPN (sin docker exec)\nnetenforcer meraki";
-      }
-      return [
-        `aws ssm start-session --profile cursor --region us-east-1 --target ${LAB_INSTANCE}`,
-        `docker exec -it ${d.container} ${d.shell}`,
-      ].join("\n");
-    }
+    const ZONES = [
+      { id: "aws", cls: "aws", x: 20, y: 20, w: 1050, h: 820, t: "AWS us-east-1 · EC2 netenforcer-lab", s: "Containerlab netenforcer-dev" },
+      { id: "aaa", x: 50, y: 90, w: 380, h: 460, t: "Módulo AAA", s: "10.2.10.0/24 · 10.2.20.0/24" },
+      { id: "core", x: 460, y: 110, w: 450, h: 650, t: "Core OSPF · Área 0", s: "FRR 10 · r1–r4 + sw1" },
+      { id: "lana", x: 925, y: 120, w: 130, h: 200, t: "LAN A", s: "10.1.13.0/24" },
+      { id: "lanb", x: 170, y: 580, w: 230, h: 200, t: "LAN B", s: "10.1.23.0/24" },
+      { id: "site", cls: "site", x: 1095, y: 330, w: 290, h: 230, t: "Sitio Duoc · Meraki", s: "MX100 HA · VLAN 1/10/30" },
+    ];
 
-    function badgeClass(node) {
-      if (node && node.health === "down") return "down";
-      const s = (node && node.driftStatus) || "unmonitored";
-      if (s === "sync") return "sync";
-      if (s === "drift") return "drift";
-      if (s === "no-data") return "no-data";
-      return "unmonitored";
-    }
+    const NODES = {
+      "host-aaa": { x: 135, y: 175, kind: "host",     role: "Host Alpine · LAN AAA", shell: "sh" },
+      "fw1":      { x: 335, y: 250, kind: "firewall", role: "Firewall iptables",     shell: "sh" },
+      "radius":   { x: 135, y: 420, kind: "server",   role: "FreeRADIUS",            shell: "sh" },
+      "syslog":   { x: 335, y: 450, kind: "server",   role: "syslog-ng",             shell: "sh" },
+      "r1":       { x: 675, y: 205, kind: "router",   role: "Router FRR · RID 1.1.1.1", shell: "vtysh" },
+      "r2":       { x: 545, y: 420, kind: "router",   role: "Router FRR · RID 2.2.2.2", shell: "vtysh" },
+      "r3":       { x: 805, y: 420, kind: "router",   role: "Router FRR · RID 3.3.3.3", shell: "vtysh" },
+      "r4":       { x: 675, y: 635, kind: "router",   role: "Router FRR · RID 4.4.4.4", shell: "vtysh" },
+      "sw1":      { x: 860, y: 685, kind: "l3switch", role: "Switch L3 FRR · RID 5.5.5.5", shell: "vtysh" },
+      "host1":    { x: 990, y: 205, kind: "host",     role: "Host Alpine · 10.1.13.10", shell: "sh" },
+      "host2":    { x: 285, y: 670, kind: "host",     role: "Host Alpine · 10.1.23.10", shell: "sh" },
+      "gw":       { x: 1000, y: 445, kind: "vpngw",    role: "Host EC2 · strongSwan IKEv2", shell: null, virtual: true, label: "ec2-gw", ipText: "172.20.20.1" },
+      "meraki":   { x: 1240, y: 445, kind: "appliance", role: "Meraki MX100 HA · Dashboard API", shell: null, label: "Meraki MX", outside: true },
+    };
 
-    function badgeText(node) {
-      if (node && node.health === "down") return "↓";
-      const s = (node && node.driftStatus) || "";
-      if (s === "sync") return "✓";
-      if (s === "drift") return "!";
-      if (s === "no-data") return "?";
-      return "·";
-    }
+    // Respaldo si la API todavía no entrega interfaces (versión anterior).
+    const LINK_FALLBACK = {
+      "host1-r1":   { aIf: "eth1", bIf: "eth2", subnet: "10.1.13.0/24" },
+      "host2-r2":   { aIf: "eth1", bIf: "eth2", subnet: "10.1.23.0/24" },
+      "r1-r2":      { aIf: "eth1", bIf: "eth1", subnet: "10.1.12.0/24" },
+      "r1-r3":      { aIf: "eth3", bIf: "eth1", subnet: "10.1.14.0/24" },
+      "r2-r4":      { aIf: "eth3", bIf: "eth1", subnet: "10.1.24.0/24" },
+      "r3-r4":      { aIf: "eth2", bIf: "eth2", subnet: "10.1.34.0/24" },
+      "r3-sw1":     { aIf: "eth3", bIf: "eth1", subnet: "10.1.35.0/24" },
+      "r4-sw1":     { aIf: "eth3", bIf: "eth2", subnet: "10.1.45.0/24" },
+      "aaa-fw1":    { aIf: "eth1", bIf: "eth1", subnet: "10.2.10.0/24" },
+      "fw1-r1":     { aIf: "eth2", bIf: "eth4", subnet: "10.2.20.0/24" },
+      "fw1-radius": { aIf: "eth3", bIf: "eth1", subnet: "" },
+      "fw1-syslog": { aIf: "eth4", bIf: "eth1", subnet: "" },
+      "meraki-lab": { aIf: "", bIf: "", subnet: "IPsec IKEv2" },
+    };
 
-    function openDevice(d) {
-      lastDevice = d;
-      lastCmd = cmdFor(d);
-      const live = (lastTopology && lastTopology.nodes || []).find((n) => n.id === d.id) || {};
-      document.getElementById("m-title").textContent = d.title.toUpperCase();
-      document.getElementById("m-sub").textContent = `${d.role} · ${d.rack}`;
-      document.getElementById("m-kv").innerHTML = [
-        ["Mgmt / IP", live.ip || d.mgmt],
-        ["Health", live.health || "—"],
-        ["SoT", live.driftStatus || "unmonitored"],
-        ["Contenedor", live.running === true ? "Up" : live.running === false ? "Down" : (d.container ? "—" : "N/A")],
-        ["Último check", live.lastCheck || "—"],
-      ].map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join("");
-      document.getElementById("m-cmd").textContent = lastCmd;
-      const dash = document.getElementById("btn-dash");
-      if (["r1","r2","r3","r4","sw1","fw1","meraki"].includes(d.id)) {
-        dash.href = `/?device=${d.id}`;
-        dash.style.display = "";
-      } else {
-        dash.style.display = "none";
-      }
-      modal.classList.add("open");
-    }
-
-    DEVICES.forEach((d) => {
-      const el = document.createElement("div");
-      el.className = "device" + (d.outside ? " outside" : "");
-      el.id = `d-${d.id}`;
-      el.tabIndex = 0;
-      el.dataset.id = d.id;
-      el.innerHTML = `
-        <div class="icon-wrap">
-          <img src="/topology-icons/${d.icon}.svg" alt="${d.title}" />
-          <span class="badge" data-badge>—</span>
-        </div>
-        <div class="dev-name">${d.title}</div>
-        <div class="dev-meta">${d.mgmt}<br/>—</div>
-      `;
-      el.addEventListener("click", () => openDevice(d));
-      el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDevice(d); }
+    // ---------------------------------------------------------------
+    // Símbolos de red (estilo de iconografía Cisco: planos, azul/blanco)
+    // Centrados en (0,0), caben en un círculo de radio ~24.
+    // ---------------------------------------------------------------
+    const W = "#ffffff";
+    function arrows4(inward) {
+      // cuatro flechas en X; dos entran y dos salen (router)
+      const a = [];
+      const segs = [[-5, -5, -15, -15], [5, 5, 15, 15], [5, -5, 15, -15], [-5, 5, -15, 15]];
+      segs.forEach(([x1, y1, x2, y2], i) => {
+        const rev = inward ? i < 2 : i >= 2;
+        const [sx, sy, ex, ey] = rev ? [x2, y2, x1, y1] : [x1, y1, x2, y2];
+        a.push(`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${W}" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr)"/>`);
       });
-      stage.appendChild(el);
-    });
+      return a.join("");
+    }
+    const SYMBOLS = {
+      router: () => `
+        <ellipse cx="0" cy="5" rx="24" ry="13" fill="#15548a"/>
+        <rect x="-24" y="-5" width="48" height="10" fill="#15548a"/>
+        <ellipse cx="0" cy="-5" rx="24" ry="13" fill="var(--sym)" stroke="#5aa9e6" stroke-width="1"/>
+        <g transform="translate(0,-5) scale(1,0.52)">${arrows4(true)}</g>`,
+      l3switch: () => `
+        <rect x="-22" y="-16" width="44" height="34" rx="3" fill="#15548a"/>
+        <rect x="-22" y="-20" width="44" height="30" rx="3" fill="var(--sym)" stroke="#5aa9e6" stroke-width="1"/>
+        <g transform="translate(0,-5)">
+          <line x1="-15" y1="-5" x2="-3" y2="-5" stroke="${W}" stroke-width="2.4" marker-end="url(#arr)"/>
+          <line x1="15" y1="-5" x2="3" y2="-5" stroke="${W}" stroke-width="2.4" marker-end="url(#arr)"/>
+          <line x1="-3" y1="5" x2="-15" y2="5" stroke="${W}" stroke-width="2.4" marker-end="url(#arr)"/>
+          <line x1="3" y1="5" x2="15" y2="5" stroke="${W}" stroke-width="2.4" marker-end="url(#arr)"/>
+        </g>`,
+      firewall: () => {
+        let bricks = "";
+        const rows = 4, bw = 12, bh = 8, x0 = -22, y0 = -18;
+        for (let r = 0; r < rows; r++) {
+          const off = r % 2 ? -bw / 2 : 0;
+          for (let c = -1; c < 5; c++) {
+            const x = x0 + off + c * bw;
+            const xs = Math.max(x, x0), xe = Math.min(x + bw, x0 + 44);
+            if (xe - xs <= 1) continue;
+            bricks += `<rect x="${xs + 0.8}" y="${y0 + r * bh + 0.8}" width="${xe - xs - 1.6}" height="${bh - 1.6}" rx="1" fill="#c2412d"/>`;
+          }
+        }
+        return `<rect x="-23" y="-19" width="46" height="34" rx="3" fill="#5c1d14" stroke="#e0765f" stroke-width="1"/>${bricks}`;
+      },
+      server: () => `
+        <rect x="-13" y="-22" width="26" height="42" rx="3" fill="#15548a"/>
+        <rect x="-13" y="-22" width="26" height="40" rx="3" fill="var(--sym)" stroke="#5aa9e6" stroke-width="1"/>
+        <rect x="-8" y="-15" width="16" height="3" rx="1" fill="${W}" opacity=".9"/>
+        <rect x="-8" y="-8" width="16" height="3" rx="1" fill="${W}" opacity=".9"/>
+        <rect x="-8" y="-1" width="16" height="3" rx="1" fill="${W}" opacity=".9"/>
+        <circle cx="0" cy="10" r="2.2" fill="#7dd3fc"/>`,
+      host: () => `
+        <rect x="-20" y="-19" width="40" height="27" rx="3" fill="var(--sym)" stroke="#5aa9e6" stroke-width="1"/>
+        <rect x="-16" y="-15" width="32" height="19" rx="1.5" fill="#0c2740"/>
+        <path d="M-12 -6 l4 -4 4 3 5 -5 5 4" fill="none" stroke="#7dd3fc" stroke-width="1.5"/>
+        <rect x="-4" y="8" width="8" height="6" fill="#15548a"/>
+        <rect x="-13" y="14" width="26" height="4" rx="2" fill="var(--sym)"/>`,
+      vpngw: () => `
+        <ellipse cx="0" cy="5" rx="22" ry="12" fill="#0f5f80"/>
+        <rect x="-22" y="-4" width="44" height="9" fill="#0f5f80"/>
+        <ellipse cx="0" cy="-4" rx="22" ry="12" fill="#0e7490" stroke="#38bdf8" stroke-width="1"/>
+        <rect x="-6" y="-7" width="12" height="9" rx="1.5" fill="${W}"/>
+        <path d="M-3.8 -7 v-3 a3.8 3.8 0 0 1 7.6 0 v3" fill="none" stroke="${W}" stroke-width="2"/>`,
+      appliance: () => `
+        <rect x="-26" y="-10" width="52" height="22" rx="3" fill="#0d5c57"/>
+        <rect x="-26" y="-14" width="52" height="22" rx="3" fill="#0f766e" stroke="#5eead4" stroke-width="1"/>
+        ${[0, 1, 2, 3].map((i) => `<rect x="${-20 + i * 8}" y="-8" width="6" height="6" rx="1" fill="#042f2e"/>`).join("")}
+        <circle cx="14" cy="-5" r="2" fill="#86efac"/><circle cx="20" cy="-5" r="2" fill="#86efac"/>
+        <path d="M-6 16 l6 -3 6 3 v5 c0 4 -6 7 -6 7 s-6 -3 -6 -7z" fill="#ecfeff" stroke="#0f766e" stroke-width="1"/>`,
+    };
 
-    function renderStats(topo) {
-      const s = topo.summary || {};
-      const ospf = topo.ospf || {};
-      const vpn = topo.vpn || {};
-      const e2e = topo.dataplane && topo.dataplane.host1ToHost2;
-      const healthy = !!s.healthy;
-      document.getElementById("stats").innerHTML = [
-        `<span class="pill ${healthy ? "ok" : "warn"}"><span class="dot"></span>${healthy ? "Red OK" : "Degradada"}</span>`,
-        `<span class="pill"><span class="dot"></span>Nodos ${s.nodesUp || 0}/${s.nodesTotal || 0}</span>`,
-        `<span class="pill ${s.drift ? "bad" : "ok"}"><span class="dot"></span>SoT sync ${s.sync || 0} · drift ${s.drift || 0}</span>`,
-        `<span class="pill ${ospf.fullNeighbors >= 2 ? "ok" : "bad"}"><span class="dot"></span>OSPF Full ${ospf.fullNeighbors || 0}</span>`,
-        `<span class="pill ${vpn.established ? "ok" : "bad"}"><span class="dot"></span>VPN ${vpn.established ? "Up" : "Down"}</span>`,
-        `<span class="pill ${e2e ? "ok" : e2e === false ? "bad" : ""}"><span class="dot"></span>host1→host2 ${e2e ? "OK" : e2e === false ? "FAIL" : "—"}</span>`,
-      ].join("");
-      document.getElementById("clock").textContent = `Actualizado ${topo.generatedAt || "—"} · auto ${REFRESH_MS / 1000}s`;
+    // ---------------------------------------------------------------
+    // Utilidades
+    // ---------------------------------------------------------------
+    const $ = (id) => document.getElementById(id);
+    const svg = $("topo");
+    const NS = "http://www.w3.org/2000/svg";
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    function el(tag, attrs = {}, html = "") {
+      const e = document.createElementNS(NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+      if (html) e.innerHTML = html;
+      return e;
+    }
+    function statusClass(n) {
+      if (!n) return "unmonitored";
+      if (n.health === "down") return "down";
+      return n.driftStatus || "unmonitored";
+    }
+    function tagFor(n) {
+      const s = statusClass(n);
+      if (s === "down") return { cls: "down", txt: "DOWN" };
+      if (s === "sync") return { cls: "sync", txt: "SYNC" };
+      if (s === "drift") return { cls: "drift", txt: "DRIFT" };
+      if (s === "no-data") return { cls: "neutral", txt: "SIN DATOS" };
+      return { cls: "neutral", txt: "SIN SoT" };
+    }
+    function linkEnds(link) {
+      const a = NODES[link.a];
+      const b = link.id === "meraki-lab" ? NODES.gw : NODES[link.b];
+      return [a, b];
+    }
+    const STATE_TXT = { up: "Up", degraded: "Degradado", down: "Down", unknown: "Sin dato" };
+    const STATE_CLS = { up: "s-ok", degraded: "s-warn", down: "s-bad", unknown: "s-unk" };
+    function linkState(l) {
+      if (l.state) return l.state;
+      return l.up === true ? "up" : l.up === false ? "down" : "unknown";
     }
 
-    function applyTopology(topo) {
-      lastTopology = topo;
-      renderStats(topo);
-      const byId = Object.fromEntries((topo.nodes || []).map((n) => [n.id, n]));
-      DEVICES.forEach((d) => {
-        const el = document.getElementById(`d-${d.id}`);
-        if (!el) return;
-        const n = byId[d.id] || {};
-        const badge = el.querySelector("[data-badge]");
-        badge.className = "badge " + badgeClass(n);
-        badge.textContent = badgeText(n);
-        el.classList.toggle("down", n.health === "down");
-        const meta = el.querySelector(".dev-meta");
-        if (meta) {
-          const roleShort = (d.role || "").replace(" FRR", "").replace("Host ", "");
-          meta.innerHTML = `${n.ip || d.mgmt}<br/>${n.driftStatus || "—"} · ${n.health || "—"}`;
-          meta.title = `${d.role} · ${n.ip || d.mgmt}`;
+    // ---------------------------------------------------------------
+    // Render estático
+    // ---------------------------------------------------------------
+    function drawZones() {
+      const g = $("g-zones");
+      ZONES.forEach((z) => {
+        const grp = el("g", { class: `zone ${z.cls || ""}` });
+        grp.appendChild(el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 10 }));
+        const t = el("text", { x: z.x + 14, y: z.y + 20, class: "zt" }); t.textContent = z.t;
+        const s = el("text", { x: z.x + 14, y: z.y + 35, class: "zs" }); s.textContent = z.s;
+        grp.append(t, s);
+        g.appendChild(grp);
+      });
+    }
+
+    function drawMgmt() {
+      const g = $("g-mgmt");
+      g.appendChild(el("line", { x1: 50, y1: MGMT_Y, x2: 1040, y2: MGMT_Y, class: "bus" }));
+      const t = el("text", { x: 56, y: MGMT_Y + 18 }); t.textContent = "OOB MGMT · 172.20.20.0/24 · docker bridge netenforcer-mgmt";
+      g.appendChild(t);
+      Object.entries(NODES).forEach(([id, n]) => {
+        if (n.outside) return;
+        g.appendChild(el("line", { x1: n.x, y1: n.y + 30, x2: n.x, y2: MGMT_Y }));
+      });
+    }
+
+    function drawNodes() {
+      const g = $("g-nodes");
+      Object.entries(NODES).forEach(([id, n]) => {
+        const label = n.label || id;
+        const grp = el("g", { class: "node unmonitored", id: `n-${id}`, transform: `translate(${n.x},${n.y})`, tabindex: 0, role: "button", "aria-label": `${label}, ${n.role}` });
+        grp.dataset.id = id;
+        grp.innerHTML = `
+          <circle class="halo" r="32"/>
+          <circle class="plate" r="32"/>
+          <circle class="ring" r="32"/>
+          <g class="sym">${SYMBOLS[n.kind]()}</g>
+          <rect class="lbl-bg" x="-46" y="38" width="92" height="52" rx="5"/>
+          <text class="name" y="52">${esc(label)}</text>
+          <text class="ip" y="66" data-ip>${esc(n.ipText || "")}</text>
+          <g class="tag neutral" transform="translate(0,80)" data-tag>
+            <rect x="-30" y="-8" width="60" height="15" rx="3"/>
+            <text y="3">—</text>
+          </g>`;
+        if (n.virtual) grp.querySelector("[data-tag]").style.display = "none";
+        grp.addEventListener("click", (e) => { e.stopPropagation(); select(id); });
+        grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id); } });
+        grp.addEventListener("mouseenter", () => focusNode(id));
+        grp.addEventListener("mouseleave", () => focusNode(null));
+        g.appendChild(grp);
+      });
+    }
+
+    let LINKS = [];
+    function drawLinks(links) {
+      const gl = $("g-links"), gt = $("g-labels");
+      gl.innerHTML = ""; gt.innerHTML = "";
+      // Enlace fijo: host EC2 (gw) al bus de gestión, siempre dibujado.
+      LINKS = links.map((l) => ({ ...LINK_FALLBACK[l.id], ...l }));
+      LINKS.forEach((l) => {
+        const [a, b] = linkEnds(l);
+        if (!a || !b) return;
+        const d = `M${a.x} ${a.y} L${b.x} ${b.y}`;
+        const grp = el("g", { class: `link ${l.kind}`, id: `l-${l.id}` });
+        grp.innerHTML = `<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`;
+        grp.addEventListener("mousemove", (e) => showTip(e, linkTip(l.id)));
+        grp.addEventListener("mouseleave", hideTip);
+        gl.appendChild(grp);
+
+        const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        // Bajo cada nodo va su rótulo (~90 px): si el enlace sale hacia abajo,
+        // la etiqueta de interfaz se aleja más para no taparlo.
+        const offFor = (downward) => (downward ? 104 : 52);
+        let offA = offFor(uy > 0.45), offB = offFor(-uy > 0.45);
+        const room = len - 34;
+        if (offA + offB > room) { const k = room / (offA + offB); offA *= k; offB *= k; }
+        if (l.aIf) gt.appendChild(pill("if-label", a.x + ux * offA, a.y + uy * offA, l.aIf));
+        if (l.bIf) gt.appendChild(pill("if-label", b.x - ux * offB, b.y - uy * offB, l.bIf));
+        const mid = l.aIf ? (offA + (len - offB)) / 2 : len / 2;
+        if (l.subnet) {
+          // Solo se rotula la subred si cabe entre las dos interfaces
+          // (proyección de cada etiqueta sobre la línea). Si no, queda en el tooltip.
+          const proj = (txt) => (txt.length * 6 + 10) * Math.abs(ux) + 15 * Math.abs(uy);
+          const gap = l.aIf ? len - offA - offB : len;
+          const need = proj(l.subnet) + (l.aIf ? proj("eth0") : 0) + 4;
+          if (gap >= need) gt.appendChild(pill("net-label", a.x + ux * mid, a.y + uy * mid, l.subnet));
         }
       });
-      (topo.links || []).forEach((link) => {
-        const path = document.getElementById(`l-${link.id}`);
-        if (!path) return;
-        path.classList.remove("up", "down", "unknown");
-        if (link.up === true) path.classList.add("up");
-        else if (link.up === false) path.classList.add("down");
-        else path.classList.add("unknown");
-        path.setAttribute("title", `${link.a}↔${link.b}: ${link.detail || ""}`);
+    }
+    function pill(cls, x, y, txt) {
+      const w = txt.length * 6 + 10;
+      return el("g", { class: cls, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` },
+        `<rect x="${-w / 2}" y="-8" width="${w}" height="15" rx="3"/><text x="0" y="3" text-anchor="middle">${esc(txt)}</text>`);
+    }
+
+    function drawLegend() {
+      const line = (cls, dash, anim) => `<svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" stroke="${cls}" stroke-width="2.6" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ""}/></svg>`;
+      const ring = (c, dash) => `<svg width="34" height="18"><circle cx="17" cy="9" r="7" fill="#0f1822" stroke="${c}" stroke-width="2.2" ${dash ? `stroke-dasharray="${dash}"` : ""}/></svg>`;
+      const sym = (k) => `<svg width="34" height="26" viewBox="-30 -26 60 52">${SYMBOLS[k]()}</svg>`;
+      $("legend").innerHTML = [
+        [line("#22c55e"), "Enlace up · OSPF Full (puntos = tráfico)"],
+        [line("#f59e0b", "8 6"), "Degradado · nodos up sin adyacencia"],
+        [line("#ef4444", "3 6"), "Down · un extremo caído"],
+        [line("#38bdf8", "10 6"), "Túnel IPsec IKEv2 hacia Meraki"],
+        [ring("#22c55e"), "Configuración = SoT (sync)"],
+        [ring("#ef4444"), "Drift contra SoT (pulsa)"],
+        [ring("#3d5068"), "Sin SoT (no monitoreado)"],
+        [sym("router"), "Router"],
+        [sym("l3switch"), "Switch capa 3"],
+        [sym("firewall"), "Firewall"],
+        [sym("server"), "Servidor (RADIUS / syslog)"],
+        [sym("host"), "Host final"],
+        [sym("vpngw"), "Gateway VPN (host EC2)"],
+        [sym("appliance"), "Appliance de seguridad Meraki"],
+      ].map(([s, t]) => `<div class="row">${s}<span>${t}</span></div>`).join("");
+    }
+
+    // ---------------------------------------------------------------
+    // Estado vivo
+    // ---------------------------------------------------------------
+    let topo = null;
+    let prev = null;
+    let selected = null;
+    const events = [];
+
+    function nodeById(id) {
+      return (topo?.nodes || []).find((n) => n.id === id);
+    }
+
+    function applyTopology(t) {
+      topo = t;
+      if (!LINKS.length || LINKS.length !== (t.links || []).length) drawLinks(t.links || []);
+      const linkById = Object.fromEntries((t.links || []).map((l) => [l.id, l]));
+      LINKS = LINKS.map((l) => ({ ...l, ...linkById[l.id] }));
+
+      // Nodos
+      Object.keys(NODES).forEach((id) => {
+        const g = $(`n-${id}`);
+        const n = nodeById(id);
+        if (id === "gw") {
+          const vpnUp = !!t.vpn?.established;
+          g.setAttribute("class", `node ${vpnUp ? "sync" : t.vpn?.available ? "down" : "unmonitored"}${selected === id ? " selected" : ""}`);
+          return;
+        }
+        if (!n) return;
+        const cls = statusClass(n);
+        g.setAttribute("class", `node ${cls}${selected === id ? " selected" : ""}`);
+        g.querySelector("[data-ip]").textContent = id === "meraki" ? "NetEnforcer_Duoc" : (n.ip || "");
+        const tag = tagFor(n);
+        const tg = g.querySelector("[data-tag]");
+        tg.setAttribute("class", `tag ${tag.cls}`);
+        tg.querySelector("text").textContent = tag.txt;
+      });
+      if (!nodeById("gw")) $("n-gw").querySelector("[data-ip]").textContent = NODES.gw.ipText;
+
+      // Enlaces
+      LINKS.forEach((l) => {
+        const g = $(`l-${l.id}`);
+        if (g) g.setAttribute("class", `link ${l.kind} ${linkState(l)}`);
+      });
+
+      renderKpis(t);
+      renderHealth(t);
+      diffEvents(t);
+      if (selected) renderDetail(selected);
+      prev = t;
+    }
+
+    function renderKpis(t) {
+      const s = t.summary || {};
+      const e2e = t.dataplane?.host1ToHost2;
+      const adjUp = s.ospfAdjUp ?? (t.links || []).filter((l) => l.kind === "ospf" && l.up).length;
+      const adjTot = s.ospfAdjTotal ?? (t.links || []).filter((l) => l.kind === "ospf").length;
+      const k = [
+        { k: "Estado", v: s.healthy ? "Operativa" : "Degradada", c: s.healthy ? "ok" : "warn" },
+        { k: "Nodos up", v: `${s.nodesUp ?? 0}/${s.nodesTotal ?? 0}`, c: s.nodesUp === s.nodesTotal ? "ok" : "bad" },
+        { k: "Drift SoT", v: `${s.drift ?? 0} de ${(s.sync ?? 0) + (s.drift ?? 0)}`, c: s.drift ? "bad" : "ok" },
+        { k: "Adj. OSPF", v: `${adjUp}/${adjTot}`, c: adjUp === adjTot ? "ok" : adjUp ? "warn" : "bad" },
+        { k: "VPN Meraki", v: t.vpn?.established ? "Up" : "Down", c: t.vpn?.established ? "ok" : "bad" },
+        { k: "host1 → host2", v: e2e ? "OK" : e2e === false ? "Falla" : "—", c: e2e ? "ok" : e2e === false ? "bad" : "" },
+      ];
+      $("kpis").innerHTML = k.map((x) => `<div class="kpi ${x.c}"><span class="k">${x.k}</span><span class="v">${x.v}</span></div>`).join("");
+    }
+
+    function renderHealth(t) {
+      const s = t.summary || {};
+      const cls = (ok) => (ok === true ? "s-ok" : ok === false ? "s-bad" : "s-unk");
+      const rows = [
+        ["Contenedores", `${s.nodesUp ?? 0} / ${s.nodesTotal ?? 0}`, s.nodesUp === s.nodesTotal],
+        ["Enlaces up", `${s.linksUp ?? 0} / ${s.linksTotal ?? 0}`, s.linksUp === s.linksTotal],
+        ["Vecinos Full r1", `${t.ospf?.fullNeighbors ?? 0} / ${t.ospf?.expected ?? 2}`, (t.ospf?.fullNeighbors ?? 0) >= (t.ospf?.expected ?? 2)],
+        ["Equipos en sync", `${s.sync ?? 0}`, s.drift ? null : true],
+        ["Equipos en drift", `${s.drift ?? 0}`, !s.drift],
+        ["Túnel IPsec", t.vpn?.detail || "—", t.vpn?.available ? !!t.vpn.established : null],
+        ["VLAN 30 en túnel", t.vpn?.includesVlan30 ? "sí" : "no", t.vpn?.includesVlan30 ? true : null],
+        ["Ping host1→host2", t.dataplane?.host1ToHost2 ? "OK" : t.dataplane?.host1ToHost2 === false ? "falla" : "—", t.dataplane?.host1ToHost2 ?? null],
+      ];
+      $("health").innerHTML = rows.map(([k, v, ok]) => `<span>${k}</span><span class="${cls(ok)}">${esc(v)}</span>`).join("");
+    }
+
+    function pushEvent(level, text) {
+      const ts = new Date().toLocaleTimeString("es-CL", { hour12: false });
+      events.unshift({ ts, level, text });
+      events.length = Math.min(events.length, 40);
+      $("events").innerHTML = events.map((e) => `<li><time>${e.ts}</time><span class="ev-${e.level}">${esc(e.text)}</span></li>`).join("");
+      $("ev-count").textContent = events.length;
+    }
+
+    function diffEvents(t) {
+      if (!prev) return;
+      const old = Object.fromEntries((prev.nodes || []).map((n) => [n.id, n]));
+      (t.nodes || []).forEach((n) => {
+        const o = old[n.id];
+        if (!o) return;
+        if (o.health !== n.health) pushEvent(n.health === "up" ? "ok" : "bad", `${n.label || n.id}: contenedor ${o.health} → ${n.health}`);
+        if (o.driftStatus !== n.driftStatus) {
+          const lvl = n.driftStatus === "drift" ? "bad" : n.driftStatus === "sync" ? "ok" : "warn";
+          pushEvent(lvl, `${n.label || n.id}: SoT ${o.driftStatus} → ${n.driftStatus}`);
+        }
+      });
+      const oldL = Object.fromEntries((prev.links || []).map((l) => [l.id, l]));
+      (t.links || []).forEach((l) => {
+        const o = oldL[l.id];
+        if (!o) return;
+        const a = linkState(o), b = linkState(l);
+        if (a !== b) pushEvent(b === "up" ? "ok" : b === "degraded" ? "warn" : "bad", `Enlace ${l.a}↔${l.b}: ${STATE_TXT[a]} → ${STATE_TXT[b]}`);
+      });
+      if (!!prev.vpn?.established !== !!t.vpn?.established) {
+        pushEvent(t.vpn?.established ? "ok" : "bad", `Túnel IPsec Meraki: ${t.vpn?.established ? "ESTABLISHED" : "DOWN"}`);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // Interacción: foco, tooltip, detalle
+    // ---------------------------------------------------------------
+    function focusNode(id) {
+      if (!id) { svg.classList.remove("focus"); document.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl")); return; }
+      svg.classList.add("focus");
+      $(`n-${id}`).classList.add("hl");
+      LINKS.forEach((l) => {
+        const ends = [l.a, l.id === "meraki-lab" ? "gw" : l.b];
+        if (ends.includes(id)) {
+          $(`l-${l.id}`)?.classList.add("hl");
+          ends.forEach((e) => $(`n-${e}`)?.classList.add("hl"));
+        }
       });
     }
 
+    const tip = $("tip");
+    function linkTip(id) {
+      const l = LINKS.find((x) => x.id === id);
+      if (!l) return "";
+      const st = linkState(l);
+      const bName = l.id === "meraki-lab" ? "ec2-gw" : l.b;
+      const ifs = l.aIf ? `<span class="mono">${esc(l.a)}:${esc(l.aIf)} ↔ ${esc(bName)}:${esc(l.bIf)}</span><br/>` : `<span class="mono">${esc(l.a)} ↔ ${esc(bName)}</span><br/>`;
+      return `<b>${l.kind === "ospf" ? "Enlace OSPF p2p" : l.kind === "vpn" ? "Túnel site-to-site" : l.kind === "aaa" ? "Enlace AAA" : "Enlace de acceso"}</b><br/>${ifs}` +
+        (l.subnet ? `<span class="mono">${esc(l.subnet)}</span><br/>` : "") +
+        `Estado: <span class="${STATE_CLS[st]}">${STATE_TXT[st]}</span>${l.detail ? ` · ${esc(l.detail)}` : ""}`;
+    }
+    function showTip(e, html) {
+      if (!html) return;
+      tip.innerHTML = html;
+      tip.style.display = "block";
+      const r = $("wrap").getBoundingClientRect();
+      let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+      if (x + 290 > r.width) x = e.clientX - r.left - 290;
+      tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+    }
+    function hideTip() { tip.style.display = "none"; }
+
+    function cmdFor(id) {
+      if (id === "meraki") return "# Meraki: sin CLI, solo Dashboard API\nnetenforcer meraki";
+      const ssm = `aws ssm start-session --profile cursor --region us-east-1 --target ${LAB_INSTANCE}`;
+      if (id === "gw") return `${ssm}\nsudo swanctl --list-sas`;
+      const n = NODES[id];
+      const extra = n.shell === "vtysh" ? `\n# dentro de vtysh\nshow ip ospf neighbor\nshow running-config` : "";
+      return `${ssm}\ndocker exec -it clab-netenforcer-dev-${id} ${n.shell}${extra}`;
+    }
+
+    function select(id) {
+      selected = id;
+      document.querySelectorAll(".node.selected").forEach((e) => e.classList.remove("selected"));
+      if (!id) { $("side").classList.remove("has-detail"); return; }
+      $(`n-${id}`).classList.add("selected");
+      $("side").classList.add("has-detail");
+      renderDetail(id);
+      $("side").scrollTop = 0;
+    }
+
+    function renderDetail(id) {
+      const meta = NODES[id];
+      const n = nodeById(id) || {};
+      $("d-icon").innerHTML = SYMBOLS[meta.kind]();
+      $("d-title").textContent = meta.label || id;
+      $("d-sub").textContent = meta.role;
+      const st = statusClass(n);
+      const stTxt = { sync: "sync", drift: "DRIFT", "no-data": "sin extract", unmonitored: "sin SoT", down: "—" }[st] || st;
+      const rows = id === "gw"
+        ? [["Rol", "Extremo IPsec del lab"], ["Túnel", topo?.vpn?.detail || "—"], ["VLAN 30", topo?.vpn?.includesVlan30 ? "incluida" : "no incluida"], ["Selectores", "172.20.20.0/24 · 10.10.1.0/24"]]
+        : [
+            ["IP gestión", n.ip || meta.ipText || "—"],
+            ["Contenedor", n.container || (id === "meraki" ? "remoto (API)" : "—")],
+            ["Estado", n.health || "—"],
+            ["SoT", stTxt],
+            ["Último check", n.lastCheck || "—"],
+          ];
+      $("d-kv").innerHTML = rows.map(([k, v]) => `<b>${k}</b><span>${esc(v)}</span>`).join("");
+
+      // OSPF
+      const ospf = n.ospf;
+      $("d-ospf-sec").style.display = ospf ? "" : "none";
+      if (ospf) {
+        if (!ospf.available) {
+          $("d-ospf").innerHTML = `<p class="muted">Sin datos de vtysh (contenedor caído o API sin acceso a docker).</p>`;
+        } else if (!ospf.neighbors.length) {
+          $("d-ospf").innerHTML = `<p class="muted s-bad">Sin vecinos OSPF.</p>`;
+        } else {
+          $("d-ospf").innerHTML = `<table class="nb"><thead><tr><th>Router ID</th><th>Estado</th><th>Interfaz</th></tr></thead><tbody>` +
+            ospf.neighbors.map((x) => `<tr><td>${esc(x.routerId)}</td><td class="${x.state.startsWith("Full") ? "s-ok" : "s-warn"}">${esc(x.state)}</td><td>${esc(x.iface)}</td></tr>`).join("") +
+            `</tbody></table>`;
+        }
+      }
+
+      // Enlaces del nodo
+      const mine = LINKS.filter((l) => l.a === id || l.b === id || (id === "gw" && l.id === "meraki-lab"))
+        .filter((l) => !(id === "r1" && l.id === "meraki-lab"));
+      $("d-links").innerHTML = mine.length
+        ? `<table class="nb"><thead><tr><th>Local</th><th>Vecino</th><th>Estado</th></tr></thead><tbody>` +
+          mine.map((l) => {
+            const bId = l.id === "meraki-lab" ? "ec2-gw" : l.b;
+            const local = l.a === id ? l.aIf : l.bIf;
+            const peer = l.a === id ? `${bId}${l.bIf ? ":" + l.bIf : ""}` : `${l.a}${l.aIf ? ":" + l.aIf : ""}`;
+            const s = linkState(l);
+            return `<tr><td>${esc(local || "ipsec")}</td><td>${esc(peer)}</td><td class="${STATE_CLS[s]}">${STATE_TXT[s]}</td></tr>`;
+          }).join("") + `</tbody></table>`
+        : `<p class="muted">Sin enlaces de datos.</p>`;
+
+      $("d-cmd").textContent = cmdFor(id);
+      const dash = $("d-dash");
+      if (DIFF_NODES.includes(id)) { dash.href = `/?device=${id}`; dash.style.display = ""; }
+      else dash.style.display = "none";
+    }
+
+    $("d-close").onclick = () => select(null);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") select(null); });
+    $("d-copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("d-cmd").textContent);
+        $("d-copy").textContent = "Copiado";
+        setTimeout(() => { $("d-copy").textContent = "Copiar comandos"; }, 1200);
+      } catch (_) { /* portapapeles no disponible (http) */ }
+    };
+
+    // ---------------------------------------------------------------
+    // Capas
+    // ---------------------------------------------------------------
+    const LAYER_CLASS = { if: "hide-if", net: "hide-net", mgmt: "hide-mgmt", anim: "no-anim" };
+    function setLayer(btn, on) {
+      btn.setAttribute("aria-pressed", String(on));
+      svg.classList.toggle(LAYER_CLASS[btn.dataset.layer], !on);
+      try { localStorage.setItem(`ne-topo-${btn.dataset.layer}`, on ? "1" : "0"); } catch (_) { /* sin storage */ }
+    }
+    document.querySelectorAll("[data-layer]").forEach((btn) => {
+      let on = btn.getAttribute("aria-pressed") === "true";
+      try { const v = localStorage.getItem(`ne-topo-${btn.dataset.layer}`); if (v !== null) on = v === "1"; } catch (_) { /* sin storage */ }
+      setLayer(btn, on);
+      btn.onclick = () => setLayer(btn, btn.getAttribute("aria-pressed") !== "true");
+    });
+
+    // ---------------------------------------------------------------
+    // Zoom / pan
+    // ---------------------------------------------------------------
+    let view = { ...VB };
+    function applyView() { svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`); }
+    function svgPoint(cx, cy) {
+      const r = svg.getBoundingClientRect();
+      const s = Math.max(view.w / r.width, view.h / r.height);
+      const ox = (r.width * s - view.w) / 2, oy = (r.height * s - view.h) / 2;
+      return { x: view.x - ox + (cx - r.left) * s, y: view.y - oy + (cy - r.top) * s, s };
+    }
+    function zoom(f, cx, cy) {
+      const r = svg.getBoundingClientRect();
+      const p = svgPoint(cx ?? r.left + r.width / 2, cy ?? r.top + r.height / 2);
+      const nw = Math.min(Math.max(view.w * f, 400), 3200);
+      const k = nw / view.w;
+      view = { x: p.x - (p.x - view.x) * k, y: p.y - (p.y - view.y) * k, w: nw, h: view.h * k };
+      applyView();
+    }
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive: false });
+    let drag = null;
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".node")) return;
+      drag = { x: e.clientX, y: e.clientY, v: { ...view }, moved: false };
+      svg.setPointerCapture(e.pointerId);
+      svg.classList.add("panning");
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const { s } = svgPoint(e.clientX, e.clientY);
+      const dx = (e.clientX - drag.x) * s, dy = (e.clientY - drag.y) * s;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      view = { ...drag.v, x: drag.v.x - dx, y: drag.v.y - dy };
+      applyView();
+    });
+    svg.addEventListener("pointerup", (e) => {
+      if (drag && !drag.moved && !e.target.closest(".node")) select(null);
+      drag = null; svg.classList.remove("panning");
+    });
+    $("z-in").onclick = () => zoom(1 / 1.25);
+    $("z-out").onclick = () => zoom(1.25);
+    $("z-fit").onclick = () => { view = { ...VB }; applyView(); };
+
+    // ---------------------------------------------------------------
+    // Polling
+    // ---------------------------------------------------------------
+    let timer = null;
+    let lastOk = null;
+    function tickClock() {
+      if (!lastOk) return;
+      const s = Math.round((Date.now() - lastOk) / 1000);
+      $("clock").textContent = `hace ${s}s · auto ${REFRESH_MS / 1000}s`;
+      const stale = s > (REFRESH_MS / 1000) * 3;
+      $("live").classList.toggle("off", stale);
+      $("live").lastChild.textContent = stale ? "SIN SEÑAL" : "EN VIVO";
+    }
     async function refresh() {
-      errEl.classList.remove("show");
       try {
         const res = await fetch("/api/topology", { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const topo = await res.json();
-        applyTopology(topo);
+        applyTopology(await res.json());
+        lastOk = Date.now();
+        $("err").classList.remove("show");
+        tickClock();
       } catch (e) {
-        errEl.textContent = `No se pudo leer /api/topology (${e.message}). ¿API activa detrás de nginx?`;
-        errEl.classList.add("show");
+        $("err").textContent = `No se pudo leer /api/topology (${e.message}). Revisa que la API esté activa detrás de nginx y que la EC2 esté encendida.`;
+        $("err").classList.add("show");
+        $("live").classList.add("off");
+        $("live").lastChild.textContent = "SIN SEÑAL";
       }
     }
+    $("btn-refresh").onclick = refresh;
 
-    document.getElementById("btn-close").onclick = () => modal.classList.remove("open");
-    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-    document.getElementById("btn-refresh").onclick = () => refresh();
-    document.getElementById("btn-copy").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(lastCmd);
-        const b = document.getElementById("btn-copy");
-        b.textContent = "Copiado";
-        setTimeout(() => { b.textContent = "Copiar SSM"; }, 1200);
-      } catch (_) {}
-    };
-
+    drawZones();
+    drawMgmt();
+    drawLinks(Object.keys(LINK_FALLBACK).map((id) => {
+      const [a, b] = id === "aaa-fw1" ? ["host-aaa", "fw1"] : id === "meraki-lab" ? ["meraki", "r1"] : id.split("-");
+      const kind = id === "meraki-lab" ? "vpn" : ["aaa-fw1", "fw1-r1", "fw1-radius", "fw1-syslog"].includes(id) ? "aaa" : id.startsWith("host") ? "access" : "ospf";
+      return { id, a, b, kind, state: "unknown" };
+    }));
+    drawNodes();
+    drawLegend();
     refresh();
     timer = setInterval(refresh, REFRESH_MS);
+    setInterval(tickClock, 1000);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) { clearInterval(timer); timer = null; }
       else if (!timer) { refresh(); timer = setInterval(refresh, REFRESH_MS); }
