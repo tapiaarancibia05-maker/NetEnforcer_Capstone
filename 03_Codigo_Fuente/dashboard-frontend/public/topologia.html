@@ -2,59 +2,114 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NetEnforcer — Topología</title>
+  <title>NetEnforcer — Topología en vivo</title>
   <style>
     :root {
-      --bg: #2f343a;
+      --bg: #1a1f24;
+      --panel: #242a31;
       --zone: #e8dcc8;
       --zone-title: #3f3a32;
-      --line: #111827;
       --text: #f3f4f6;
-      --muted: #c7ccd1;
-      --card: #1f2937;
+      --muted: #9ca3af;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --vpn: #38bdf8;
+      --line-dim: #4b5563;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: var(--bg);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #243044 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #1f3a34 0%, transparent 50%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
     header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      align-items: flex-start;
+      gap: 16px;
       padding: 14px 22px;
-      background: #1f2428;
+      background: rgba(15, 18, 22, 0.92);
       border-bottom: 1px solid #111;
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    h1 { margin: 0; font-size: 1.15rem; }
+    h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
     .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .stats {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px;
+      background: #111827; border: 1px solid #374151;
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .pill .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 0 rgba(16,185,129,0.5);
+    }
+    .pill.ok .dot { background: var(--ok); animation: pulse 1.8s infinite; }
+    .pill.bad .dot { background: var(--bad); }
+    .pill.warn .dot { background: var(--warn); }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+      100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+    }
     a.btn, button.btn {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 9px 14px; border-radius: 8px; border: 0;
-      background: #10b981; color: #042f2e; font-weight: 700;
-      text-decoration: none; cursor: pointer; font-size: 0.875rem;
+      padding: 8px 12px; border-radius: 8px; border: 0;
+      background: var(--ok); color: #042f2e; font-weight: 700;
+      text-decoration: none; cursor: pointer; font-size: 0.85rem;
     }
-    a.btn.ghost { background: #374151; color: #e5e7eb; }
-    .stage-wrap { padding: 18px; overflow: auto; }
+    a.btn.ghost, button.btn.ghost { background: #374151; color: #e5e7eb; }
+    .stage-wrap { padding: 16px; overflow: auto; }
     .stage {
       position: relative;
       width: 1180px;
-      height: 760px;
+      height: 820px;
       margin: 0 auto;
-      background: #3a4046;
-      border-radius: 12px;
-      box-shadow: inset 0 0 0 1px #222;
+      background: #2b3138;
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 1px #111, 0 20px 50px rgba(0,0,0,0.35);
     }
     svg.wires {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 1;
+      z-index: 1;
     }
-    .wire { stroke: #0a0a0a; stroke-width: 3; fill: none; }
+    .wire {
+      fill: none;
+      stroke: var(--line-dim);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transition: stroke 0.35s ease, opacity 0.35s ease;
+    }
+    .wire.up {
+      stroke: var(--ok);
+      stroke-dasharray: 10 8;
+      animation: dash 1.2s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(16,185,129,0.45));
+    }
+    .wire.down { stroke: var(--bad); opacity: 0.85; }
+    .wire.vpn.up {
+      stroke: var(--vpn);
+      filter: drop-shadow(0 0 5px rgba(56,189,248,0.5));
+    }
+    .wire.unknown { stroke: #6b7280; stroke-dasharray: 4 6; }
+    @keyframes dash { to { stroke-dashoffset: -36; } }
     .zone {
       position: absolute;
       background: var(--zone);
@@ -63,10 +118,14 @@
       z-index: 2;
       padding: 36px 14px 14px;
     }
+    .zone.wan {
+      background: linear-gradient(160deg, #0f766e 0%, #115e59 100%);
+    }
+    .zone.wan h2 { color: #ecfdf5; }
     .zone h2 {
       position: absolute; top: 10px; left: 14px; right: 14px;
       margin: 0; font-size: 0.78rem; color: var(--zone-title);
-      font-weight: 700; letter-spacing: 0.01em;
+      font-weight: 700;
     }
     .device {
       position: absolute;
@@ -79,40 +138,52 @@
     .device:hover .icon-wrap { transform: translateY(-3px) scale(1.04); }
     .device:focus-visible { outline: 2px solid #34d399; outline-offset: 4px; }
     .icon-wrap {
+      position: relative;
       width: 88px; height: 88px; margin: 0 auto;
       transition: transform 0.15s ease;
       filter: drop-shadow(0 6px 8px rgba(0,0,0,0.35));
     }
     .icon-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .badge {
+      position: absolute; right: -2px; top: -2px;
+      min-width: 18px; height: 18px; padding: 0 4px;
+      border-radius: 999px; font-size: 0.62rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #1f2937; color: #042f2e; background: var(--muted);
+    }
+    .badge.sync, .badge.up { background: var(--ok); }
+    .badge.drift { background: var(--bad); color: #fff; }
+    .badge.down { background: var(--bad); color: #fff; }
+    .badge.no-data, .badge.unmonitored { background: var(--warn); }
     .dev-name {
       margin-top: 4px; font-size: 0.92rem; font-weight: 800;
       color: #111827; text-shadow: 0 1px 0 rgba(255,255,255,0.35);
     }
     .dev-meta {
-      font-size: 0.68rem; color: #374151; line-height: 1.25;
-      font-weight: 600;
+      font-size: 0.68rem; color: #374151; line-height: 1.25; font-weight: 600;
     }
     .device.outside .dev-name,
     .device.outside .dev-meta { color: #f9fafb; text-shadow: 0 1px 2px #000; }
+    .device.down { opacity: 0.55; filter: grayscale(0.7); }
 
-    /* Zonas (layout tipo Packet Tracer) */
-    #zone-core { left: 390px; top: 250px; width: 400px; height: 280px; }
-    #zone-hosts { left: 40px; top: 40px; width: 300px; height: 220px; }
-    #zone-aaa { left: 840px; top: 40px; width: 300px; height: 300px; }
-    #zone-access { left: 40px; top: 480px; width: 300px; height: 240px; }
+    #zone-core { left: 390px; top: 280px; width: 400px; height: 280px; }
+    #zone-hosts { left: 40px; top: 70px; width: 300px; height: 220px; }
+    #zone-aaa { left: 840px; top: 70px; width: 300px; height: 300px; }
+    #zone-access { left: 40px; top: 520px; width: 300px; height: 220px; }
+    #zone-wan { left: 840px; top: 520px; width: 300px; height: 220px; }
 
-    /* Posiciones absolutas en el stage */
-    #d-r1 { left: 531px; top: 310px; }
-    #d-r2 { left: 420px; top: 400px; }
-    #d-r3 { left: 640px; top: 400px; }
-    #d-r4 { left: 531px; top: 470px; }
-    #d-sw1 { left: 531px; top: 200px; }
-    #d-host1 { left: 90px; top: 90px; }
-    #d-host2 { left: 200px; top: 150px; }
-    #d-fw1 { left: 940px; top: 90px; }
-    #d-radius { left: 860px; top: 200px; }
-    #d-syslog { left: 1020px; top: 200px; }
-    #d-host-aaa { left: 940px; top: 300px; }
+    #d-r1 { left: 531px; top: 340px; }
+    #d-r2 { left: 420px; top: 430px; }
+    #d-r3 { left: 640px; top: 430px; }
+    #d-r4 { left: 531px; top: 500px; }
+    #d-sw1 { left: 531px; top: 230px; }
+    #d-host1 { left: 90px; top: 120px; }
+    #d-host2 { left: 200px; top: 180px; }
+    #d-fw1 { left: 940px; top: 120px; }
+    #d-radius { left: 860px; top: 230px; }
+    #d-syslog { left: 1020px; top: 230px; }
+    #d-host-aaa { left: 940px; top: 330px; }
+    #d-meraki { left: 940px; top: 580px; }
 
     #modal {
       display: none; position: fixed; inset: 0; z-index: 50;
@@ -121,56 +192,85 @@
     }
     #modal.open { display: flex; }
     .card {
-      width: min(540px, 100%); background: #111827; border: 1px solid #374151;
+      width: min(560px, 100%); background: #111827; border: 1px solid #374151;
       border-radius: 12px; padding: 18px;
     }
     .card h3 { margin: 0 0 6px; }
-    .card p { margin: 0 0 12px; color: #9ca3af; font-size: 0.9rem; }
+    .card p { margin: 0 0 10px; color: #9ca3af; font-size: 0.9rem; }
+    .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: 0.85rem; margin: 10px 0; }
+    .kv b { color: #d1d5db; }
     pre {
       margin: 0; background: #030712; border-radius: 8px; padding: 12px;
       color: #6ee7b7; font-size: 0.8rem; overflow: auto;
     }
     .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .legend {
+      position: absolute; left: 56px; bottom: 36px; z-index: 4;
+      background: rgba(17,24,39,0.92); border: 1px solid #374151;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.72rem; color: #d1d5db;
+    }
+    .legend div { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    .swatch { width: 22px; height: 3px; border-radius: 2px; }
+    .swatch.ok { background: var(--ok); }
+    .swatch.bad { background: var(--bad); }
+    .swatch.vpn { background: var(--vpn); }
+    .live-clock { font-variant-numeric: tabular-nums; color: #93c5fd; font-size: 0.75rem; }
+    .err-banner {
+      display: none; margin: 0 18px; padding: 10px 14px; border-radius: 8px;
+      background: #450a0a; border: 1px solid #7f1d1d; color: #fecaca; font-size: 0.85rem;
+    }
+    .err-banner.show { display: block; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Topología NetEnforcer</h1>
-      <p class="sub">Estilo visual tipo lab · simulación real en Containerlab (sandbox) · solo iconos, sin configs en el dibujo</p>
+      <h1>Topología NetEnforcer · en vivo</h1>
+      <p class="sub">Containerlab canónico + Meraki VPN · estado SoT y reachability en tiempo real</p>
     </div>
-    <div class="row">
-      <a class="btn ghost" href="/">← Dashboard</a>
+    <div class="hdr-right">
+      <div class="stats" id="stats">
+        <span class="pill"><span class="dot"></span> cargando…</span>
+      </div>
+      <div class="row">
+        <span class="live-clock" id="clock">—</span>
+        <button class="btn ghost" type="button" id="btn-refresh">Actualizar</button>
+        <a class="btn ghost" href="/">← Dashboard</a>
+      </div>
     </div>
   </header>
+  <div class="err-banner" id="err"></div>
 
   <div class="stage-wrap">
     <div class="stage" id="stage">
       <div class="zone" id="zone-hosts"><h2>Acceso LAN · hosts de prueba</h2></div>
       <div class="zone" id="zone-aaa"><h2>Módulo AAA · firewall / auth</h2></div>
-      <div class="zone" id="zone-access"><h2>Nota · Containerlab mgmt 172.20.20.0/24</h2></div>
+      <div class="zone" id="zone-access"><h2>Mgmt Containerlab · 172.20.20.0/24</h2></div>
       <div class="zone" id="zone-core"><h2>Core OSPF · FRR (r1–r4 + sw1)</h2></div>
+      <div class="zone wan" id="zone-wan"><h2>WAN · Meraki Site-to-Site</h2></div>
 
-      <svg class="wires" viewBox="0 0 1180 760" aria-hidden="true">
-        <!-- host1 - r1 -->
-        <path class="wire" d="M149 178 L149 340 L531 340 L571 360"/>
-        <!-- host2 - r2 -->
-        <path class="wire" d="M259 238 L259 450 L470 450"/>
-        <!-- r1-r2, r1-r3, r2-r4, r3-r4, r3-sw1, r4-sw1 -->
-        <path class="wire" d="M571 390 L480 430"/>
-        <path class="wire" d="M591 390 L680 430"/>
-        <path class="wire" d="M480 470 L571 500"/>
-        <path class="wire" d="M700 470 L611 500"/>
-        <path class="wire" d="M700 430 L591 280"/>
-        <path class="wire" d="M571 500 L571 280"/>
-        <!-- AAA: host-aaa - fw1 - r1 -->
-        <path class="wire" d="M999 300 L999 178"/>
-        <path class="wire" d="M940 140 L780 140 L780 360 L650 360"/>
-        <path class="wire" d="M920 240 L980 178"/>
-        <path class="wire" d="M1080 240 L1018 178"/>
+      <svg class="wires" viewBox="0 0 1180 820" aria-hidden="true">
+        <path id="l-host1-r1" class="wire" d="M149 208 L149 370 L531 370 L571 390"/>
+        <path id="l-host2-r2" class="wire" d="M259 268 L259 480 L470 480"/>
+        <path id="l-r1-r2" class="wire" d="M571 420 L480 460"/>
+        <path id="l-r1-r3" class="wire" d="M591 420 L680 460"/>
+        <path id="l-r2-r4" class="wire" d="M480 500 L571 530"/>
+        <path id="l-r3-r4" class="wire" d="M700 500 L611 530"/>
+        <path id="l-r3-sw1" class="wire" d="M700 460 L591 310"/>
+        <path id="l-r4-sw1" class="wire" d="M571 530 L571 310"/>
+        <path id="l-aaa-fw1" class="wire" d="M999 330 L999 208"/>
+        <path id="l-fw1-r1" class="wire" d="M940 170 L780 170 L780 390 L650 390"/>
+        <path id="l-fw1-radius" class="wire" d="M920 270 L980 208"/>
+        <path id="l-fw1-syslog" class="wire" d="M1080 270 L1018 208"/>
+        <path id="l-meraki-lab" class="wire vpn" d="M999 580 L999 500 L700 500 L650 420"/>
       </svg>
 
-      <!-- devices: created by JS for click handlers -->
+      <div class="legend">
+        <div><span class="swatch ok"></span> Enlace Up (animación = tráfico vivo)</div>
+        <div><span class="swatch vpn"></span> Túnel IPsec Meraki</div>
+        <div><span class="swatch bad"></span> Down / drift</div>
+        <div>Badge verde = sync SoT · rojo = drift</div>
+      </div>
     </div>
   </div>
 
@@ -178,10 +278,10 @@
     <div class="card">
       <h3 id="m-title">Nodo</h3>
       <p id="m-sub"></p>
-      <p id="m-cli-hint" style="color:#6ee7b7;font-size:0.85rem"></p>
+      <div class="kv" id="m-kv"></div>
       <pre id="m-cmd"></pre>
       <div class="row">
-        <button class="btn" type="button" id="btn-cli-web">Abrir CLI web</button>
+        <a class="btn" id="btn-dash" href="#">Ver en dashboard</a>
         <button class="btn ghost" type="button" id="btn-copy">Copiar SSM</button>
         <button class="btn ghost" type="button" id="btn-close">Cerrar</button>
       </div>
@@ -201,42 +301,84 @@
       { id: "radius", icon: "service", title: "radius", role: "RADIUS", mgmt: "172.20.20.40", container: "clab-netenforcer-dev-radius", shell: "sh", rack: "AAA" },
       { id: "syslog", icon: "service", title: "syslog", role: "Syslog", mgmt: "172.20.20.41", container: "clab-netenforcer-dev-syslog", shell: "sh", rack: "AAA" },
       { id: "host-aaa", icon: "host", title: "host-aaa", role: "Host AAA", mgmt: "172.20.20.33", container: "clab-netenforcer-dev-host-aaa", shell: "sh", rack: "AAA · LAN" },
+      { id: "meraki", icon: "meraki", title: "Meraki MX", role: "MX100 HA", mgmt: "192.168.128.1", container: null, shell: null, rack: "WAN · Duoc", outside: true },
     ];
 
+    const LAB_INSTANCE = "i-074bb42f940068d89";
+    const REFRESH_MS = 8000;
     const stage = document.getElementById("stage");
     const modal = document.getElementById("modal");
+    const errEl = document.getElementById("err");
     let lastCmd = "";
     let lastDevice = null;
-    const CLI_WEB_BASE = "http://127.0.0.1:17680";
+    let lastTopology = null;
+    let timer = null;
 
     function cmdFor(d) {
+      if (!d.container) {
+        return "# Meraki: solo Dashboard API / VPN (sin docker exec)\nnetenforcer meraki";
+      }
       return [
-        "aws ssm start-session --profile cursor --region us-east-1 --target i-030df5c146b501406",
+        `aws ssm start-session --profile cursor --region us-east-1 --target ${LAB_INSTANCE}`,
         `docker exec -it ${d.container} ${d.shell}`,
       ].join("\n");
+    }
+
+    function badgeClass(node) {
+      if (node && node.health === "down") return "down";
+      const s = (node && node.driftStatus) || "unmonitored";
+      if (s === "sync") return "sync";
+      if (s === "drift") return "drift";
+      if (s === "no-data") return "no-data";
+      return "unmonitored";
+    }
+
+    function badgeText(node) {
+      if (node && node.health === "down") return "↓";
+      const s = (node && node.driftStatus) || "";
+      if (s === "sync") return "✓";
+      if (s === "drift") return "!";
+      if (s === "no-data") return "?";
+      return "·";
     }
 
     function openDevice(d) {
       lastDevice = d;
       lastCmd = cmdFor(d);
+      const live = (lastTopology && lastTopology.nodes || []).find((n) => n.id === d.id) || {};
       document.getElementById("m-title").textContent = d.title.toUpperCase();
-      document.getElementById("m-sub").textContent =
-        `${d.role} · ${d.mgmt} · ${d.rack} · Containerlab en sandbox.`;
-      document.getElementById("m-cli-hint").textContent =
-        `CLI web: ${CLI_WEB_BASE}/${d.id}/  (antes deja corriendo abrir-cli-web-sandbox.ps1)`;
+      document.getElementById("m-sub").textContent = `${d.role} · ${d.rack}`;
+      document.getElementById("m-kv").innerHTML = [
+        ["Mgmt / IP", live.ip || d.mgmt],
+        ["Health", live.health || "—"],
+        ["SoT", live.driftStatus || "unmonitored"],
+        ["Contenedor", live.running === true ? "Up" : live.running === false ? "Down" : (d.container ? "—" : "N/A")],
+        ["Último check", live.lastCheck || "—"],
+      ].map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join("");
       document.getElementById("m-cmd").textContent = lastCmd;
+      const dash = document.getElementById("btn-dash");
+      if (["r1","r2","r3","r4","sw1","fw1","meraki"].includes(d.id)) {
+        dash.href = `/?device=${d.id}`;
+        dash.style.display = "";
+      } else {
+        dash.style.display = "none";
+      }
       modal.classList.add("open");
     }
 
     DEVICES.forEach((d) => {
       const el = document.createElement("div");
-      el.className = "device";
+      el.className = "device" + (d.outside ? " outside" : "");
       el.id = `d-${d.id}`;
       el.tabIndex = 0;
+      el.dataset.id = d.id;
       el.innerHTML = `
-        <div class="icon-wrap"><img src="/topology-icons/${d.icon}.svg" alt="${d.title}" /></div>
+        <div class="icon-wrap">
+          <img src="/topology-icons/${d.icon}.svg" alt="${d.title}" />
+          <span class="badge" data-badge>—</span>
+        </div>
         <div class="dev-name">${d.title}</div>
-        <div class="dev-meta">${d.role}<br/>${d.mgmt}<br/>${d.rack}</div>
+        <div class="dev-meta">${d.role}<br/>${d.mgmt}</div>
       `;
       el.addEventListener("click", () => openDevice(d));
       el.addEventListener("keydown", (e) => {
@@ -245,12 +387,67 @@
       stage.appendChild(el);
     });
 
+    function renderStats(topo) {
+      const s = topo.summary || {};
+      const ospf = topo.ospf || {};
+      const vpn = topo.vpn || {};
+      const e2e = topo.dataplane && topo.dataplane.host1ToHost2;
+      const healthy = !!s.healthy;
+      document.getElementById("stats").innerHTML = [
+        `<span class="pill ${healthy ? "ok" : "warn"}"><span class="dot"></span>${healthy ? "Red OK" : "Degradada"}</span>`,
+        `<span class="pill"><span class="dot"></span>Nodos ${s.nodesUp || 0}/${s.nodesTotal || 0}</span>`,
+        `<span class="pill ${s.drift ? "bad" : "ok"}"><span class="dot"></span>SoT sync ${s.sync || 0} · drift ${s.drift || 0}</span>`,
+        `<span class="pill ${ospf.fullNeighbors >= 2 ? "ok" : "bad"}"><span class="dot"></span>OSPF Full ${ospf.fullNeighbors || 0}</span>`,
+        `<span class="pill ${vpn.established ? "ok" : "bad"}"><span class="dot"></span>VPN ${vpn.established ? "Up" : "Down"}</span>`,
+        `<span class="pill ${e2e ? "ok" : e2e === false ? "bad" : ""}"><span class="dot"></span>host1→host2 ${e2e ? "OK" : e2e === false ? "FAIL" : "—"}</span>`,
+      ].join("");
+      document.getElementById("clock").textContent = `Actualizado ${topo.generatedAt || "—"} · auto ${REFRESH_MS / 1000}s`;
+    }
+
+    function applyTopology(topo) {
+      lastTopology = topo;
+      renderStats(topo);
+      const byId = Object.fromEntries((topo.nodes || []).map((n) => [n.id, n]));
+      DEVICES.forEach((d) => {
+        const el = document.getElementById(`d-${d.id}`);
+        if (!el) return;
+        const n = byId[d.id] || {};
+        const badge = el.querySelector("[data-badge]");
+        badge.className = "badge " + badgeClass(n);
+        badge.textContent = badgeText(n);
+        el.classList.toggle("down", n.health === "down");
+        const meta = el.querySelector(".dev-meta");
+        if (meta) {
+          meta.innerHTML = `${d.role}<br/>${n.ip || d.mgmt}<br/>${n.driftStatus || "—"} · ${n.health || "—"}`;
+        }
+      });
+      (topo.links || []).forEach((link) => {
+        const path = document.getElementById(`l-${link.id}`);
+        if (!path) return;
+        path.classList.remove("up", "down", "unknown");
+        if (link.up === true) path.classList.add("up");
+        else if (link.up === false) path.classList.add("down");
+        else path.classList.add("unknown");
+        path.setAttribute("title", `${link.a}↔${link.b}: ${link.detail || ""}`);
+      });
+    }
+
+    async function refresh() {
+      errEl.classList.remove("show");
+      try {
+        const res = await fetch("/api/topology", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const topo = await res.json();
+        applyTopology(topo);
+      } catch (e) {
+        errEl.textContent = `No se pudo leer /api/topology (${e.message}). ¿API activa detrás de nginx?`;
+        errEl.classList.add("show");
+      }
+    }
+
     document.getElementById("btn-close").onclick = () => modal.classList.remove("open");
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-    document.getElementById("btn-cli-web").onclick = () => {
-      if (!lastDevice) return;
-      window.open(`${CLI_WEB_BASE}/${lastDevice.id}/`, "_blank", "noopener,noreferrer");
-    };
+    document.getElementById("btn-refresh").onclick = () => refresh();
     document.getElementById("btn-copy").onclick = async () => {
       try {
         await navigator.clipboard.writeText(lastCmd);
@@ -259,6 +456,13 @@
         setTimeout(() => { b.textContent = "Copiar SSM"; }, 1200);
       } catch (_) {}
     };
+
+    refresh();
+    timer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { clearInterval(timer); timer = null; }
+      else if (!timer) { refresh(); timer = setInterval(refresh, REFRESH_MS); }
+    });
   </script>
 </body>
 </html>

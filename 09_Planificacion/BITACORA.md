@@ -1114,6 +1114,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Ticket `CHG-LAB-20260925`. VLAN 30 sigue en SoT Meraki; el túnel
   lab aún no la incluye (fail ping `.30.1` esperado).
 
+### 2026-09-25 — Topología interactiva en vivo (`/topologia.html`)
+
+- **Fase:** 5 — Dashboard / UI
+- **Qué:** `GET /api/topology` (nodos docker, drift SoT, OSPF Full, VPN
+  Meraki, ping host1→host2). `topologia.html` con auto-refresh 8s, badges
+  sync/drift, enlaces animados y nodo Meraki.
+- **Por qué:** Demostrar estado y funcionalidad de la red en tiempo real.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`
+  - `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`
+  - `03_Codigo_Fuente/dashboard-frontend/public/topologia.html`
+  - `03_Codigo_Fuente/tests/dashboard/test_topology.py`
+- **Notas:** Desplegado en EC2 lab (`healthy=true` verificado).
+
 ---
 
 ## Plantilla para copiar

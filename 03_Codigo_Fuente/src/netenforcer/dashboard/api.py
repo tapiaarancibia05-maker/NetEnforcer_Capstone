@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from netenforcer.config.settings import get_settings
 from netenforcer.dashboard.attribution_service import get_attribution, list_attribution
 from netenforcer.dashboard.service import DeviceDetail, get_device, list_devices
+from netenforcer.dashboard.topology_service import build_topology
 
 app = FastAPI(title="NetEnforcer Dashboard API", version="1.1.0")
 
@@ -69,3 +70,9 @@ def api_get_attribution(device_id: str, refresh: bool = Query(False)) -> dict:
     if item is None:
         raise HTTPException(status_code=404, detail="Sin atribucion para este equipo")
     return item.to_dict()
+
+
+@app.get("/api/topology")
+def api_topology() -> dict:
+    """Snapshot vivo: nodos, enlaces, OSPF, VPN Meraki y prueba host1→host2."""
+    return build_topology()

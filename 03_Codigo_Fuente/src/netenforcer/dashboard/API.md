@@ -70,6 +70,17 @@ Mismo objeto que un elemento de la lista anterior. `404` si no hay datos.
 
 Query opcional: `?refresh=true` — relee syslog del contenedor lab y recalcula.
 
+## Topología en vivo
+
+### `GET /api/topology`
+
+Snapshot para `topologia.html` (auto-refresh ~8s):
+
+- `nodes[]`: health (docker Up/Down), `driftStatus` (sync/drift), IP, zona
+- `links[]`: up/down (OSPF/AAA/access/VPN)
+- `ospf.fullNeighbors`, `vpn.established`, `dataplane.host1ToHost2`
+- `summary.healthy`: red operativa y alineada a SoT
+
 ## Estados
 
 | `status` / campo | Significado |
