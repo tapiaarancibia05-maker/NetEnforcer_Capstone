@@ -1,5 +1,5 @@
 # Source of Truth — fw1 (iptables filter)
-# Promovido ticket=CHG-LAB-20260925 at=2026-09-26T01:35:30Z
+# Promovido ticket=CHG-LAB-20261002 at=2026-10-02T23:08:36Z
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
 
 *filter

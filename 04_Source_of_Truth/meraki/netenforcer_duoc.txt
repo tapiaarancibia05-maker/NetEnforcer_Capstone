@@ -1,5 +1,6 @@
 # Source of Truth — Meraki (promovido)
-# ticket=CHG-LAB-20260925 at=2026-09-26T01:35:30Z
+# ticket=CHG-LAB-20261002 at=2026-10-02T23:08:36Z
+# mx-wan public-ip 186.106.89.245 (IPsec right en ec2-gw; CHG-LAB-20261002)
 
 organization DuocUC
 device MX PRIMARY model MX100 serial Q2JN-STXX-JB35
@@ -23,12 +24,19 @@ vlan 30
  appliance-ip 192.168.30.1
  dhcp Run a DHCP server
  dns upstream_dns
+vlan 40
+ name GIO_PRUEBA
+ subnet 192.168.40.0/24
+ appliance-ip 192.168.40.1
+ dhcp Run a DHCP server
+ dns upstream_dns
 firewall allow tcp 192.168.128.0/24:Any -> Any:8443 PRUEBANET_ENFORCER
 firewall allow Any Any:Any -> Any:Any Default rule
 vpn mode hub
  vpn subnet 192.168.10.0/24 use-vpn yes
  vpn subnet 192.168.128.0/24 use-vpn yes
  vpn subnet 192.168.30.0/24 use-vpn yes
+ vpn subnet 192.168.40.0/24 use-vpn yes
 vpn peer VPN-PRUEBA public-ip 54.166.12.174
 vpn peer VPN-PRUEBA private-subnet 10.10.1.0/24
 vpn peer VPN-PRUEBA private-subnet 172.20.20.0/24
