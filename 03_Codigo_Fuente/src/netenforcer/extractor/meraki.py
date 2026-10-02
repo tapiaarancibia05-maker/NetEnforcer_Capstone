@@ -139,6 +139,89 @@ class MerakiDashboard:
         raise MerakiApiError(f"Meraki sin respuesta valida en {url}")
 
 
+def pick_active_mx_public_ip(
+    statuses: Any,
+    *,
+    network_id: Optional[str] = None,
+) -> Optional[str]:
+    """Elige la IP pública activa del MX para el peer IPsec.
+
+    Prefiere el equipo con rol HA ``primary`` y un uplink ``active`` con
+    ``publicIp``. Si no hay primary, usa cualquier uplink activo.
+
+    Args:
+        statuses: Respuesta de ``/organizations/{id}/appliance/uplink/statuses``.
+        network_id: Si se indica, solo mira esa red Meraki.
+
+    Returns:
+        IP pública, o None si Meraki no reporta ninguna.
+    """
+    if not isinstance(statuses, list):
+        return None
+    devices = [
+        item
+        for item in statuses
+        if isinstance(item, dict)
+        and (network_id is None or item.get("networkId") == network_id)
+    ]
+
+    def _score(device: dict[str, Any]) -> int:
+        ha = device.get("highAvailability") or {}
+        role = str(ha.get("role") or "").lower()
+        if role == "primary":
+            return 0
+        if role == "spare":
+            return 2
+        return 1
+
+    for device in sorted(devices, key=_score):
+        for uplink in device.get("uplinks") or []:
+            if not isinstance(uplink, dict):
+                continue
+            public_ip = uplink.get("publicIp")
+            status = str(uplink.get("status") or "").lower()
+            if public_ip and status in ("active", "ready"):
+                return str(public_ip)
+        for uplink in device.get("uplinks") or []:
+            if not isinstance(uplink, dict):
+                continue
+            public_ip = uplink.get("publicIp")
+            if public_ip:
+                return str(public_ip)
+    return None
+
+
+def fetch_mx_public_ip(
+    client: MerakiDashboard,
+    *,
+    organization_id: Optional[str] = None,
+    network_id: Optional[str] = None,
+) -> Optional[str]:
+    """Consulta la Dashboard API y devuelve la IP pública activa del MX.
+
+    Args:
+        client: Cliente autenticado.
+        organization_id: Org Meraki. Si falta, usa la primera de la cuenta.
+        network_id: Red a filtrar (ej. NetEnforcer_Duoc).
+
+    Returns:
+        IP pública del uplink, o None.
+
+    Raises:
+        MerakiApiError: Si la API falla.
+    """
+    org_id = organization_id
+    if not org_id:
+        organizations = client.get("/organizations")
+        if isinstance(organizations, dict):
+            organizations = [organizations]
+        if not organizations:
+            return None
+        org_id = str(organizations[0]["id"])
+    statuses = client.get(f"/organizations/{org_id}/appliance/uplink/statuses")
+    return pick_active_mx_public_ip(statuses, network_id=network_id)
+
+
 def collect_snapshot(client: MerakiDashboard, timespan_seconds: int = 86400) -> dict[str, Any]:
     """Arma un snapshot JSON de organizaciones, MX y change log.
 

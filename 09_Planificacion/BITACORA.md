@@ -1239,6 +1239,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** En EC2 el paquete instalado aún no expone `netenforcer sot`;
   promote hecho en local desde extracts bajados del lab.
 
+### 2026-10-02 — Sync automático de la IP pública del MX
+
+- **Fase:** 2 — Infraestructura (R1)
+- **Qué:** Timer `netenforcer-peer-ip` cada 2 minutos: consulta
+  `/organizations/.../appliance/uplink/statuses`, toma la `publicIp` activa
+  del MX (prioriza HA primary) y, si cambió, actualiza `right=` en
+  `/etc/ipsec.conf` y reinicia el conn `meraki-mx`. CLI
+  `netenforcer meraki-remote-ip`. El peer de Meraki sigue apuntando a la
+  IP elástica de la EC2 (fija).
+- **Por qué:** La línea Movistar cambia de IP y el túnel se caía hasta
+  tocar strongSwan a mano.
+- **Archivos:**
+  - `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`
+  - `03_Codigo_Fuente/src/netenforcer/main.py`
+  - `03_Codigo_Fuente/tests/test_meraki.py`
+  - `05_Laboratorio/Scripts_Setup/actualizar-ip-peer-meraki-ec2.sh`
+  - `05_Laboratorio/Scripts_Setup/instalar-sync-ip-peer-meraki-ec2.sh`
+  - `09_Planificacion/PROMPT_MAESTRO.md`
+- **Notas:** Probado en `netenforcer-lab`: timer `active`, túnel
+  ESTABLISHED hacia la IP actual del uplink. No hace falta tocar el
+  router de hogar.
+
 ---
 
 ## Plantilla para copiar
