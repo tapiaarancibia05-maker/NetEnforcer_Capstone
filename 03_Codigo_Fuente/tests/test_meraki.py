@@ -12,6 +12,7 @@ from netenforcer.extractor.meraki import (
     MerakiDashboard,
     config_line_diff,
     diff_snapshots,
+    pick_active_mx_public_ip,
     render_report,
     snapshot_to_text,
 )
@@ -51,6 +52,24 @@ class _Session:
         self.calls.append(url)
         queue = self.routes[url]
         return queue.pop(0)
+
+
+def test_pick_active_mx_public_ip_prioriza_primary() -> None:
+    """En un par HA toma el uplink active del primary."""
+    statuses = [
+        {
+            "networkId": "N1",
+            "highAvailability": {"role": "spare"},
+            "uplinks": [{"interface": "wan1", "status": "active", "publicIp": "203.0.113.1"}],
+        },
+        {
+            "networkId": "N1",
+            "highAvailability": {"role": "primary"},
+            "uplinks": [{"interface": "wan1", "status": "active", "publicIp": "203.0.113.9"}],
+        },
+    ]
+    assert pick_active_mx_public_ip(statuses, network_id="N1") == "203.0.113.9"
+    assert pick_active_mx_public_ip(statuses, network_id="N_otra") is None
 
 
 def test_falta_api_key() -> None:

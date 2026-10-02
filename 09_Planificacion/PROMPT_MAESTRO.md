@@ -158,7 +158,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   las dos VLAN del MX. Peer `VPN-PRUEBA` en el dashboard; en el formulario
   las subredes van en una línea separadas por coma. PSK solo en la EC2.
   No liberar la IP elástica: el peer apunta a ella. Si cambia la IP pública
-  de la línea de la sala TI, hay que actualizar el extremo remoto en la EC2.
+  de la línea de la sala TI, el timer `netenforcer-peer-ip` (cada 2 min)
+  lee `uplink/statuses` en Meraki y actualiza `right=` en strongSwan.
+  Scripts: `actualizar-ip-peer-meraki-ec2.sh`,
+  `instalar-sync-ip-peer-meraki-ec2.sh`. CLI: `netenforcer meraki-remote-ip`.
   El router de hogar no se vuelve a tocar. Puerto LAN 3 del MX en acceso
   VLAN 1; el resto sigue en trunk. Diagrama:
   `02_Arquitectura_Diseno/Diagramas_Arquitectura/topologia-aws-docker.html`.
@@ -182,7 +185,7 @@ Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
 Lab canónico: EC2 netenforcer-lab (Containerlab). SoT en GitHub main; EC2 sync antes del pipeline.
-Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX ya establecido (Docker y subred de la EC2). Dashboard público en la IP elástica del lab, puerto 80 (nginx, /api al localhost). Sin Tailscale y sin PC encendido; la EC2 sí. El enlace no tiene login.
+Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX; timer cada 2 min sincroniza la IP pública del uplink (Movistar). Dashboard público en la IP elástica del lab, puerto 80 (nginx, /api al localhost). Sin Tailscale y sin PC encendido; la EC2 sí. El enlace no tiene login.
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
