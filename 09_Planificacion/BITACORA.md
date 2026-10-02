@@ -1223,6 +1223,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** radius/syslog sin binario `ip` (se cubre por el extremo fw1).
   VPN Meraki sigue por strongSwan, no por ifaces.
 
+### 2026-10-02 — SoT promovida (CHG-LAB-20261002) + WAN Meraki
+
+- **Fase:** 3–5 — SoT / lab / VPN
+- **Qué:** Promote de extracts vivos a `04_Source_of_Truth/` con ticket
+  `CHG-LAB-20261002` (r1–r4, sw1, fw1, meraki `--force`). Meraki incorpora
+  VLAN 40 `GIO_PRUEBA` (192.168.40.0/24) y `use-vpn yes` en el hub. Comentario
+  SoT `# mx-wan public-ip 186.106.89.245` (peer IPsec `right` en ec2-gw).
+  Actualizado resumen de uplink en `07_Pruebas/Consultas_Meraki/`.
+- **Por qué:** Tras redeploy del lab y cambio de IP pública del MX, dejar la
+  baseline Git alineada al estado aprobado del lab.
+- **Archivos:**
+  - `04_Source_of_Truth/frr/*.conf`, `fw1/fw1.rules`, `meraki/netenforcer_duoc.txt`
+  - `07_Pruebas/Consultas_Meraki/06_uplink_public_ip/resumen.txt`
+- **Notas:** En EC2 el paquete instalado aún no expone `netenforcer sot`;
+  promote hecho en local desde extracts bajados del lab.
+
 ---
 
 ## Plantilla para copiar
