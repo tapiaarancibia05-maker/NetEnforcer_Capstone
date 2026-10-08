@@ -1261,6 +1261,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   ESTABLISHED hacia la IP actual del uplink. No hace falta tocar el
   router de hogar.
 
+### 2026-10-07 — Dashboard con diseño NOC conectado al motor (Isidora)
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora armó una versión del dashboard con el diseño NOC (panel
+  lateral con iconos, gráficos de torta en Inicio, inventario, eventos de
+  auditoría, comparación contra la SoT, conectividad, VPN y la topología en
+  vivo con zoom/arrastre/capas/tráfico). Un solo HTML sin build. Todos los
+  datos salen del motor: `/api/devices`, `/api/devices/{id}`,
+  `/api/attribution` y `/api/topology`; no hay datos de ejemplo. Sin
+  conexión muestra un aviso y no inventa datos. `servir.py` sirve el HTML y
+  reenvía `/api` al motor (`--api http://54.166.12.174` para el lab).
+- **Por qué:** Tener una vista usable en pruebas de laboratorio reales.
+- **Archivos:**
+  - `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`
+  - `11_Diseño_Dashboard/servir.py`
+  - `11_Diseño_Dashboard/README.md`
+- **Notas:** No reemplaza `dashboard-frontend` (React). El motor no entrega
+  oficinas ni severidades ni historial de eventos: el gráfico agrupa por
+  sitio (lab AWS / sitio Duoc), los eventos se derivan del drift vigente y
+  de los cambios de estado vistos con la página abierta, y «Marcar como
+  revisada» solo se guarda en el navegador de quien la usa. Verificado con
+  una API simulada y con la API local sin datos; falta probarlo contra la
+  EC2 encendida.
+
 ---
 
 ## Plantilla para copiar
