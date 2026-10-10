@@ -3,7 +3,7 @@
 Dashboard con el diseño NOC de NetEnforcer, conectado al motor (API) del lab. Un solo archivo,
 sin build ni dependencias de Node.
 
-- `NetEnforcer_Dashboard.html`: HTML + CSS + JS.
+- `NetEnforcer_Dashboard.html`: HTML + CSS + JS (incluye la simbología de equipos: switch, firewall, ap, router, pc, server, printer, phone).
 - `servir.py`: servidor local (solo Python estándar) que sirve el HTML y reenvía `/api/*` al motor.
 
 ## Cómo usarlo en una prueba de laboratorio

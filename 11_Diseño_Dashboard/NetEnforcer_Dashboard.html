@@ -204,6 +204,8 @@
   .main{flex:1; min-width:0; overflow-y:auto;}
   .main-inner{padding:20px 24px 44px; max-width:1060px;}
   .main-inner.wide{max-width:1500px;}
+  /* Con el panel lateral oculto el contenido ocupa todo el ancho disponible. */
+  .main-inner.full, .main-inner.full .home-wrap{max-width:none;}
 
   /* ---------- Home ---------- */
   .home-panel{width:290px; flex:none; border-right:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; padding:10px 12px 16px; overflow-y:auto;}
@@ -219,7 +221,7 @@
   .drift-body{padding:12px; overflow-y:auto; flex:1; min-height:0;}
   .drift-body .alert-cards{grid-template-columns:1fr;}
   .section-title{font-size:13px; font-weight:600; letter-spacing:0.02em; color:var(--text-muted); margin-bottom:10px;}
-  .donut-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:14px;}
+  .donut-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px;}
   .chart-card{display:flex; flex-direction:column; width:100%; margin:0; padding:0; text-align:left; color:var(--text); cursor:pointer;}
   .chart-card:hover{border-color:var(--brand); background:var(--surface-2);}
   .chart-card .panel-head{width:100%;}
@@ -372,6 +374,8 @@
   .np-banner{padding:8px 18px; font-size:12.5px; background:color-mix(in srgb, var(--sev-alto) 12%, var(--surface)); border-bottom:1px solid color-mix(in srgb, var(--sev-alto) 35%, var(--border)); color:var(--text);}
   .np-body{display:grid; grid-template-columns:minmax(0,1fr) 320px;}
   .np-canvas{position:relative; min-width:0; border-right:1px solid var(--border);}
+  .np-body.no-side{grid-template-columns:minmax(0,1fr);}
+  .np-body.no-side .np-canvas{border-right:0;}
   .np-scroll{overflow:hidden;}
   .np-svg{display:block; width:100%; height:clamp(480px, 74vh, 780px); cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; background:var(--bg);}
   .np-svg.dragging{cursor:grabbing;}
@@ -400,10 +404,11 @@
   .zone .zt{fill:var(--text-muted); font-size:11.5px; font-weight:600; letter-spacing:0.09em; text-transform:uppercase; font-family:var(--font-ui);}
   .zone .zs{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
 
-  .tlink .wire{fill:none; stroke-width:5; stroke-linecap:round; transition:stroke 0.3s;}
+  .tlink .wire{fill:none; stroke-width:3; stroke-linecap:round; transition:stroke 0.3s;}
   .tlink .hit{fill:none; stroke:transparent; stroke-width:16; cursor:help;}
-  .tlink .flow{fill:none; stroke-width:5; stroke-linecap:round; stroke-dasharray:2 22; stroke:#fff; opacity:0.85;}
-  .tlink.up .wire{stroke:var(--edge-ok);}
+  .tlink .flow{fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 22; stroke:#fff; opacity:0.85;}
+  .tlink.up .wire{stroke:#1F7BFF;}
+  .tlink.to-drift .wire{stroke:var(--sev-critico) !important; stroke-width:4;}
   .tlink.up .flow{animation:tflow 1.4s linear infinite;}
   .tlink.degraded .wire{stroke:var(--sev-alto); stroke-dasharray:10 7;}
   .tlink.down .wire{stroke:var(--sev-critico); stroke-dasharray:4 7;}
@@ -413,7 +418,7 @@
   .tlink.vpn.down .wire{stroke:var(--sev-critico);}
   .tlink.vpn .flow{display:none;}
   .tlink:not(.up) .flow{display:none;}
-  .no-anim .flow, .no-anim .tlink.vpn .wire, .no-anim .tnode .pulse{animation:none !important;}
+  .no-anim .flow, .no-anim .tlink.vpn .wire{animation:none !important;}
   @keyframes tflow{to{stroke-dashoffset:-48;}}
 
   .tlabel rect{fill:var(--surface); stroke:var(--border); stroke-width:1;}
@@ -424,20 +429,30 @@
   .mgmt .bus{stroke-width:3; stroke-dasharray:none;}
   .mgmt text{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
 
-  .tnode{cursor:pointer;}
-  .tnode .plate{fill:var(--surface); stroke:var(--border); stroke-width:1.5;}
-  .tnode .ring{fill:none; stroke-width:3; stroke:var(--edge-mgmt);}
-  .tnode.sync .ring{stroke:var(--edge-ok);}
-  .tnode.drift .ring{stroke:var(--sev-critico); stroke-width:4;}
-  .tnode.down .ring{stroke:var(--sev-critico); stroke-dasharray:4 4;}
+  .tnode{cursor:grab; touch-action:none;}
+  .tnode.moving{cursor:grabbing;}
+  .tnode .hit{fill:transparent;}
+  .tnode .glyph{transition:filter 0.2s;}
+  .tnode.sync .glyph{filter:drop-shadow(0 0 4px var(--edge-ok));}
+  .tnode:hover .glyph, .tnode.selected .glyph, .tnode:focus-visible .glyph{filter:drop-shadow(0 0 5px var(--brand)) drop-shadow(0 0 2px var(--brand));}
+  /* Drift: el mismo destello del hover, pero rojo y parpadeante. */
+  .tnode.drift .glyph, .tnode.drift:hover .glyph, .tnode.drift.selected .glyph{filter:drop-shadow(0 0 5px var(--sev-critico)) drop-shadow(0 0 2px var(--sev-critico)); animation:driftGlow 1.1s ease-in-out infinite;}
+  @keyframes driftGlow{
+    0%, 100%{filter:drop-shadow(0 0 1px color-mix(in srgb, var(--sev-critico) 35%, transparent));}
+    50%{filter:drop-shadow(0 0 6px color-mix(in srgb, var(--sev-critico) 75%, transparent));}
+  }
+  .no-anim .tnode.drift .glyph{animation:none !important;}
+  /* Aviso de drift: parpadea siempre mientras dure el drift, también con "reducir movimiento" del sistema (regla global de arriba). */
+  .tnode .drift-glow{fill:url(#driftGrad); pointer-events:none; animation:driftBlink 1.1s ease-in-out infinite;}
+  @keyframes driftBlink{0%, 100%{opacity:0.1;} 50%{opacity:0.7;}}
+  @media (prefers-reduced-motion: reduce){
+    .tnode.drift .glyph{animation-duration:1.1s !important; animation-iteration-count:infinite !important;}
+    .tnode .drift-glow{animation-duration:1.1s !important; animation-iteration-count:infinite !important;}
+  }
+  .no-anim .tnode .drift-glow{animation:none; opacity:0.5;}
   .tnode.down .glyph{opacity:0.4;}
-  .tnode .pulse{display:none; fill:none; stroke:var(--sev-critico); stroke-width:2; transform-box:fill-box; transform-origin:center; animation:npPulse 2s ease-out infinite;}
-  .tnode.drift .pulse{display:block;}
-  .tnode .halo{fill:none; stroke:var(--brand); stroke-width:4; stroke-opacity:0; }
-  .tnode:hover .halo, .tnode.selected .halo{stroke-opacity:0.4;}
-  .tnode.selected .plate{stroke:var(--brand); stroke-width:2.5;}
   .tnode:focus{outline:none;}
-  .tnode:focus-visible .plate{stroke:var(--focus); stroke-width:3;}
+  .tnode.drift .name{fill:var(--sev-critico);}
   .tnode .name{fill:var(--text); font-size:14px; font-weight:600; text-anchor:middle; font-family:var(--font-ui);}
   .tnode .ip{fill:var(--text-faint); font-size:11px; font-family:var(--font-mono); text-anchor:middle;}
   .ttag rect{stroke-width:1;}
@@ -461,6 +476,11 @@
   .np-side-head .t{flex:1; min-width:0;}
   .np-side-head h3{font-size:14px; font-family:var(--font-mono);}
   .np-side-head p{font-size:11.5px; color:var(--text-muted); margin-top:3px;}
+  .np-chg{display:flex; gap:8px; align-items:flex-start; padding:5px 8px; margin-top:4px; border-radius:6px; font-size:11.5px;}
+  .np-chg code{font-family:var(--font-mono); word-break:break-all; white-space:pre-wrap;}
+  .np-chg.a{background:color-mix(in srgb, var(--sev-sync) 14%, transparent); color:var(--sev-sync);}
+  .np-chg.r{background:color-mix(in srgb, var(--sev-critico) 14%, transparent); color:var(--sev-critico);}
+  .np-chg .sg{font-weight:700; flex:none;}
   .np-side-head .x{border:none; background:none; color:var(--text-faint); cursor:pointer; padding:2px; display:flex;}
   .np-sec{padding:12px 16px; border-bottom:1px solid var(--border-soft);}
   .np-sec h4{font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;}
@@ -548,6 +568,48 @@
 
 <div class="app" id="app"></div>
 
+<script>
+/* netenforcer-symbols.js — Simbología NetEnforcer (gris + azul eléctrico)
+   Va dentro de este mismo HTML (un solo archivo).
+   Expone window.NE_SYMBOLS (SVG como texto) y window.neSymbol(tipo, x, y, ancho, alto)
+   que devuelve un elemento <svg> listo para insertar dentro del SVG de la topología.
+   Tipos: switch, firewall, ap, router, pc, server, printer, phone */
+(function(){
+  const NE_COLORS = {
+    "top": "#D5DAE0",
+    "front": "#555D67",
+    "side": "#3A4048",
+    "port": "#2A2F36",
+    "blue": "#1F7BFF",
+    "blueLt": "#5C9DFF",
+    "paper": "#F4F6F8",
+    "paperEdge": "#B9C0C8"
+  };
+  const NE_SYMBOLS = {
+    switch: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><polygon points=\"8,34 22,22 116,22 102,34\" fill=\"#D5DAE0\"/><polygon points=\"102,34 116,22 116,52 102,64\" fill=\"#3A4048\"/><rect x=\"8\" y=\"34\" width=\"94\" height=\"30\" rx=\"2\" fill=\"#555D67\"/><rect x=\"8\" y=\"34\" width=\"5\" height=\"30\" fill=\"#1F7BFF\"/><rect x=\"20\" y=\"40\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"32\" y=\"40\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"44\" y=\"40\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"56\" y=\"40\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"68\" y=\"40\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"80\" y=\"40\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"20\" y=\"51\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"32\" y=\"51\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"44\" y=\"51\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"56\" y=\"51\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"68\" y=\"51\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"80\" y=\"51\" width=\"9\" height=\"7\" rx=\"1\" fill=\"#2A2F36\"/><g fill=\"#1F7BFF\"><circle cx=\"24.5\" cy=\"38\" r=\"1.2\"/><circle cx=\"36.5\" cy=\"38\" r=\"1.2\"/><circle cx=\"48.5\" cy=\"38\" r=\"1.2\"/><circle cx=\"72.5\" cy=\"38\" r=\"1.2\"/><circle cx=\"84.5\" cy=\"38\" r=\"1.2\"/></g><circle cx=\"96\" cy=\"58\" r=\"2\" fill=\"#1F7BFF\"/></svg>",
+    firewall: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><polygon points=\"22,22 34,12 104,12 92,22\" fill=\"#D5DAE0\"/><polygon points=\"92,22 104,12 104,62 92,72\" fill=\"#3A4048\"/><rect x=\"22\" y=\"22\" width=\"70\" height=\"50\" fill=\"#555D67\"/><g stroke=\"#3A4048\" stroke-width=\"2\"><line x1=\"22\" y1=\"34.5\" x2=\"92\" y2=\"34.5\"/><line x1=\"22\" y1=\"47\" x2=\"92\" y2=\"47\"/><line x1=\"22\" y1=\"59.5\" x2=\"92\" y2=\"59.5\"/><line x1=\"45\" y1=\"22\" x2=\"45\" y2=\"34.5\"/><line x1=\"69\" y1=\"22\" x2=\"69\" y2=\"34.5\"/><line x1=\"33\" y1=\"34.5\" x2=\"33\" y2=\"47\"/><line x1=\"57\" y1=\"34.5\" x2=\"57\" y2=\"47\"/><line x1=\"81\" y1=\"34.5\" x2=\"81\" y2=\"47\"/><line x1=\"45\" y1=\"47\" x2=\"45\" y2=\"59.5\"/><line x1=\"69\" y1=\"47\" x2=\"69\" y2=\"59.5\"/><line x1=\"33\" y1=\"59.5\" x2=\"33\" y2=\"72\"/><line x1=\"57\" y1=\"59.5\" x2=\"57\" y2=\"72\"/><line x1=\"81\" y1=\"59.5\" x2=\"81\" y2=\"72\"/></g><rect x=\"22\" y=\"22\" width=\"70\" height=\"4\" fill=\"#1F7BFF\"/><polygon points=\"22,22 34,12 104,12 92,22\" fill=\"none\" stroke=\"#1F7BFF\" stroke-width=\"1.5\"/></svg>",
+    ap: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><path d=\"M40 22a28 28 0 0 1 40 0\" fill=\"none\" stroke=\"#1F7BFF\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M48 30a16 16 0 0 1 24 0\" fill=\"none\" stroke=\"#1F7BFF\" stroke-width=\"4\" stroke-linecap=\"round\"/><ellipse cx=\"60\" cy=\"62\" rx=\"40\" ry=\"11\" fill=\"#555D67\"/><rect x=\"20\" y=\"50\" width=\"80\" height=\"12\" fill=\"#555D67\"/><ellipse cx=\"60\" cy=\"50\" rx=\"40\" ry=\"11\" fill=\"#D5DAE0\"/><ellipse cx=\"60\" cy=\"50\" rx=\"9\" ry=\"3\" fill=\"#1F7BFF\"/></svg>",
+    router: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><ellipse cx=\"60\" cy=\"58\" rx=\"42\" ry=\"13\" fill=\"#555D67\"/><rect x=\"18\" y=\"34\" width=\"84\" height=\"24\" fill=\"#555D67\"/><ellipse cx=\"60\" cy=\"34\" rx=\"42\" ry=\"13\" fill=\"#D5DAE0\"/><g stroke=\"#1F7BFF\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M30 34h22M68 34h22\"/><path d=\"M84 30l6 4-6 4M36 30l-6 4 6 4\"/><path d=\"M60 25v4M60 39v4\"/><path d=\"M56 27l4-3 4 3M56 41l4 3 4-3\"/></g><g fill=\"#1F7BFF\"><circle cx=\"34\" cy=\"50\" r=\"1.8\"/><circle cx=\"42\" cy=\"51\" r=\"1.8\"/><circle cx=\"50\" cy=\"51.6\" r=\"1.8\"/></g></svg>",
+    pc: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><polygon points=\"96,10 102,6 102,52 96,56\" fill=\"#3A4048\"/><rect x=\"20\" y=\"10\" width=\"76\" height=\"46\" rx=\"3\" fill=\"#555D67\"/><rect x=\"25\" y=\"15\" width=\"66\" height=\"36\" rx=\"1.5\" fill=\"#1F7BFF\"/><rect x=\"25\" y=\"15\" width=\"66\" height=\"9\" fill=\"#5C9DFF\"/><rect x=\"53\" y=\"56\" width=\"10\" height=\"10\" fill=\"#3A4048\"/><ellipse cx=\"58\" cy=\"70\" rx=\"22\" ry=\"5\" fill=\"#D5DAE0\"/><rect x=\"36\" y=\"70\" width=\"44\" height=\"3\" fill=\"#555D67\"/><ellipse cx=\"58\" cy=\"73\" rx=\"22\" ry=\"3\" fill=\"#555D67\"/><ellipse cx=\"58\" cy=\"70\" rx=\"22\" ry=\"4\" fill=\"#D5DAE0\"/></svg>",
+    server: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><polygon points=\"38,14 48,6 90,6 80,14\" fill=\"#D5DAE0\"/><polygon points=\"80,14 90,6 90,68 80,76\" fill=\"#3A4048\"/><rect x=\"38\" y=\"14\" width=\"42\" height=\"62\" fill=\"#555D67\"/><rect x=\"38\" y=\"14\" width=\"4\" height=\"62\" fill=\"#1F7BFF\"/><g fill=\"#2A2F36\"><rect x=\"46\" y=\"21\" width=\"28\" height=\"8\" rx=\"1\"/><rect x=\"46\" y=\"33\" width=\"28\" height=\"8\" rx=\"1\"/><rect x=\"46\" y=\"45\" width=\"28\" height=\"8\" rx=\"1\"/></g><g fill=\"#1F7BFF\"><circle cx=\"70\" cy=\"25\" r=\"1.6\"/><circle cx=\"70\" cy=\"37\" r=\"1.6\"/><circle cx=\"70\" cy=\"49\" r=\"1.6\"/></g><circle cx=\"59\" cy=\"66\" r=\"3.2\" fill=\"none\" stroke=\"#1F7BFF\" stroke-width=\"1.8\"/></svg>",
+    printer: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><polygon points=\"16,32 28,22 104,22 92,32\" fill=\"#D5DAE0\"/><rect x=\"40\" y=\"6\" width=\"42\" height=\"21\" fill=\"#F4F6F8\" stroke=\"#B9C0C8\" stroke-width=\"1\"/><line x1=\"46\" y1=\"12\" x2=\"74\" y2=\"12\" stroke=\"#B9C0C8\" stroke-width=\"1.4\"/><line x1=\"46\" y1=\"17\" x2=\"68\" y2=\"17\" stroke=\"#B9C0C8\" stroke-width=\"1.4\"/><polygon points=\"34,27 88,27 86,29 32,29\" fill=\"#3A4048\"/><polygon points=\"92,32 104,22 104,56 92,66\" fill=\"#3A4048\"/><rect x=\"16\" y=\"32\" width=\"76\" height=\"34\" rx=\"2\" fill=\"#555D67\"/><rect x=\"28\" y=\"52\" width=\"52\" height=\"6\" rx=\"1\" fill=\"#2A2F36\"/><rect x=\"32\" y=\"50\" width=\"44\" height=\"3\" fill=\"#F4F6F8\"/><rect x=\"74\" y=\"37\" width=\"12\" height=\"6\" rx=\"1\" fill=\"#1F7BFF\"/><circle cx=\"22\" cy=\"40\" r=\"1.8\" fill=\"#1F7BFF\"/></svg>",
+    phone: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\"><polygon points=\"16,46 26,24 100,24 98,46\" fill=\"#D5DAE0\"/><polygon points=\"98,46 100,24 106,28 104,56 98,60\" fill=\"#3A4048\"/><rect x=\"16\" y=\"46\" width=\"82\" height=\"14\" rx=\"2\" fill=\"#555D67\"/><rect x=\"22\" y=\"18\" width=\"16\" height=\"32\" rx=\"7\" fill=\"#3A4048\"/><rect x=\"25\" y=\"22\" width=\"10\" height=\"24\" rx=\"4\" fill=\"#555D67\"/><polygon points=\"48,28 84,28 83,35 47,35\" fill=\"#1F7BFF\"/><g fill=\"#555D67\"><circle cx=\"52\" cy=\"39.5\" r=\"1.7\"/><circle cx=\"60\" cy=\"39.5\" r=\"1.7\"/><circle cx=\"68\" cy=\"39.5\" r=\"1.7\"/><circle cx=\"76\" cy=\"39.5\" r=\"1.7\"/><circle cx=\"51\" cy=\"43.5\" r=\"1.7\"/><circle cx=\"59\" cy=\"43.5\" r=\"1.7\"/><circle cx=\"67\" cy=\"43.5\" r=\"1.7\"/><circle cx=\"75\" cy=\"43.5\" r=\"1.7\"/></g><circle cx=\"90\" cy=\"53\" r=\"2\" fill=\"#1F7BFF\"/></svg>",
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  // Dibuja el símbolo centrado en (cx, cy). Mantiene la proporción 3:2 (viewBox 120x80).
+  function neSymbol(tipo, cx, cy, ancho, alto){
+    const src = NE_SYMBOLS[tipo] || NE_SYMBOLS.switch;
+    ancho = ancho || 120; alto = alto || ancho * 80 / 120;
+    const tmp = new DOMParser().parseFromString(src, 'image/svg+xml').documentElement;
+    const el = document.importNode(tmp, true);
+    el.setAttribute('x', cx - ancho / 2); el.setAttribute('y', cy - alto / 2);
+    el.setAttribute('width', ancho); el.setAttribute('height', alto);
+    el.setAttribute('overflow', 'visible');
+    return el;
+  }
+  window.NE_COLORS = NE_COLORS; window.NE_SYMBOLS = NE_SYMBOLS; window.neSymbol = neSymbol;
+})();
+</script>
 <script>
 (function(){
 
@@ -646,7 +708,7 @@
     const acks = readAcks(), out = [];
     inventory().filter(d => d.status === 'drift').forEach(d => {
       const at = attribOf(d.id), lines = diffLinesOf(d.id), c = lines ? diffCounts(lines) : null;
-      out.push({ id:'DRIFT-' + d.id.toUpperCase(), ts:parseTs(d.lastCheck) || new Date(0), raw:d.lastCheck, device:d.id, kind:'config', sev:'critico',
+      out.push({ id:'DRIFT-' + d.id.toUpperCase(), ts:parseTs(d.lastCheck) || new Date(0), raw:d.lastCheck, device:d.id, kind:'config', sev:(live.details[d.id] && live.details[d.id].sev) || 'critico',
         msg: c ? `Configuración distinta al Source of Truth (+${c.a} / −${c.r} líneas)` : 'Configuración distinta al Source of Truth',
         via: at ? `Syslog + RADIUS (confianza ${at.confidence})` : 'Extract vs Source of Truth',
         author: at && at.user ? at.user : null,
@@ -973,7 +1035,7 @@
           : el('p', {class:'np-note', style:'padding:18px 6px; text-align:center'}, [!live.lastOk ? 'Esperando datos del motor…' : 'Ningún equipo con drift registrado.']),
       ]),
     ]);
-    return el('main', {class:'main'}, [el('div', {class:'main-inner'}, [el('div', {class:'home-wrap'}, [
+    return el('main', {class:'main'}, [el('div', {class:'main-inner' + (state.sidebarCollapsed ? ' full' : '')}, [el('div', {class:'home-wrap'}, [
       el('div', {class:'home-hero'}, [el('h2', {}, ['Bienvenida a NetEnforcer'])]),
       el('div', {class:'home-grid'}, [driftPanel, siteChart()]),
       el('section', {}, [
@@ -985,7 +1047,7 @@
 
   function renderMainRouter(){
     const v = state.view;
-    const inner = el('div', {class:'main-inner' + (v === 'topologia' ? ' wide' : '')});
+    const inner = el('div', {class:'main-inner' + (v === 'topologia' ? ' wide' : '') + (state.sidebarCollapsed ? ' full' : '')});
     if (v === 'inventario') inner.appendChild(renderInventario());
     else if (v === 'topologia') inner.appendChild(renderTopologia());
     else if (v === 'conectividad') inner.appendChild(renderConectividad());
@@ -1073,12 +1135,10 @@
     const reg = el('section', {class:'panel'}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), 'Evento registrado']), el('span', {class:'mono'}, [ev ? ev.id : ''])]),
       el('div', {class:'kv'}, [
-        kv('Detectado (hora del servidor)', d.lastCheck || '—', true),
+        kv('Hora detectado', d.lastCheck || '—', true),
         kv('Usuario', at && at.user ? at.user : el('span', {class:'muted'}, ['No identificado']), true),
-        kv('Confianza de la atribución', at ? at.confidence : el('span', {class:'muted'}, ['—'])),
         kv('Detectado por', ev ? ev.via : '—'),
-        kv('Estado de la alerta', ev && ev.status === 'nuevo' ? pillVar('--sev-critico', 'Sin revisar', true) : pillVar('--blue', `Revisada${ev && ev.ackAt ? ' ' + fmtHM(ev.ackAt) : ''}`)),
-        kv('Acción sobre el equipo', el('span', {class:'muted'}, ['Ninguna (solo lectura)'])),
+        kv('Riesgo', el('span', {style:'display:inline-flex; align-items:center; gap:8px'}, [el('span', {class:'dot', style:`--pc:${sevColor(ev ? ev.sev : 'sync')}`}), ev ? (SEV_LABEL[ev.sev] || ev.sev) : 'Sin riesgo'])),
       ]),
     ]);
     const evidence = at ? el('section', {class:'panel'}, [
@@ -1294,6 +1354,12 @@
     'gw':       { x:1000, y:445, kind:'vpngw',     role:'Host EC2 · strongSwan IKEv2', shell:null, virtual:true, label:'ec2-gw', ipText:'172.20.20.1' },
     'meraki':   { x:1240, y:445, kind:'appliance', role:'Meraki MX100 HA · Dashboard API', shell:null, label:'Meraki MX', outside:true },
   };
+  // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
+  const TPOS_KEY = 'ne-topo-pos';
+  const TPOS_DEFAULT = Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:TNODES[id].x, y:TNODES[id].y }]));
+  try { const sv = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); Object.keys(sv).forEach(id => { if (TNODES[id] && isFinite(sv[id].x) && isFinite(sv[id].y)) Object.assign(TNODES[id], { x:sv[id].x, y:sv[id].y }); }); } catch (e) {}
+  const saveTopoPos = () => { try { localStorage.setItem(TPOS_KEY, JSON.stringify(Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:Math.round(TNODES[id].x), y:Math.round(TNODES[id].y) }])))); } catch (e) {} };
+  function resetTopoPos(){ Object.keys(TPOS_DEFAULT).forEach(id => Object.assign(TNODES[id], TPOS_DEFAULT[id])); try { localStorage.removeItem(TPOS_KEY); } catch (e) {} }
   // Interfaces/subredes de respaldo mientras la API no entrega las suyas (estructura, no estado).
   const TLINK_FALLBACK = {
     'host1-r1':   { aIf:'eth1', bIf:'eth2', subnet:'10.1.13.0/24' },
@@ -1310,19 +1376,10 @@
     'fw1-syslog': { aIf:'eth4', bIf:'eth1', subnet:'' },
     'meraki-lab': { aIf:'', bIf:'', subnet:'IPsec IKEv2' },
   };
-  const TGLYPH = { router:'router', l3switch:'switch', firewall:'shield', server:'server', host:'pc', vpngw:'lock', appliance:'shield' };
-
-  function glyph(kind, color){
-    const g = s('g', {stroke:color, 'stroke-width':'1.8', fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'});
-    const P = d => g.appendChild(s('path', {d}));
-    if (kind === 'router') { P('M-9 0h18M0-9v18'); P('M-6-3-9 0l3 3M6-3 9 0l-3 3M-3-6 0-9l3 3M-3 6 0 9l3-3'); }
-    else if (kind === 'switch') { P('M-9-3h16M4-6l3 3-3 3'); P('M9 4H-7M-4 1l-3 3 3 3'); }
-    else if (kind === 'shield') { P('M0-10-8-7v5c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11v-5L0-10Z'); }
-    else if (kind === 'server') { g.appendChild(s('rect', {x:-8,y:-9,width:16,height:7,rx:1.5})); g.appendChild(s('rect', {x:-8,y:2,width:16,height:7,rx:1.5})); }
-    else if (kind === 'lock') { g.appendChild(s('rect', {x:-8,y:-2,width:16,height:11,rx:2})); P('M-5-2v-4a5 5 0 0 1 10 0v4'); }
-    else { g.appendChild(s('rect', {x:-8,y:-7,width:16,height:11,rx:1.5})); P('M-4 8h8M0 4v4'); }
-    return g;
-  }
+  // Tipo de equipo del lab → símbolo de netenforcer-symbols.js. ap/printer/phone/pc se dibujan
+  // tal cual cuando la topología entregue equipos de esos tipos.
+  const TSYMBOL = { router:'router', l3switch:'switch', switch:'switch', firewall:'firewall', appliance:'firewall', server:'server', vpngw:'server', host:'pc', pc:'pc', ap:'ap', printer:'printer', phone:'phone' };
+  const T_SYM_W = 84, T_SYM_H = 56;    // símbolo (3:2), sin recuadro
 
   const tNode = id => (live.topo && live.topo.nodes || []).find(n => n.id === id);
   const tStatusClass = n => !n ? 'unmonitored' : n.health === 'down' ? 'down' : (n.driftStatus || 'unmonitored');
@@ -1387,6 +1444,7 @@
     const svg = s('svg', { class:'np-svg' + (L.if ? '' : ' hide-if') + (L.net ? '' : ' hide-net') + (L.mgmt ? '' : ' hide-mgmt') + (L.anim ? '' : ' no-anim'),
       viewBox:`${state.topoView.x} ${state.topoView.y} ${state.topoView.w} ${state.topoView.h}`, preserveAspectRatio:'xMidYMid meet', role:'img', 'aria-label':'Topología de red NetEnforcer' });
     svg.appendChild(s('defs', {}, [
+      s('radialGradient', {id:'driftGrad'}, [s('stop', {offset:'0%', 'stop-color':'#F0625E', 'stop-opacity':'0.45'}), s('stop', {offset:'55%', 'stop-color':'#F0625E', 'stop-opacity':'0.2'}), s('stop', {offset:'100%', 'stop-color':'#F0625E', 'stop-opacity':'0'})]),
       s('pattern', {id:'tgrid', width:24, height:24, patternUnits:'userSpaceOnUse'}, [s('circle', {cx:1, cy:1, r:1, style:'fill:var(--border-soft)'})]),
     ]));
     svg.appendChild(s('rect', {x:-4000, y:-4000, width:9400, height:8860, fill:'url(#tgrid)'}));
@@ -1398,22 +1456,30 @@
         s('text', {x:z.x + 14, y:z.y + 22, class:'zt', text:z.t}), s('text', {x:z.x + 14, y:z.y + 37, class:'zs', text:z.s}),
       ]));
     });
+    function drawEdges(){
+    gm.replaceChildren(); gl.replaceChildren(); gt.replaceChildren();
     gm.appendChild(s('line', {x1:50, y1:T_MGMT_Y, x2:1040, y2:T_MGMT_Y, class:'bus'}));
     gm.appendChild(s('text', {x:56, y:T_MGMT_Y + 18, text:'OOB MGMT · 172.20.20.0/24 · docker bridge netenforcer-mgmt'}));
-    Object.keys(TNODES).forEach(id => { const n = TNODES[id]; if (!n.outside) gm.appendChild(s('line', {x1:n.x, y1:n.y + 34, x2:n.x, y2:T_MGMT_Y})); });
+    Object.keys(TNODES).forEach(id => { const n = TNODES[id]; if (!n.outside) gm.appendChild(s('line', {x1:n.x, y1:n.y + (n.virtual ? 66 : 86), x2:n.x, y2:T_MGMT_Y})); });
 
     links.forEach(l => {
       const ends = tLinkEnds(l), a = ends[0], b = ends[1];
       if (!a || !b) return;
-      const d = `M${a.x} ${a.y} L${b.x} ${b.y}`;
-      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
+      // El cable arranca en el borde del símbolo (no lo atraviesa).
+      const cdx = b.x - a.x, cdy = b.y - a.y, clen = Math.hypot(cdx, cdy) || 1, cux = cdx / clen, cuy = cdy / clen;
+      const clip = (ux, uy) => Math.min((T_SYM_W / 2 + 5) / (Math.abs(ux) || 1e-6), (T_SYM_H / 2 + 5) / (Math.abs(uy) || 1e-6));
+      const ca = clip(cux, cuy);
+      const d = `M${(a.x + cux * ca).toFixed(1)} ${(a.y + cuy * ca).toFixed(1)} L${(b.x - cux * ca).toFixed(1)} ${(b.y - cuy * ca).toFixed(1)}`;
+      const toDrift = [l.a, l.id === 'meraki-lab' ? 'gw' : l.b].some(i => tStatusClass(tNode(i)) === 'drift');
+      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}${toDrift ? ' to-drift' : ''}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
       grp.addEventListener('mousemove', e => showTopoTip(e, linkTip(l)));
       grp.addEventListener('mouseleave', hideTopoTip);
       gl.appendChild(grp);
 
       const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-      const offFor = down => down ? 108 : 56;
-      let offA = offFor(uy > 0.45), offB = offFor(-uy > 0.45);
+      // El enlace sale por debajo del texto del equipo si baja; por arriba o lateral queda pegado a la tarjeta.
+      const offFor = v => v > 0.45 ? 98 : v < -0.45 ? 42 : 66;
+      let offA = offFor(uy), offB = offFor(-uy);
       const room = len - 34;
       if (offA + offB > room) { const k = room / (offA + offB); offA *= k; offB *= k; }
       if (l.aIf) gt.appendChild(tPill('if', a.x + ux * offA, a.y + uy * offA, l.aIf));
@@ -1425,6 +1491,8 @@
         if (gap >= proj(l.subnet) + (l.aIf ? proj('eth0') : 0) + 4) gt.appendChild(tPill('net', a.x + ux * mid, a.y + uy * mid, l.subnet));
       }
     });
+    }
+    drawEdges();
 
     const t = live.topo;
     Object.keys(TNODES).forEach(id => {
@@ -1432,22 +1500,44 @@
       let cls;
       if (id === 'gw') { const v = t && t.vpn; cls = v && v.established ? 'sync' : v && v.available ? 'down' : 'unmonitored'; }
       else cls = tStatusClass(n);
-      const col = tNodeColor(cls);
       const grp = s('g', {class:`tnode np-in ${cls}${state.topoSel === id ? ' selected' : ''}`, 'data-id':id, transform:`translate(${m.x},${m.y})`, tabindex:'0', role:'button', 'aria-label':`${label}, ${m.role}` });
-      grp.appendChild(s('circle', {class:'pulse', r:34}));
-      grp.appendChild(s('circle', {class:'halo', r:43}));
-      grp.appendChild(s('circle', {class:'plate', r:34}));
-      grp.appendChild(s('circle', {class:'ring', r:34}));
-      const gl2 = glyph(TGLYPH[m.kind], col); gl2.setAttribute('class', 'glyph'); gl2.setAttribute('transform', 'scale(1.5)'); grp.appendChild(gl2);
-      grp.appendChild(s('text', {class:'np-lbl name', y:56, text:label}));
-      grp.appendChild(s('text', {class:'np-lbl ip', y:71, text: id === 'meraki' ? 'NetEnforcer_Duoc' : ((n && n.ip) || m.ipText || '')}));
+      if (cls === 'drift') grp.appendChild(s('ellipse', {class:'drift-glow', rx:T_SYM_W * 0.8, ry:T_SYM_H * 0.95}));
+      grp.appendChild(s('rect', {class:'hit', x:-T_SYM_W / 2, y:-T_SYM_H / 2, width:T_SYM_W, height:T_SYM_H}));
+      const sym = neSymbol(TSYMBOL[m.kind] || 'switch', 0, 0, T_SYM_W, T_SYM_H); sym.setAttribute('class', 'glyph'); grp.appendChild(sym);
+      grp.appendChild(s('text', {class:'np-lbl name', y:46, text:label}));
+      grp.appendChild(s('text', {class:'np-lbl ip', y:60, text: id === 'meraki' ? 'NetEnforcer_Duoc' : ((n && n.ip) || m.ipText || '')}));
       if (!m.virtual) {
         const tg = tTag(cls);
-        grp.appendChild(s('g', {class:'ttag ' + tg[0], transform:'translate(0,87)'}, [
+        grp.appendChild(s('g', {class:'ttag ' + tg[0], transform:'translate(0,76)'}, [
           s('rect', {x:-32, y:-8, width:64, height:16, rx:8}), s('text', {y:3.5, text:tg[1]}),
         ]));
       }
-      grp.addEventListener('click', e => { e.stopPropagation(); state.topoSel = id; render(); });
+      // Arrastrar el equipo: mueve el símbolo y redibuja cables, interfaces y subredes al vuelo.
+      let nd = null, justDragged = false;
+      grp.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        nd = { x:e.clientX, y:e.clientY, ox:m.x, oy:m.y, moved:false, id:e.pointerId };
+        topoDrag = true; hideTopoTip();
+        try { grp.setPointerCapture(e.pointerId); } catch (er) {}
+      });
+      grp.addEventListener('pointermove', e => {
+        if (!nd || e.pointerId !== nd.id) return;
+        if (!nd.moved && Math.abs(e.clientX - nd.x) + Math.abs(e.clientY - nd.y) < 5) return;
+        nd.moved = true; grp.classList.add('moving');
+        const sc = svgPoint(svg, e.clientX, e.clientY).s;
+        m.x = nd.ox + (e.clientX - nd.x) * sc; m.y = nd.oy + (e.clientY - nd.y) * sc;
+        grp.setAttribute('transform', `translate(${m.x.toFixed(1)},${m.y.toFixed(1)})`);
+        drawEdges(); focusTopoNode(svg, id, links);
+      });
+      const endNodeDrag = e => {
+        if (!nd || e.pointerId !== nd.id) return;
+        if (nd.moved) { justDragged = true; saveTopoPos(); }
+        nd = null; topoDrag = false; grp.classList.remove('moving');
+      };
+      grp.addEventListener('pointerup', endNodeDrag);
+      grp.addEventListener('pointercancel', endNodeDrag);
+      grp.addEventListener('click', e => { e.stopPropagation(); if (justDragged) { justDragged = false; return; } state.topoSel = id; render(); });
       grp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.topoSel = id; render(); } });
       grp.addEventListener('mouseenter', () => focusTopoNode(svg, id, links));
       grp.addEventListener('mouseleave', () => focusTopoNode(svg, null, links));
@@ -1545,31 +1635,19 @@
       el('button', {title:'Acercar', 'aria-label':'Acercar', onclick:() => zoomTopo(svg, 1 / 1.25)}, [ICONS.plus()]),
       el('button', {title:'Alejar', 'aria-label':'Alejar', onclick:() => zoomTopo(svg, 1.25)}, [ICONS.minus()]),
       el('button', {title:'Ajustar a la vista', 'aria-label':'Ajustar a la vista', onclick:() => { state.topoView = { ...TVB }; applyTopoView(svg); }}, [ICONS.fit()]),
+      el('button', {title:'Restablecer posiciones de los equipos', 'aria-label':'Restablecer posiciones de los equipos', onclick:() => { resetTopoPos(); render(); }}, [ICONS.refresh()]),
     ]);
     const layers = el('div', {class:'np-layers', role:'group', 'aria-label':'Capas'}, [
       layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('mgmt', 'Mgmt OOB'), layerBtn('anim', 'Tráfico'),
     ]);
-    const canvas = el('div', {class:'np-canvas'}, [tools, layers, el('div', {class:'np-scroll'}, [svg]), topoTipEl, el('div', {class:'np-hint'}, ['Arrastra para moverte · rueda para zoom'])]);
+    const canvas = el('div', {class:'np-canvas'}, [tools, layers, el('div', {class:'np-scroll'}, [svg]), topoTipEl, el('div', {class:'np-hint'}, ['Arrastra equipos o el lienzo · rueda = zoom'])]);
 
     return el('div', {}, [
-      el('section', {class:'np'}, [top, el('div', {class:'np-body'}, [canvas, renderTopoSide(t, links)]), renderHistory()]),
+      el('section', {class:'np'}, [top, el('div', {class:'np-body' + (state.topoSel && TNODES[state.topoSel] ? '' : ' no-side')}, [canvas, renderTopoSide(t, links)]), renderHistory()]),
     ]);
   }
 
   /* ---- Panel lateral de la topología: resumen o detalle del nodo ---- */
-  function legendHtml(){
-    const line = (c, dash) => `<svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" stroke="${c}" stroke-width="4" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/></svg>`;
-    const ring = (c, dash) => `<svg width="34" height="18"><circle cx="17" cy="9" r="7" style="fill:var(--surface)" stroke="${c}" stroke-width="2.4" ${dash ? `stroke-dasharray="${dash}"` : ''}/></svg>`;
-    return [
-      [line('var(--edge-ok)'), 'Enlace up · OSPF Full (puntos = tráfico)'],
-      [line('var(--sev-alto)', '8 6'), 'Degradado · nodos up sin adyacencia'],
-      [line('var(--sev-critico)', '3 6'), 'Down · un extremo caído'],
-      [line('var(--brand)', '10 6'), 'Túnel IPsec IKEv2 hacia Meraki'],
-      [ring('var(--edge-ok)'), 'Configuración = SoT (sync)'],
-      [ring('var(--sev-critico)'), 'Drift contra SoT (pulsa)'],
-      [ring('var(--edge-mgmt)'), 'Sin SoT / sin datos'],
-    ].map(r => `<div class="row">${r[0]}<span>${r[1]}</span></div>`).join('');
-  }
   function cmdFor(id){
     if (id === 'meraki') return '# Meraki: sin CLI, solo Dashboard API\nnetenforcer meraki';
     const ssm = `aws ssm start-session --profile cursor --region us-east-1 --target ${LAB_INSTANCE}`;
@@ -1581,36 +1659,7 @@
 
   function renderTopoSide(t, links){
     const sel = state.topoSel && TNODES[state.topoSel] ? state.topoSel : null;
-    if (!sel) {
-      const sum = (t && t.summary) || {};
-      const unk = t && (t.nodes || []).length > 0 && t.nodes.every(n => n.health === 'unknown');
-      const cls = ok => ok === true ? 's-ok' : ok === false ? 's-bad' : 's-unk';
-      const rows = !t ? [] : [
-        ['Contenedores', `${sum.nodesUp || 0} / ${sum.nodesTotal || 0}`, unk ? null : sum.nodesUp === sum.nodesTotal],
-        ['Enlaces up', `${sum.linksUp || 0} / ${sum.linksTotal || 0}`, unk ? null : sum.linksUp === sum.linksTotal],
-        ['Vecinos Full r1', `${(t.ospf && t.ospf.fullNeighbors) || 0} / ${(t.ospf && t.ospf.expected) || 2}`, unk ? null : ((t.ospf && t.ospf.fullNeighbors) || 0) >= ((t.ospf && t.ospf.expected) || 2)],
-        ['Equipos en sync', String(sum.sync || 0), sum.drift ? null : true],
-        ['Equipos en drift', String(sum.drift || 0), !sum.drift],
-        ['Túnel IPsec', (t.vpn && t.vpn.detail) || '—', t.vpn && t.vpn.available ? !!t.vpn.established : null],
-        ['VLAN 30 en túnel', t.vpn && t.vpn.includesVlan30 ? 'sí' : 'no', t.vpn && t.vpn.includesVlan30 ? true : null],
-        ['Ping host1→host2', t.dataplane && t.dataplane.host1ToHost2 ? 'OK' : t.dataplane && t.dataplane.host1ToHost2 === false ? 'falla' : '—', t.dataplane ? t.dataplane.host1ToHost2 : null],
-      ];
-      return el('aside', {class:'np-side', style:'--np-sel:var(--brand)'}, [
-        el('div', {class:'np-side-head'}, [el('div', {class:'t'}, [el('h3', {}, ['Salud del laboratorio']), el('p', {}, ['Selecciona un equipo para ver su detalle.'])])]),
-        el('div', {class:'np-sec'}, [
-          el('h4', {}, ['Estado']),
-          ...rows.map(r => el('div', {class:'np-kv'}, [el('span', {class:'k'}, [r[0]]), el('span', {class:'v ' + cls(r[2])}, [r[1]])])),
-          !rows.length ? el('p', {class:'np-note'}, [live.error ? 'Sin conexión con la API.' : 'Esperando datos de la API…']) : null,
-        ]),
-        el('div', {class:'np-sec'}, [
-          el('h4', {}, ['Eventos', el('span', {class:'mono'}, [String(liveEvents.length)])]),
-          el('ul', {class:'np-events'}, liveEvents.length
-            ? liveEvents.slice(0, 40).map(e => el('li', {}, [el('time', {}, [fmtTime(e.ts)]), el('span', {class:'ev-' + e.level}, [e.msg])]))
-            : [el('li', {class:'empty'}, ['Sin cambios desde que se abrió la vista.'])]),
-        ]),
-        el('div', {class:'np-sec'}, [el('h4', {}, ['Leyenda']), el('div', {class:'np-leg', html:legendHtml()})]),
-      ]);
-    }
+    if (!sel) return null;   // sin equipo seleccionado no hay panel lateral
 
     const m = TNODES[sel], n = tNode(sel) || {};
     const cls = sel === 'gw' ? (t && t.vpn && t.vpn.established ? 'sync' : t && t.vpn && t.vpn.available ? 'down' : 'unmonitored') : tStatusClass(n);
@@ -1619,6 +1668,30 @@
     const kvRows = sel === 'gw'
       ? [['Rol','Extremo IPsec del lab'], ['Túnel', (t && t.vpn && t.vpn.detail) || '—'], ['VLAN 30', t && t.vpn && t.vpn.includesVlan30 ? 'incluida' : 'no incluida'], ['Selectores','172.20.20.0/24 · 10.10.1.0/24']]
       : [['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'], ['SoT', stTxt], ['Último check', n.lastCheck || '—']];
+
+    // Equipo con drift: panel resumido con lo encontrado y acceso directo a su configuración en Inventario.
+    if (cls === 'drift' && tDeviceId(sel)) {
+      const ev = eventFor(sel), at = attribOf(sel), lines = diffLinesOf(sel), c = lines ? diffCounts(lines) : null;
+      const changed = lines ? lines.filter(l => l.t !== 'u') : [];
+      const sevV = ev ? ev.sev : 'critico';
+      const chg = changed.slice(0, 5).map(l => el('div', {class:'np-chg ' + l.t}, [el('span', {class:'sg'}, [l.t === 'a' ? '+' : '−']), el('code', {}, [l.x.trim()])]));
+      return el('aside', {class:'np-side', style:`--np-sel:${sevColor(sevV)}`}, [
+        el('div', {class:'np-side-head'}, [
+          el('span', {style:`color:${sevColor(sevV)}; display:flex`}, [ICONS.alertCircle()]),
+          el('div', {class:'t'}, [el('h3', {}, [m.label || sel]), el('p', {}, [m.role])]),
+          el('button', {class:'x', 'aria-label':'Cerrar detalle', onclick:() => { state.topoSel = null; render(); }}, [ICONS.x()]),
+        ]),
+        el('div', {class:'np-sec'}, [
+          el('h4', {}, ['Drift detectado']),
+          el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Riesgo']), el('span', {class:'v', style:'display:inline-flex; align-items:center; gap:8px'}, [el('span', {class:'dot', style:`--pc:${sevColor(sevV)}`}), SEV_LABEL[sevV] || sevV])]),
+          el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Hora detectado']), el('span', {class:'v'}, [n.lastCheck || (ev && ev.raw) || '—'])]),
+          el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Usuario']), el('span', {class:'v'}, [at && at.user ? at.user : 'No identificado'])]),
+          el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Cambios']), el('span', {class:'v'}, [c ? `+${c.a} / −${c.r} líneas` : 'Cargando…'])]),
+        ]),
+        changed.length ? el('div', {class:'np-sec'}, [el('h4', {}, ['Lo encontrado']), ...chg, changed.length > 5 ? el('p', {class:'np-note'}, [`… y ${changed.length - 5} cambio(s) más`]) : null]) : null,
+        el('div', {class:'np-sec'}, [el('button', {class:'btn btn-brand', style:'width:100%; justify-content:center', onclick:() => goDevice(sel, 'comparacion')}, [ICONS.arrows(), 'Ir a la configuración'])]),
+      ]);
+    }
 
     const ospf = n.ospf;
     let ospfBody = null;
