@@ -1300,6 +1300,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el riesgo por drift aún no lo entrega la API: se muestra «Crítico» por defecto.
   Probado contra la API local; falta probarlo con la EC2 encendida y drift reales.
 
+### 2026-10-10 — Mensaje a Cristian: dashboard nuevo, CI en rojo y datos del motor
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora dejó el Mensaje 2 en `Mensajes_Equipo/Cristian_R2.md`: causa del CI en rojo
+  (falta `fastapi` en `pyproject.toml`, lint de `black`/`flake8`), cómo dejar la API levantada,
+  campos que el dashboard espera y el pendiente del riesgo (`sev`) por drift.
+- **Por qué:** que el dashboard nuevo (`11_Diseño_Dashboard`) funcione con el lab encendido.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `09_Planificacion/BITACORA.md`
+- **Notas:** sin secretos en el mensaje (IP de la EC2 como `<IP-EC2>`).
+
 ---
 
 ## Plantilla para copiar
