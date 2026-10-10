@@ -1285,6 +1285,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   una API simulada y con la API local sin datos; falta probarlo contra la
   EC2 encendida.
 
+### 2026-10-10 — Dashboard NOC con simbología NetEnforcer (versión lista para el lab)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora actualizó `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`. La topología dibuja
+  cada equipo con la simbología NetEnforcer (router, switch, firewall, servidor, PC; ap/printer/phone
+  se dibujan cuando la API los entregue), con equipos arrastrables (posiciones guardadas en el
+  navegador), parpadeo rojo tenue en equipos con drift y panel resumen del drift con botón
+  «Ir a la configuración» hacia Inventario. En Evento registrado: Hora detectado, Usuario, Detectado
+  por y Riesgo (punto de color). Con el menú lateral oculto el contenido ocupa todo el ancho.
+- **Por qué:** dejar el diseño listo para conectarse al motor y a las EC2 sin datos de ejemplo:
+  se retiró todo modo demo; todo sale de `/api/devices`, `/api/topology` y `/api/attribution`.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (reemplaza la versión anterior; la
+  simbología va dentro del mismo HTML), `servir.py` (acepta `?` en la URL), `README.md`.
+- **Notas:** el riesgo por drift aún no lo entrega la API: se muestra «Crítico» por defecto.
+  Probado contra la API local; falta probarlo con la EC2 encendida y drift reales.
+
 ---
 
 ## Plantilla para copiar

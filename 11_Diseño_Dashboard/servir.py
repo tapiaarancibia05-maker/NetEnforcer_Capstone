@@ -27,7 +27,7 @@ def crear_handler(api_base: str):
         def do_GET(self):
             if self.path.startswith("/api/"):
                 return self._proxy()
-            if self.path in ("", "/"):
+            if self.path.split("?")[0] in ("", "/"):
                 self.path = "/NetEnforcer_Dashboard.html"
             return super().do_GET()
 
