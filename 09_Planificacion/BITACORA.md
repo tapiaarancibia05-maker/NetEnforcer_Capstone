@@ -1347,6 +1347,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (`fastapi` en `pyproject.toml`). Las pruebas usan la IP de documentación 192.0.2.10
   (RFC 5737), nunca la real del MX. Pasan `black` 24.4.2, `flake8` y `detect-secrets`.
 
+### 2026-10-13 — Catálogo de escenarios controlados de drift (R4)
+- **Fase:** 7 — Testing
+- **Qué:** catálogo de 22 escenarios de drift (FRR r1–r4, sw1, fw1, Meraki), cada uno con
+  comando de inyección y de reversión, diff y severidad esperados, atribución, métricas
+  (tiempo de detección, precisión, tiempo de reversión) y precondiciones. Incluye 7
+  controles negativos para medir falsos positivos. Solo diseño: nada ejecutado.
+- **Por qué:** preparar las pruebas de detección y las métricas de tiempo (responsabilidad R4)
+  con el protocolo de la Parte E de la guía.
+- **Archivos:** `07_Pruebas/Casos_Prueba/CATALOGO_ESCENARIOS_DRIFT.md`
+- **Notas:** el diff esperado se verificó corriendo `compare_configs` sobre configs simuladas.
+  Seis hallazgos para R2 (sección 6): severidad `low` en `shutdown` e `ip route`, líneas sin
+  interfaz, atribución heredada en cambios fuera de banda, tabla `nat` no comparada.
+  Ningún escenario se promueve a la SoT.
+
 ---
 
 ## Plantilla para copiar
