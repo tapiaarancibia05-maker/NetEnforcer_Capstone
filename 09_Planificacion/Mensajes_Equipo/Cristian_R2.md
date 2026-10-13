@@ -128,3 +128,94 @@ se vea rara cuando lo enciendas, cuéntamela.
 ---
 
 *Fin del mensaje 2.*
+
+---
+
+## Mensaje 3 — CI en rojo: diagnóstico confirmado y reparto de commits
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-13 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Confirmo el diagnóstico de Isidora y propongo quién hace cada commit |
+
+### Hola Cristian
+
+Repliqué el CI en local, en un entorno limpio con Python 3.11 y las mismas
+versiones fijas que usa GitHub. **El diagnóstico de Isidora es correcto en los
+dos fallos.** Agrego cuatro cosas:
+
+1. **El job `test` no tiene una prueba roja: no está validando nada.** El
+   `ModuleNotFoundError: fastapi` ocurre al recolectar las pruebas, así que
+   `pytest` se detiene y no corre ninguna. Con `fastapi`, `uvicorn` y `httpx`
+   instalados pasan las 43 pruebas actuales.
+2. **`fastapi` va en `dependencies`, no en `dev`.** Se importa en
+   `src/netenforcer/dashboard/api.py`, que es código del motor. `requests`
+   tampoco está declarado (lo usa `extractor/meraki.py`) y hoy solo llega
+   porque lo instalan `napalm` y `netmiko`.
+3. **Ojo con `black`:** el job `lint` usa `black==24.4.2`, pero `[dev]` dice
+   `black>=24.4.2` y en un venv nuevo instala una versión más reciente que
+   formatea distinto. Si formateas con tu venv, el CI te lo puede rechazar igual.
+4. **`flake8`:** las 12 líneas largas están en **3** archivos, no en 2. Además de
+   `extractor/meraki.py` y `tests/test_meraki.py`, está
+   `atribucion/correlate.py` (líneas 231 y 269).
+
+### Cambio que propongo en `03_Codigo_Fuente/pyproject.toml`
+
+```diff
+ dependencies = [
+     ...
+     "click>=8.1.7",
++    "requests>=2.32.3",
++    "fastapi>=0.111.0,<0.116",
++    "uvicorn[standard]>=0.30.1,<0.31",
+ ]
+
+ [project.optional-dependencies]
+ dev = [
+     "pytest>=8.2.2",
+     "pytest-cov>=5.0.0",
+     "pytest-mock>=3.14.0",
+-    "black>=24.4.2",
+-    "flake8>=7.1.0",
++    "httpx>=0.27",
++    "black==24.4.2",
++    "flake8==7.1.0",
+     "mypy>=1.10.0",
++    "types-PyYAML>=6.0",
+ ]
+```
+
+Si prefieres fijar `fastapi==0.111.0` y `uvicorn[standard]==0.30.1`, igual que
+en `requirements.txt`, también me parece bien.
+
+### Reparto que propongo
+
+| Commit | Quién | Por qué |
+|---|---|---|
+| `fix(ci): declarar fastapi, uvicorn, httpx y requests` | **Tú (R2)** | Isidora ya te lo pidió y es lo que destraba el CI. Va primero. |
+| `style: formato black/flake8` | **Yo (R4)** | Toca 9 archivos: 5 de Constanza y 4 tuyos. Necesito una ventana en la que ninguno de los dos tenga cambios sin subir en esos archivos. ¿Cuándo les acomoda? |
+| `chore: .gitattributes` | **Yo (R4)** | Preventivo: fuerza LF en los `.sh` que se ejecutan en la EC2. |
+| `test: CLI, atribución y pipeline` | **Yo (R4)** | Ya está listo en mi rama `r4/giovanni`: 55 pruebas nuevas, sin red ni secretos. La cobertura sube de 55 % a **80 %** (`main.py`, `correlate.py` y `pipeline/run.py` quedan entre 99 % y 100 %). El job `test` de ese PR se pondrá verde cuando entre tu commit; `lint` seguirá rojo hasta el commit de formato. |
+| `ci: cobertura mínima, mypy y escaneo de secretos` | **Yo (R4)** | Después de los anteriores. Con 80 % de cobertura ya se puede exigir un mínimo de 70 %. `mypy` parte como aviso, sin bloquear. |
+
+### Para la reunión del viernes (no lo toco por mi cuenta)
+
+- Hay contraseñas de RADIUS del lab sin cifrar en `05_Laboratorio/dev/aaa/radius/`
+  y la IP WAN del MX aparece en 5 archivos versionados. Son del lab y el repo es
+  privado, pero `.cursorrules` §7 no hace excepciones. Lo decidimos en equipo.
+- `mypy` marca `extractor/runner.py:45` como instancia de clase abstracta. Lo
+  revisé y **no es un bug**: las tres subclases implementan `extract`. Es una
+  limitación de `mypy` con el diccionario `_EXTRACTORS`; se arregla con una
+  anotación de tipo cuando activemos `mypy`.
+
+Confírmame si tomas el commit de dependencias y cuándo te acomoda la ventana
+del commit de formato.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 3.*
