@@ -1,0 +1,314 @@
+"""Tests de la atribución: cruce del drift con el syslog del lab (quién y cuándo).
+
+Sin Docker, sin EC2 y sin red: el syslog y los extracts son textos de prueba.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from netenforcer.atribucion.correlate import (
+    build_reports,
+    correlate_host,
+    default_attribution_hosts,
+    diff_hosts,
+    latest_extract,
+    parse_syslog,
+    render_text,
+    write_json_report,
+)
+from netenforcer.config.settings import Settings
+from netenforcer.diff_engine.compare import DiffResult, compare_configs
+
+SOT_R1 = "hostname r1\ninterface eth1\nip address 10.1.12.1/24\nexit\n"
+RUNNING_R1_DRIFT = SOT_R1 + "interface eth9\ndescription NO_AUTORIZADO\nexit\n"
+
+LOGIN_OK = (
+    "Oct 12 10:00:00 r1 device-auth: user=operador1 result=success " "at=2026-10-12T10:00:00Z"
+)
+LOGIN_FAIL = (
+    "Oct 12 09:59:00 r1 device-auth: user=intruso result=failure " "at=2026-10-12T09:59:00Z"
+)
+CONFIG_CHANGE = (
+    "Oct 12 10:05:00 r1 device-config: by=operador1 cmd=interface " "at=2026-10-12T10:05:00Z"
+)
+
+
+@pytest.fixture
+def workspace(tmp_path: Path) -> Settings:
+    """SoT y extracts temporales para r1 y r2."""
+    sot_root = tmp_path / "04_Source_of_Truth"
+    (sot_root / "frr").mkdir(parents=True)
+    (sot_root / "frr" / "r1.conf").write_text(SOT_R1, encoding="utf-8")
+    (sot_root / "frr" / "r2.conf").write_text("hostname r2\n", encoding="utf-8")
+    extracts = tmp_path / "extracted_configs"
+    extracts.mkdir()
+    return Settings(
+        sot_root=sot_root,
+        extracted_configs_dir=extracts,
+        state_dir=tmp_path / "state",
+    )
+
+
+def _diff(running: str = RUNNING_R1_DRIFT) -> DiffResult:
+    return compare_configs("r1", SOT_R1, running, kind="frr")
+
+
+# --- latest_extract ---------------------------------------------------------
+
+
+def test_latest_extract_prefers_aws_files(tmp_path: Path) -> None:
+    """Si hay extracts del lab EC2 (*_aws.txt), gana el más reciente de esos."""
+    (tmp_path / "r1_20261001T000000Z_aws.txt").write_text("a", encoding="utf-8")
+    (tmp_path / "r1_20261002T000000Z_aws.txt").write_text("b", encoding="utf-8")
+    (tmp_path / "r1_20261009T000000Z.txt").write_text("c", encoding="utf-8")
+
+    assert latest_extract(tmp_path, "r1") == tmp_path / "r1_20261002T000000Z_aws.txt"
+
+
+def test_latest_extract_falls_back_to_plain_files(tmp_path: Path) -> None:
+    """Sin *_aws.txt usa el extract local más reciente."""
+    (tmp_path / "r2_20261001T000000Z.txt").write_text("a", encoding="utf-8")
+    (tmp_path / "r2_20261005T000000Z.txt").write_text("b", encoding="utf-8")
+
+    assert latest_extract(tmp_path, "r2") == tmp_path / "r2_20261005T000000Z.txt"
+
+
+def test_latest_extract_meraki_uses_latest_txt(tmp_path: Path) -> None:
+    """Meraki guarda su snapshot vigente en meraki/latest.txt."""
+    (tmp_path / "meraki").mkdir()
+    latest = tmp_path / "meraki" / "latest.txt"
+    latest.write_text("device MX", encoding="utf-8")
+
+    assert latest_extract(tmp_path, "meraki") == latest
+
+
+def test_latest_extract_returns_none_without_files(tmp_path: Path) -> None:
+    """Sin extracts no inventa una ruta."""
+    assert latest_extract(tmp_path, "r3") is None
+    assert latest_extract(tmp_path, "meraki") is None
+
+
+# --- parse_syslog -----------------------------------------------------------
+
+
+def test_parse_syslog_keeps_only_attribution_lines() -> None:
+    """Ignora líneas vacías, tags ajenos y líneas que no calzan con el formato."""
+    text = "\n".join(
+        [
+            "",
+            LOGIN_OK,
+            "Oct 12 10:01:00 r1 sshd: Accepted password for root",
+            "device-config sin formato syslog",
+            CONFIG_CHANGE,
+            "Oct 12 10:06:00 fw1 fw1-config: by=operador2 at=2026-10-12T10:06:00Z",
+        ]
+    )
+
+    events = parse_syslog(text)
+
+    assert [e.tag for e in events] == ["device-auth", "device-config", "fw1-config"]
+    login, change, fw = events
+    assert login.host == "r1"
+    assert login.user == "operador1"
+    assert login.ts_iso == "2026-10-12T10:00:00Z"
+    assert login.fields["result"] == "success"
+    assert change.user == "operador1"  # sale de by= cuando no hay user=
+    assert fw.host == "fw1"
+
+
+# --- correlate_host ---------------------------------------------------------
+
+
+def test_correlate_high_confidence_with_login_and_config() -> None:
+    """Login RADIUS + device-config del mismo usuario = confianza alta."""
+    events = parse_syslog("\n".join([LOGIN_FAIL, LOGIN_OK, CONFIG_CHANGE]))
+
+    report = correlate_host("r1", _diff(), events)
+
+    att = report.attribution
+    assert report.has_drift is True
+    assert att["user"] == "operador1"
+    assert att["confidence"] == "high"
+    assert att["login_log"] == LOGIN_OK
+    assert att["config_log"] == CONFIG_CHANGE
+    assert att["failed_logins_recent"] == 1
+    assert "Usuario identificado" in att["notes"]
+    assert report.diff["changes"][0]["operation"] == "insert"
+
+
+def test_correlate_skips_login_after_change_and_other_users() -> None:
+    """Un login posterior al cambio o de otro usuario no explica el drift."""
+    later_login = (
+        "Oct 12 10:30:00 r1 device-auth: user=operador1 result=success " "at=2026-10-12T10:30:00Z"
+    )
+    other_user = (
+        "Oct 12 10:02:00 r1 device-auth: user=operador2 result=success " "at=2026-10-12T10:02:00Z"
+    )
+    events = parse_syslog("\n".join([LOGIN_OK, other_user, CONFIG_CHANGE, later_login]))
+
+    report = correlate_host("r1", _diff(), events)
+
+    assert report.attribution["login_log"] == LOGIN_OK
+    assert report.attribution["confidence"] == "high"
+
+
+def test_correlate_uses_last_login_when_none_matches() -> None:
+    """Si ningún login cuadra con el cambio, usa el último login exitoso."""
+    later_login = (
+        "Oct 12 10:30:00 r1 device-auth: user=operador1 result=success " "at=2026-10-12T10:30:00Z"
+    )
+    events = parse_syslog("\n".join([CONFIG_CHANGE, later_login]))
+
+    report = correlate_host("r1", _diff(), events)
+
+    assert report.attribution["login_log"] == later_login
+    assert report.attribution["confidence"] == "high"
+
+
+def test_correlate_medium_confidence_with_config_only() -> None:
+    """Solo device-config, sin login: se conoce al usuario pero no hay correlación completa."""
+    events = parse_syslog(CONFIG_CHANGE)
+
+    report = correlate_host("r1", _diff(), events)
+
+    assert report.attribution["user"] == "operador1"
+    assert report.attribution["login_log"] is None
+    assert report.attribution["confidence"] == "medium"
+    assert "Correlacion parcial" in report.attribution["notes"]
+
+
+def test_correlate_login_only_with_drift() -> None:
+    """Drift sin device-config: el último login exitoso es el sospechoso (medio)."""
+    events = parse_syslog(LOGIN_OK)
+
+    report = correlate_host("r1", _diff(), events)
+
+    assert report.attribution["user"] == "operador1"
+    assert report.attribution["confidence"] == "medium"
+
+
+def test_correlate_login_without_user_is_low() -> None:
+    """Un login sin usuario identificable deja la confianza en baja."""
+    anonymous = "Oct 12 10:00:00 r1 device-auth: result=success at=2026-10-12T10:00:00Z"
+    events = parse_syslog(anonymous)
+
+    report = correlate_host("r1", _diff(), events)
+
+    assert report.attribution["user"] is None
+    assert report.attribution["confidence"] == "low"
+
+
+def test_correlate_without_drift_does_not_blame_anyone() -> None:
+    """Sin drift no se busca responsable aunque haya logins."""
+    events = parse_syslog(LOGIN_OK)
+
+    report = correlate_host("r1", _diff(running=SOT_R1), events)
+
+    assert report.has_drift is False
+    assert report.attribution["user"] is None
+    assert report.attribution["confidence"] == "none"
+    assert report.attribution["notes"].startswith("Sin drift")
+
+
+def test_correlate_ignores_unparseable_timestamps() -> None:
+    """Timestamps inválidos no rompen la correlación."""
+    bad_login = "Oct 12 10:00:00 r1 device-auth: user=operador1 result=success at=ayer"
+    bad_change = "Oct 12 10:05:00 r1 device-config: by=operador1 at=no-es-fecha"
+    events = parse_syslog("\n".join([bad_login, bad_change]))
+
+    report = correlate_host("r1", _diff(), events)
+
+    assert report.attribution["confidence"] == "high"
+
+
+# --- diff_hosts / build_reports ---------------------------------------------
+
+
+def test_diff_hosts_skips_unknown_missing_sot_and_missing_extract(workspace: Settings) -> None:
+    """Solo compara hosts registrados, con SoT y con extract."""
+    extracts = workspace.extracted_configs_dir
+    (extracts / "r1_20261012T100000Z.txt").write_text(RUNNING_R1_DRIFT, encoding="utf-8")
+    (extracts / "r3_20261012T100000Z.txt").write_text("hostname r3\n", encoding="utf-8")
+
+    results = diff_hosts(["r1", "r2", "r3", "no-existe"], workspace)
+
+    assert [host for host, _ in results] == ["r1"]
+    assert results[0][1].has_drift is True
+
+
+def test_build_reports_end_to_end(workspace: Settings) -> None:
+    """Syslog + SoT + extract producen un informe por host comparado."""
+    extracts = workspace.extracted_configs_dir
+    (extracts / "r1_20261012T100000Z.txt").write_text(RUNNING_R1_DRIFT, encoding="utf-8")
+    (extracts / "r2_20261012T100000Z.txt").write_text("hostname r2\n", encoding="utf-8")
+
+    reports = build_reports(
+        "\n".join([LOGIN_OK, CONFIG_CHANGE]),
+        default_attribution_hosts(),
+        workspace,
+    )
+
+    by_host = {r.host: r for r in reports}
+    assert set(by_host) == {"r1", "r2"}
+    assert by_host["r1"].attribution["confidence"] == "high"
+    assert by_host["r2"].has_drift is False
+
+
+def test_default_attribution_hosts_are_radius_routers() -> None:
+    """Solo r1 y r2 tienen login RADIUS en el lab."""
+    assert default_attribution_hosts() == ["r1", "r2"]
+
+
+# --- render_text / write_json_report ----------------------------------------
+
+
+def test_render_text_variants() -> None:
+    """El informe de consola distingue usuario confirmado, probable y desconocido."""
+    high = correlate_host("r1", _diff(), parse_syslog("\n".join([LOGIN_OK, CONFIG_CHANGE])))
+    medium = correlate_host("r2", _diff(), parse_syslog(CONFIG_CHANGE.replace(" r1 ", " r2 ")))
+    unknown = correlate_host("r3", _diff(), [])
+
+    text = render_text([high, medium, unknown])
+
+    assert "Usuario: operador1" in text
+    assert "Usuario probable: operador1" in text
+    assert "Usuario: no identificado en syslog" in text
+    assert "EXTRA en equipo" in text
+    assert "Login:" in text and "Cambio:" in text
+    assert "Resumen: hay drift" in text
+
+
+def test_render_text_without_drift() -> None:
+    """Sin drift el resumen lo dice explícitamente."""
+    ok = correlate_host("r1", _diff(running=SOT_R1), [])
+
+    text = render_text([ok])
+
+    assert "Estado: OK" in text
+    assert "Resumen: sin drift" in text
+
+
+def test_render_text_marks_missing_lines() -> None:
+    """Una línea de la SoT que ya no está en el equipo se informa como FALTA."""
+    missing = compare_configs("r1", SOT_R1, "hostname r1\n", kind="frr")
+
+    text = render_text([correlate_host("r1", missing, [])])
+
+    assert "FALTA en equipo" in text
+
+
+def test_write_json_report_creates_parent_dirs(tmp_path: Path) -> None:
+    """El JSON queda en disco con el esquema esperado por la API del dashboard."""
+    report = correlate_host("r1", _diff(), parse_syslog("\n".join([LOGIN_OK, CONFIG_CHANGE])))
+    out = tmp_path / "attribution" / "latest.json"
+
+    write_json_report([report], out)
+
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["schema"] == "netenforcer.attribution_report.v1"
+    assert payload["hosts"][0]["host"] == "r1"
+    assert payload["hosts"][0]["attribution"]["user"] == "operador1"
