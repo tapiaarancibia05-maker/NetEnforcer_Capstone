@@ -1,0 +1,15 @@
+# Fin de línea: Git guarda el texto normalizado (LF) en el repositorio.
+# Cada integrante conserva en su PC el fin de línea de su sistema.
+* text=auto
+
+# Scripts que se ejecutan en la EC2 (Linux): siempre LF, también en Windows.
+*.sh text eol=lf
+
+# Binarios: Git nunca debe convertirlos.
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.odt  binary
