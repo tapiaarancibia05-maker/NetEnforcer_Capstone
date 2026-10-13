@@ -11,7 +11,7 @@
 |-------|--------|
 | **Fecha** | 2026-09-25 |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Qué se puede probar hoy y qué no automatizar |
 
 ### Hola Giovanni

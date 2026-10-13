@@ -1309,6 +1309,44 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `09_Planificacion/BITACORA.md`
 - **Notas:** sin secretos en el mensaje (IP de la EC2 como `<IP-EC2>`).
 
+### 2026-10-13 — Diagnóstico del CI en rojo y mensaje a Cristian (R4)
+- **Fase:** 7 — Testing (comunicación de equipo)
+- **Qué:** Giovanni replicó el CI en local (Python 3.11, mismas versiones fijas que GitHub) y
+  confirmó los dos fallos que describió Isidora: `test` se detiene al recolectar las pruebas
+  porque falta `fastapi` (no corre ninguna) y `lint` marca 9 archivos de `black` y 12 líneas
+  de `flake8` en 3 archivos. Dejó el Mensaje 3 en `Mensajes_Equipo/Cristian_R2.md` con el
+  cambio propuesto para `pyproject.toml` y el reparto de commits. Marcó como leído el
+  Mensaje 1 de `Giovanni_R4.md`.
+- **Por qué:** dejar el CI en verde sin que dos personas hagan el mismo commit.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `09_Planificacion/BITACORA.md`
+- **Notas:** sin secretos ni IP reales en el mensaje. Temas para la reunión: credenciales
+  RADIUS del lab versionadas e IP WAN del MX en 5 archivos.
+
+### 2026-10-13 — `.gitattributes` para fin de línea (R4)
+- **Fase:** 7 — Testing
+- **Qué:** se agrega `.gitattributes` en la raíz: normalización automática de texto
+  (`* text=auto`), LF obligatorio en los `.sh` y marca de binario para documentos e imágenes.
+- **Por qué:** los `.sh` se copian a la EC2 Linux; si llegan con CRLF desde Windows, `bash`
+  falla. El índice del repo ya está en LF, así que no reescribe archivos existentes.
+- **Archivos:** `.gitattributes`
+- **Notas:** no se usó `git add --renormalize`.
+
+### 2026-10-13 — Pruebas del CLI, la atribución y el pipeline (R4)
+- **Fase:** 7 — Testing
+- **Qué:** 55 pruebas nuevas, todas sin red, sin Docker, sin AWS y sin API de Meraki (dobles
+  de prueba y carpetas temporales). Cubren los comandos del CLI (`extract`, `diff`,
+  `informe`, `meraki`, `pipeline`, `sot promote`, `meraki-remote-ip`), la correlación
+  drift + syslog (confianza alta, media, baja y sin drift) y el ciclo completo del pipeline.
+- **Por qué:** la cobertura estaba en 55 %, bajo la meta de 70 %. Pasa a **80 %**:
+  `main.py` 0 % → 99 %, `atribucion/correlate.py` 24 % → 99 %, `pipeline/run.py` 0 % → 100 %.
+  98 pruebas en total, todas en verde.
+- **Archivos:** `03_Codigo_Fuente/tests/test_main_cli.py`,
+  `03_Codigo_Fuente/tests/atribucion/` (nuevo), `03_Codigo_Fuente/tests/pipeline/` (nuevo)
+- **Notas:** el job `test` del CI quedará en verde cuando entre el commit de dependencias de R2
+  (`fastapi` en `pyproject.toml`). Las pruebas usan la IP de documentación 192.0.2.10
+  (RFC 5737), nunca la real del MX. Pasan `black` 24.4.2, `flake8` y `detect-secrets`.
+
 ---
 
 ## Plantilla para copiar
