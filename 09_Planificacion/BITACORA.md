@@ -1510,6 +1510,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   AES-256/SHA-256/grupo 14, SNMP apagado. 39 pruebas sin red; pasan `black`, `flake8` y
   `detect-secrets`.
 
+### 2026-10-14 — Mensajes de la auditoría de seguridad a R1 y R2 (R4)
+- **Fase:** 7 — Testing
+- **Qué:** Mensaje 1 a Constanza (`Constanza_R1.md`) y Mensaje 4 a Cristian (`Cristian_R2.md`)
+  con las correcciones a su cargo, agrupadas por prioridad, según el reparto acordado
+  (R1: routers, switch, hosts y EC2; R2: RADIUS, syslog, cuenta AWS y GitHub).
+- **Por qué:** cerrar el ciclo de la auditoría del 14-10: cada responsable recibe lo suyo en
+  su buzón, visible en `main`.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`,
+  `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`
+- **Notas:** a Constanza se le pide permiso para recrear la topología del lab en la sandbox
+  (hoy sin configuración). Los mensajes no incluyen IP ni secretos; el informe completo se
+  comparte por WhatsApp.
+
 ---
 
 ## Plantilla para copiar
