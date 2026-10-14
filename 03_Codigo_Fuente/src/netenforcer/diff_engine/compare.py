@@ -51,7 +51,5 @@ def compare_configs(
         if op == "equal":
             equal += 1
             continue
-        changes.append(
-            LineChange(operation=op, line=line, severity=classify_line(line, kind=kind))
-        )
+        changes.append(LineChange(operation=op, line=line, severity=classify_line(line, kind=kind)))
     return DiffResult(host=host, has_drift=bool(changes), equal_count=equal, changes=changes)

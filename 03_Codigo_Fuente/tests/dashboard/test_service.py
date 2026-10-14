@@ -94,9 +94,7 @@ def test_meraki_fuera_de_hosts_se_compara_con_sot(tmp_path: Path) -> None:
     settings = _build_settings(tmp_path)
     meraki_sot = settings.sot_root / "meraki"
     meraki_sot.mkdir()
-    (meraki_sot / "netenforcer_duoc.txt").write_text(
-        "vlan 1\n name Default\n", encoding="utf-8"
-    )
+    (meraki_sot / "netenforcer_duoc.txt").write_text("vlan 1\n name Default\n", encoding="utf-8")
     extracted = settings.extracted_configs_dir / "meraki"
     extracted.mkdir()
     (extracted / "latest.txt").write_text("vlan 1\n name Default_Prueba\n", encoding="utf-8")
