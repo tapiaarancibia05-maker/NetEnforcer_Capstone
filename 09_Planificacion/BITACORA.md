@@ -1361,6 +1361,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   interfaz, atribución heredada en cambios fuera de banda, tabla `nat` no comparada.
   Ningún escenario se promueve a la SoT.
 
+### 2026-10-14 — Buzón de mensajes para Constanza (R4)
+- **Fase:** 7 — Testing
+- **Qué:** nuevo buzón `09_Planificacion/Mensajes_Equipo/Constanza_R1.md` (sin mensajes aún);
+  fila de R1 actualizada en el `README` de mensajes y en `.cursor/rules/mensajes-equipo.mdc`.
+- **Por qué:** R1 corregirá los hallazgos de la auditoría de seguridad en routers, switch,
+  hosts de prueba y servidores EC2; hasta ahora no tenía dónde recibir mensajes.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md` (nuevo),
+  `09_Planificacion/Mensajes_Equipo/README.md`, `.cursor/rules/mensajes-equipo.mdc`
+- **Notas:** sigue la convención del buzón (un archivo por destinatario, `Nombre_Rol.md`).
+
 ---
 
 ## Plantilla para copiar
