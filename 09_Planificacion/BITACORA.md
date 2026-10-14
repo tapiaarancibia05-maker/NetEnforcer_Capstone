@@ -1523,6 +1523,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (hoy sin configuración). Los mensajes no incluyen IP ni secretos; el informe completo se
   comparte por WhatsApp.
 
+### 2026-10-14 — Mensaje a Isidora: doble verificación en Meraki y AWS (R4)
+- **Fase:** 7 — Testing
+- **Qué:** Mensaje 5 en `Isidora_R3.md` con los pasos para activar 2FA en Meraki y MFA en AWS.
+- **Por qué:** la auditoría del 14-10 mostró sus dos cuentas de administración sin doble
+  verificación (NCG 278, CIS 6.5). Es requisito previo para exigir 2FA a toda la organización
+  Meraki (corrección a cargo de R4).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`
+- **Notas:** sin datos sensibles.
+
 ---
 
 ## Plantilla para copiar
