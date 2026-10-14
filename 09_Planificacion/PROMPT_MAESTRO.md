@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-10-14 (Fase 6 rollback diferida hasta acuerdo con cliente)
+> **Última actualización:** 2026-10-14 (lab-boot systemd: redeploy clab + OSPF al arrancar EC2)
 
 ---
 
@@ -144,10 +144,13 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   a la vez (mismo puerto local).
 - **Qué no se copia de sandbox al lab:** running-config FRR de la sandbox
   (allí los routers quedaron sin SoT/OSPF). El lab conserva su SoT.
-- **Tras un stop/start del lab:** Docker levanta los contenedores, pero los
-  enlaces de datos de Containerlab (eth1+) pueden no volver. La recuperación
-  prevista es `deploy-lab-merged-ec2.sh` (reconfigure + SoT). El 2026-09-23
-  se observó ese síntoma y **no** se redeployó en la misma sesión.
+- **Tras un stop/start del lab:** Docker solo no basta (eth1+/OSPF rotos).
+  **Automático (2026-10-14):** `netenforcer-lab-boot.service` →
+  `lab-boot-redeploy-ec2.sh` → `deploy-lab-merged-ec2.sh` + espera OSPF
+  Full → **primer `netenforcer-pipeline` (Diff Engine)**. Log:
+  `/var/log/netenforcer/lab-boot.log`. Ready:
+  `/var/lib/netenforcer/lab-boot.ready`. Cron hace SKIP solo mientras hay
+  lock de redeploy. Instalar: `instalar-lab-boot-ec2.sh`.
 - **Meraki (R1, 2026-09-25):** los MX100 se auditan solo por Dashboard API
   (`netenforcer meraki`). Compara VLAN (nombre, subred, IP, DHCP), reglas
   de firewall, subredes VPN y peers no-Meraki. No guarda la PSK ni la IP
