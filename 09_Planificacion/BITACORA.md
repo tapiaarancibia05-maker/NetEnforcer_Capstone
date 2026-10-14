@@ -1324,6 +1324,50 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** `pytest -q --no-cov` local OK (todos passed). Pendientes del msg 2:
   campo opcional `sev` y endpoint Auto-Remediar (fase 6).
 
+### 2026-10-13 — Dashboard NOC publicado en el lab (puerto 80)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se reemplazó el `index.html` Vite/React en
+  `/var/www/netenforcer-dashboard` del lab (`netenforcer-lab`) por
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`. nginx sigue en :80 con
+  proxy `/api/` → `127.0.0.1:8000`. Respaldo del index React:
+  `index.react.bak.html`.
+- **Por qué:** Isidora dejó el NOC listo en el repo; el lab aún servía el
+  frontend React antiguo. Producción del equipo = lab canónico público.
+- **Archivos:** contenido en EC2 `/var/www/netenforcer-dashboard/index.html`
+  (fuente repo `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`); bitácora.
+- **Notas:** Verificado `http://54.166.12.174/` → 200 (HTML NOC) y
+  `/api/devices` → 200. No se tocó sandbox.
+
+### 2026-10-13 — Revertido: `/` vuelve al React; NOC en `/noc/`
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Cristian indicó que el reemplazo no estaba bien. Se restauró
+  `index.react.bak.html` → `index.html` (Vite/React + topología). El HTML
+  NOC quedó en `/var/www/netenforcer-dashboard/noc/index.html`.
+- **Por qué:** la producción del lab seguía siendo el dashboard React
+  (topología OSPF / drift / VPN); el NOC de `11_Diseño_Dashboard` no debía
+  sustituir `/` sin acuerdo.
+- **Archivos:** EC2 `/var/www/netenforcer-dashboard/{index.html,noc/}`; bitácora.
+- **Notas:** `http://54.166.12.174/` = React; `http://54.166.12.174/noc/` = NOC.
+  *(entrada superada por la siguiente: el React no debe quedar en producción.)*
+
+### 2026-10-13 — React de auditoría retirado de producción; `/` = NOC
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se bajó el «Dashboard de Auditoría» (Vite/React) de
+  `http://54.166.12.174/`. Assets y `topologia.html` movidos a
+  `/var/www/netenforcer-dashboard/_react_retiro/`. `/` sirve de nuevo el
+  HTML NOC de `11_Diseño_Dashboard`.
+- **Por qué:** Cristian: esa página React no debía estar en producción.
+- **Archivos:** EC2 `/var/www/netenforcer-dashboard/`; bitácora.
+- **Notas:** Hard refresh (Ctrl+F5) si el navegador cachea el React.
+
+### 2026-10-13 — NOC: menú lateral contraído al iniciar
+- **Fase:** 5 — Alertas + UI
+- **Qué:** `sidebarCollapsed: true` por defecto en
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (y en el `index.html` del lab).
+- **Por qué:** al abrir la página el panel del menú debe partir cerrado.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; EC2
+  `/var/www/netenforcer-dashboard/index.html`; bitácora.
+
 ---
 
 ## Plantilla para copiar
