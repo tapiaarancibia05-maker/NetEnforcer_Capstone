@@ -191,3 +191,53 @@ def test_imagen_oficial_frr_no_es_desarrollo(datos_lab):
     h = _por_id(evaluar(datos_lab))  # imagen quay.io/frrouting/frr:10.0.0 con "10.0_git"
     assert h["FRR-05-r1"].severidad == "Baja"
     assert "desarrollo" not in h["FRR-05-r1"].titulo
+
+
+# --- Casos vistos en la corrida real de Meraki (2026-10-14) ---
+
+
+def test_meraki_sin_licencia_es_critico(datos_lab):
+    m = datos_lab["meraki"]
+    m["licencias"] = {
+        "ok": True,
+        "datos": {"status": "License Required", "expirationDate": "N/A"},
+    }
+    m["malware"] = {"ok": False, "error": "HTTP 400"}
+    m["warm_spare"] = {
+        "ok": True,
+        "datos": {"enabled": True, "primarySerial": "AAAA", "spareSerial": "BBBB"},
+    }
+    m["ajustes_red"] = {
+        "ok": True,
+        "datos": {
+            "localStatusPageEnabled": True,
+            "localStatusPage": {"authentication": {"enabled": True, "passwordSet": False}},
+        },
+    }
+    m["firmware"] = {
+        "ok": True,
+        "datos": {"products": {"appliance": {"currentVersion": {"shortName": "MX 26.1.7.1"}}}},
+    }
+    m["snmp_red"] = {"ok": True, "datos": {"access": "none"}}
+    m["vpn_terceros"]["datos"]["peers"][0].update(
+        {"ipsecPoliciesPreset": None, "ipsecPolicies": {"ikeCipherAlgo": ["aes256"]}}
+    )
+    h = _por_id(reglas_meraki(m))
+    assert h["MRK-01"].severidad == "Crítica" and "License Required" in h["MRK-01"].evidencia
+    assert h["MRK-11"].estado == "no_verificable"
+    assert h["MRK-16"].estado == "cumple"
+    assert h["MRK-21"].estado == "falla"  # página local sin contraseña propia
+    assert h["MRK-22"].estado == "falla"  # red 26.1.7.1 vs equipos "x"
+    assert h["MRK-14"].estado == "cumple"
+    assert h["MRK-17-VPN-PRUEBA"].estado == "cumple"
+
+
+def test_meraki_firmware_igual_no_se_marca(datos_lab):
+    m = datos_lab["meraki"]
+    m["firmware"] = {
+        "ok": True,
+        "datos": {"products": {"appliance": {"currentVersion": {"shortName": "MX 18.107"}}}},
+    }
+    for d in m["dispositivos"]["datos"]:
+        d["firmware"] = "wired-18-107"
+    assert "MRK-22" not in _por_id(reglas_meraki(m))
