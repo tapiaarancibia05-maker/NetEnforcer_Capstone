@@ -1442,6 +1442,36 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `09_Planificacion/Mensajes_Equipo/README.md`, `.cursor/rules/mensajes-equipo.mdc`
 - **Notas:** sigue la convención del buzón (un archivo por destinatario, `Nombre_Rol.md`).
 
+### 2026-10-14 — Boot EC2: redeploy Containerlab + chequeo OSPF
+- **Fase:** 2 / 3 — Infra + motor
+- **Qué:** systemd `netenforcer-lab-boot.service` (oneshot) ejecuta
+  `lab-boot-redeploy-ec2.sh` tras el arranque: espera Docker,
+  `deploy-lab-merged-ec2.sh` (`clab deploy --reconfigure` + SoT FRR + AAA),
+  espera vecinos OSPF Full (≥10) y deja
+  `/var/lib/netenforcer/lab-boot.ready`. El pipeline cron hace SKIP si
+  existe el lock `/var/run/netenforcer-lab-boot.lock`. Instalado y
+  `enabled` en `netenforcer-lab` (no se forzó redeploy en caliente).
+- **Por qué:** tras stop/start de la EC2 los contenedores vuelven pero
+  los veth eth1+ / OSPF suelen quedar rotos; hacía falta un boot
+  automático para demos.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/lab-boot-redeploy-ec2.sh`,
+  `netenforcer-lab-boot.service`, `instalar-lab-boot-ec2.sh`,
+  `netenforcer-pipeline-ec2.sh`; bitácora; PROMPT_MAESTRO.
+- **Notas:** log `/var/log/netenforcer/lab-boot.log`. Timeout unit 900s
+  (incluye primer pipeline). Prueba real: próximo start/reboot. Manual:
+  `systemctl start netenforcer-lab-boot`.
+
+### 2026-10-14 — Boot: tras OSPF Ready arranca el Diff Engine (pipeline)
+- **Fase:** 3–4 — Motor + Diff
+- **Qué:** al terminar el chequeo OSPF, `lab-boot-redeploy-ec2.sh` libera el
+  lock y ejecuta `netenforcer-pipeline-ec2.sh` (extract + LCS + atribución)
+  para dejar extracts frescos antes del cron.
+- **Por qué:** Cristian: faltaba arrancar el Diff Engine cuando el lab ya
+  está operativo tras el boot.
+- **Archivos:** `lab-boot-redeploy-ec2.sh`, `netenforcer-lab-boot.service`,
+  `netenforcer-pipeline-ec2.sh`; bitácora.
+- **Notas:** un exit del pipeline por drift no falla el boot (`LAB_BOOT_OK`).
+
 ---
 
 ## Plantilla para copiar

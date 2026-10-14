@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Arranque del lab tras boot de la EC2: redeploy Containerlab + SoT FRR +
+# espera OSPF Full. Evita el síntoma de contenedores up sin eth1+/OSPF.
+#
+# Llamado por systemd netenforcer-lab-boot.service (oneshot).
+# Manual: sudo bash /opt/netenforcer/lab-boot-redeploy-ec2.sh
+
+set -euo pipefail
+
+LOG_TAG="[netenforcer-lab-boot]"
+LAB_ROOT="${LAB_ROOT:-/opt/netenforcer/lab}"
+DEPLOY_SH="${DEPLOY_SH:-/opt/netenforcer/deploy-lab-merged-ec2.sh}"
+SCRIPTS_FALLBACK="/opt/netenforcer/app/05_Laboratorio/Scripts_Setup/deploy-lab-merged-ec2.sh"
+LOCK_FILE="${LOCK_FILE:-/var/run/netenforcer-lab-boot.lock}"
+READY_FILE="${READY_FILE:-/var/lib/netenforcer/lab-boot.ready}"
+LOG_FILE="${LOG_FILE:-/var/log/netenforcer/lab-boot.log}"
+CLAB_PREFIX="${CLAB_PREFIX:-clab-netenforcer-dev}"
+# Suma de vecinos Full en r1–r4+sw1 (6 enlaces OSPF ⇒ ~12 entradas Full).
+OSPF_FULL_MIN="${OSPF_FULL_MIN:-10}"
+OSPF_WAIT_SEC="${OSPF_WAIT_SEC:-180}"
+OSPF_POLL_SEC="${OSPF_POLL_SEC:-10}"
+
+mkdir -p /var/log/netenforcer /var/lib/netenforcer
+exec >>"${LOG_FILE}" 2>&1
+
+log() { echo "${LOG_TAG} $*"; }
+
+cleanup() {
+  rm -f "${LOCK_FILE}"
+}
+trap cleanup EXIT
+
+if [ -f "${LOCK_FILE}" ]; then
+  log "AVISO: lock existente; otro boot en curso — saliendo"
+  exit 0
+fi
+echo $$ > "${LOCK_FILE}"
+rm -f "${READY_FILE}"
+
+log "START $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+if ! command -v docker >/dev/null 2>&1; then
+  log "ERROR: docker no encontrado"
+  exit 1
+fi
+if ! command -v containerlab >/dev/null 2>&1; then
+  log "ERROR: containerlab no encontrado"
+  exit 1
+fi
+
+# Esperar a que el daemon Docker responda (boot frío).
+for _ in $(seq 1 60); do
+  if docker info >/dev/null 2>&1; then
+    break
+  fi
+  sleep 2
+done
+if ! docker info >/dev/null 2>&1; then
+  log "ERROR: docker no respondió a tiempo"
+  exit 1
+fi
+
+if [ ! -f "${LAB_ROOT}/lab.clab.yml" ]; then
+  log "ERROR: falta ${LAB_ROOT}/lab.clab.yml"
+  exit 1
+fi
+
+if [ ! -x "${DEPLOY_SH}" ] && [ -f "${SCRIPTS_FALLBACK}" ]; then
+  DEPLOY_SH="${SCRIPTS_FALLBACK}"
+fi
+if [ ! -f "${DEPLOY_SH}" ]; then
+  log "ERROR: no está deploy-lab-merged-ec2.sh (${DEPLOY_SH})"
+  exit 1
+fi
+
+log "Redeploy con ${DEPLOY_SH}"
+export LAB_ROOT
+# shellcheck disable=SC1090
+bash "${DEPLOY_SH}"
+
+ospf_full_count() {
+  local n total=0 out
+  for n in r1 r2 r3 r4 sw1; do
+    out="$(docker exec "${CLAB_PREFIX}-${n}" vtysh -c 'show ip ospf neighbor' 2>/dev/null || true)"
+    total=$((total + $(echo "${out}" | grep -c Full || true)))
+  done
+  echo "${total}"
+}
+
+log "Esperando OSPF Full >= ${OSPF_FULL_MIN} (timeout ${OSPF_WAIT_SEC}s)"
+elapsed=0
+full=0
+while [ "${elapsed}" -lt "${OSPF_WAIT_SEC}" ]; do
+  full="$(ospf_full_count)"
+  log "OSPF Full count=${full} (t=${elapsed}s)"
+  if [ "${full}" -ge "${OSPF_FULL_MIN}" ]; then
+    break
+  fi
+  sleep "${OSPF_POLL_SEC}"
+  elapsed=$((elapsed + OSPF_POLL_SEC))
+done
+
+if [ "${full}" -lt "${OSPF_FULL_MIN}" ]; then
+  log "ERROR: OSPF no alcanzó Full suficientes (${full} < ${OSPF_FULL_MIN})"
+  docker exec "${CLAB_PREFIX}-r1" vtysh -c 'show ip ospf neighbor' || true
+  exit 1
+fi
+
+# Chequeo blando: LAN host1->host2 (no falla el boot si aun no hay ruta).
+if docker exec "${CLAB_PREFIX}-host1" ping -c 2 -W 2 10.1.23.10 >/dev/null 2>&1; then
+  log "ping host1->host2 OK"
+else
+  log "AVISO: ping host1->host2 fallo (OSPF ya Full; revisar rutas/default)"
+fi
+
+date -u +%Y-%m-%dT%H:%M:%SZ > "${READY_FILE}"
+echo "ospf_full=${full}" >> "${READY_FILE}"
+log "READY ospf_full=${full} $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# Diff Engine: extract + diff LCS + atribucion, solo cuando el lab ya esta listo.
+# Se libera el lock antes para que el pipeline no haga SKIP.
+PIPELINE_SH="${PIPELINE_SH:-/opt/netenforcer/netenforcer-pipeline-ec2.sh}"
+PIPELINE_FALLBACK="/opt/netenforcer/app/05_Laboratorio/Scripts_Setup/netenforcer-pipeline-ec2.sh"
+if [ ! -x "${PIPELINE_SH}" ] && [ -f "${PIPELINE_FALLBACK}" ]; then
+  PIPELINE_SH="${PIPELINE_FALLBACK}"
+fi
+
+rm -f "${LOCK_FILE}"
+trap - EXIT
+
+if [ -f "${PIPELINE_SH}" ]; then
+  log "START Diff Engine / pipeline $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if bash "${PIPELINE_SH}"; then
+    log "pipeline OK"
+    echo "pipeline=ok" >> "${READY_FILE}"
+  else
+    code=$?
+    log "AVISO: pipeline exit ${code} (puede ser drift; no falla el boot)"
+    echo "pipeline=exit_${code}" >> "${READY_FILE}"
+  fi
+else
+  log "AVISO: no esta netenforcer-pipeline-ec2.sh; Diff Engine no arranco en boot"
+  echo "pipeline=missing" >> "${READY_FILE}"
+fi
+
+log "LAB_BOOT_OK $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+echo "LAB_BOOT_OK"

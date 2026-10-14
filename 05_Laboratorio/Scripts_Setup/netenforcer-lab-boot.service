@@ -1,0 +1,17 @@
+[Unit]
+Description=NetEnforcer lab boot (Containerlab redeploy + OSPF check)
+Documentation=file:///opt/netenforcer/lab-boot-redeploy-ec2.sh
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+# La API puede arrancar en paralelo; el pipeline respeta el lock de boot.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/netenforcer/lab-boot-redeploy-ec2.sh
+# Redeploy + espera OSPF + primer pipeline (Diff Engine) puede superar 10 min.
+TimeoutStartSec=900
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
