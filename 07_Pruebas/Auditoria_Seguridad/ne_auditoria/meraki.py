@@ -8,6 +8,7 @@ Minimización de datos: de los administradores solo se guarda nombre, rol y 2FA
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -47,10 +48,19 @@ class MerakiLectura:
                     return True, json.loads(cuerpo) if cuerpo else {}
             except urllib.error.HTTPError as exc:
                 if exc.code == 429 and intento < 3:
-                    time.sleep(int(exc.headers.get("Retry-After", "2")))
+                    try:
+                        espera = float(exc.headers.get("Retry-After", "2"))
+                    except (TypeError, ValueError):
+                        espera = 2.0
+                    time.sleep(min(espera, 30))
                     continue
                 return False, f"HTTP {exc.code}"
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except (
+                urllib.error.URLError,
+                http.client.HTTPException,
+                OSError,  # incluye TimeoutError, errores SSL y conexión cortada
+                ValueError,  # incluye json.JSONDecodeError
+            ) as exc:
                 return False, type(exc).__name__
         return False, "HTTP 429"
 
