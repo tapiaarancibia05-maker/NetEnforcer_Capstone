@@ -1309,6 +1309,58 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `09_Planificacion/BITACORA.md`
 - **Notas:** sin secretos en el mensaje (IP de la EC2 como `<IP-EC2>`).
 
+### 2026-10-13 — Diagnóstico del CI en rojo y mensaje a Cristian (R4)
+- **Fase:** 7 — Testing (comunicación de equipo)
+- **Qué:** Giovanni replicó el CI en local (Python 3.11, mismas versiones fijas que GitHub) y
+  confirmó los dos fallos que describió Isidora: `test` se detiene al recolectar las pruebas
+  porque falta `fastapi` (no corre ninguna) y `lint` marca 9 archivos de `black` y 12 líneas
+  de `flake8` en 3 archivos. Dejó el Mensaje 3 en `Mensajes_Equipo/Cristian_R2.md` con el
+  cambio propuesto para `pyproject.toml` y el reparto de commits. Marcó como leído el
+  Mensaje 1 de `Giovanni_R4.md`.
+- **Por qué:** dejar el CI en verde sin que dos personas hagan el mismo commit.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `09_Planificacion/BITACORA.md`
+- **Notas:** sin secretos ni IP reales en el mensaje. Temas para la reunión: credenciales
+  RADIUS del lab versionadas e IP WAN del MX en 5 archivos.
+
+### 2026-10-13 — `.gitattributes` para fin de línea (R4)
+- **Fase:** 7 — Testing
+- **Qué:** se agrega `.gitattributes` en la raíz: normalización automática de texto
+  (`* text=auto`), LF obligatorio en los `.sh` y marca de binario para documentos e imágenes.
+- **Por qué:** los `.sh` se copian a la EC2 Linux; si llegan con CRLF desde Windows, `bash`
+  falla. El índice del repo ya está en LF, así que no reescribe archivos existentes.
+- **Archivos:** `.gitattributes`
+- **Notas:** no se usó `git add --renormalize`.
+
+### 2026-10-13 — Pruebas del CLI, la atribución y el pipeline (R4)
+- **Fase:** 7 — Testing
+- **Qué:** 55 pruebas nuevas, todas sin red, sin Docker, sin AWS y sin API de Meraki (dobles
+  de prueba y carpetas temporales). Cubren los comandos del CLI (`extract`, `diff`,
+  `informe`, `meraki`, `pipeline`, `sot promote`, `meraki-remote-ip`), la correlación
+  drift + syslog (confianza alta, media, baja y sin drift) y el ciclo completo del pipeline.
+- **Por qué:** la cobertura estaba en 55 %, bajo la meta de 70 %. Pasa a **80 %**:
+  `main.py` 0 % → 99 %, `atribucion/correlate.py` 24 % → 99 %, `pipeline/run.py` 0 % → 100 %.
+  98 pruebas en total, todas en verde.
+- **Archivos:** `03_Codigo_Fuente/tests/test_main_cli.py`,
+  `03_Codigo_Fuente/tests/atribucion/` (nuevo), `03_Codigo_Fuente/tests/pipeline/` (nuevo)
+- **Notas:** el job `test` del CI quedará en verde cuando entre el commit de dependencias de R2
+  (`fastapi` en `pyproject.toml`). Las pruebas usan la IP de documentación 192.0.2.10
+  (RFC 5737), nunca la real del MX. Pasan `black` 24.4.2, `flake8` y `detect-secrets`.
+
+### 2026-10-13 — Catálogo de escenarios controlados de drift (R4)
+- **Fase:** 7 — Testing
+- **Qué:** catálogo de 22 escenarios de drift (FRR r1–r4, sw1, fw1, Meraki), cada uno con
+  comando de inyección y de reversión, diff y severidad esperados, atribución, métricas
+  (tiempo de detección, precisión, tiempo de reversión) y precondiciones. Incluye 7
+  controles negativos para medir falsos positivos. Solo diseño: nada ejecutado.
+- **Por qué:** preparar las pruebas de detección y las métricas de tiempo (responsabilidad R4)
+  con el protocolo de la Parte E de la guía.
+- **Archivos:** `07_Pruebas/Casos_Prueba/CATALOGO_ESCENARIOS_DRIFT.md`
+- **Notas:** el diff esperado se verificó corriendo `compare_configs` sobre configs simuladas.
+  Seis hallazgos para R2 (sección 6): severidad `low` en `shutdown` e `ip route`, líneas sin
+  interfaz, atribución heredada en cambios fuera de banda, tabla `nat` no comparada.
+  Ningún escenario se promueve a la SoT.
+
 ### 2026-10-13 — CI verde: fastapi/uvicorn/httpx en pyproject + black/flake8
 - **Fase:** 5 — Alertas + UI / 7 — Testing
 - **Qué:** Cristian (R2) atendió el Mensaje 2 de Isidora: `fastapi==0.111.0`,
@@ -1379,6 +1431,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `09_Planificacion/PROMPT_MAESTRO.md`, `09_Planificacion/BITACORA.md`
 - **Notas:** la UI puede dejar el botón deshabilitado / “próximamente”
   sin endpoint. No inventar `POST .../rollback` hasta nueva decisión.
+
+### 2026-10-14 — Buzón de mensajes para Constanza (R4)
+- **Fase:** 7 — Testing
+- **Qué:** nuevo buzón `09_Planificacion/Mensajes_Equipo/Constanza_R1.md` (sin mensajes aún);
+  fila de R1 actualizada en el `README` de mensajes y en `.cursor/rules/mensajes-equipo.mdc`.
+- **Por qué:** R1 corregirá los hallazgos de la auditoría de seguridad en routers, switch,
+  hosts de prueba y servidores EC2; hasta ahora no tenía dónde recibir mensajes.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md` (nuevo),
+  `09_Planificacion/Mensajes_Equipo/README.md`, `.cursor/rules/mensajes-equipo.mdc`
+- **Notas:** sigue la convención del buzón (un archivo por destinatario, `Nombre_Rol.md`).
 
 ---
 
