@@ -371,3 +371,40 @@ Para volver a subir un build: `05_Laboratorio/Scripts_Setup/publicar-dashboard-e
 ---
 
 *Fin del mensaje 4.*
+
+---
+
+## Mensaje 5 — Activa la doble verificación en Meraki y AWS
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-14 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Dos ajustes de seguridad en tus cuentas (5 minutos) |
+
+### Hola Isidora
+
+La auditoría de seguridad del 14-10 mostró dos ajustes pendientes en tus cuentas del
+proyecto. Son rápidos y no afectan tu trabajo:
+
+| Cuenta | Qué falta | Cómo activarlo |
+|--------|-----------|----------------|
+| **Meraki** (Dashboard DuocUC) | Doble verificación (2FA) | Tu nombre, arriba a la derecha → *My profile* → *Two-factor authentication* → *Enable*, con una app como Google Authenticator o Microsoft Authenticator |
+| **AWS** (usuario `Isidora`) | Doble verificación (MFA) | Consola AWS → tu nombre, arriba a la derecha → *Credenciales de seguridad* → *Asignar dispositivo MFA* → *Aplicación de autenticación* |
+
+### Por qué
+
+Las dos cuentas tienen acceso de administrador. La norma de la Superintendencia de
+Pensiones (NCG 278) y las buenas prácticas (CIS 6.5) piden doble verificación en ese tipo
+de accesos. Cuando todos la tengan activada, la dejaré **obligatoria** para toda la
+organización Meraki, y sin ella no se podrá entrar.
+
+Avísame cuando la tengas y vuelvo a correr la auditoría para confirmarlo.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 5.*
