@@ -103,3 +103,25 @@ def test_meraki_reintenta_429(monkeypatch):
 def test_prd_bloqueado_sin_permiso(capsys):
     assert auditoria.main(["--entorno", "PRD"]) == 2
     assert "PRD bloqueado" in capsys.readouterr().out
+
+
+def test_un_componente_que_falla_no_detiene_la_auditoria(monkeypatch, tmp_path):
+    def falla(*a, **k):
+        raise RuntimeError("caída simulada")
+
+    monkeypatch.setattr(auditoria.col_github, "recolectar", falla)
+    monkeypatch.setenv("MERAKI_API_KEY", "corta")  # inválida: MerakiLectura lanza ValueError
+    args = auditoria.argumentos(["--componentes", "meraki,github", "--salida", str(tmp_path)])
+    datos = auditoria.recolectar(args)
+    assert "Error al recolectar: ValueError" in datos["meraki"]["no_verificable"]
+    assert "RuntimeError: caída simulada" in datos["github"]["no_verificable"]
+    assert "corta" not in json.dumps(datos)  # la key nunca aparece en los datos
+
+
+def test_meraki_error_de_red_no_lanza(monkeypatch):
+    def cortado(req, timeout):
+        raise ConnectionResetError("conexión cortada")
+
+    monkeypatch.setattr(meraki.urllib.request, "urlopen", cortado)
+    ok, err = meraki.MerakiLectura("k" * 40).get("/organizations")
+    assert not ok and err == "ConnectionResetError"

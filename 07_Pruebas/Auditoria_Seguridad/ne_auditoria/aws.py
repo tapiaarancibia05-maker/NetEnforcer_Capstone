@@ -37,7 +37,9 @@ class Aws:
         """Devuelve (ok, datos JSON) o (False, código de error)."""
         cmd = ["aws", *args, "--profile", self.perfil, "--region", self.region, "--output", "json"]
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            p = subprocess.run(
+                cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout
+            )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return False, f"{type(exc).__name__}"
         if p.returncode != 0:
