@@ -1309,6 +1309,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `09_Planificacion/BITACORA.md`
 - **Notas:** sin secretos en el mensaje (IP de la EC2 como `<IP-EC2>`).
 
+### 2026-10-13 — CI verde: fastapi/uvicorn/httpx en pyproject + black/flake8
+- **Fase:** 5 — Alertas + UI / 7 — Testing
+- **Qué:** Cristian (R2) atendió el Mensaje 2 de Isidora: `fastapi==0.111.0`,
+  `uvicorn[standard]==0.30.1` y `httpx>=0.27.0` en `pyproject.toml` (y `httpx` en
+  `requirements.txt`); `black --line-length 100` en 9 archivos; E501 en
+  `extractor/meraki.py` partido a mano. Mensaje 2 marcado `leído`.
+- **Por qué:** el CI de `main` fallaba por `ModuleNotFoundError: fastapi` (install
+  con `pip install -e ".[dev]"`) y por lint; el dashboard NOC de R3 no era la causa.
+- **Archivos:** `03_Codigo_Fuente/pyproject.toml`, `requirements.txt`,
+  `src/netenforcer/{main,diff_engine/*,atribucion/correlate,extractor/meraki,extractor/srlinux}.py`,
+  `tests/{dashboard/test_service,diff_engine/test_compare,test_meraki}.py`,
+  `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`
+- **Notas:** `pytest -q --no-cov` local OK (todos passed). Pendientes del msg 2:
+  campo opcional `sev` y endpoint Auto-Remediar (fase 6).
+
 ---
 
 ## Plantilla para copiar
