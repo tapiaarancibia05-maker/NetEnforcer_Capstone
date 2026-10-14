@@ -20,9 +20,7 @@ _SKIP_EXACT = {
 }
 
 _CHAIN_COUNTER = re.compile(r"^(:[A-Z]+)\s+(\S+)\s+\[\d+:\d+\]$")
-_STATE_MODULE = re.compile(
-    r"-m state --state (RELATED,ESTABLISHED|ESTABLISHED,RELATED)"
-)
+_STATE_MODULE = re.compile(r"-m state --state (RELATED,ESTABLISHED|ESTABLISHED,RELATED)")
 _TCP_MATCH = re.compile(r"-p tcp -m tcp --dport")
 
 

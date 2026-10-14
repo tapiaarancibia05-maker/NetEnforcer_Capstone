@@ -1361,6 +1361,77 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   interfaz, atribución heredada en cambios fuera de banda, tabla `nat` no comparada.
   Ningún escenario se promueve a la SoT.
 
+### 2026-10-13 — CI verde: fastapi/uvicorn/httpx en pyproject + black/flake8
+- **Fase:** 5 — Alertas + UI / 7 — Testing
+- **Qué:** Cristian (R2) atendió el Mensaje 2 de Isidora: `fastapi==0.111.0`,
+  `uvicorn[standard]==0.30.1` y `httpx>=0.27.0` en `pyproject.toml` (y `httpx` en
+  `requirements.txt`); `black --line-length 100` en 9 archivos; E501 en
+  `extractor/meraki.py` partido a mano. Mensaje 2 marcado `leído`.
+- **Por qué:** el CI de `main` fallaba por `ModuleNotFoundError: fastapi` (install
+  con `pip install -e ".[dev]"`) y por lint; el dashboard NOC de R3 no era la causa.
+- **Archivos:** `03_Codigo_Fuente/pyproject.toml`, `requirements.txt`,
+  `src/netenforcer/{main,diff_engine/*,atribucion/correlate,extractor/meraki,extractor/srlinux}.py`,
+  `tests/{dashboard/test_service,diff_engine/test_compare,test_meraki}.py`,
+  `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`
+- **Notas:** `pytest -q --no-cov` local OK (todos passed). Pendientes del msg 2:
+  campo opcional `sev` y endpoint Auto-Remediar (fase 6).
+
+### 2026-10-13 — Dashboard NOC publicado en el lab (puerto 80)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se reemplazó el `index.html` Vite/React en
+  `/var/www/netenforcer-dashboard` del lab (`netenforcer-lab`) por
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`. nginx sigue en :80 con
+  proxy `/api/` → `127.0.0.1:8000`. Respaldo del index React:
+  `index.react.bak.html`.
+- **Por qué:** Isidora dejó el NOC listo en el repo; el lab aún servía el
+  frontend React antiguo. Producción del equipo = lab canónico público.
+- **Archivos:** contenido en EC2 `/var/www/netenforcer-dashboard/index.html`
+  (fuente repo `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`); bitácora.
+- **Notas:** Verificado `http://54.166.12.174/` → 200 (HTML NOC) y
+  `/api/devices` → 200. No se tocó sandbox.
+
+### 2026-10-13 — Revertido: `/` vuelve al React; NOC en `/noc/`
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Cristian indicó que el reemplazo no estaba bien. Se restauró
+  `index.react.bak.html` → `index.html` (Vite/React + topología). El HTML
+  NOC quedó en `/var/www/netenforcer-dashboard/noc/index.html`.
+- **Por qué:** la producción del lab seguía siendo el dashboard React
+  (topología OSPF / drift / VPN); el NOC de `11_Diseño_Dashboard` no debía
+  sustituir `/` sin acuerdo.
+- **Archivos:** EC2 `/var/www/netenforcer-dashboard/{index.html,noc/}`; bitácora.
+- **Notas:** `http://54.166.12.174/` = React; `http://54.166.12.174/noc/` = NOC.
+  *(entrada superada por la siguiente: el React no debe quedar en producción.)*
+
+### 2026-10-13 — React de auditoría retirado de producción; `/` = NOC
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se bajó el «Dashboard de Auditoría» (Vite/React) de
+  `http://54.166.12.174/`. Assets y `topologia.html` movidos a
+  `/var/www/netenforcer-dashboard/_react_retiro/`. `/` sirve de nuevo el
+  HTML NOC de `11_Diseño_Dashboard`.
+- **Por qué:** Cristian: esa página React no debía estar en producción.
+- **Archivos:** EC2 `/var/www/netenforcer-dashboard/`; bitácora.
+- **Notas:** Hard refresh (Ctrl+F5) si el navegador cachea el React.
+
+### 2026-10-13 — NOC: menú lateral contraído al iniciar
+- **Fase:** 5 — Alertas + UI
+- **Qué:** `sidebarCollapsed: true` por defecto en
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (y en el `index.html` del lab).
+- **Por qué:** al abrir la página el panel del menú debe partir cerrado.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; EC2
+  `/var/www/netenforcer-dashboard/index.html`; bitácora.
+
+### 2026-10-14 — Fase 6 (rollback) diferida hasta acuerdo con el cliente
+- **Fase:** 5–6 — priorización
+- **Qué:** Se acuerda no implementar aún remediación/rollback ni el botón
+  Auto-Remediar. F6 queda al final del proyecto. R2 sigue con promote demo,
+  API/alertas (Fase 5) y pruebas.
+- **Por qué:** con el cliente aún no hay acuerdo entre producto solo con
+  **alertas** vs alertas + **rollback** desde el dashboard.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`,
+  `09_Planificacion/PROMPT_MAESTRO.md`, `09_Planificacion/BITACORA.md`
+- **Notas:** la UI puede dejar el botón deshabilitado / “próximamente”
+  sin endpoint. No inventar `POST .../rollback` hasta nueva decisión.
+
 ### 2026-10-14 — Buzón de mensajes para Constanza (R4)
 - **Fase:** 7 — Testing
 - **Qué:** nuevo buzón `09_Planificacion/Mensajes_Equipo/Constanza_R1.md` (sin mensajes aún);

@@ -326,7 +326,7 @@ def sot_promote_cmd(host_name: str, ticket: str, dry_run: bool, force: bool) -> 
             click.echo("…")
     else:
         click.echo("SoT escrita. Siguiente paso:")
-        click.echo(f'  git add {result.sot_path.as_posix()}')
+        click.echo(f"  git add {result.sot_path.as_posix()}")
         click.echo(f'  git commit -m "{result.commit_hint}"')
         click.echo("  git push origin main")
 
@@ -355,9 +355,7 @@ def meraki_remote_ip_cmd(org_id: str, network_id: str) -> None:
 
     try:
         client = MerakiDashboard(get_settings().meraki_api_key)
-        public_ip = fetch_mx_public_ip(
-            client, organization_id=org_id, network_id=network_id
-        )
+        public_ip = fetch_mx_public_ip(client, organization_id=org_id, network_id=network_id)
     except MerakiApiError as exc:
         raise click.ClickException(str(exc)) from exc
     if not public_ip:

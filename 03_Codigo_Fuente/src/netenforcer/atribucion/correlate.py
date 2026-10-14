@@ -228,7 +228,11 @@ def render_text(reports: list[AttributionReport]) -> str:
         any_drift = True
         lines.append("  Estado: DRIFT detectado")
         for ch in rep.diff.get("changes", []):
-            verb = "FALTA en equipo (estaba en SoT)" if ch["operation"] == "delete" else "EXTRA en equipo"
+            verb = (
+                "FALTA en equipo (estaba en SoT)"
+                if ch["operation"] == "delete"
+                else "EXTRA en equipo"
+            )
             lines.append(f"    [{ch['severity']}] {verb}: {ch['line']}")
         att = rep.attribution
         lines.append("  --- Atribucion (syslog) ---")
@@ -266,7 +270,9 @@ def write_json_report(
         "hosts": [asdict(r) for r in reports],
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    output_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def default_attribution_hosts() -> list[str]:

@@ -33,8 +33,7 @@ class SrlinuxExtractor(ConfigExtractor):
         container = host.data.get("container")
         if container:
             dump_cmd = (
-                "cat /etc/opt/srlinux/config/json/config.json 2>/dev/null "
-                "|| sr_cli -- info"
+                "cat /etc/opt/srlinux/config/json/config.json 2>/dev/null " "|| sr_cli -- info"
             )
             return extract_via_docker(str(container), ["bash", "-lc", dump_cmd])
 

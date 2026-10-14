@@ -6,13 +6,7 @@ from netenforcer.diff_engine.normalize import normalize_config
 
 def test_normalize_quita_ruido_vtysh() -> None:
     """Encabezados de vtysh no entran al LCS."""
-    text = (
-        "Building configuration...\n"
-        "Current configuration:\n"
-        "hostname r1\n"
-        "!\n"
-        "end\n"
-    )
+    text = "Building configuration...\n" "Current configuration:\n" "hostname r1\n" "!\n" "end\n"
     assert normalize_config(text) == ["hostname r1"]
 
 

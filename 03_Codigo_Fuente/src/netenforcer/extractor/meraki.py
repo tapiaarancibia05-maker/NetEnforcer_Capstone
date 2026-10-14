@@ -161,8 +161,7 @@ def pick_active_mx_public_ip(
     devices = [
         item
         for item in statuses
-        if isinstance(item, dict)
-        and (network_id is None or item.get("networkId") == network_id)
+        if isinstance(item, dict) and (network_id is None or item.get("networkId") == network_id)
     ]
 
     def _score(device: dict[str, Any]) -> int:
@@ -482,7 +481,10 @@ def _static_route_lines(routes: Any) -> list[str]:
         key=lambda item: str(item.get("subnet") or ""),
     )
     return [
-        f"static-route {route.get('name')} subnet {route.get('subnet')} gateway {route.get('gatewayIp')}"
+        (
+            f"static-route {route.get('name')} subnet {route.get('subnet')} "
+            f"gateway {route.get('gatewayIp')}"
+        )
         for route in ordered
     ]
 
@@ -502,7 +504,8 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
         devices = sorted(org.get("devices") or [], key=lambda item: str(item.get("name") or ""))
         for device in devices:
             lines.append(
-                f"device {device.get('name')} model {device.get('model')} serial {device.get('serial')}"
+                f"device {device.get('name')} model {device.get('model')} "
+                f"serial {device.get('serial')}"
             )
         for net in org.get("appliance_networks") or []:
             lines.append(f"network {net.get('name')}")
@@ -544,9 +547,7 @@ def text_diff(approved: str, current_text: str) -> str:
     if old_lines == new_lines:
         return ""
     return "\n".join(
-        difflib.unified_diff(
-            old_lines, new_lines, fromfile="sot", tofile="equipo", lineterm=""
-        )
+        difflib.unified_diff(old_lines, new_lines, fromfile="sot", tofile="equipo", lineterm="")
     )
 
 
@@ -563,7 +564,9 @@ def config_line_diff(previous: dict[str, Any], current: dict[str, Any]) -> str:
     old_lines = snapshot_to_text(previous).splitlines()
     new_lines = snapshot_to_text(current).splitlines()
     return "\n".join(
-        difflib.unified_diff(old_lines, new_lines, fromfile="anterior", tofile="actual", lineterm="")
+        difflib.unified_diff(
+            old_lines, new_lines, fromfile="anterior", tofile="actual", lineterm=""
+        )
     )
 
 

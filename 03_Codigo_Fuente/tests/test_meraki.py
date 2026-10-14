@@ -46,7 +46,9 @@ class _Session:
         self.routes = routes
         self.calls: list[str] = []
 
-    def get(self, url: str, params: Optional[dict[str, Any]] = None, timeout: int = 30) -> _Response:
+    def get(
+        self, url: str, params: Optional[dict[str, Any]] = None, timeout: int = 30
+    ) -> _Response:
         """Devuelve la siguiente respuesta registrada para la URL."""
         del params, timeout
         self.calls.append(url)
@@ -83,11 +85,11 @@ def test_get_concatena_paginas() -> None:
     session = _Session(
         {
             "https://api.meraki.com/api/v1/organizations": [
-                _Response([{"id": "1"}], next_url="https://api.meraki.com/api/v1/organizations?page=2")
+                _Response(
+                    [{"id": "1"}], next_url="https://api.meraki.com/api/v1/organizations?page=2"
+                )
             ],
-            "https://api.meraki.com/api/v1/organizations?page=2": [
-                _Response([{"id": "2"}])
-            ],
+            "https://api.meraki.com/api/v1/organizations?page=2": [_Response([{"id": "2"}])],
         }
     )
     client = MerakiDashboard("secret-key", session=session)
@@ -98,7 +100,11 @@ def test_get_concatena_paginas() -> None:
 def test_get_optional_404_es_none() -> None:
     """Una red sin VLANs no tumba la extracción."""
     session = _Session(
-        {"https://api.meraki.com/api/v1/networks/N1/appliance/vlans": [_Response({"errors": []}, status=404)]}
+        {
+            "https://api.meraki.com/api/v1/networks/N1/appliance/vlans": [
+                _Response({"errors": []}, status=404)
+            ]
+        }
     )
     client = MerakiDashboard("secret-key", session=session)
     assert client.get_optional("/networks/N1/appliance/vlans") is None
@@ -121,7 +127,14 @@ def test_diff_detecta_evento_nuevo_y_vlan() -> None:
                 "devices": [{"serial": "Q2JN"}],
                 "appliance_networks": [{"id": "N1", "vlans": [{"subnet": "192.168.128.0/24"}]}],
                 "configuration_changes": [
-                    {"ts": "t1", "adminId": "a", "adminEmail": "a@b.c", "networkId": "N1", "page": "VLAN", "label": "old"}
+                    {
+                        "ts": "t1",
+                        "adminId": "a",
+                        "adminEmail": "a@b.c",
+                        "networkId": "N1",
+                        "page": "VLAN",
+                        "label": "old",
+                    }
                 ],
             }
         ]
@@ -133,7 +146,14 @@ def test_diff_detecta_evento_nuevo_y_vlan() -> None:
                 "devices": [{"serial": "Q2JN"}],
                 "appliance_networks": [{"id": "N1", "vlans": [{"subnet": "192.168.128.0/24"}]}],
                 "configuration_changes": [
-                    {"ts": "t1", "adminId": "a", "adminEmail": "a@b.c", "networkId": "N1", "page": "VLAN", "label": "old"},
+                    {
+                        "ts": "t1",
+                        "adminId": "a",
+                        "adminEmail": "a@b.c",
+                        "networkId": "N1",
+                        "page": "VLAN",
+                        "label": "old",
+                    },
                     {
                         "ts": "t2",
                         "adminId": "b",
@@ -175,7 +195,10 @@ def test_texto_muestra_vlan_y_la_linea_que_cambia() -> None:
                 "name": "DuocUC",
                 "devices": [{"name": "MX Primario", "model": "MX100", "serial": "Q2JN"}],
                 "appliance_networks": [
-                    {"name": "NetEnforcer_Duoc", "vlans": [{"id": 1, "name": "Default", "subnet": "192.168.128.0/24"}]}
+                    {
+                        "name": "NetEnforcer_Duoc",
+                        "vlans": [{"id": 1, "name": "Default", "subnet": "192.168.128.0/24"}],
+                    }
                 ],
             }
         ]
@@ -188,7 +211,9 @@ def test_texto_muestra_vlan_y_la_linea_que_cambia() -> None:
                 "appliance_networks": [
                     {
                         "name": "NetEnforcer_Duoc",
-                        "vlans": [{"id": 1, "name": "Default_Prueba", "subnet": "192.168.128.0/24"}],
+                        "vlans": [
+                            {"id": 1, "name": "Default_Prueba", "subnet": "192.168.128.0/24"}
+                        ],
                     }
                 ],
             }
