@@ -1,0 +1,105 @@
+"""Recolector, transporte SSM, cliente Meraki y bloqueo de PRD (sin red)."""
+
+import base64
+import gzip
+import io
+import json
+import textwrap
+import urllib.error
+
+import pytest
+
+import auditoria
+from ne_auditoria import aws, meraki, recolector_ec2
+
+
+def test_ocultar_secretos_de_frr():
+    texto = "password zebra\nenable password x1\n ip ospf message-digest-key 1 md5 CLAVE\n"
+    oculto = recolector_ec2.ocultar(texto)
+    for secreto in ("zebra", "x1", "CLAVE"):
+        assert secreto not in oculto
+    assert oculto.count("<oculto>") == 3
+    assert "message-digest-key 1 md5 <oculto>" in oculto
+
+
+def test_parse_puertos_ss_y_netstat():
+    ss = 'tcp LISTEN 0 511 0.0.0.0:80 0.0.0.0:* users:(("nginx",pid=1,fd=6))'
+    ns = "tcp        0      0 0.0.0.0:2601      0.0.0.0:*     LISTEN      12/zebra"
+    p = recolector_ec2.parse_puertos(ss + "\n" + ns + "\nProto Recv-Q Send-Q Local")
+    assert p == [
+        {"proto": "tcp", "local": "0.0.0.0:80", "proceso": "nginx"},
+        {"proto": "tcp", "local": "0.0.0.0:2601", "proceso": "zebra"},
+    ]
+
+
+@pytest.mark.parametrize(
+    "nodo,imagen,tipo",
+    [
+        ("r1", "quay.io/frrouting/frr:10.0.0", "frr"),
+        ("fw1", "alpine:3", "fw"),
+        ("radius", "freeradius/freeradius-server:latest", "radius"),
+        ("syslog", "balabit/syslog-ng:latest", "syslog"),
+        ("host-aaa", "alpine:3", "host"),
+        ("x", "nginx", "otro"),
+    ],
+)
+def test_tipo_contenedor(nodo, imagen, tipo):
+    assert recolector_ec2.tipo_contenedor(nodo, imagen) == tipo
+
+
+def test_transporte_ssm_ida_y_vuelta():
+    original = {"meta": {"a": 1}, "texto": "ñandú " * 5000}
+    b64 = base64.b64encode(gzip.compress(json.dumps(original).encode())).decode()
+    trozos = textwrap.wrap(b64, 20000)
+    assert len(trozos) > 1 or len(b64) <= 20000
+    assert aws.reconstruir(trozos) == original
+    cmd = aws.armar_comando_recolector("print('hola')")
+    assert cmd.startswith("set -e;") and "python3 /tmp/ne-audit/recolector.py" in cmd
+
+
+def test_aws_ejecutar_devuelve_codigo_de_error(monkeypatch):
+    class P:
+        returncode = 254
+        stdout = ""
+        stderr = "An error occurred (AccessDenied) when calling the ListUsers operation: no"
+
+    monkeypatch.setattr(aws.subprocess, "run", lambda *a, **k: P())
+    ok, err = aws.Aws("perfil", "us-east-1").ejecutar("iam", "list-users")
+    assert not ok and err == "AccessDenied"
+
+
+def test_meraki_sanear_oculta_psk_y_comunidad():
+    # Valores falsos: la prueba verifica justamente que se oculten.
+    datos = {
+        "peers": [{"name": "p", "secret": "PSK-REAL"}],  # pragma: allowlist secret
+        "communityString": "public",
+    }
+    s = meraki.sanear(datos)
+    assert "PSK-REAL" not in json.dumps(s) and "public" not in json.dumps(s)
+    assert s["peers"][0]["name"] == "p"
+
+
+def test_meraki_rechaza_key_vacia():
+    with pytest.raises(ValueError):
+        meraki.MerakiLectura("")
+
+
+def test_meraki_reintenta_429(monkeypatch):
+    llamadas = []
+
+    def falso_urlopen(req, timeout):
+        llamadas.append(req.get_method())
+        if len(llamadas) == 1:
+            raise urllib.error.HTTPError(req.full_url, 429, "x", {"Retry-After": "0"}, None)
+        return io.BytesIO(b'[{"id": "1"}]')
+
+    monkeypatch.setattr(meraki.urllib.request, "urlopen", falso_urlopen)
+    monkeypatch.setattr(meraki, "PAUSA_S", 0)
+    ok, d = meraki.MerakiLectura("k" * 40).get("/organizations")
+    assert ok and d == [{"id": "1"}]
+    assert llamadas == ["GET", "GET"]  # solo GET, nunca escritura
+
+
+def test_prd_bloqueado_sin_permiso(capsys):
+    assert auditoria.main(["--entorno", "PRD"]) == 2
+    assert "PRD bloqueado" in capsys.readouterr().out
