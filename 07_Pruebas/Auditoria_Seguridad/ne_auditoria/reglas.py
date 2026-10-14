@@ -1,0 +1,2142 @@
+"""Reglas de la línea base de seguridad: convierten los datos recolectados en hallazgos.
+
+Cada regla indica severidad, evidencia, recomendación y sus referencias:
+CIS Controls v8.1, NIST CSF 2.0, ISO/IEC 27002:2022 y la normativa chilena aplicable.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+from .modelo import L21459, L21663, L21719, NCG278, Hallazgo
+
+PUERTOS_ADMIN = {22, 23, 2375, 2376, 3306, 3389, 5432, 6379, 8000, 9200}
+USUARIOS_COMPARTIDOS = {"cursor"}
+DEBILES_IPSEC = re.compile(r"\b(des|3des|md5|sha1|group1|group2|group5)\b", re.IGNORECASE)
+
+
+def _nv(id_: str, comp: str, equipo: str, titulo: str, motivo: Any) -> Hallazgo:
+    return Hallazgo(
+        id_, comp, equipo, titulo, "no_verificable", "Info", f"No verificable: {motivo}"
+    )
+
+
+def _ok(id_: str, comp: str, equipo: str, titulo: str, evidencia: str, **refs) -> Hallazgo:
+    return Hallazgo(id_, comp, equipo, titulo, "cumple", "Info", evidencia, **refs)
+
+
+def _falla(id_, comp, equipo, titulo, sev, evidencia, recomendacion, **refs) -> Hallazgo:
+    return Hallazgo(id_, comp, equipo, titulo, "falla", sev, evidencia, recomendacion, **refs)
+
+
+def _info(id_: str, comp: str, equipo: str, titulo: str, evidencia: str) -> Hallazgo:
+    return Hallazgo(id_, comp, equipo, titulo, "info", "Info", evidencia)
+
+
+def _expuesto(local: str) -> bool:
+    host = local.rsplit(":", 1)[0].strip("[]")
+    host = host.split("%", 1)[0]
+    return host not in ("127.0.0.1", "::1", "localhost") and not host.startswith("127.")
+
+
+def _puerto(local: str) -> int | None:
+    try:
+        return int(local.rsplit(":", 1)[1])
+    except (IndexError, ValueError):
+        return None
+
+
+# ======================================================================= EC2
+
+
+def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
+    equipo = f"EC2 {entorno}"
+    if "no_verificable" in datos:
+        return [
+            _nv("EC2-00", "ec2", equipo, "Servidor EC2 y contenedores", datos["no_verificable"])
+        ]
+    h = datos["host"]
+    nombre = datos.get("meta", {}).get("instancia", {}).get("nombre", h.get("hostname", ""))
+    equipo = f"EC2 {entorno} ({nombre})"
+    out: list[Hallazgo] = [
+        _info(
+            "EC2-INV",
+            "ec2",
+            equipo,
+            "Inventario del servidor",
+            f"SO: {h.get('so')} · kernel {h.get('kernel')} · Docker {datos.get('docker_version')}"
+            f" · agente SSM {h.get('ssm_agent') or '?'} · usuarios sudo: "
+            f"{', '.join(h.get('usuarios_sudo', [])) or 'ninguno'}",
+        )
+    ]
+    ref_parches = dict(cis="7.3", nist="PR.PS-02", iso="8.8", legal=[NCG278, L21663])
+    n = h.get("parches_seguridad")
+    if n is None:
+        out.append(_nv("EC2-01", "ec2", equipo, "Parches de seguridad", "apt no disponible"))
+    elif n > 0:
+        out.append(
+            _falla(
+                "EC2-01",
+                "ec2",
+                equipo,
+                "Parches de seguridad pendientes",
+                "Alta",
+                f"{n} parches de seguridad pendientes ({h.get('paquetes_pendientes')} "
+                "actualizaciones en total, según la última lista de apt).",
+                "Aplicar `apt update && apt upgrade` en una ventana avisada y reiniciar si "
+                "corresponde.",
+                **ref_parches,
+            )
+        )
+    else:
+        out.append(
+            _ok(
+                "EC2-01",
+                "ec2",
+                equipo,
+                "Parches de seguridad",
+                "Sin parches pendientes.",
+                **ref_parches,
+            )
+        )
+
+    if not h.get("actualizaciones_automaticas"):
+        out.append(
+            _falla(
+                "EC2-02",
+                "ec2",
+                equipo,
+                "Actualizaciones automáticas de seguridad desactivadas",
+                "Media",
+                "unattended-upgrades no está activo.",
+                "Instalar y activar unattended-upgrades solo para el origen -security.",
+                cis="7.3",
+                nist="PR.PS-02",
+                iso="8.8",
+            )
+        )
+
+    ref_ssh = dict(cis="4.1, 5.2", nist="PR.AA-01", iso="8.5", legal=[NCG278])
+    # Ubuntu 24.04 activa SSH por socket: el servicio figura detenido pero el puerto 22 escucha.
+    ssh_22 = any(_expuesto(p["local"]) and _puerto(p["local"]) == 22 for p in h.get("puertos", []))
+    cfg = h.get("ssh_config", {})
+    if not h.get("ssh_activo") and not ssh_22:
+        out.append(
+            _ok(
+                "EC2-03",
+                "ec2",
+                equipo,
+                "Acceso SSH",
+                "SSH desactivado; acceso solo por SSM.",
+                **ref_ssh,
+            )
+        )
+    elif not cfg:
+        out.append(
+            _falla(
+                "EC2-03",
+                "ec2",
+                equipo,
+                "SSH escuchando en el puerto 22 con configuración no verificable",
+                "Alta",
+                "El puerto 22 escucha en todas las interfaces (activación por socket) aunque el "
+                "acceso se hace por SSM; no se pudo leer la configuración de sshd.",
+                "Si no se usa: `systemctl disable --now ssh.socket ssh` y cerrar el 22 en el "
+                "grupo de seguridad (ver AWS-01). Si se usa: sin root ni contraseñas.",
+                **ref_ssh,
+            )
+        )
+    else:
+        malos = []
+        if cfg.get("permitrootlogin") == "yes":
+            malos.append("PermitRootLogin yes")
+        if cfg.get("passwordauthentication") == "yes":
+            malos.append("PasswordAuthentication yes")
+        if malos:
+            out.append(
+                _falla(
+                    "EC2-03",
+                    "ec2",
+                    equipo,
+                    "SSH permite root o contraseñas",
+                    "Alta",
+                    "sshd: " + ", ".join(malos),
+                    "PermitRootLogin no y PasswordAuthentication no; o desactivar SSH y usar solo "
+                    "SSM.",
+                    **ref_ssh,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    "EC2-03",
+                    "ec2",
+                    equipo,
+                    "Acceso SSH",
+                    "SSH sin root ni contraseñas"
+                    + (
+                        " (escucha en el 22 por socket; si no se usa, desactivarlo y cerrar el "
+                        "puerto: ver EC2-05 y AWS-01)."
+                        if ssh_22
+                        else "."
+                    ),
+                    **ref_ssh,
+                )
+            )
+
+    ne = h.get("netenforcer", {})
+    ref_tls = dict(cis="3.10", nist="PR.DS-02", iso="8.24", legal=[L21719, NCG278])
+    if ne.get("nginx_instalado") and ne.get("nginx_escucha_80") and not ne.get("nginx_tls"):
+        out.append(
+            _falla(
+                "EC2-04",
+                "ec2",
+                equipo,
+                "Dashboard publicado por HTTP sin cifrar",
+                "Alta",
+                "nginx escucha en el puerto 80 sin certificado TLS: credenciales y datos viajan "
+                "en claro.",
+                "Publicar por HTTPS (443) con certificado y redirigir 80 → 443; restringir el "
+                "origen.",
+                **ref_tls,
+            )
+        )
+    elif ne.get("nginx_tls"):
+        out.append(
+            _ok(
+                "EC2-04",
+                "ec2",
+                equipo,
+                "Dashboard con TLS",
+                "nginx con certificado TLS.",
+                **ref_tls,
+            )
+        )
+
+    expuestos = sorted(
+        {
+            f"{p['proto']}/{_puerto(p['local'])} ({p.get('proceso') or '?'})"
+            for p in h.get("puertos", [])
+            if _expuesto(p["local"]) and _puerto(p["local"]) not in (80, 443)
+            # udp/68: cliente DHCP de la propia EC2 (normal, no es un servicio)
+            and not (p["proto"] == "udp" and _puerto(p["local"]) == 68)
+        }
+    )
+    ref_srv = dict(cis="4.8", nist="PR.PS-01", iso="8.20")
+    if expuestos:
+        out.append(
+            _falla(
+                "EC2-05",
+                "ec2",
+                equipo,
+                "Servicios escuchando en todas las interfaces",
+                "Media",
+                "Abiertos fuera de localhost: " + ", ".join(expuestos),
+                "Cerrar o ligar a 127.0.0.1 lo que no deba ser público (el grupo de seguridad es "
+                "la "
+                "segunda barrera, no la única).",
+                **ref_srv,
+            )
+        )
+    else:
+        out.append(
+            _ok(
+                "EC2-05",
+                "ec2",
+                equipo,
+                "Servicios expuestos",
+                "Solo 80/443 fuera de localhost.",
+                **ref_srv,
+            )
+        )
+
+    ref_env = dict(cis="3.3", nist="PR.DS-01", iso="5.17", legal=[L21719])
+    if ne.get("env_existe"):
+        if ne.get("env_modo") in ("600", "400"):
+            out.append(
+                _ok(
+                    "EC2-06",
+                    "ec2",
+                    equipo,
+                    "Permisos de .env",
+                    f"Modo {ne['env_modo']}.",
+                    **ref_env,
+                )
+            )
+        else:
+            out.append(
+                _falla(
+                    "EC2-06",
+                    "ec2",
+                    equipo,
+                    "Archivo .env con secretos legible por otros usuarios",
+                    "Alta",
+                    f"/opt/netenforcer/app/.env con modo {ne.get('env_modo')}.",
+                    "chmod 600 /opt/netenforcer/app/.env (dueño: el usuario del servicio).",
+                    **ref_env,
+                )
+            )
+
+    ref_ntp = dict(cis="8.4", nist="PR.PS-04", iso="8.17", legal=[L21459, L21663])
+    if h.get("hora_sincronizada"):
+        out.append(
+            _ok("EC2-07", "ec2", equipo, "Hora sincronizada", "NTP sincronizado.", **ref_ntp)
+        )
+    else:
+        out.append(
+            _falla(
+                "EC2-07",
+                "ec2",
+                equipo,
+                "Hora no sincronizada",
+                "Alta",
+                "timedatectl informa NTPSynchronized=no.",
+                "Activar chrony o systemd-timesyncd con el servicio de hora de Amazon "
+                "(169.254.169.123).",
+                **ref_ntp,
+            )
+        )
+
+    if not h.get("auditd_activo"):
+        out.append(
+            _falla(
+                "EC2-08",
+                "ec2",
+                equipo,
+                "Sin auditoría del sistema (auditd)",
+                "Media",
+                "auditd no está activo: no queda registro de quién ejecutó qué como root.",
+                "Instalar auditd con reglas para sudo, docker y cambios en /etc.",
+                cis="8.2, 8.5",
+                nist="DE.CM-03",
+                iso="8.15",
+                legal=[NCG278, L21459],
+            )
+        )
+
+    ufw = (h.get("ufw") or "").lower()
+    if "active" not in ufw.replace("inactive", "") and "-P INPUT ACCEPT" in (
+        h.get("iptables_input_policy") or ""
+    ):
+        out.append(
+            _falla(
+                "EC2-09",
+                "ec2",
+                equipo,
+                "Sin firewall en el servidor",
+                "Media",
+                f"ufw: '{h.get('ufw') or 'no instalado'}'; política INPUT de iptables: ACCEPT.",
+                "Activar un firewall de host que permita solo lo necesario (defensa en "
+                "profundidad).",
+                cis="4.4",
+                nist="PR.IR-01",
+                iso="8.20",
+            )
+        )
+
+    lista = datos.get("contenedores", {}).get("lista", [])
+    priv = [c["nodo"] for c in lista if c.get("privilegiado")]
+    if priv:
+        out.append(
+            _falla(
+                "EC2-10",
+                "ec2",
+                equipo,
+                "Contenedores con privilegios completos",
+                "Media",
+                "Privilegiados: " + ", ".join(priv),
+                "Containerlab lo requiere en algunos nodos: documentar la justificación y "
+                "quitarlo donde no haga falta (por ejemplo, en los hosts de prueba).",
+                cis="4.1",
+                nist="PR.PS-01",
+                iso="8.2",
+            )
+        )
+    sock = [c["nodo"] for c in lista if c.get("docker_sock")]
+    if sock:
+        out.append(
+            _falla(
+                "EC2-11",
+                "ec2",
+                equipo,
+                "Contenedor con acceso al socket de Docker",
+                "Alta",
+                "Montan /var/run/docker.sock: " + ", ".join(sock),
+                "Quitar el montaje: equivale a dar control total del servidor al contenedor.",
+                cis="4.1",
+                nist="PR.AA-05",
+                iso="8.2",
+            )
+        )
+    latest = sorted(
+        {c["imagen"] for c in lista if ":" not in c["imagen"] or c["imagen"].endswith(":latest")}
+    )
+    if latest:
+        out.append(
+            _falla(
+                "EC2-12",
+                "ec2",
+                equipo,
+                "Imágenes sin versión fija (latest)",
+                "Media",
+                "Imágenes: " + ", ".join(latest),
+                "Fijar una versión concreta en lab.clab.yml para que el lab sea reproducible y "
+                "auditable.",
+                cis="2.2, 16.4",
+                nist="ID.AM-02",
+                iso="8.19",
+            )
+        )
+    for c in lista:
+        out.extend(reglas_contenedor(c))
+    return out
+
+
+def reglas_contenedor(c: dict) -> list[Hallazgo]:
+    tipo = c.get("tipo")
+    det = c.get("detalle", {})
+    if tipo == "frr":
+        return reglas_frr(c["nodo"], det, c.get("puertos", []), c.get("imagen", ""))
+    if tipo == "fw":
+        return reglas_fw(c["nodo"], det)
+    if tipo == "radius":
+        return reglas_radius(c["nodo"], det)
+    if tipo == "syslog":
+        return reglas_syslog(c["nodo"], det, c.get("montajes", []))
+    if tipo == "host":
+        return reglas_host(c["nodo"], det, c.get("puertos", []))
+    return [
+        _info(
+            f"OTRO-{c['nodo']}", "otro", c["nodo"], "Contenedor no clasificado", c.get("imagen", "")
+        )
+    ]
+
+
+# ======================================================================= FRR
+
+
+def _bloques_interfaz(running: str) -> dict[str, list[str]]:
+    bloques: dict[str, list[str]] = {}
+    actual = None
+    for linea in running.splitlines():
+        if linea.startswith("interface "):
+            actual = linea.split()[1]
+            bloques[actual] = []
+        elif actual and linea.startswith(" "):
+            bloques[actual].append(linea.strip())
+        else:
+            actual = None
+    return bloques
+
+
+def reglas_frr(nodo: str, det: dict, puertos: list[dict], imagen: str = "") -> list[Hallazgo]:
+    running = det.get("running") or ""
+    if not running.strip() or "error" in running[:30].lower():
+        return [_nv(f"FRR-00-{nodo}", "frr", nodo, "Configuración FRR", "vtysh no respondió")]
+    out: list[Hallazgo] = []
+    if not re.search(r"^interface ", running, re.M) and not re.search(r"^router ", running, re.M):
+        out.append(
+            _falla(
+                f"FRR-08-{nodo}",
+                "frr",
+                nodo,
+                "Router sin configuración aplicada",
+                "Media",
+                "La configuración activa no tiene interfaces ni OSPF "
+                f"({(det.get('vecinos_ospf') or '').strip()[:60]}): el lab no está aprovisionado.",
+                "Aplicar la configuración aprobada (SoT) al nodo antes de usar este entorno para "
+                "pruebas.",
+                cis="4.1",
+                nist="PR.PS-01",
+                iso="8.9",
+            )
+        )
+    redes = [
+        ipaddress.ip_network(n, strict=False)
+        for n in re.findall(r"^\s*network (\S+) area", running, re.M)
+    ]
+    auth_area = bool(re.search(r"^\s*area \S+ authentication", running, re.M))
+    sin_auth: list[str] = []
+    con_ospf: list[str] = []
+    for nombre, lineas in _bloques_interfaz(running).items():
+        ips = []
+        for x in lineas:
+            if x.startswith("ip address "):
+                try:
+                    ips.append(ipaddress.ip_interface(x.split()[2]).ip)
+                except ValueError:
+                    pass
+        en_ospf = any(x.startswith("ip ospf area") for x in lineas) or any(
+            ip in red for ip in ips for red in redes
+        )
+        con_auth = auth_area or any(x.startswith("ip ospf authentication") for x in lineas)
+        if en_ospf:
+            con_ospf.append(nombre)
+            if not con_auth:
+                sin_auth.append(nombre)
+    ref_ospf = dict(cis="12.2, 12.3", nist="PR.IR-01", iso="8.20, 8.21", legal=[NCG278, L21663])
+    if not con_ospf:
+        out.append(
+            _info(f"FRR-01-{nodo}", "frr", nodo, "Autenticación OSPF", "OSPF no configurado.")
+        )
+    elif sin_auth:
+        out.append(
+            _falla(
+                f"FRR-01-{nodo}",
+                "frr",
+                nodo,
+                "OSPF sin autenticación",
+                "Alta",
+                "Interfaces OSPF sin autenticación: " + ", ".join(sin_auth),
+                "Configurar `ip ospf authentication message-digest` con clave por interfaz (o "
+                "`area 0 authentication message-digest`) en todos los vecinos a la vez.",
+                **ref_ospf,
+            )
+        )
+    else:
+        out.append(
+            _ok(
+                f"FRR-01-{nodo}",
+                "frr",
+                nodo,
+                "Autenticación OSPF",
+                "Todas las interfaces OSPF autenticadas.",
+                **ref_ospf,
+            )
+        )
+
+    ref_log = dict(cis="8.2, 8.9", nist="DE.CM-01", iso="8.15", legal=[NCG278, L21663, L21459])
+    if re.search(r"^log (syslog|file|monitor)", running, re.M):
+        out.append(
+            _ok(
+                f"FRR-02-{nodo}",
+                "frr",
+                nodo,
+                "Registro de eventos",
+                "Hay destino de logs configurado.",
+                **ref_log,
+            )
+        )
+    else:
+        out.append(
+            _falla(
+                f"FRR-02-{nodo}",
+                "frr",
+                nodo,
+                "Sin registro de eventos",
+                "Alta",
+                "No hay `log syslog` ni `log file`: los cambios y caídas de vecinos no quedan "
+                "registrados.",
+                "`log syslog informational` y reenvío al servidor syslog del lab.",
+                **ref_log,
+            )
+        )
+
+    if not re.search(r"^(password|enable password)\b", running, re.M):
+        nota = (
+            " r1 y r2 exigen RADIUS solo si se entra con ne-auth-vtysh.sh; `docker exec vtysh` "
+            "lo salta (ver hallazgo H3 del catálogo de drift)."
+            if nodo in ("r1", "r2")
+            else ""
+        )
+        out.append(
+            _falla(
+                f"FRR-03-{nodo}",
+                "frr",
+                nodo,
+                "vtysh sin contraseña local",
+                "Media",
+                "No hay `password` ni `enable password`." + nota,
+                "Definir contraseñas (cifradas) o AAA, y restringir `docker exec` en el host.",
+                cis="5.2, 6.7",
+                nist="PR.AA-03",
+                iso="8.5",
+            )
+        )
+    elif not re.search(r"^service password-encryption", running, re.M):
+        out.append(
+            _falla(
+                f"FRR-07-{nodo}",
+                "frr",
+                nodo,
+                "Contraseñas sin cifrar en la configuración",
+                "Baja",
+                "Hay contraseñas pero falta `service password-encryption`.",
+                "Agregar `service password-encryption`.",
+                cis="3.11",
+                iso="5.17",
+            )
+        )
+
+    if not re.search(r"^banner motd", running, re.M):
+        out.append(
+            _falla(
+                f"FRR-04-{nodo}",
+                "frr",
+                nodo,
+                "Sin aviso legal de acceso",
+                "Baja",
+                "No hay `banner motd`.",
+                "Banner: acceso solo para personal autorizado, actividad registrada (apoya la "
+                "persecución bajo la Ley 21.459).",
+                iso="5.10",
+                legal=[L21459],
+            )
+        )
+
+    version = (
+        det.get("version", "") + " " + (re.search(r"^frr version .*$", running, re.M) or [""])[0]
+    )
+    # Las imágenes oficiales (frr:10.0.0) también se identifican como "10.0_git":
+    # solo es "desarrollo" si la imagen no tiene una versión publicada en su etiqueta.
+    etiqueta = imagen.rsplit(":", 1)[1] if ":" in imagen else ""
+    if re.fullmatch(r"\d+\.\d+(\.\d+)?", etiqueta):
+        out.append(
+            _falla(
+                f"FRR-05-{nodo}",
+                "frr",
+                nodo,
+                f"Revisar FRR {etiqueta} contra avisos de seguridad",
+                "Baja",
+                f"Imagen oficial {imagen}.",
+                "Revisar los avisos de seguridad (CVE) de esa versión y planificar la "
+                "actualización a la última estable, probando primero en QA.",
+                cis="7.1, 7.4",
+                nist="ID.RA-01",
+                iso="8.8",
+            )
+        )
+    elif "_git" in version or "dev" in version.lower():
+        out.append(
+            _falla(
+                f"FRR-05-{nodo}",
+                "frr",
+                nodo,
+                "FRR compilado desde rama de desarrollo",
+                "Media",
+                f"Versión: {version.strip()} (imagen {imagen or '?'})",
+                "Usar una versión estable con soporte (imagen frr:<versión> publicada).",
+                cis="2.2",
+                nist="ID.AM-02",
+                iso="8.8",
+            )
+        )
+
+    vty = [
+        f"{p['proto']}/{_puerto(p['local'])} ({p.get('proceso') or '?'})"
+        for p in puertos
+        if _expuesto(p["local"]) and (_puerto(p["local"]) or 0) in range(2600, 2700)
+    ]
+    if vty:
+        out.append(
+            _falla(
+                f"FRR-06-{nodo}",
+                "frr",
+                nodo,
+                "Puertos de administración de FRR expuestos",
+                "Media",
+                "Escuchan fuera de localhost: " + ", ".join(vty),
+                "Ligar los demonios a 127.0.0.1 (opción -A 127.0.0.1 en daemons).",
+                cis="4.8",
+                nist="PR.PS-01",
+                iso="8.20",
+            )
+        )
+    return out
+
+
+# ======================================================================= fw1
+
+
+def _politicas(save: str | None) -> tuple[dict[str, str], list[str]]:
+    if not save:
+        return {}, []
+    pol, reglas, en_filter = {}, [], False
+    for linea in save.splitlines():
+        linea = linea.strip()
+        if linea == "*filter":
+            en_filter = True
+        elif linea.startswith("*"):
+            en_filter = False
+        elif en_filter and linea.startswith(":"):
+            partes = linea[1:].split()
+            pol[partes[0]] = partes[1]
+        elif en_filter and linea.startswith("-A "):
+            reglas.append(linea)
+    return pol, reglas
+
+
+def reglas_fw(nodo: str, det: dict) -> list[Hallazgo]:
+    pol, reglas = _politicas(det.get("iptables_save"))
+    sin_filter = ""
+    if not pol:
+        if not (det.get("iptables_save") or "").strip():
+            return [_nv(f"FW-00-{nodo}", "fw", nodo, "Reglas iptables", "iptables no responde")]
+        # iptables responde pero sin tabla filter: no hay ninguna regla cargada (todo ACCEPT).
+        pol = {"INPUT": "ACCEPT", "FORWARD": "ACCEPT", "OUTPUT": "ACCEPT"}
+        sin_filter = " La tabla filter no existe: no hay ninguna regla de filtrado cargada."
+    reenvia = det.get("sysctl", {}).get("net.ipv4.ip_forward") == "1"
+    out: list[Hallazgo] = []
+    ref_fw = dict(cis="4.4, 13.4", nist="PR.IR-01", iso="8.20, 8.22", legal=[NCG278, L21663])
+    if pol.get("FORWARD") != "DROP":
+        out.append(
+            _falla(
+                f"FW-01-{nodo}",
+                "fw",
+                nodo,
+                (
+                    "El firewall deja pasar todo el tráfico"
+                    if sin_filter
+                    else "Política FORWARD permisiva"
+                ),
+                "Crítica",
+                f"Política FORWARD: {pol.get('FORWARD')}.{sin_filter}"
+                + (" El equipo reenvía tráfico (ip_forward = 1)." if reenvia else ""),
+                "iptables -P FORWARD DROP y permitir solo lo necesario.",
+                **ref_fw,
+            )
+        )
+    else:
+        out.append(
+            _ok(
+                f"FW-01-{nodo}",
+                "fw",
+                nodo,
+                "Política FORWARD",
+                "FORWARD en DROP (lista blanca).",
+                **ref_fw,
+            )
+        )
+
+    entrada = [r for r in reglas if r.startswith("-A INPUT")]
+    bloquea = any(re.search(r"-j (DROP|REJECT)", r) for r in entrada)
+    if pol.get("INPUT") == "ACCEPT" and not bloquea:
+        out.append(
+            _falla(
+                f"FW-02-{nodo}",
+                "fw",
+                nodo,
+                "El firewall no protege su propio acceso",
+                "Alta",
+                f"Política INPUT ACCEPT y {len(entrada)} reglas INPUT sin bloqueo.",
+                "INPUT en DROP, permitiendo solo administración desde la red de gestión y "
+                "ESTABLISHED,RELATED.",
+                **ref_fw,
+            )
+        )
+
+    ref_log = dict(
+        cis="8.2, 13.6", nist="DE.CM-01", iso="8.15, 8.16", legal=[NCG278, L21663, L21459]
+    )
+    if any(re.search(r"-j (N?FLOG|LOG)\b", r) for r in reglas):
+        out.append(
+            _ok(
+                f"FW-03-{nodo}",
+                "fw",
+                nodo,
+                "Registro de tráfico bloqueado",
+                "Hay reglas LOG.",
+                **ref_log,
+            )
+        )
+    else:
+        out.append(
+            _falla(
+                f"FW-03-{nodo}",
+                "fw",
+                nodo,
+                "No se registra el tráfico bloqueado",
+                "Alta",
+                "Ninguna regla con destino LOG/NFLOG.",
+                'Agregar `-j LOG --log-prefix "FW1-DROP "` (con límite de tasa) antes de los '
+                "DROP y enviar al syslog del lab.",
+                **ref_log,
+            )
+        )
+
+    sysctl = det.get("sysctl", {})
+    v6_pol, v6_reglas = _politicas(det.get("ip6tables_save"))
+    ref_v6 = dict(cis="4.4", nist="PR.IR-01", iso="8.20")
+    if sysctl.get("net.ipv6.conf.all.disable_ipv6") == "1":
+        out.append(_ok(f"FW-04-{nodo}", "fw", nodo, "IPv6", "IPv6 desactivado.", **ref_v6))
+    elif det.get("ip6tables_save") is None or (
+        v6_pol.get("FORWARD", "ACCEPT") == "ACCEPT" and not v6_reglas
+    ):
+        out.append(
+            _falla(
+                f"FW-04-{nodo}",
+                "fw",
+                nodo,
+                "IPv6 activo sin filtrar",
+                "Alta",
+                "IPv6 habilitado y sin reglas ip6tables: vía para saltarse el filtrado IPv4.",
+                "Desactivar IPv6 (sysctl disable_ipv6=1) o replicar la política en ip6tables.",
+                **ref_v6,
+            )
+        )
+    else:
+        out.append(
+            _ok(f"FW-04-{nodo}", "fw", nodo, "IPv6", "ip6tables con política o reglas.", **ref_v6)
+        )
+
+    if sysctl.get("net.ipv4.conf.all.rp_filter") == "0":
+        out.append(
+            _falla(
+                f"FW-05-{nodo}",
+                "fw",
+                nodo,
+                "Sin protección contra suplantación de IP",
+                "Media",
+                "net.ipv4.conf.all.rp_filter = 0",
+                "rp_filter = 1 (estricto) o 2 (flexible si hay rutas asimétricas).",
+                cis="13.4",
+                nist="PR.IR-01",
+                iso="8.20",
+            )
+        )
+    if sysctl.get("net.ipv4.conf.all.accept_redirects") == "1":
+        out.append(
+            _falla(
+                f"FW-06-{nodo}",
+                "fw",
+                nodo,
+                "Acepta redirecciones ICMP",
+                "Baja",
+                "net.ipv4.conf.all.accept_redirects = 1",
+                "accept_redirects = 0 en todas las interfaces.",
+                cis="4.1",
+                iso="8.20",
+            )
+        )
+    salida = [r for r in reglas if r.startswith("-A OUTPUT")]
+    if pol.get("OUTPUT") == "ACCEPT" and not salida:
+        out.append(
+            _falla(
+                f"FW-07-{nodo}",
+                "fw",
+                nodo,
+                "Sin control del tráfico saliente del firewall",
+                "Baja",
+                "Política OUTPUT ACCEPT sin reglas.",
+                "Limitar la salida del propio firewall a DNS, NTP, syslog y RADIUS.",
+                cis="13.4",
+                iso="8.20",
+            )
+        )
+    return out
+
+
+# ======================================================================= RADIUS / syslog / hosts
+
+
+def reglas_radius(nodo: str, det: dict) -> list[Hallazgo]:
+    if not det.get("clients_conf"):
+        return [
+            _nv(
+                f"RAD-00-{nodo}",
+                "radius",
+                nodo,
+                "Configuración RADIUS",
+                "clients.conf no encontrado",
+            )
+        ]
+    out: list[Hallazgo] = [
+        _info(
+            f"RAD-INV-{nodo}",
+            "radius",
+            nodo,
+            "Inventario RADIUS",
+            f"{det.get('version')} · {det.get('clientes')} clientes",
+        )
+    ]
+    ref_sec = dict(cis="4.7", nist="PR.AA-01", iso="5.17", legal=[NCG278])
+    if det.get("secreto_por_defecto"):
+        out.append(
+            _falla(
+                f"RAD-01-{nodo}",
+                "radius",
+                nodo,
+                "Secreto compartido por defecto",
+                "Alta",
+                "clients.conf usa el secreto de ejemplo de FreeRADIUS (testing123).",
+                "Generar un secreto largo y aleatorio por cliente y guardarlo fuera del "
+                "repositorio.",
+                **ref_sec,
+            )
+        )
+    else:
+        out.append(
+            _ok(
+                f"RAD-01-{nodo}",
+                "radius",
+                nodo,
+                "Secreto compartido",
+                "No usa el secreto de ejemplo.",
+                **ref_sec,
+            )
+        )
+    if (det.get("usuarios_texto_plano") or 0) > 0:
+        out.append(
+            _falla(
+                f"RAD-02-{nodo}",
+                "radius",
+                nodo,
+                "Contraseñas de usuarios en texto plano",
+                "Alta",
+                f"{det['usuarios_texto_plano']} usuarios con Cleartext-Password.",
+                "Guardar hashes (por ejemplo, SSHA2-512-Password) o mover los usuarios a un "
+                "directorio (LDAP).",
+                cis="3.11, 5.2",
+                nist="PR.DS-01",
+                iso="5.17, 8.24",
+                legal=[L21719, NCG278],
+            )
+        )
+    return out
+
+
+def reglas_syslog(nodo: str, det: dict, montajes: list[str]) -> list[Hallazgo]:
+    out: list[Hallazgo] = []
+    ref_ret = dict(cis="8.9, 8.10", nist="PR.PS-04", iso="8.15", legal=[NCG278, L21663, L21459])
+    if det.get("recibe_udp") and not det.get("tls"):
+        out.append(
+            _falla(
+                f"SYS-01-{nodo}",
+                "syslog",
+                nodo,
+                "Registros recibidos sin cifrar",
+                "Media",
+                "syslog-ng recibe por UDP/red sin TLS.",
+                "Recibir por TCP con TLS (RFC 5425) desde los equipos que lo soporten.",
+                cis="3.10, 8.9",
+                nist="PR.DS-02",
+                iso="8.24",
+                legal=[L21459],
+            )
+        )
+    if not det.get("logrotate"):
+        out.append(
+            _falla(
+                f"SYS-02-{nodo}",
+                "syslog",
+                nodo,
+                "Sin retención definida de registros",
+                "Alta",
+                "No hay logrotate: los registros crecen sin control o se pierden.",
+                "Definir rotación y retención mínima de 90 días (CIS 8.10), con respaldo fuera "
+                "del contenedor.",
+                **ref_ret,
+            )
+        )
+    if not any(m.startswith("/var/log") for m in montajes):
+        out.append(
+            _falla(
+                f"SYS-03-{nodo}",
+                "syslog",
+                nodo,
+                "Registros sin almacenamiento persistente",
+                "Alta",
+                "/var/log vive dentro del contenedor: se pierde al recrear el lab.",
+                "Montar /var/log en un volumen persistente del host y respaldarlo.",
+                **ref_ret,
+            )
+        )
+    modo = (det.get("messages") or "").split()
+    if modo and modo[0][-1:] not in ("0", ""):
+        out.append(
+            _falla(
+                f"SYS-04-{nodo}",
+                "syslog",
+                nodo,
+                "Archivo de registros legible por todos",
+                "Baja",
+                f"/var/log/messages con modo {modo[0]}.",
+                "chmod 640 y grupo de lectura restringido.",
+                iso="8.15",
+            )
+        )
+    return out
+
+
+def reglas_host(nodo: str, det: dict, puertos: list[dict]) -> list[Hallazgo]:
+    abiertos = sorted(
+        {f"{p['proto']}/{_puerto(p['local'])}" for p in puertos if _expuesto(p["local"])}
+    )
+    out = [
+        _info(
+            f"HOST-INV-{nodo}",
+            "host",
+            nodo,
+            "Usuarios con consola",
+            # sync, shutdown y halt son cuentas de sistema de Alpine con "shell" especial
+            ", ".join(
+                u for u in det.get("usuarios_shell", []) if u not in ("sync", "shutdown", "halt")
+            )
+            or "ninguno",
+        )
+    ]
+    if abiertos:
+        out.append(
+            _falla(
+                f"HOST-01-{nodo}",
+                "host",
+                nodo,
+                "Servicios abiertos en un equipo de prueba",
+                "Media",
+                "Escuchando: " + ", ".join(abiertos),
+                "Cerrar los servicios que no se usen en las pruebas.",
+                cis="4.8",
+                iso="8.20",
+            )
+        )
+    return out
+
+
+# ======================================================================= AWS
+
+
+def _err(bloque: dict | None) -> str | None:
+    if not bloque:
+        return "sin datos"
+    return None if bloque.get("ok") else bloque.get("error", "error")
+
+
+def reglas_aws(c: dict) -> list[Hallazgo]:
+    eq = "Cuenta AWS"
+    if "no_verificable" in c:
+        return [_nv("AWS-00", "aws", eq, "Cuenta AWS", c["no_verificable"])]
+    out: list[Hallazgo] = []
+
+    if _err(c.get("grupos_seguridad")):
+        out.append(_nv("AWS-01", "aws", eq, "Grupos de seguridad", _err(c.get("grupos_seguridad"))))
+    else:
+        abiertos = 0
+        for sg in c["grupos_seguridad"]["datos"].get("SecurityGroups", []):
+            for perm in sg.get("IpPermissions", []):
+                rangos = [r.get("CidrIp") for r in perm.get("IpRanges", [])] + [
+                    r.get("CidrIpv6") for r in perm.get("Ipv6Ranges", [])
+                ]
+                if not any(x in ("0.0.0.0/0", "::/0") for x in rangos):
+                    continue
+                abiertos += 1
+                proto = perm.get("IpProtocol")
+                desde, hasta = perm.get("FromPort", 0), perm.get("ToPort", 65535)
+                texto = (
+                    f"{sg['GroupId']} ({sg.get('GroupName')}): "
+                    f"{proto} {desde}-{hasta} desde internet"
+                )
+                if proto == "-1":
+                    sev, rec = "Crítica", "Eliminar la regla 'todo el tráfico' abierta a internet."
+                elif proto == "tcp" and any(desde <= p <= hasta for p in PUERTOS_ADMIN):
+                    sev, rec = (
+                        "Crítica",
+                        "Cerrar el puerto de administración; usar SSM o restringir el origen.",
+                    )
+                elif proto == "tcp" and desde == hasta == 80:
+                    sev, rec = "Media", "Migrar a 443 con TLS; mantener 80 solo para redirigir."
+                elif proto == "udp" and {desde, hasta} <= {500, 4500}:
+                    sev, rec = (
+                        "Media",
+                        "Restringir IPsec al IP público del MX (único peer legítimo).",
+                    )
+                elif proto == "tcp" and desde == hasta == 443:
+                    out.append(
+                        _info(f"AWS-01-{abiertos}", "aws", sg["GroupId"], "HTTPS publicado", texto)
+                    )
+                    continue
+                else:
+                    sev, rec = "Alta", "Restringir el origen a las IP que realmente lo necesitan."
+                out.append(
+                    _falla(
+                        f"AWS-01-{abiertos}",
+                        "aws",
+                        sg["GroupId"],
+                        "Puerto abierto a todo internet",
+                        sev,
+                        texto,
+                        rec,
+                        cis="4.4, 12.2",
+                        nist="PR.IR-01",
+                        iso="8.20",
+                        legal=[NCG278, L21663],
+                    )
+                )
+        if not abiertos:
+            out.append(
+                _ok(
+                    "AWS-01", "aws", eq, "Grupos de seguridad", "Ninguna regla abierta a 0.0.0.0/0."
+                )
+            )
+
+    for res in (c.get("instancias") or {}).get("datos", {}).get("Reservations", []):
+        for i in res.get("Instances", []):
+            nombre = next(
+                (t["Value"] for t in i.get("Tags", []) if t["Key"] == "Name"), i["InstanceId"]
+            )
+            tokens = i.get("MetadataOptions", {}).get("HttpTokens")
+            ref = dict(cis="4.1", nist="PR.PS-01", iso="8.9")
+            if tokens == "required":
+                out.append(
+                    _ok(f"AWS-02-{nombre}", "aws", nombre, "IMDSv2", "IMDSv2 obligatorio.", **ref)
+                )
+            else:
+                out.append(
+                    _falla(
+                        f"AWS-02-{nombre}",
+                        "aws",
+                        nombre,
+                        "IMDSv1 permitido (metadatos sin token)",
+                        "Alta",
+                        f"HttpTokens = {tokens}: una falla SSRF puede robar las credenciales del "
+                        f"rol.",
+                        "aws ec2 modify-instance-metadata-options --http-tokens required.",
+                        **ref,
+                    )
+                )
+
+    if not _err(c.get("volumenes")):
+        sin_cifrar = [
+            v["VolumeId"]
+            for v in c["volumenes"]["datos"].get("Volumes", [])
+            if not v.get("Encrypted")
+        ]
+        ref = dict(cis="3.11", nist="PR.DS-01", iso="8.24", legal=[L21719])
+        if sin_cifrar:
+            out.append(
+                _falla(
+                    "AWS-03",
+                    "aws",
+                    eq,
+                    "Discos EBS sin cifrar",
+                    "Alta",
+                    "Sin cifrar: " + ", ".join(sin_cifrar),
+                    "Activar cifrado EBS por defecto y migrar (snapshot cifrado → volumen nuevo).",
+                    **ref,
+                )
+            )
+        else:
+            out.append(_ok("AWS-03", "aws", eq, "Cifrado EBS", "Todos los discos cifrados.", **ref))
+
+    ref_fl = dict(cis="8.2, 13.6", nist="DE.CM-01", iso="8.16", legal=[L21663])
+    if _err(c.get("flow_logs")):
+        out.append(_nv("AWS-04", "aws", eq, "VPC Flow Logs", _err(c.get("flow_logs"))))
+    elif not c["flow_logs"]["datos"].get("FlowLogs"):
+        out.append(
+            _falla(
+                "AWS-04",
+                "aws",
+                eq,
+                "Sin registro de tráfico de red (VPC Flow Logs)",
+                "Media",
+                "La VPC de las EC2 no tiene Flow Logs.",
+                "Activar Flow Logs (rechazados como mínimo) hacia CloudWatch o S3.",
+                **ref_fl,
+            )
+        )
+    else:
+        out.append(_ok("AWS-04", "aws", eq, "VPC Flow Logs", "Flow Logs activos.", **ref_fl))
+
+    ref_ct = dict(cis="8.2, 8.5", nist="DE.CM-09", iso="8.15", legal=[NCG278, L21663, L21459])
+    if _err(c.get("cloudtrail")):
+        out.append(_nv("AWS-05", "aws", eq, "CloudTrail", _err(c.get("cloudtrail"))))
+    elif not any(c.get("cloudtrail_estado", {}).values()):
+        out.append(
+            _falla(
+                "AWS-05",
+                "aws",
+                eq,
+                "Sin registro de actividad de la cuenta (CloudTrail)",
+                "Alta",
+                "No hay trail activo: no queda evidencia de quién encendió, cambió o borró "
+                "recursos.",
+                "Crear un trail multirregión con validación de integridad de logs.",
+                **ref_ct,
+            )
+        )
+    else:
+        out.append(_ok("AWS-05", "aws", eq, "CloudTrail", "Hay un trail registrando.", **ref_ct))
+
+    ref_gd = dict(cis="13.1", nist="DE.CM-01", iso="8.16", legal=[L21663])
+    gd_err = _err(c.get("guardduty"))
+    if gd_err == "SubscriptionRequiredException":
+        out.append(
+            _falla(
+                "AWS-06",
+                "aws",
+                eq,
+                "Detección de amenazas no habilitada (GuardDuty)",
+                "Media",
+                "La cuenta no está suscrita a GuardDuty (SubscriptionRequiredException).",
+                "Habilitar GuardDuty si el plan de créditos lo permite; si no, documentarlo como "
+                "riesgo aceptado y compensar con CloudTrail y Flow Logs.",
+                **ref_gd,
+            )
+        )
+    elif gd_err:
+        out.append(_nv("AWS-06", "aws", eq, "GuardDuty", gd_err))
+    elif not c["guardduty"]["datos"].get("DetectorIds"):
+        out.append(
+            _falla(
+                "AWS-06",
+                "aws",
+                eq,
+                "Detección de amenazas desactivada (GuardDuty)",
+                "Media",
+                "No hay detector de GuardDuty.",
+                "Activar GuardDuty (revisar el costo frente a los créditos).",
+                **ref_gd,
+            )
+        )
+    else:
+        out.append(_ok("AWS-06", "aws", eq, "GuardDuty", "GuardDuty activo.", **ref_gd))
+
+    pp = c.get("politica_contrasenas") or {}
+    ref_pp = dict(cis="5.2", nist="PR.AA-01", iso="5.17")
+    if pp.get("error") == "NoSuchEntity":
+        out.append(
+            _falla(
+                "AWS-07",
+                "aws",
+                eq,
+                "Sin política de contraseñas IAM",
+                "Media",
+                "La cuenta usa la política por defecto.",
+                "Mínimo 14 caracteres, complejidad y sin reutilización.",
+                **ref_pp,
+            )
+        )
+    elif pp.get("ok"):
+        pol = pp["datos"].get("PasswordPolicy", {})
+        if pol.get("MinimumPasswordLength", 0) < 14:
+            out.append(
+                _falla(
+                    "AWS-07",
+                    "aws",
+                    eq,
+                    "Política de contraseñas débil",
+                    "Baja",
+                    f"Largo mínimo {pol.get('MinimumPasswordLength')}.",
+                    "Subir a 14 caracteres como mínimo.",
+                    **ref_pp,
+                )
+            )
+        else:
+            out.append(
+                _ok("AWS-07", "aws", eq, "Política de contraseñas", "Largo mínimo ≥ 14.", **ref_pp)
+            )
+    else:
+        out.append(_nv("AWS-07", "aws", eq, "Política de contraseñas", _err(pp)))
+
+    resumen = c.get("resumen_cuenta") or {}
+    ref_mfa = dict(cis="6.3, 6.5", nist="PR.AA-03", iso="8.5", legal=[NCG278])
+    if resumen.get("ok"):
+        if resumen["datos"].get("SummaryMap", {}).get("AccountMFAEnabled") == 1:
+            out.append(_ok("AWS-08", "aws", eq, "MFA de la cuenta raíz", "Activado.", **ref_mfa))
+        else:
+            out.append(
+                _falla(
+                    "AWS-08",
+                    "aws",
+                    eq,
+                    "Cuenta raíz sin MFA",
+                    "Crítica",
+                    "AccountMFAEnabled = 0.",
+                    "Activar MFA en la cuenta raíz y no usarla en el día a día.",
+                    **ref_mfa,
+                )
+            )
+    else:
+        out.append(_nv("AWS-08", "aws", eq, "MFA de la cuenta raíz", _err(resumen)))
+
+    usuarios = c.get("usuarios_detalle", [])
+    if _err(c.get("usuarios")):
+        out.append(_nv("AWS-09", "aws", eq, "Usuarios IAM", _err(c.get("usuarios"))))
+    else:
+        sin_mfa = [u["usuario"] for u in usuarios if u.get("consola") and u.get("mfa") == 0]
+        if sin_mfa:
+            out.append(
+                _falla(
+                    "AWS-09",
+                    "aws",
+                    eq,
+                    "Usuarios con consola sin MFA",
+                    "Alta",
+                    "Sin MFA: " + ", ".join(sin_mfa),
+                    "Exigir MFA a todo usuario con acceso a la consola.",
+                    **ref_mfa,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    "AWS-09",
+                    "aws",
+                    eq,
+                    "MFA de usuarios",
+                    "Todos los usuarios con consola tienen MFA.",
+                    **ref_mfa,
+                )
+            )
+        ahora = datetime.now(timezone.utc)
+        viejas = []
+        for u in usuarios:
+            for k in u.get("keys", []):
+                creada = datetime.fromisoformat(k["creada"].replace("Z", "+00:00"))
+                if k["estado"] == "Active" and (ahora - creada).days > 90:
+                    viejas.append(f"{u['usuario']} ({(ahora - creada).days} días)")
+        if viejas:
+            out.append(
+                _falla(
+                    "AWS-10",
+                    "aws",
+                    eq,
+                    "Access keys con más de 90 días",
+                    "Media",
+                    "Keys activas antiguas: " + ", ".join(viejas),
+                    "Rotar las keys o reemplazarlas por `aws login` / roles.",
+                    cis="5.3",
+                    nist="PR.AA-01",
+                    iso="5.17",
+                )
+            )
+        compartidos = [
+            u["usuario"] for u in usuarios if u["usuario"].lower() in USUARIOS_COMPARTIDOS
+        ]
+        if compartidos:
+            out.append(
+                _falla(
+                    "AWS-11",
+                    "aws",
+                    eq,
+                    "Usuario IAM compartido por varias personas",
+                    "Alta",
+                    "Usuario(s): "
+                    + ", ".join(compartidos)
+                    + ". Varias personas usan las mismas credenciales.",
+                    "Un usuario IAM (o identidad SSO) por persona y retirar el compartido.",
+                    cis="5.1, 6.1",
+                    nist="PR.AA-01",
+                    iso="5.16",
+                    legal=[L21459, NCG278],
+                )
+            )
+
+    pres = c.get("presupuestos") or {}
+    if pres.get("ok") and not pres["datos"].get("Budgets"):
+        out.append(
+            _falla(
+                "AWS-12",
+                "aws",
+                eq,
+                "Sin alertas de presupuesto",
+                "Baja",
+                "No hay presupuestos definidos.",
+                "Crear un presupuesto con alertas al 40 % y 80 % de los créditos.",
+            )
+        )
+    elif pres.get("ok"):
+        out.append(
+            _ok(
+                "AWS-12",
+                "aws",
+                eq,
+                "Alertas de presupuesto",
+                f"{len(pres['datos']['Budgets'])} presupuestos.",
+            )
+        )
+    return out
+
+
+# ======================================================================= Meraki
+
+
+def _dato(m: dict, clave: str) -> Any:
+    b = m.get(clave) or {}
+    return b.get("datos") if b.get("ok") else None
+
+
+def reglas_meraki(m: dict) -> list[Hallazgo]:
+    eq = "Meraki DuocUC"
+    if "no_verificable" in m:
+        return [_nv("MRK-00", "meraki", eq, "Organización Meraki", m["no_verificable"])]
+    out: list[Hallazgo] = []
+    ahora = datetime.now(timezone.utc)
+
+    lic = m.get("licencias") or {}
+    ref_lic = dict(nist="ID.AM-02", iso="5.30", legal=[NCG278])
+    if lic.get("ok"):
+        exp_txt = lic["datos"].get("expirationDate", "")
+        try:
+            exp = datetime.strptime(exp_txt.replace(" UTC", ""), "%b %d, %Y").replace(
+                tzinfo=timezone.utc
+            )
+            dias = (exp - ahora).days
+        except ValueError:
+            dias = None
+        estado = lic["datos"].get("status")
+        if dias is None:
+            out.append(
+                _info("MRK-01", "meraki", eq, "Licencia", f"Estado {estado}, vence: {exp_txt}")
+            )
+        elif dias <= 7 or estado != "OK":
+            out.append(
+                _falla(
+                    "MRK-01",
+                    "meraki",
+                    eq,
+                    "Licencia por vencer o vencida",
+                    "Crítica",
+                    f"Estado {estado}; vence {exp_txt} ({dias} días).",
+                    "Renovar o planificar la migración; respaldar la configuración (SoT) antes "
+                    "del vencimiento.",
+                    **ref_lic,
+                )
+            )
+        elif dias <= 30:
+            out.append(
+                _falla(
+                    "MRK-01",
+                    "meraki",
+                    eq,
+                    "Licencia vence en menos de 30 días",
+                    "Alta",
+                    f"Vence {exp_txt} ({dias} días).",
+                    "Planificar renovación o nueva prueba; revisar los términos de Cisco antes de "
+                    "registrar otra cuenta.",
+                    **ref_lic,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    "MRK-01", "meraki", eq, "Licencia", f"Vence {exp_txt} ({dias} días).", **ref_lic
+                )
+            )
+    else:
+        out.append(
+            _nv(
+                "MRK-01",
+                "meraki",
+                eq,
+                "Licencia",
+                f"{lic.get('error')} (puede ser licenciamiento por dispositivo; revisar en el "
+                f"Dashboard)",
+            )
+        )
+
+    admins = _dato(m, "admins")
+    ref_mfa = dict(cis="6.5", nist="PR.AA-03", iso="8.5", legal=[NCG278])
+    if admins is None:
+        out.append(
+            _nv(
+                "MRK-02",
+                "meraki",
+                eq,
+                "2FA de administradores",
+                (m.get("admins") or {}).get("error"),
+            )
+        )
+    else:
+        sin = [a["nombre"] for a in admins if not a.get("dos_factores")]
+        if sin:
+            out.append(
+                _falla(
+                    "MRK-02",
+                    "meraki",
+                    eq,
+                    "Administradores sin 2FA",
+                    "Alta",
+                    f"{len(sin)} de {len(admins)} sin 2FA: " + ", ".join(sin),
+                    "Activar 2FA en todas las cuentas y exigirlo a nivel de organización (MRK-03).",
+                    **ref_mfa,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    "MRK-02",
+                    "meraki",
+                    eq,
+                    "2FA de administradores",
+                    f"Los {len(admins)} administradores tienen 2FA.",
+                    **ref_mfa,
+                )
+            )
+
+    ls = _dato(m, "login_security")
+    if ls is None:
+        out.append(
+            _nv(
+                "MRK-03",
+                "meraki",
+                eq,
+                "Seguridad de acceso al Dashboard",
+                (m.get("login_security") or {}).get("error"),
+            )
+        )
+    else:
+        controles = [
+            (
+                "MRK-03",
+                "enforceTwoFactorAuth",
+                "2FA obligatorio para toda la organización",
+                "Alta",
+                ref_mfa,
+            ),
+            (
+                "MRK-04",
+                "enforceAccountLockout",
+                "Bloqueo tras intentos fallidos",
+                "Media",
+                dict(cis="6.2", iso="8.5"),
+            ),
+            (
+                "MRK-05",
+                "enforceIdleTimeout",
+                "Cierre de sesión por inactividad",
+                "Media",
+                dict(cis="4.3", iso="8.5"),
+            ),
+            (
+                "MRK-06",
+                "enforceStrongPasswords",
+                "Contraseñas robustas obligatorias",
+                "Baja",
+                dict(cis="5.2", iso="5.17"),
+            ),
+            (
+                "MRK-07",
+                "enforceLoginIpRanges",
+                "Acceso al Dashboard solo desde IP permitidas",
+                "Baja",
+                dict(cis="6.7", iso="8.5"),
+            ),
+        ]
+        for id_, campo, titulo, sev, ref in controles:
+            if ls.get(campo):
+                out.append(_ok(id_, "meraki", eq, titulo, "Activado.", **ref))
+            else:
+                out.append(
+                    _falla(
+                        id_,
+                        "meraki",
+                        eq,
+                        f"{titulo}: desactivado",
+                        sev,
+                        f"{campo} = false",
+                        "Activarlo en Organization → Settings → Security.",
+                        **ref,
+                    )
+                )
+
+    fw = _dato(m, "firmware")
+    if fw:
+        mx = fw.get("products", {}).get("appliance", {})
+        actual = mx.get("currentVersion") or {}
+        nuevas = [
+            v
+            for v in mx.get("availableVersions", [])
+            if v.get("releaseType") == "stable"
+            and v.get("releaseDate", "") > actual.get("releaseDate", "")
+        ]
+        ref = dict(cis="7.4", nist="PR.PS-02", iso="8.8", legal=[NCG278])
+        if nuevas or actual.get("releaseType") not in (None, "stable"):
+            out.append(
+                _falla(
+                    "MRK-08",
+                    "meraki",
+                    eq,
+                    "Firmware del MX desactualizado o no estable",
+                    "Alta",
+                    f"Actual: {actual.get('shortName')} ({actual.get('releaseType')}); estables "
+                    f"más nuevas: "
+                    + (", ".join(v.get("shortName", "") for v in nuevas) or "ninguna"),
+                    "Programar la actualización a la última versión estable en una ventana "
+                    "avisada.",
+                    **ref,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    "MRK-08",
+                    "meraki",
+                    eq,
+                    "Firmware del MX",
+                    f"{actual.get('shortName')} (estable, al día).",
+                    **ref,
+                )
+            )
+
+    l3 = _dato(m, "firewall_l3")
+    if l3 is not None:
+        reglas = l3.get("rules", [])
+        deny = [r for r in reglas if r.get("policy") == "deny"]
+        ref = dict(cis="4.4, 13.4", nist="PR.IR-01", iso="8.20, 8.22", legal=[NCG278, L21663])
+        if not deny:
+            out.append(
+                _falla(
+                    "MRK-09",
+                    "meraki",
+                    eq,
+                    "Firewall L3 sin ninguna regla de bloqueo",
+                    "Alta",
+                    f"{len(reglas)} reglas, todas 'allow' (incluida la regla por defecto).",
+                    "Segmentar: bloquear entre VLAN por defecto y permitir solo los flujos "
+                    "necesarios.",
+                    **ref,
+                )
+            )
+        else:
+            out.append(
+                _falla(
+                    "MRK-09",
+                    "meraki",
+                    eq,
+                    "Política por defecto del firewall L3 permite todo",
+                    "Media",
+                    f"{len(deny)} reglas deny, pero la regla final permite todo (lista negra).",
+                    "Agregar una regla final 'deny any' y permitir explícitamente lo necesario.",
+                    **ref,
+                )
+            )
+
+    ids = m.get("ids_ips") or {}
+    ref_ids = dict(cis="13.3, 13.8", nist="DE.CM-01", iso="8.16", legal=[L21663])
+    if ids.get("ok"):
+        modo = ids["datos"].get("mode")
+        if modo == "prevention":
+            out.append(_ok("MRK-10", "meraki", eq, "IDS/IPS", "Modo prevención.", **ref_ids))
+        else:
+            out.append(
+                _falla(
+                    "MRK-10",
+                    "meraki",
+                    eq,
+                    f"IDS/IPS en modo '{modo}'",
+                    "Alta" if modo == "disabled" else "Media",
+                    f"Detección de intrusos: {modo}.",
+                    "Activar IPS en modo prevención con el conjunto 'balanced'.",
+                    **ref_ids,
+                )
+            )
+    else:
+        out.append(
+            _nv(
+                "MRK-10",
+                "meraki",
+                eq,
+                "IDS/IPS",
+                f"{ids.get('error')} (requiere licencia Advanced Security)",
+            )
+        )
+
+    mal = _dato(m, "malware")
+    if mal is not None and mal.get("mode") != "enabled":
+        out.append(
+            _falla(
+                "MRK-11",
+                "meraki",
+                eq,
+                "Protección antimalware desactivada",
+                "Media",
+                f"AMP: {mal.get('mode')}.",
+                "Activar Advanced Malware Protection.",
+                cis="10.1",
+                nist="DE.CM-01",
+                iso="8.7",
+            )
+        )
+    cf = _dato(m, "filtro_contenido")
+    if cf is not None and not cf.get("blockedUrlCategories"):
+        out.append(
+            _falla(
+                "MRK-12",
+                "meraki",
+                eq,
+                "Sin filtro de contenido",
+                "Baja",
+                "No hay categorías bloqueadas.",
+                "Bloquear categorías de malware, phishing y botnets.",
+                cis="9.3",
+                iso="8.23",
+            )
+        )
+
+    sysl = _dato(m, "syslog")
+    ref_sys = dict(cis="8.2, 8.9", nist="DE.CM-01", iso="8.15", legal=[NCG278, L21663, L21459])
+    if sysl is not None:
+        if sysl.get("servers"):
+            out.append(
+                _ok(
+                    "MRK-13",
+                    "meraki",
+                    eq,
+                    "Envío de registros a syslog",
+                    f"{len(sysl['servers'])} servidor(es).",
+                    **ref_sys,
+                )
+            )
+        else:
+            out.append(
+                _falla(
+                    "MRK-13",
+                    "meraki",
+                    eq,
+                    "Los MX no envían registros a syslog",
+                    "Alta",
+                    "No hay servidores syslog configurados.",
+                    "Enviar eventos de seguridad, flujos y URLs al syslog del lab (por el túnel).",
+                    **ref_sys,
+                )
+            )
+
+    snmp = _dato(m, "snmp_red") or {}
+    snmp_org = _dato(m, "snmp_org") or {}
+    if snmp.get("access") == "community" or snmp_org.get("v2cEnabled"):
+        out.append(
+            _falla(
+                "MRK-14",
+                "meraki",
+                eq,
+                "SNMP v2c habilitado",
+                "Media",
+                "SNMP con comunidad (sin cifrado ni autenticación fuerte).",
+                "Usar SNMPv3 o desactivarlo.",
+                cis="4.6",
+                iso="8.21",
+            )
+        )
+
+    al = _dato(m, "alertas")
+    if al is not None:
+        dest = al.get("defaultDestinations", {})
+        if not (
+            dest.get("emails")
+            or dest.get("allAdmins")
+            or dest.get("httpServerIds")
+            or dest.get("snmp")
+        ):
+            out.append(
+                _falla(
+                    "MRK-15",
+                    "meraki",
+                    eq,
+                    "Alertas sin destinatarios",
+                    "Media",
+                    "Nadie recibe las alertas del Dashboard.",
+                    "Enviar alertas a los administradores: la Ley 21.663 exige reportar "
+                    "incidentes en 3 horas.",
+                    cis="8.11",
+                    nist="DE.AE-06",
+                    iso="5.25",
+                    legal=[L21663],
+                )
+            )
+
+    ws = _dato(m, "warm_spare")
+    if ws is not None and not ws.get("enabled"):
+        out.append(
+            _falla(
+                "MRK-16",
+                "meraki",
+                eq,
+                "Sin alta disponibilidad entre los dos MX",
+                "Media",
+                "Warm spare desactivado.",
+                "Configurar el segundo MX como respaldo (warm spare).",
+                nist="PR.IR-03",
+                iso="8.14",
+            )
+        )
+
+    peers = _dato(m, "vpn_terceros")
+    for p in (peers or {}).get("peers", []):
+        texto = f"{p.get('ikeVersion')} {p.get('ipsecPoliciesPreset')} {p.get('ipsecPolicies')}"
+        if (
+            str(p.get("ikeVersion")) == "1"
+            or p.get("ipsecPoliciesPreset") == "default"
+            or DEBILES_IPSEC.search(str(p.get("ipsecPolicies")))
+        ):
+            out.append(
+                _falla(
+                    f"MRK-17-{p.get('name')}",
+                    "meraki",
+                    eq,
+                    "VPN IPsec con cifrado débil o IKEv1",
+                    "Alta",
+                    f"Peer {p.get('name')}: {texto}",
+                    "IKEv2, AES-256-GCM, SHA-256 o superior y grupo DH 14 o mayor.",
+                    cis="3.10",
+                    nist="PR.DS-02",
+                    iso="8.24",
+                    legal=[L21719],
+                )
+            )
+
+    for clave, nombre in (("port_forwarding", "Redirección de puertos"), ("nat_1a1", "NAT 1:1")):
+        reglas = (_dato(m, clave) or {}).get("rules", [])
+
+        def _origenes(r: dict) -> list[str]:
+            # Port forwarding: allowedIps en la regla. NAT 1:1: dentro de cada allowedInbound.
+            ips = list(r.get("allowedIps", []))
+            for entrada in r.get("allowedInbound", []):
+                ips += entrada.get("allowedIps", [])
+            return [str(x).lower() for x in ips]
+
+        abiertas = [r for r in reglas if "any" in _origenes(r)]
+        if abiertas:
+            out.append(
+                _falla(
+                    f"MRK-18-{clave}",
+                    "meraki",
+                    eq,
+                    f"{nombre} abierta a cualquier origen",
+                    "Alta",
+                    f"{len(abiertas)} reglas con allowedIps = any.",
+                    "Restringir el origen.",
+                    cis="4.4",
+                    iso="8.20",
+                )
+            )
+
+    aj = _dato(m, "ajustes_red") or {}
+    if aj.get("remoteStatusPageEnabled"):
+        out.append(
+            _falla(
+                "MRK-19",
+                "meraki",
+                eq,
+                "Página de estado remota habilitada",
+                "Media",
+                "remoteStatusPageEnabled = true.",
+                "Desactivarla.",
+                cis="4.8",
+                iso="8.20",
+            )
+        )
+
+    disp = _dato(m, "dispositivos")
+    if disp is not None:
+        mx = [d for d in disp if str(d.get("model", "")).startswith("MX")]
+        sin_red = [d.get("name") or d.get("serial") for d in mx if not d.get("networkId")]
+        out.append(
+            _info(
+                "MRK-INV",
+                "meraki",
+                eq,
+                "Inventario de MX",
+                "; ".join(f"{d.get('name')} {d.get('model')} fw {d.get('firmware')}" for d in mx),
+            )
+        )
+        if sin_red:
+            out.append(
+                _falla(
+                    "MRK-20",
+                    "meraki",
+                    eq,
+                    "MX sin asignar a una red",
+                    "Media",
+                    "Sin red: " + ", ".join(sin_red),
+                    "Asignarlo a la red (por ejemplo, como warm spare).",
+                    nist="ID.AM-01",
+                    iso="5.9",
+                )
+            )
+    return out
+
+
+# ======================================================================= GitHub
+
+
+def reglas_github(g: dict) -> list[Hallazgo]:
+    eq = f"GitHub {g.get('repo', '')}"
+    if "no_verificable" in g:
+        return [_nv("GH-00", "github", eq, "Repositorio", g["no_verificable"])]
+    out: list[Hallazgo] = []
+    info = (g.get("repo_info") or {}).get("datos") or {}
+    # Sin permiso de administrador GitHub responde 404 o esconde campos aunque estén activos.
+    admin = bool((info.get("permissions") or {}).get("admin"))
+    rama = (g.get("rama_info") or {}).get("datos") or {}
+    prot = g.get("proteccion") or {}
+    ref = dict(cis="16.1", nist="PR.PS-01", iso="8.4, 8.32", legal=[NCG278])
+    if rama.get("protected") is False:
+        out.append(
+            _falla(
+                "GH-01",
+                "github",
+                eq,
+                f"La rama {rama.get('name', 'main')} no tiene protección",
+                "Media",
+                "Cualquiera con permiso de escritura puede subir directo o reescribir su historia. "
+                "En repositorios privados, la protección de ramas requiere GitHub Pro/Team.",
+                "Dueño del repositorio: activar GitHub Pro gratis con el Student Developer Pack "
+                "(GitHub Education) y exigir PR con revisión y sin push forzado. Mientras, "
+                "compensar con el acuerdo de PR cortas revisadas.",
+                **ref,
+            )
+        )
+    elif rama.get("protected") and not prot.get("ok"):
+        out.append(
+            _ok(
+                "GH-01",
+                "github",
+                eq,
+                "Protección de main",
+                "La rama está protegida (el detalle requiere permisos de administrador).",
+                **ref,
+            )
+        )
+    elif prot.get("ok"):
+        d = prot["datos"]
+        revisiones = d.get("required_pull_request_reviews")
+        forzar = (d.get("allow_force_pushes") or {}).get("enabled")
+        if revisiones and not forzar:
+            out.append(
+                _ok(
+                    "GH-01",
+                    "github",
+                    eq,
+                    "Protección de main",
+                    "PR con revisión obligatoria y sin push forzado.",
+                    **ref,
+                )
+            )
+        else:
+            out.append(
+                _falla(
+                    "GH-01",
+                    "github",
+                    eq,
+                    "Protección de main incompleta",
+                    "Media",
+                    f"Revisión obligatoria: {bool(revisiones)}; push forzado permitido: "
+                    f"{bool(forzar)}.",
+                    "Exigir PR con 1 revisión y bloquear el push forzado.",
+                    **ref,
+                )
+            )
+    elif prot.get("error") == "HTTP 403":
+        out.append(
+            _falla(
+                "GH-01",
+                "github",
+                eq,
+                "main sin protección (no disponible en el plan)",
+                "Media",
+                "La protección de ramas no está disponible para repositorios privados en el plan "
+                "gratuito.",
+                "Compensar con el acuerdo de PR cortas y revisión, o evaluar GitHub Pro/Education.",
+                **ref,
+            )
+        )
+    else:
+        out.append(
+            _falla(
+                "GH-01",
+                "github",
+                eq,
+                "main sin protección",
+                "Alta",
+                "Cualquiera con escritura puede subir directo a main o reescribir su historia.",
+                "Activar protección de rama: PR obligatoria, revisión y sin push forzado.",
+                **ref,
+            )
+        )
+
+    sa = info.get("security_and_analysis") or {}
+    escaneo = (sa.get("secret_scanning") or {}).get("status")
+    if not sa and not admin:
+        out.append(
+            _nv("GH-02", "github", eq, "Escaneo de secretos", "requiere permisos de administrador")
+        )
+    elif escaneo != "enabled":
+        out.append(
+            _falla(
+                "GH-02",
+                "github",
+                eq,
+                "Escaneo de secretos de GitHub no activo",
+                "Media",
+                f"secret_scanning: {escaneo or 'no disponible'}.",
+                "Activarlo si el plan lo permite; mientras, detect-secrets en el CI y antes de "
+                "cada commit.",
+                cis="16.12",
+                nist="PR.DS-01",
+                iso="5.17",
+            )
+        )
+    alertas = g.get("alertas_vulnerabilidades") or {}
+    if alertas.get("ok"):
+        out.append(
+            _ok("GH-03", "github", eq, "Alertas de dependencias vulnerables", "Dependabot activo.")
+        )
+    elif alertas.get("error") == "HTTP 404" and not admin:
+        out.append(
+            _nv(
+                "GH-03",
+                "github",
+                eq,
+                "Alertas de dependencias",
+                "requiere permisos de administrador (GitHub responde 404 a los demás)",
+            )
+        )
+    elif alertas.get("error") == "HTTP 404":
+        out.append(
+            _falla(
+                "GH-03",
+                "github",
+                eq,
+                "Alertas de dependencias vulnerables desactivadas",
+                "Media",
+                "Dependabot alerts desactivado"
+                + (
+                    ""
+                    if g.get("archivos", {}).get(".github/dependabot.yml")
+                    else "; sin dependabot.yml"
+                ),
+                "Activar Dependabot alerts y agregar .github/dependabot.yml para pip y GitHub "
+                "Actions.",
+                cis="7.4, 16.4",
+                nist="ID.RA-01",
+                iso="8.8",
+            )
+        )
+    else:
+        out.append(_nv("GH-03", "github", eq, "Alertas de dependencias", alertas.get("error")))
+
+    colab = _dato(g, "colaboradores")
+    if colab is not None:
+        out.append(
+            _info(
+                "GH-04",
+                "github",
+                eq,
+                "Colaboradores y permisos",
+                ", ".join(f"{c['login']} ({c['permisos']})" for c in colab),
+            )
+        )
+
+    ds = g.get("detect_secrets") or {}
+    ref_ds = dict(cis="3.11", nist="PR.DS-01", iso="5.17, 8.4", legal=[L21719, NCG278])
+    if not ds.get("ok"):
+        out.append(_nv("GH-05", "github", eq, "Secretos en el repositorio", ds.get("error")))
+    elif ds["hallazgos"]:
+        # Las cadenas de alta entropía suelen ser falsos positivos (código en base64);
+        # las coincidencias por palabra clave (password, secret...) casi siempre son reales.
+        entropia = ("Base64 High Entropy String", "Hex High Entropy String")
+        clave = [h for h in ds["hallazgos"] if h["tipo"] not in entropia]
+        resto = [h for h in ds["hallazgos"] if h["tipo"] in entropia]
+
+        def _archivos(lista: list[dict]) -> str:
+            return ", ".join(sorted({h["archivo"].replace("\\", "/") for h in lista})[:15])
+
+        if clave:
+            out.append(
+                _falla(
+                    "GH-05",
+                    "github",
+                    eq,
+                    "Secretos o contraseñas escritos en el repositorio",
+                    "Alta",
+                    f"{len(clave)} coincidencias por palabra clave en: {_archivos(clave)}",
+                    "Sacar las contraseñas del repositorio (variables de entorno o plantillas "
+                    "con marcadores), cambiarlas, y registrar los falsos positivos en "
+                    ".secrets.baseline.",
+                    **ref_ds,
+                )
+            )
+        if resto:
+            out.append(
+                _falla(
+                    "GH-08",
+                    "github",
+                    eq,
+                    "Cadenas de alta entropía por revisar",
+                    "Baja",
+                    f"{len(resto)} cadenas (probables falsos positivos: código en base64) en: "
+                    f"{_archivos(resto)}",
+                    "Revisarlas una vez y registrarlas en .secrets.baseline para que no vuelvan "
+                    "a aparecer.",
+                    cis="3.11",
+                    iso="5.17",
+                )
+            )
+    else:
+        out.append(
+            _ok(
+                "GH-05",
+                "github",
+                eq,
+                "Secretos en el repositorio",
+                "detect-secrets sin coincidencias.",
+                **ref_ds,
+            )
+        )
+
+    archivos = g.get("archivos", {})
+    if not (archivos.get(".github/CODEOWNERS") or archivos.get("CODEOWNERS")):
+        out.append(
+            _falla(
+                "GH-06",
+                "github",
+                eq,
+                "Sin CODEOWNERS",
+                "Baja",
+                "No hay dueños definidos por carpeta.",
+                "Agregar .github/CODEOWNERS por rol (04_Source_of_Truth → R2, etc.).",
+                iso="8.32",
+            )
+        )
+    if g.get("gitignore_env"):
+        out.append(_ok("GH-07", "github", eq, ".env excluido de Git", ".gitignore excluye .env."))
+    else:
+        out.append(
+            _falla(
+                "GH-07",
+                "github",
+                eq,
+                ".env no está excluido de Git",
+                "Alta",
+                ".gitignore no ignora .env.",
+                "Agregar .env y *.env a .gitignore.",
+                cis="3.11",
+                iso="5.17",
+                legal=[L21719],
+            )
+        )
+    return out
+
+
+# ======================================================================= entrada
+
+
+def evaluar(datos: dict) -> list[Hallazgo]:
+    """Aplica todas las reglas a lo que se haya recolectado."""
+    hallazgos: list[Hallazgo] = []
+    entorno = datos.get("entorno", "QA")
+    componentes = (
+        ("ec2", "EC2", lambda d: reglas_ec2(d, entorno)),
+        ("aws", "Cuenta AWS", reglas_aws),
+        ("meraki", "Meraki DuocUC", reglas_meraki),
+        ("github", "GitHub", reglas_github),
+    )
+    for clave, equipo, regla in componentes:
+        if clave not in datos:
+            continue
+        try:
+            hallazgos += regla(datos[clave])
+        except Exception as exc:  # noqa: BLE001 - un formato inesperado no detiene la auditoría
+            hallazgos.append(
+                _nv(
+                    f"{clave.upper()}-ERR",
+                    clave,
+                    equipo,
+                    "Error al evaluar las reglas",
+                    f"{type(exc).__name__}: {exc}. Revisar datos.json y ajustar la regla.",
+                )
+            )
+    return hallazgos
