@@ -62,27 +62,46 @@ def detect_secrets_exe() -> str | None:
     return None
 
 
+def _meraki(args: argparse.Namespace) -> dict:
+    key = os.environ.get(args.meraki_env, "")
+    if not key:
+        return {"no_verificable": f"Variable {args.meraki_env} no definida"}
+    cliente = col_meraki.MerakiLectura(key)
+    return col_meraki.recolectar(cliente, args.meraki_org, args.meraki_red)
+
+
 def recolectar(args: argparse.Namespace) -> dict:
     pedidos = [c.strip() for c in args.componentes.split(",") if c.strip()]
     datos: dict = {"entorno": args.entorno, "version": __version__}
     aws = col_aws.Aws(args.perfil, args.region)
-    if "ec2" in pedidos:
-        print(f"[EC2 {args.entorno}] servidor y contenedores del lab")
-        datos["ec2"] = col_aws.recolectar_ec2(aws, args.entorno)
-    if "aws" in pedidos:
-        print("[AWS] cuenta, grupos de seguridad, IAM, registros")
-        datos["aws"] = col_aws.recolectar_cuenta(aws)
-    if "meraki" in pedidos:
-        print("[Meraki] organización y MX (solo GET)")
-        key = os.environ.get(args.meraki_env, "")
-        if not key:
-            datos["meraki"] = {"no_verificable": f"Variable {args.meraki_env} no definida"}
-        else:
-            cliente = col_meraki.MerakiLectura(key)
-            datos["meraki"] = col_meraki.recolectar(cliente, args.meraki_org, args.meraki_red)
-    if "github" in pedidos:
-        print("[GitHub] repositorio y detect-secrets")
-        datos["github"] = col_github.recolectar(RAIZ, detect_secrets_exe())
+    tareas = (
+        (
+            "ec2",
+            f"[EC2 {args.entorno}] servidor y contenedores del lab",
+            lambda: col_aws.recolectar_ec2(aws, args.entorno),
+        ),
+        (
+            "aws",
+            "[AWS] cuenta, grupos de seguridad, IAM, registros",
+            lambda: col_aws.recolectar_cuenta(aws),
+        ),
+        ("meraki", "[Meraki] organización y MX (solo GET)", lambda: _meraki(args)),
+        (
+            "github",
+            "[GitHub] repositorio y detect-secrets",
+            lambda: col_github.recolectar(RAIZ, detect_secrets_exe()),
+        ),
+    )
+    for clave, titulo, tarea in tareas:
+        if clave not in pedidos:
+            continue
+        print(titulo, flush=True)
+        try:
+            datos[clave] = tarea()
+        except Exception as exc:  # noqa: BLE001 - un componente que falla no detiene el resto
+            # El mensaje nunca incluye la API key: solo el tipo de error y su texto.
+            print(f"  ERROR en {clave}: {type(exc).__name__}: {exc}", flush=True)
+            datos[clave] = {"no_verificable": f"Error al recolectar: {type(exc).__name__}: {exc}"}
     return datos
 
 

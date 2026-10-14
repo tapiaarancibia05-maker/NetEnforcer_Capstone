@@ -25,7 +25,9 @@ def _gh() -> str | None:
 
 
 def gh_api(gh: str, ruta: str) -> tuple[bool, Any]:
-    p = subprocess.run([gh, "api", ruta], capture_output=True, text=True, timeout=60)
+    p = subprocess.run(
+        [gh, "api", ruta], capture_output=True, encoding="utf-8", errors="replace", timeout=60
+    )
     if p.returncode != 0:
         m = _HTTP.search(p.stderr)
         return False, f"HTTP {m.group(1)}" if m else p.stderr.strip()[:200]
@@ -37,7 +39,10 @@ def gh_api(gh: str, ruta: str) -> tuple[bool, Any]:
 
 def repo_desde_git(raiz: Path) -> str | None:
     p = subprocess.run(
-        ["git", "-C", str(raiz), "remote", "get-url", "origin"], capture_output=True, text=True
+        ["git", "-C", str(raiz), "remote", "get-url", "origin"],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
     )
     m = re.search(r"github\.com[:/](.+?/.+?)(\.git)?$", p.stdout.strip())
     return m.group(1) if m else None
@@ -49,7 +54,8 @@ def detect_secrets(raiz: Path, ejecutable: str | None) -> dict:
     p = subprocess.run(
         [ejecutable, "scan", "--exclude-files", r"(^|/)(Local_NoGit|venv|\.venv|node_modules)/"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=raiz,
         timeout=600,
     )

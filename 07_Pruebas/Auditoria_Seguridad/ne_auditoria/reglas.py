@@ -1377,7 +1377,24 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
         except ValueError:
             dias = None
         estado = lic["datos"].get("status")
-        if dias is None:
+        if estado != "OK":
+            # p. ej. "License Required" con vencimiento "N/A": la organización no tiene licencia.
+            out.append(
+                _falla(
+                    "MRK-01",
+                    "meraki",
+                    eq,
+                    "La organización Meraki no tiene una licencia válida",
+                    "Crítica",
+                    f"Estado de licencias: '{estado}'; vencimiento: {exp_txt or 'sin fecha'}.",
+                    "Revisar Organization → License info en el Dashboard: aplicar o renovar la "
+                    "licencia (sin ella los MX pueden dejar de operar y de recibir firmware). "
+                    "Respaldar la configuración (SoT) y revisar los términos de Cisco antes de "
+                    "registrar otra cuenta de prueba.",
+                    **ref_lic,
+                )
+            )
+        elif dias is None:
             out.append(
                 _info("MRK-01", "meraki", eq, "Licencia", f"Estado {estado}, vence: {exp_txt}")
             )
@@ -1635,7 +1652,17 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
         )
 
     mal = _dato(m, "malware")
-    if mal is not None and mal.get("mode") != "enabled":
+    if mal is None and (m.get("malware") or {}).get("error"):
+        out.append(
+            _nv(
+                "MRK-11",
+                "meraki",
+                eq,
+                "Protección antimalware",
+                f"{m['malware']['error']} (requiere licencia Advanced Security)",
+            )
+        )
+    elif mal is not None and mal.get("mode") != "enabled":
         out.append(
             _falla(
                 "MRK-11",
@@ -1696,7 +1723,11 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
 
     snmp = _dato(m, "snmp_red") or {}
     snmp_org = _dato(m, "snmp_org") or {}
-    if snmp.get("access") == "community" or snmp_org.get("v2cEnabled"):
+    if snmp.get("access") == "none" and not snmp_org.get("v2cEnabled"):
+        out.append(
+            _ok("MRK-14", "meraki", eq, "SNMP", "SNMP desactivado en la red y sin v2c en la org.")
+        )
+    elif snmp.get("access") == "community" or snmp_org.get("v2cEnabled"):
         out.append(
             _falla(
                 "MRK-14",
@@ -1738,7 +1769,20 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
             )
 
     ws = _dato(m, "warm_spare")
-    if ws is not None and not ws.get("enabled"):
+    if ws is not None and ws.get("enabled"):
+        out.append(
+            _ok(
+                "MRK-16",
+                "meraki",
+                eq,
+                "Alta disponibilidad entre los dos MX",
+                f"Warm spare activo (principal {ws.get('primarySerial')}, respaldo "
+                f"{ws.get('spareSerial')}).",
+                nist="PR.IR-03",
+                iso="8.14",
+            )
+        )
+    elif ws is not None:
         out.append(
             _falla(
                 "MRK-16",
@@ -1770,6 +1814,20 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                     "Alta",
                     f"Peer {p.get('name')}: {texto}",
                     "IKEv2, AES-256-GCM, SHA-256 o superior y grupo DH 14 o mayor.",
+                    cis="3.10",
+                    nist="PR.DS-02",
+                    iso="8.24",
+                    legal=[L21719],
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    f"MRK-17-{p.get('name')}",
+                    "meraki",
+                    eq,
+                    "Cifrado de la VPN IPsec",
+                    f"Peer {p.get('name')}: IKEv{p.get('ikeVersion')}, sin algoritmos débiles.",
                     cis="3.10",
                     nist="PR.DS-02",
                     iso="8.24",
@@ -1818,6 +1876,27 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                 iso="8.20",
             )
         )
+    auth_local = (aj.get("localStatusPage") or {}).get("authentication") or {}
+    if aj.get("localStatusPageEnabled") and not (
+        auth_local.get("enabled") and auth_local.get("passwordSet")
+    ):
+        out.append(
+            _falla(
+                "MRK-21",
+                "meraki",
+                eq,
+                "Página de estado local sin contraseña propia",
+                "Media",
+                f"Página local activa; autenticación {auth_local.get('enabled')}, usuario "
+                f"'{auth_local.get('username')}', contraseña propia definida: "
+                f"{auth_local.get('passwordSet')}.",
+                "Definir una contraseña robusta para la página local (Network-wide → General) o "
+                "desactivarla si no se usa.",
+                cis="4.7",
+                nist="PR.AA-01",
+                iso="5.17",
+            )
+        )
 
     disp = _dato(m, "dispositivos")
     if disp is not None:
@@ -1832,6 +1911,31 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                 "; ".join(f"{d.get('name')} {d.get('model')} fw {d.get('firmware')}" for d in mx),
             )
         )
+        actual = (
+            (((_dato(m, "firmware") or {}).get("products") or {}).get("appliance") or {}).get(
+                "currentVersion"
+            )
+            or {}
+        ).get("shortName", "")
+        reportan = sorted({str(d.get("firmware")) for d in mx if d.get("firmware")})
+        # La red indica "MX 26.1.7.1" y el equipo "wired-26-1-7-1": se comparan solo los números.
+        num = re.findall(r"\d+", actual)
+        if num and reportan and any(re.findall(r"\d+", f) != num for f in reportan):
+            out.append(
+                _falla(
+                    "MRK-22",
+                    "meraki",
+                    eq,
+                    "Firmware de los MX distinto del configurado en la red",
+                    "Baja",
+                    f"La red indica {actual}; los equipos reportan: {', '.join(reportan)}.",
+                    "Verificar en Organization → Firmware upgrades si la actualización está "
+                    "pendiente (un equipo sin licencia o sin conexión no se actualiza).",
+                    cis="7.4",
+                    nist="PR.PS-02",
+                    iso="8.8",
+                )
+            )
         if sin_red:
             out.append(
                 _falla(

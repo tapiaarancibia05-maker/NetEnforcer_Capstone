@@ -1492,6 +1492,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   sin red; pasan `black`, `flake8` y `detect-secrets`.
 
 
+### 2026-10-14 — Auditoría de seguridad: correcciones tras la validación con Meraki (R4)
+- **Fase:** 7 — Testing
+- **Qué:** cada componente (EC2, AWS, Meraki, GitHub) queda aislado: si uno falla, la corrida
+  sigue y lo reporta como "no verificable" sin exponer la API key. Cliente Meraki tolerante a
+  cortes de red y SSL; salida de `aws`/`gh` leída en UTF-8. Reglas de Meraki ajustadas con datos
+  reales: licencia en estado distinto de OK = crítica; antimalware no verificable sin licencia;
+  nueva regla de página de estado local sin contraseña; aviso si el firmware de los equipos
+  difiere del configurado en la red; ahora se informa también lo que cumple (warm spare, VPN,
+  SNMP).
+- **Por qué:** la primera corrida con la API key de R4 falló sin resultados y mostró que la
+  licencia de la organización estaba marcada solo como información.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/` (auditoria.py, ne_auditoria/, tests/)
+- **Notas:** corrida real de Meraki el 14-10: 11 fallas (crítica: organización sin licencia
+  válida, "License Required"; altas: 2FA no obligatorio y 2 administradores sin 2FA, firewall L3
+  sin reglas de bloqueo, MX sin syslog). Cumple: warm spare entre los 2 MX, VPN IKEv2
+  AES-256/SHA-256/grupo 14, SNMP apagado. 39 pruebas sin red; pasan `black`, `flake8` y
+  `detect-secrets`.
+
 ---
 
 ## Plantilla para copiar
