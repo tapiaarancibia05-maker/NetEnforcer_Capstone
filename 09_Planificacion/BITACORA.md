@@ -1472,6 +1472,26 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `netenforcer-pipeline-ec2.sh`; bitácora.
 - **Notas:** un exit del pipeline por drift no falla el boot (`LAB_BOOT_OK`).
 
+### 2026-10-14 — Auditoría de seguridad automatizada de la topología (R4)
+- **Fase:** 7 — Testing
+- **Qué:** herramienta de auditoría de solo lectura en `07_Pruebas/Auditoria_Seguridad/`.
+  Revisa la EC2 y los contenedores del lab (por SSM), la cuenta AWS, los 2 MX100 (Dashboard
+  API, solo GET) y el repositorio GitHub. Compara contra una línea base con referencias a la
+  NCG 278 de la Superintendencia de Pensiones, las leyes 21.663, 21.719 y 21.459, CIS
+  Controls v8.1, NIST CSF 2.0 e ISO/IEC 27002:2022. Entrega un informe HTML con filtros, un CSV
+  de correcciones con responsable y borradores de mensajes para los buzones del equipo.
+- **Por qué:** auditar antes de proponer la configuración base de cada equipo (acuerdo del
+  equipo; firewalls = R4, FRR/hosts/EC2 = R1, RADIUS/syslog/AWS/GitHub = R2).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/` (nuevo)
+- **Notas:** primera corrida real en QA (sandbox) el 14-10: 59 fallas (2 críticas: fw1 sin
+  ninguna regla de filtrado y reenviando tráfico; puerto 22 abierto a internet en el grupo de
+  seguridad). Los resultados quedan fuera de Git (`Local_NoGit/`) porque describen
+  debilidades. Los secretos nunca se guardan (se ocultan en origen) y de Meraki no se guardan
+  correos de administradores (minimización, Ley 21.719). PRD bloqueado salvo
+  `--permitir-prd`. Pendiente: validar el colector de Meraki con la API key de R4. 35 pruebas
+  sin red; pasan `black`, `flake8` y `detect-secrets`.
+
+
 ---
 
 ## Plantilla para copiar

@@ -1,0 +1,193 @@
+"""Reglas de la línea base sobre datos simulados."""
+
+from ne_auditoria.modelo import Hallazgo
+from ne_auditoria.reglas import evaluar, reglas_ec2, reglas_meraki
+
+
+def _por_id(hallazgos):
+    return {h.id: h for h in hallazgos}
+
+
+def test_ec2_detecta_debilidades_del_host(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-01"].estado == "falla" and h["EC2-01"].severidad == "Alta"
+    assert h["EC2-04"].estado == "falla"  # HTTP sin TLS
+    assert h["EC2-05"].estado == "falla" and "50080" in h["EC2-05"].evidencia
+    assert "8000" not in h["EC2-05"].evidencia  # uvicorn en 127.0.0.1 no cuenta
+    assert h["EC2-06"].estado == "falla"  # .env 644
+    assert h["EC2-07"].estado == "cumple"
+    assert h["EC2-12"].estado == "falla" and "latest" in h["EC2-12"].evidencia
+    assert h["EC2-01"].responsable == "R1 (Constanza)"
+
+
+def test_ec2_no_verificable_si_esta_apagada():
+    h = reglas_ec2({"no_verificable": "apagada"}, "QA")
+    assert len(h) == 1 and h[0].estado == "no_verificable"
+
+
+def test_frr_ospf_sin_autenticacion_solo_en_interfaces_ospf(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    falla = h["FRR-01-r1"]
+    assert falla.estado == "falla" and "eth1" in falla.evidencia
+    assert "eth4" not in falla.evidencia  # eth4 no está en ninguna red OSPF
+    assert h["FRR-02-r1"].estado == "falla"  # sin log syslog
+    assert "docker exec" in h["FRR-03-r1"].evidencia  # nota de r1/r2
+    assert h["FRR-05-r1"].estado == "falla"  # 10.0_git
+    assert h["FRR-06-r1"].estado == "falla"  # 2604 expuesto
+
+
+def test_frr_cumple_con_autenticacion_y_logs(datos_lab):
+    c = datos_lab["ec2"]["contenedores"]["lista"][0]
+    c["detalle"]["running"] = (
+        "frr version 10.0.0\nhostname r1\nlog syslog informational\npassword x\n"
+        "service password-encryption\nbanner motd line hola\n"
+        "interface eth1\n ip address 10.1.12.1/24\n ip ospf authentication message-digest\n"
+        "exit\nrouter ospf\n network 10.1.12.0/24 area 0\nexit\n"
+    )
+    c["puertos"] = []
+    c["detalle"]["version"] = "FRRouting 10.0.0"
+    h = _por_id(evaluar(datos_lab))
+    assert h["FRR-01-r1"].estado == "cumple"
+    assert h["FRR-02-r1"].estado == "cumple"
+    assert "FRR-03-r1" not in h and "FRR-04-r1" not in h
+    assert h["FRR-05-r1"].severidad == "Baja"  # solo recordatorio de CVE
+
+
+def test_fw1(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert h["FW-01-fw1"].estado == "cumple"  # FORWARD DROP
+    assert h["FW-02-fw1"].severidad == "Alta"  # INPUT ACCEPT sin bloqueo
+    assert h["FW-03-fw1"].estado == "falla"  # sin LOG
+    assert h["FW-04-fw1"].estado == "falla"  # IPv6 sin ip6tables
+    assert h["FW-05-fw1"].estado == "falla"
+    assert h["FW-01-fw1"].responsable == "R4 (Giovanni)"
+
+
+def test_radius_y_syslog(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert h["RAD-01-radius"].estado == "falla"
+    assert h["RAD-02-radius"].estado == "falla"
+    assert h["SYS-02-syslog"].severidad == "Alta"
+    assert h["SYS-03-syslog"].estado == "falla"
+    assert h["SYS-04-syslog"].severidad == "Baja"
+    assert h["RAD-01-radius"].responsable == "R2 (Cristian)"
+
+
+def test_aws(datos_lab):
+    hs = evaluar(datos_lab)
+    h = _por_id(hs)
+    sg = [x for x in hs if x.id.startswith("AWS-01-")]
+    assert {x.severidad for x in sg} == {"Media", "Crítica"}  # 80 y 22
+    assert h["AWS-02-netenforcer-sandbox"].estado == "falla"
+    assert h["AWS-03"].estado == "falla"
+    assert h["AWS-05"].estado == "falla"
+    assert h["AWS-06"].estado == "no_verificable"
+    assert h["AWS-07"].estado == "falla"
+    assert h["AWS-08"].estado == "cumple"
+    assert h["AWS-09"].estado == "falla" and "Giovanni" in h["AWS-09"].evidencia
+    assert h["AWS-11"].estado == "falla" and "Cursor" in h["AWS-11"].evidencia
+
+
+def test_meraki(datos_lab):
+    h = _por_id(reglas_meraki(datos_lab["meraki"]))
+    assert h["MRK-01"].severidad == "Crítica"  # vencida
+    assert h["MRK-02"].estado == "falla" and "Isidora" in h["MRK-02"].evidencia
+    assert h["MRK-03"].severidad == "Alta"
+    assert h["MRK-09"].severidad == "Alta"  # sin ninguna regla deny
+    assert h["MRK-10"].estado == "no_verificable"
+    assert h["MRK-13"].estado == "falla"
+    assert h["MRK-16"].estado == "falla"
+    assert h["MRK-17-VPN-PRUEBA"].estado == "falla"  # preset default
+    assert h["MRK-20"].estado == "falla" and "MX PRIMARY" in h["MRK-20"].evidencia
+
+
+def test_github_sin_permiso_de_admin(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert h["GH-01"].estado == "falla" and h["GH-01"].severidad == "Media"
+    assert "Student Developer Pack" in h["GH-01"].recomendacion
+    assert h["GH-02"].estado == "no_verificable"  # sin admin GitHub esconde el dato
+    assert h["GH-03"].estado == "no_verificable"  # sin admin GitHub responde 404
+    assert h["GH-05"].estado == "cumple"
+    assert h["GH-07"].estado == "cumple"
+    assert h["GH-01"].responsable == "R2 (Cristian)"
+
+
+def test_todo_hallazgo_es_valido(datos_lab):
+    for h in evaluar(datos_lab):
+        assert isinstance(h, Hallazgo)
+        if h.estado == "falla":
+            assert h.recomendacion, h.id
+        else:
+            assert h.severidad == "Info"
+
+
+def test_github_con_admin_reporta_dependabot_apagado(datos_lab):
+    datos_lab["github"]["repo_info"]["datos"]["permissions"]["admin"] = True
+    h = _por_id(evaluar(datos_lab))
+    assert h["GH-03"].estado == "falla"
+
+
+def test_meraki_nat_1a1_con_origen_anidado(datos_lab):
+    h = _por_id(reglas_meraki(datos_lab["meraki"]))
+    assert h["MRK-18-nat_1a1"].estado == "falla"
+
+
+def test_formato_inesperado_no_detiene_la_auditoria(datos_lab):
+    datos_lab["meraki"]["firewall_l3"] = {"ok": True, "datos": "no soy un objeto"}
+    hs = evaluar(datos_lab)
+    h = _por_id(hs)
+    assert h["MERAKI-ERR"].estado == "no_verificable"
+    assert "EC2-01" in h and "GH-01" in h  # los demás componentes siguen evaluándose
+
+
+def test_detect_secrets_separa_palabras_clave_de_entropia(datos_lab):
+    datos_lab["github"]["detect_secrets"]["hallazgos"] = [
+        {"archivo": "a/clients.lab.conf", "tipo": "Secret Keyword", "linea": 3},
+        {"archivo": "b/ssm-01.json", "tipo": "Base64 High Entropy String", "linea": 1},
+    ]
+    h = _por_id(evaluar(datos_lab))
+    assert h["GH-05"].severidad == "Alta" and "clients.lab.conf" in h["GH-05"].evidencia
+    assert "ssm-01.json" not in h["GH-05"].evidencia
+    assert h["GH-08"].severidad == "Baja" and "ssm-01.json" in h["GH-08"].evidencia
+
+
+# --- Casos vistos en la primera corrida real en QA (2026-10-14) ---
+
+
+def test_fw_sin_tabla_filter_es_critico(datos_lab):
+    fw = datos_lab["ec2"]["contenedores"]["lista"][1]["detalle"]
+    fw["iptables_save"] = "*nat\n:PREROUTING ACCEPT [0:0]\nCOMMIT\n"
+    fw["sysctl"]["net.ipv4.ip_forward"] = "1"
+    h = _por_id(evaluar(datos_lab))
+    assert h["FW-01-fw1"].severidad == "Crítica"
+    assert "no hay ninguna regla" in h["FW-01-fw1"].evidencia
+    assert "ip_forward = 1" in h["FW-01-fw1"].evidencia
+
+
+def test_fw_sin_iptables_no_verificable(datos_lab):
+    datos_lab["ec2"]["contenedores"]["lista"][1]["detalle"]["iptables_save"] = ""
+    assert _por_id(evaluar(datos_lab))["FW-00-fw1"].estado == "no_verificable"
+
+
+def test_ssh_por_socket_no_es_desactivado(datos_lab):
+    host = datos_lab["ec2"]["host"]
+    host["puertos"].append({"proto": "tcp", "local": "0.0.0.0:22", "proceso": "systemd"})
+    host["puertos"].append({"proto": "udp", "local": "10.0.0.5%ens5:68", "proceso": "dhcp"})
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-03"].estado == "falla" and "socket" in h["EC2-03"].evidencia
+    assert "udp/68" not in h["EC2-05"].evidencia  # cliente DHCP no es un servicio
+
+
+def test_router_sin_configuracion(datos_lab):
+    r1 = datos_lab["ec2"]["contenedores"]["lista"][0]
+    r1["detalle"]["running"] = "Building configuration...\n!\nhostname r1\n!\nend"
+    r1["detalle"]["vecinos_ospf"] = "ospfd is not running"
+    h = _por_id(evaluar(datos_lab))
+    assert h["FRR-08-r1"].estado == "falla"
+    assert h["FRR-01-r1"].estado == "info"  # no dice "todas autenticadas" si no hay OSPF
+
+
+def test_imagen_oficial_frr_no_es_desarrollo(datos_lab):
+    h = _por_id(evaluar(datos_lab))  # imagen quay.io/frrouting/frr:10.0.0 con "10.0_git"
+    assert h["FRR-05-r1"].severidad == "Baja"
+    assert "desarrollo" not in h["FRR-05-r1"].titulo
