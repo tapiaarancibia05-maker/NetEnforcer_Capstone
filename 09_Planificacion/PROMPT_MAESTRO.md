@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-09-24 (túnel IPsec del MX hacia Containerlab en la EC2)
+> **Última actualización:** 2026-10-14 (Fase 6 rollback diferida hasta acuerdo con cliente)
 
 ---
 
@@ -103,6 +103,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 - **Repo:** `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
   (privado). Cuenta canónica: `tapiaarancibia05-maker`.
 - **Fases activas:** **4 Diff Engine** (cerrada en lab) + **5 Alertas/UI** (en curso).
+  **Fase 6 (remediación/rollback) diferida al final:** el cliente aún no
+  acuerda si el producto se queda en alertas o incluye botón de rollback.
+  No priorizar `POST .../rollback` ni Auto-Remediar hasta ese acuerdo
+  (ver `TAREAS_R2_Cristian.md`).
 - **R1 Infraestructura:** **Constanza**. **R3 Full-Stack:** **Isidora**.
 - **Lab canónico:** EC2 `netenforcer-lab` (`i-074bb42f940068d89`), Containerlab
   `clab-netenforcer-dev-*`, región `us-east-1`, perfil AWS `cursor`. PC =
@@ -172,9 +176,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   encendida. No tiene login: quien tenga el enlace ve el lab. Script:
   `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`. La CLI web sigue
   en `127.0.0.1:7680`.
-- **Pendiente:** atribución en la UI (R3),
-  remediación/rollback (Fase 6, R2), alertas Slack/Teams, pruebas del caso
-  Meraki (R4). Documento Word de cambios nuevos de Constanza: aún no adjunto.
+- **Pendiente:** atribución en la UI (R3), alertas Slack/Teams, pruebas del
+  caso Meraki (R4). **Remediación/rollback (Fase 6, R2): al final**, pendiente
+  de decisión del cliente (solo alertas vs alertas + rollback). Documento
+  Word de cambios nuevos de Constanza: aún no adjunto.
 
 ## 10. Prompt corto para pegar en chat
 
@@ -189,6 +194,7 @@ Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPse
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
+Fase 6 (rollback/Auto-Remediar) diferida hasta acuerdo con el cliente (alertas vs rollback).
 Tarea: [DESCRIBIR AQUÍ]
 ```
 

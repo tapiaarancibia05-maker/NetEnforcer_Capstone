@@ -52,7 +52,7 @@ El visor está en `http://54.166.12.174/` (puerto 80 del lab, sin Tailscale).
 |-------|--------|
 | **Fecha** | 2026-10-10 |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dashboard NOC subido a `main`: qué necesito del motor y por qué falla el CI |
 
 ### Hola Cristian

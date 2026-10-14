@@ -11,10 +11,10 @@
 | Campo | Valor |
 |-------|--------|
 | **Registrada** | 2026-09-02 |
-| **Actualizada** | 2026-09-25 |
-| **Fase** | 5–6 (GitOps / remediación complementaria) |
+| **Actualizada** | 2026-10-14 |
+| **Fase** | 5 (GitOps / SoT) — **sin** remediación F6 |
 | **Estado** | `en_curso` — CLI + tests listos; pendiente demo end-to-end en lab |
-| **Prioridad** | Media — demo capstone + cierre ciclo GitOps |
+| **Prioridad** | Media — demo capstone + cierre ciclo GitOps (promote) |
 
 ### Contexto (qué problema resuelve)
 
@@ -28,7 +28,7 @@ ciclo GitOps:
 
 | Situación | Significado del drift | Acción correcta |
 |-----------|----------------------|-----------------|
-| Cambio **no autorizado** | Desviación vs política | Alerta + atribución + **rollback** |
+| Cambio **no autorizado** | Desviación vs política | Alerta + atribución (+ rollback **solo si** el cliente lo aprueba; F6 diferida) |
 | Cambio **planificado y aprobado** | Lab correcto; Git desactualizado | **Incorporar a SoT** (promote baseline) |
 
 La aprobación formal vive en **Git** (commit/PR/merge a `main`), no en el router.
@@ -60,7 +60,7 @@ Extract (netenforcer extract / pipeline)
 | Bloqueo Meraki demo (salvo `--force`) | ✅ |
 | Demo end-to-end en lab (r1 → promote → sync) | ⏳ pendiente |
 | Ventana / `drift_planned` | ❌ opcional |
-| Rollback (lab ← SoT) | ❌ Fase 6 |
+| Rollback (lab ← SoT) / botón Auto-Remediar | ⏸️ **Fase 6 diferida** (acuerdo cliente) |
 | API `POST .../promote-sot` | ❌ opcional (Isidora) |
 
 ### Uso
@@ -85,6 +85,24 @@ netenforcer sot promote r1 --ticket CHG-042
 
 - `03_Codigo_Fuente/src/netenforcer/sot/promote.py`
 - `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`
+
+---
+
+## Decisión — Fase 6 (remediación / rollback) al final
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-14 |
+| **Quién** | Cristian (R2), acuerdo con cliente pendiente |
+| **Estado** | `diferida` |
+
+No implementar todavía el endpoint de rollback ni el botón Auto-Remediar.
+El cliente aún no decide si el producto se queda en **alertas** (detectar +
+notificar + atribución) o si además lleva **rollback** desde el dashboard.
+Hasta ese acuerdo, R2 prioriza Fase 5 (API estable, promote demo, alertas si
+aplica) y pruebas; F6 queda al cierre.
+
+La UI puede mostrar el botón deshabilitado / “próximamente” sin backend.
 
 ---
 
