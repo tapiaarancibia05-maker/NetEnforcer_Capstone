@@ -1368,6 +1368,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; EC2
   `/var/www/netenforcer-dashboard/index.html`; bitácora.
 
+### 2026-10-14 — Fase 6 (rollback) diferida hasta acuerdo con el cliente
+- **Fase:** 5–6 — priorización
+- **Qué:** Se acuerda no implementar aún remediación/rollback ni el botón
+  Auto-Remediar. F6 queda al final del proyecto. R2 sigue con promote demo,
+  API/alertas (Fase 5) y pruebas.
+- **Por qué:** con el cliente aún no hay acuerdo entre producto solo con
+  **alertas** vs alertas + **rollback** desde el dashboard.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`,
+  `09_Planificacion/PROMPT_MAESTRO.md`, `09_Planificacion/BITACORA.md`
+- **Notas:** la UI puede dejar el botón deshabilitado / “próximamente”
+  sin endpoint. No inventar `POST .../rollback` hasta nueva decisión.
+
 ---
 
 ## Plantilla para copiar
