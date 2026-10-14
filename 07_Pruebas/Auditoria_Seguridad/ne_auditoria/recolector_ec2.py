@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""Recolector de auditoría NetEnforcer: se ejecuta en la EC2 (como root, vía SSM).
+
+Solo lectura: usa comandos de consulta (show, -save, inspect, stat, grep).
+Nunca devuelve secretos: los reemplaza por <oculto> o informa solo si existen.
+Solo biblioteca estándar, compatible con Python 3.6+ (Ubuntu de la EC2).
+
+Salida: /tmp/ne-audit/datos.json.gz
+"""
+
+import gzip
+import json
+import os
+import re
+import socket
+import subprocess
+import time
+
+VERSION = "1"
+PREFIJO_CLAB = "clab-netenforcer-dev-"
+SALIDA = "/tmp/ne-audit/datos.json.gz"
+
+_SECRETO = re.compile(
+    r"\b(password|secret|md5|authentication-key|key-string|community)(\s+)(\d+\s+)?\S+",
+    re.IGNORECASE,
+)
+
+
+def ocultar(texto):
+    """Reemplaza el valor de contraseñas y claves por <oculto>."""
+
+    def _rep(m):
+        return m.group(1) + m.group(2) + (m.group(3) or "") + "<oculto>"
+
+    return _SECRETO.sub(_rep, texto or "")
+
+
+def run(cmd, timeout=25):
+    """Ejecuta un comando y devuelve (código, salida). Nunca lanza excepción."""
+    try:
+        p = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            universal_newlines=True,
+            timeout=timeout,
+        )
+        return p.returncode, p.stdout.strip()
+    except Exception as exc:  # noqa: BLE001 - el recolector no debe caerse
+        return 127, "error: {}".format(exc)
+
+
+def sh(comando, timeout=25):
+    return run(["sh", "-c", comando], timeout)
+
+
+def dexec(contenedor, comando, timeout=25):
+    return run(["docker", "exec", contenedor, "sh", "-c", comando], timeout)
+
+
+def os_release(texto):
+    for linea in texto.splitlines():
+        if linea.startswith("PRETTY_NAME="):
+            return linea.split("=", 1)[1].strip().strip('"')
+    return ""
+
+
+def parse_puertos(texto):
+    """Interpreta la salida de `ss -tulpn` o `netstat -tulpn`."""
+    puertos = []
+    for linea in texto.splitlines():
+        partes = linea.split()
+        if len(partes) < 4 or partes[0] not in ("tcp", "udp", "tcp6", "udp6"):
+            continue
+        # ss: Netid State Recv Send Local Peer [Process] ; netstat: Proto Recv Send Local ...
+        local = partes[4] if partes[1] in ("LISTEN", "UNCONN") else partes[3]
+        if partes[0].startswith("udp") or "LISTEN" in partes or "UNCONN" in partes:
+            proceso = ""
+            m = re.search(r'users:\(\("([^"]+)"', linea) or re.search(r"\d+/(\S+)", linea)
+            if m:
+                proceso = m.group(1)
+            puertos.append({"proto": partes[0][:3], "local": local, "proceso": proceso})
+    return puertos
+
+
+def puertos_host():
+    rc, out = sh("ss -H -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null")
+    return parse_puertos(out)
+
+
+def puertos_contenedor(c):
+    _, out = dexec(c, "ss -H -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null")
+    return parse_puertos(out)
+
+
+def leer(ruta):
+    try:
+        with open(ruta, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+# ------------------------------------------------------------------ host EC2
+
+
+def recolectar_host():
+    datos = {"hostname": socket.gethostname()}
+    datos["so"] = os_release(leer("/etc/os-release") or "")
+    datos["kernel"] = run(["uname", "-r"])[1]
+
+    rc, out = sh("apt list --upgradable 2>/dev/null")
+    if rc == 0:
+        lineas = [x for x in out.splitlines() if "/" in x]
+        datos["paquetes_pendientes"] = len(lineas)
+        datos["parches_seguridad"] = len([x for x in lineas if "-security" in x])
+    else:
+        datos["paquetes_pendientes"] = None
+        datos["parches_seguridad"] = None
+    auto = leer("/etc/apt/apt.conf.d/20auto-upgrades") or ""
+    datos["actualizaciones_automaticas"] = (
+        bool(re.search(r'Unattended-Upgrade\s+"1"', auto))
+        and run(["dpkg", "-s", "unattended-upgrades"])[0] == 0
+    )
+
+    # Ubuntu 24.04 activa SSH por socket (ssh.socket): el servicio puede figurar inactivo.
+    ssh_activo = sh(
+        "systemctl is-active ssh; systemctl is-active sshd; systemctl is-active ssh.socket"
+    )[1].splitlines()
+    datos["ssh_activo"] = "active" in ssh_activo
+    claves = ("permitrootlogin", "passwordauthentication")
+    rc, out = run(["sshd", "-T"])
+    cfg = {}
+    if rc == 0:
+        for linea in out.splitlines():
+            partes = linea.split(None, 1)
+            if len(partes) == 2 and partes[0] in claves:
+                cfg[partes[0]] = partes[1]
+    else:
+        # sshd -T falla si el servicio nunca arrancó (/run/sshd): se leen los archivos.
+        # sshd usa el primer valor que encuentra; los .d se leen antes que el principal.
+        _, texto = sh("cat /etc/ssh/sshd_config.d/*.conf /etc/ssh/sshd_config 2>/dev/null")
+        for linea in texto.splitlines():
+            partes = linea.strip().split(None, 1)
+            if len(partes) == 2 and partes[0].lower() in claves and partes[0].lower() not in cfg:
+                cfg[partes[0].lower()] = partes[1].strip().lower()
+        if cfg:
+            cfg["fuente"] = "archivos"
+    datos["ssh_config"] = cfg
+
+    datos["puertos"] = puertos_host()
+    datos["ufw"] = sh("ufw status 2>/dev/null | head -1")[1]
+    datos["iptables_input_policy"] = sh("iptables -S INPUT 2>/dev/null | head -1")[1]
+    datos["hora_sincronizada"] = sh("timedatectl show -p NTPSynchronized --value")[1] == "yes"
+    datos["auditd_activo"] = sh("systemctl is-active auditd")[1] == "active"
+    sudo = sh("getent group sudo | cut -d: -f4")[1]
+    datos["usuarios_sudo"] = [u for u in sudo.split(",") if u]
+    datos["ssm_agent"] = sh(
+        "snap list amazon-ssm-agent 2>/dev/null | tail -1 | awk '{print $2}' "
+        "|| amazon-ssm-agent --version 2>/dev/null"
+    )[1]
+
+    env = "/opt/netenforcer/app/.env"
+    ne = {"env_existe": os.path.isfile(env)}
+    if ne["env_existe"]:
+        ne["env_modo"] = oct(os.stat(env).st_mode & 0o777)[2:]
+        ne["meraki_key_presente"] = bool(
+            re.search(r"^MERAKI_API_KEY=.{8,}", leer(env) or "", re.MULTILINE)
+        )
+    ne["cron_pipeline"] = os.path.isfile("/etc/cron.d/netenforcer-pipeline")
+    rc, nginx = run(["nginx", "-T"])
+    ne["nginx_instalado"] = rc == 0
+    ne["nginx_escucha_80"] = bool(re.search(r"listen\s+(\[::\]:)?80\b", nginx))
+    ne["nginx_tls"] = "ssl_certificate" in nginx and bool(re.search(r"listen\s+\S*443", nginx))
+    datos["netenforcer"] = ne
+    return datos
+
+
+# ------------------------------------------------------------------ contenedores
+
+
+def tipo_contenedor(nodo, imagen):
+    imagen = imagen.lower()
+    if "frr" in imagen:
+        return "frr"
+    if nodo.startswith("fw"):
+        return "fw"
+    if "radius" in imagen:
+        return "radius"
+    if "syslog" in imagen:
+        return "syslog"
+    if nodo.startswith("host"):
+        return "host"
+    return "otro"
+
+
+def recolectar_frr(c):
+    return {
+        "version": dexec(c, "vtysh -c 'show version' | head -1")[1],
+        "running": ocultar(dexec(c, "vtysh -c 'show running-config'", 40)[1]),
+        "vecinos_ospf": dexec(c, "vtysh -c 'show ip ospf neighbor'")[1],
+    }
+
+
+def recolectar_fw(c):
+    sysctl = {}
+    for clave in (
+        "net.ipv4.ip_forward",
+        "net.ipv4.conf.all.rp_filter",
+        "net.ipv4.conf.all.accept_redirects",
+        "net.ipv4.conf.all.log_martians",
+        "net.ipv6.conf.all.disable_ipv6",
+    ):
+        ruta = "/proc/sys/" + clave.replace(".", "/")
+        sysctl[clave] = dexec(c, "cat {} 2>/dev/null".format(ruta))[1]
+    rc6, v6 = dexec(c, "ip6tables-save 2>/dev/null")
+    return {
+        "iptables_save": dexec(c, "iptables-save 2>/dev/null")[1],
+        "ip6tables_save": v6 if rc6 == 0 else None,
+        "sysctl": sysctl,
+    }
+
+
+def recolectar_radius(c):
+    clientes = (
+        "for f in /etc/raddb/clients.conf /etc/freeradius/3.0/clients.conf "
+        "/etc/freeradius/clients.conf; do [ -f $f ] && echo $f && break; done"
+    )
+    usuarios = (
+        "for f in /etc/raddb/mods-config/files/authorize /etc/freeradius/3.0/mods-config/files/"
+        "authorize /etc/raddb/users; do [ -f $f ] && echo $f && break; done"
+    )
+    f_cli = dexec(c, clientes)[1]
+    f_usr = dexec(c, usuarios)[1]
+    datos = {
+        "version": dexec(c, "(radiusd -v || freeradius -v) 2>/dev/null | head -1")[1],
+        "clients_conf": f_cli,
+    }
+    if f_cli:
+        datos["secreto_por_defecto"] = (
+            dexec(c, "grep -Eq '^[^#]*secret\\s*=\\s*testing123' {}".format(f_cli))[0] == 0
+        )
+        datos["clientes"] = int(
+            dexec(c, "grep -Ec '^\\s*client\\s' {} || true".format(f_cli))[1] or 0
+        )
+    if f_usr:
+        datos["usuarios_texto_plano"] = int(
+            dexec(c, "grep -Ec '^[^#]*Cleartext-Password' {} || true".format(f_usr))[1] or 0
+        )
+    return datos
+
+
+def recolectar_syslog(c):
+    conf = "/etc/syslog-ng/syslog-ng.conf"
+    return {
+        "recibe_udp": dexec(c, "grep -Eq 'udp\\(|transport\\(\"?udp|network\\(' {}".format(conf))[0]
+        == 0,
+        "tls": dexec(c, "grep -q 'tls(' {}".format(conf))[0] == 0,
+        "logrotate": dexec(c, "command -v logrotate >/dev/null && ls /etc/logrotate.d")[0] == 0,
+        "messages": dexec(c, "stat -c '%a %s' /var/log/messages 2>/dev/null")[1],
+    }
+
+
+def recolectar_host_lab(c):
+    return {
+        "usuarios_shell": [
+            u
+            for u in dexec(c, "grep -Ev '(nologin|false)$' /etc/passwd | cut -d: -f1")[1].split()
+            if u
+        ]
+    }
+
+
+def recolectar_contenedores():
+    rc, out = run(["docker", "ps", "--format", "{{.Names}}|{{.Image}}"])
+    if rc != 0:
+        return {"error": out, "lista": []}
+    lista = []
+    for linea in out.splitlines():
+        if "|" not in linea:
+            continue
+        nombre, imagen = linea.split("|", 1)
+        nodo = nombre.replace(PREFIJO_CLAB, "", 1) if nombre.startswith(PREFIJO_CLAB) else nombre
+        tipo = tipo_contenedor(nodo, imagen)
+        c = {"nombre": nombre, "nodo": nodo, "imagen": imagen, "tipo": tipo}
+        rc, ins = run(["docker", "inspect", nombre])
+        if rc == 0:
+            try:
+                info = json.loads(ins)[0]
+                hc = info.get("HostConfig", {})
+                c["privilegiado"] = bool(hc.get("Privileged"))
+                c["red"] = hc.get("NetworkMode", "")
+                c["cap_add"] = hc.get("CapAdd") or []
+                c["montajes"] = [m.get("Destination", "") for m in info.get("Mounts", [])]
+                c["docker_sock"] = any(
+                    "docker.sock" in (m.get("Source", "") or "") for m in info.get("Mounts", [])
+                )
+            except (ValueError, IndexError):
+                pass
+        c["so"] = os_release(dexec(nombre, "cat /etc/os-release 2>/dev/null")[1])
+        c["puertos"] = puertos_contenedor(nombre)
+        detalle = {
+            "frr": recolectar_frr,
+            "fw": recolectar_fw,
+            "radius": recolectar_radius,
+            "syslog": recolectar_syslog,
+            "host": recolectar_host_lab,
+        }.get(tipo)
+        if detalle:
+            c["detalle"] = detalle(nombre)
+        lista.append(c)
+    return {"lista": lista}
+
+
+def main():
+    inicio = time.time()
+    datos = {
+        "meta": {
+            "recolector_version": VERSION,
+            "fecha_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        },
+        "host": recolectar_host(),
+        "docker_version": run(["docker", "version", "--format", "{{.Server.Version}}"])[1],
+        "contenedores": recolectar_contenedores(),
+    }
+    datos["meta"]["duracion_s"] = round(time.time() - inicio, 1)
+    os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
+    with gzip.open(SALIDA, "wt", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False)
+    print("OK {}".format(os.path.getsize(SALIDA)))
+
+
+if __name__ == "__main__":
+    main()
