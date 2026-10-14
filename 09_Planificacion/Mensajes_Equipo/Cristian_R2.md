@@ -219,3 +219,57 @@ Saludos,
 ---
 
 *Fin del mensaje 3.*
+
+---
+
+## Mensaje 4 — Auditoría de seguridad: cuenta AWS, GitHub, RADIUS y syslog
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-14 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Correcciones de seguridad a tu cargo (1 crítica, 11 altas) |
+
+### Hola Cristian
+
+El 14-10 corrí la auditoría de seguridad automatizada (solo lectura) sobre la sandbox, la
+cuenta AWS, Meraki y el repositorio. Según el reparto acordado, **RADIUS, syslog, la cuenta
+AWS y la seguridad de GitHub** quedan a tu cargo. La herramienta ya está en `main`
+(`07_Pruebas/Auditoria_Seguridad/`, PR #2 y #3). El informe completo te lo paso por
+WhatsApp, porque describe debilidades.
+
+### Correcciones, por prioridad
+
+| Prioridad | Hallazgo | Qué hacer |
+|-----------|----------|-----------|
+| **Crítica** | Puerto 22 (SSH) abierto a todo internet en el grupo de seguridad `security-netenforcer` | Quitar la regla: el acceso es por SSM |
+| Alta | Puertos 2000, 2100 y 3080 abiertos a todo internet | Restringir a las IP del equipo o usar túnel SSM |
+| Alta | Sin CloudTrail: no queda evidencia de quién enciende, cambia o borra recursos | Trail multirregión con validación de integridad (lo piden la NCG 278 y la Ley 21.663) |
+| Alta | 4 usuarios con consola sin MFA: Constanza, Cursor, Giovanni e Isidora | Exigir MFA (yo activo el mío hoy) |
+| Alta | Usuario IAM compartido `Cursor`: no se puede atribuir quién hizo qué | Un usuario por persona; retirar el compartido cuando todos tengan el suyo |
+| Alta | 2 discos EBS sin cifrar | Cifrado EBS por defecto y migración en una ventana avisada |
+| Alta | Contraseñas del lab en el repositorio: `05_Laboratorio/dev/aaa/radius/authorize.lab` y `clients.lab.conf` | Plantillas con marcadores y valores reales fuera de Git; cambiar las contraseñas |
+| Alta | RADIUS usa el secreto de ejemplo `testing123` | Secreto largo y aleatorio por cliente |
+| Alta | syslog sin retención definida y sin almacenamiento persistente (se pierde al recrear el lab) | Volumen en el host + logrotate con 90 días como mínimo |
+| Media | Puerto 80 sin TLS; IPsec (UDP 500/4500) abierto a todo internet | IPsec solo desde el IP del MX; 80 → 443 |
+| Media | Sin VPC Flow Logs, GuardDuty no habilitado, sin política de contraseñas IAM, tu access key tiene 133 días | Activar lo que permita el plan de créditos; rotar la key o usar `aws login` |
+| Media | `main` sin protección de rama (en repos privados exige GitHub Pro) | GitHub Pro es gratis con el Student Developer Pack (GitHub Education); luego, PR obligatoria |
+| Baja | Sin presupuestos en AWS Budgets, sin CODEOWNERS, 53 cadenas base64 en `ssm-sync-app-code-*.json` | Presupuesto con alertas 40/80 %; CODEOWNERS por rol; registrar las cadenas en `.secrets.baseline` |
+
+### Algo personal
+
+Tu cuenta de Meraki no tiene 2FA (la de Isidora tampoco). Cuando ambos lo activen, yo dejo
+el 2FA como obligatorio para toda la organización, que es una corrección a mi cargo.
+
+### Cómo seguimos
+
+1. Lo que toque el lab se prueba primero en la sandbox.
+2. Cuando termines, vuelvo a correr la auditoría para confirmar el cierre.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 4.*
