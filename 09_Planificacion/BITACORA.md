@@ -20,6 +20,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 | Fecha | Fase | Resumen |
 |-------|------|---------|
+| 2026-10-15 | 5 | Topología dinámica: nuevos equipos Meraki se integran automáticamente |
+| 2026-10-15 | 5 | Motor de extracción verificado funcional con nueva org Meraki (Net_EnforcerDuoc_2) |
 | 2026-08 (previo) | 0 / 1 | Arranque del repositorio base |
 | 2026-08-19 | 1 | Prompt maestro + bitácora + regla Cursor |
 | 2026-08-19 | 1 | Respaldo inicial en GitHub (repo privado) |
@@ -1542,6 +1544,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:**
 - **Archivos:**
 - **Notas:**
+
+### 2026-10-15 — Topología dinámica Meraki + verificación motor extracción
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se implementó integración automática de nuevos dispositivos Meraki en la topología del dashboard. El motor de extracción fue verificado funcionando correctamente con la nueva org `Net_EnforcerDuoc_2` (renovación de licencia gratuita). Se confirmó que el API key existente tiene acceso a la nueva org.
+- **Por qué:** Al renovar la licencia Meraki, el equipo agregó nuevos equipos físicos (Perimetral 1 y Perimetral 2, switches MS120-24). La topología hardcodeaba los nodos, impidiendo que aparecieran nuevos dispositivos sin modificar código.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py` (nueva función `_load_dynamic_meraki_nodes()`), `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (extensión dinámica de TNODES en polling loop)
+- **Notas:** Cambios desplegados en netenforcer-lab EC2 (i-074bb42f940068d89). Los nodos Meraki con nombre en el Dashboard API aparecen automáticamente en la zona SITIO DUOC - MERAKI sin requerir cambios de código. El motor extrajo 5 snapshots en el día con ORG_ID `1799265` y NET_ID `L_3893924827815216515`.
 
 ---
 
