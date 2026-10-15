@@ -641,7 +641,7 @@
   const STATUS_LABEL = { sync:'Conforme', drift:'Drift', 'no-data':'Sin datos', unmonitored:'Sin SoT' };
   const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint' };
   const statusPill = st => pillVar(STATUS_VAR[st] || '--text-faint', STATUS_LABEL[st] || st || '—');
-  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', meraki:'Meraki MX' };
+  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', meraki:'Meraki MX' };
 
   /* ----------------------------- Estado ----------------------------- */
   let initialTheme = null;
@@ -814,7 +814,7 @@
     if (dv.status === 'fulfilled' || tp.status === 'fulfilled') {
       const prev = live.topo;
       if (dv.status === 'fulfilled') live.devices = dv.value;
-      if (tp.status === 'fulfilled') { live.topo = tp.value; topoDiffEvents(prev, tp.value); }
+      if (tp.status === 'fulfilled') { live.topo = tp.value; (tp.value.nodes || []).forEach(n => { if (TNODES[n.id]) return; if (n.kind !== 'meraki' && n.kind !== 'meraki-switch') return; const cnt = Object.keys(TNODES).filter(k => k.startsWith('meraki-')).length; TNODES[n.id] = { x:1240, y:445 + 115*(cnt+1), kind:n.kind==='meraki-switch'?'switch':'appliance', role:n.role||'', shell:null, label:n.label||n.id, outside:true }; }); topoDiffEvents(prev, tp.value); }
       live.attrib = at.status === 'fulfilled' ? at.value : [];
       live.error = null; live.lastOk = Date.now();
       // Detalle (diff) de los equipos con drift y del equipo abierto.
@@ -955,8 +955,8 @@
   // Paleta de sitios: colores categóricos que NO son los de estado
   // (rojo/verde quedan reservados para drift/conforme).
   const SITES = [
-    { id:'aws', label:'Lab AWS (Containerlab)', color:'var(--brand)', match:d => d.kind !== 'meraki' && d.id !== 'meraki' },
-    { id:'duoc', label:'Sitio Duoc · Meraki', color:'var(--blue)', match:d => d.kind === 'meraki' || d.id === 'meraki' },
+    { id:'aws', label:'Lab AWS (Containerlab)', color:'var(--brand)', match:d => d.kind !== 'meraki' && d.kind !== 'meraki-switch' && d.id !== 'meraki' && !d.id.startsWith('meraki-') },
+    { id:'duoc', label:'Sitio Duoc · Meraki', color:'var(--blue)', match:d => d.kind === 'meraki' || d.kind === 'meraki-switch' || d.id === 'meraki' || d.id.startsWith('meraki-') },
   ];
   const DEVICE_TYPES = [
     { id:'switch', label:'Switch', match:d => d.kind === 'switch' },

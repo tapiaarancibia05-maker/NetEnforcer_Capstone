@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-10-14 (lab-boot systemd: redeploy clab + OSPF al arrancar EC2)
+> **Última actualización:** 2026-10-15 (topología dinámica Meraki: nuevos equipos se integran automáticamente desde latest.txt)
 
 ---
 

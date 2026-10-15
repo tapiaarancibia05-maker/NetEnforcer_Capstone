@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
@@ -431,7 +432,7 @@ def _container_ifaces(node_id: str) -> dict[str, bool] | None:
     Intenta ``ip -br`` (iproute2 en FRR) y cae a ``ip -o link`` / ``ip link``
     para BusyBox (hosts, fw1), que no soporta ``-br``.
     """
-    if node_id == "meraki":
+    if node_id == "meraki" or node_id.startswith("meraki-"):
         return None
     docker_bin = shutil.which("docker")
     if not docker_bin:
@@ -525,6 +526,52 @@ def _link_state(
     return "degraded", "contenedores Up, sin adyacencia OSPF Full"
 
 
+_MERAKI_DEVICE_RE = re.compile(
+    r"^device\s+(?P<name>.*?)\s+model\s+(?P<model>\S+)\s+serial\s+(?P<serial>\S+)",
+    re.MULTILINE,
+)
+
+
+def _load_dynamic_meraki_nodes() -> tuple[list[dict], list[dict]]:
+    """Lee latest.txt y retorna nodos/enlaces Meraki no presentes en _TOPOLOGY_NODES."""
+    existing_ids = {n["id"] for n in _TOPOLOGY_NODES}
+    latest = Path(__file__).parents[3] / "extracted_configs" / "meraki" / "latest.txt"
+    nodes: list[dict] = []
+    links: list[dict] = []
+    try:
+        text = latest.read_text(encoding="utf-8")
+    except Exception:
+        return nodes, links
+    for m in _MERAKI_DEVICE_RE.finditer(text):
+        name = m.group("name").strip()
+        if not name:
+            continue  # omitir MX sin nombre (ya representado por nodo "meraki")
+        serial = m.group("serial")
+        model = m.group("model")
+        node_id = f"meraki-{serial.lower()}"
+        if node_id in existing_ids:
+            continue
+        kind = "meraki-switch" if model.startswith("MS") else "meraki"
+        nodes.append({
+            "id": node_id,
+            "kind": kind,
+            "label": name,
+            "role": model,
+            "mgmt": "",
+            "zone": "wan",
+        })
+        links.append({
+            "id": f"{node_id}-link",
+            "a": "meraki",
+            "b": node_id,
+            "kind": "meraki",
+            "aIf": "",
+            "bIf": "",
+            "subnet": model,
+        })
+    return nodes, links
+
+
 def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> dict[str, Any]:
     """Arma el snapshot de topología para la UI en vivo.
 
@@ -543,11 +590,15 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     monitored = {d.id: d for d in list_devices(settings)}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    _dyn_nodes, _dyn_links = _load_dynamic_meraki_nodes()
+    _all_nodes = _TOPOLOGY_NODES + _dyn_nodes
+    _all_links = _TOPOLOGY_LINKS + _dyn_links
+
     running_map: dict[str, bool | None] = {}
-    for meta in _TOPOLOGY_NODES:
+    for meta in _all_nodes:
         node_id = meta["id"]
-        if node_id == "meraki":
-            running_map[node_id] = True  # remoto; el vivo es el túnel
+        if meta.get("kind") in ("meraki", "meraki-switch"):
+            running_map[node_id] = True
         else:
             running_map[node_id] = _docker_running(f"{_CLAB_PREFIX}-{node_id}")
 
@@ -557,10 +608,10 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     iface_map = _collect_iface_map(running_map)
 
     nodes: list[dict[str, Any]] = []
-    for meta in _TOPOLOGY_NODES:
+    for meta in _all_nodes:
         node_id = meta["id"]
         running = running_map[node_id]
-        container = None if node_id == "meraki" else f"{_CLAB_PREFIX}-{node_id}"
+        container = None if meta.get("kind") in ("meraki", "meraki-switch") else f"{_CLAB_PREFIX}-{node_id}"
 
         mon = monitored.get(node_id)
         if mon is not None:
@@ -602,7 +653,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     e2e = _dataplane_ping_ok()
 
     links: list[dict[str, Any]] = []
-    for link in _TOPOLOGY_LINKS:
+    for link in _all_links:
         state, detail = _link_state(link, running_map, ospf_map, vpn, iface_map)
         up: bool | None = True if state == "up" else None if state == "unknown" else False
         links.append({**link, "state": state, "up": up, "detail": detail})
