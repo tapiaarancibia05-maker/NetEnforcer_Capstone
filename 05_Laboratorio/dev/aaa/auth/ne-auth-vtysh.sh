@@ -5,8 +5,9 @@
 # Uso en EC2 netenforcer-lab:
 #   sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
 #
-# Solo validar:
-#   NE_USER=operador1 NE_PASS='LabOp1!' sudo -E /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1 --check
+# Solo validar (secretos fuera de Git; ver authorize.lab.example):
+#   export NE_RADIUS_SECRET='...'   # mismo secret que clients.lab.conf
+#   NE_USER=operador1 NE_PASS='...' sudo -E .../ne-auth-vtysh.sh r1 --check
 
 set -euo pipefail
 
@@ -62,7 +63,12 @@ prompt_creds() {
 
 radius_auth() {
   local out
-  out="$(docker exec "$RAD" radtest "$USERNAME" "$PASSWORD" 127.0.0.1 0 testing123 2>&1 || true)"
+  local secret="${NE_RADIUS_SECRET:-}"
+  if [[ -z "$secret" ]]; then
+    echo "Define NE_RADIUS_SECRET (mismo valor que secret= en clients.lab.conf)" >&2
+    exit 2
+  fi
+  out="$(docker exec "$RAD" radtest "$USERNAME" "$PASSWORD" 127.0.0.1 0 "$secret" 2>&1 || true)"
   if echo "$out" | grep -q "Received Access-Accept"; then
     return 0
   fi

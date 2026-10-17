@@ -1564,6 +1564,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Pendiente restringir IPsec a WAN del MX y resto del checklist R2
   (RADIUS, CloudTrail, MFA, etc.).
 
+### 2026-10-17 — RADIUS fuera de Git + avance tareas R2
+- **Fase:** 7 — Testing / seguridad
+- **Qué:** `authorize.lab` y `clients.lab.conf` dejan de versionarse; quedan
+  plantillas `.example`. Scripts deploy/fix/ne-auth usan
+  `NE_RADIUS_SECRET` / `NE_USER` / `NE_PASS` (sin `testing123` ni passwords
+  en el script). Mensajes 3 y 4 de Cristian marcados `leído` con seguimiento.
+  Mensaje a Giovanni ya en `main` (`9ef68b7`).
+- **Por qué:** auditoría R4 — secretos AAA no deben vivir en el repo.
+- **Archivos:** `05_Laboratorio/dev/aaa/radius/*.example`, `README.md`,
+  `auth/ne-auth-vtysh.sh`, `deploy-lab-merged-ec2.sh`, `fix-merged-lab-ec2.sh`,
+  `.gitignore`, `.env.ec2.example`, `Mensajes_Equipo/Cristian_R2.md`, bitácora.
+- **Notas:** En la EC2 deben existir aún los archivos reales bajo
+  `/opt/netenforcer/lab/aaa/radius/`. Demo `sot promote` pendiente (lab
+  estaba `stopped`).
+
 ---
 
 ## Historial de fases (marcar al completar)

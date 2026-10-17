@@ -39,8 +39,16 @@ sleep 5
 
 echo "=== RADIUS ==="
 RAD="${CLAB_PREFIX}-radius"
-docker cp "${LAB_ROOT}/aaa/radius/authorize.lab" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
-docker cp "${LAB_ROOT}/aaa/radius/clients.lab.conf" "${RAD}:/etc/raddb/clients.lab.conf"
+AUTH_LAB="${LAB_ROOT}/aaa/radius/authorize.lab"
+CLIENTS_LAB="${LAB_ROOT}/aaa/radius/clients.lab.conf"
+if [ ! -f "${AUTH_LAB}" ] || [ ! -f "${CLIENTS_LAB}" ]; then
+  echo "ERROR: faltan secretos AAA en ${LAB_ROOT}/aaa/radius/" >&2
+  echo "  Copia authorize.lab.example → authorize.lab y clients.lab.conf.example → clients.lab.conf" >&2
+  echo "  (archivos reales no van a Git; ver 05_Laboratorio/dev/aaa/README.md)" >&2
+  exit 1
+fi
+docker cp "${AUTH_LAB}" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
+docker cp "${CLIENTS_LAB}" "${RAD}:/etc/raddb/clients.lab.conf"
 docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
 docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
 sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
@@ -64,7 +72,13 @@ echo "=== CHECKS ==="
 docker ps --format '{{.Names}} {{.Status}}' | grep netenforcer-dev
 docker exec "${CLAB_PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
 docker exec "${CLAB_PREFIX}-host-aaa" ping -c 2 -W 2 10.2.10.1 || true
-docker exec "${RAD}" radtest operador1 'LabOp1!' 127.0.0.1 0 testing123 2>&1 | tail -3
-NE_USER=operador1 NE_PASS='LabOp1!' "${LAB_ROOT}/aaa/auth/ne-auth-vtysh.sh" r1 --check
+# Credenciales solo desde entorno (nunca hardcode en el script versionado).
+if [ -n "${NE_RADIUS_SECRET:-}" ] && [ -n "${NE_USER:-}" ] && [ -n "${NE_PASS:-}" ]; then
+  docker exec "${RAD}" radtest "${NE_USER}" "${NE_PASS}" 127.0.0.1 0 "${NE_RADIUS_SECRET}" 2>&1 | tail -3
+  NE_USER="${NE_USER}" NE_PASS="${NE_PASS}" NE_RADIUS_SECRET="${NE_RADIUS_SECRET}" \
+    "${LAB_ROOT}/aaa/auth/ne-auth-vtysh.sh" r1 --check
+else
+  echo "AVISO: omite radtest/auth-check — define NE_RADIUS_SECRET, NE_USER y NE_PASS en el entorno"
+fi
 
 echo "DEPLOY_MERGED_OK"

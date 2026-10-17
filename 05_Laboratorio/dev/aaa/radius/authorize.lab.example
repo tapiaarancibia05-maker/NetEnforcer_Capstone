@@ -1,0 +1,11 @@
+# Usuarios lab AAA (FreeRADIUS) — plantilla.
+# Copiar a authorize.lab (ignorado por Git) y rellenar passwords:
+#   cp authorize.lab.example authorize.lab
+#
+# No commitear authorize.lab con valores reales.
+
+operador1 Cleartext-Password := "CHANGE_ME_OP1"
+	Reply-Message := "NetEnforcer lab - operador1"
+
+operador2 Cleartext-Password := "CHANGE_ME_OP2"
+	Reply-Message := "NetEnforcer lab - operador2"
