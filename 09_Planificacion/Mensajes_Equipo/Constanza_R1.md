@@ -56,3 +56,54 @@ Saludos,
 ---
 
 *Fin del mensaje 1.*
+
+---
+
+## Mensaje 2 — Lab, SoT, Meraki y syslog (cierre 17-10)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-17 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Qué quedó en lab/SoT y qué no tocar del MX |
+
+### Hola Constanza
+
+Resumen de lo hecho hoy en el lab canónico (relevante para R1):
+
+### Lab FRR / OSPF
+- Tras redeploy, r2/sw1 quedaron casi vacíos; **no** promovimos eso a Git
+  (habría borrado la SoT buena).
+- Se **reaplicó la SoT desde Git** a FRR + baseline fw1. OSPF quedó **Full**
+  en r1–r4 y sw1.
+- Demo promote planificado en r1 (`CHG-PROMOTE-20261017`, `interface lo`)
+  ya está en `main`.
+
+### Meraki
+- El MX sigue en drift vs SoT (org nueva `Net_EnforcerDuoc_2`, VLANs, VPN,
+  renombres). Parte es estructural; el drift “demo” ya no es limpio.
+- **Acuerdo vigente:** no promover el MX solo para “limpiar” el dashboard
+  sin hablarlo (tu Mensaje 1 a R2).
+- Switches **Perimetral 1/2**: el Diff Engine ahora los ve por serial
+  (`meraki-<serial>`) como inventario. **No** vamos a SoT de puertos MS120
+  (fuera del camino crítico del proyecto).
+
+### Syslog / AAA
+- Logs AAA persistentes en host + logrotate 90d. El **bind** del contenedor
+  se activa en el próximo `deploy` / lab-boot (`lab.clab.yml` ya tiene
+  `binds`).
+
+### Infra AWS (FYI)
+- SG: cerrados 22 / 2000 / 2100 / 3080 a internet (acceso admin por SSM).
+- Sync SoT desde GitHub en EC2: arreglado (`x-access-token` + PAT).
+
+Cuando puedas: `git pull` en `main`. Lab/sandbox se apagan al cerrar esta
+sesión.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 2.*
