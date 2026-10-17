@@ -137,7 +137,7 @@ se vea rara cuando lo enciendas, cuéntamela.
 |-------|--------|
 | **Fecha** | 2026-10-13 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Confirmo el diagnóstico de Isidora y propongo quién hace cada commit |
 
 ### Hola Cristian
@@ -216,6 +216,12 @@ del commit de formato.
 Saludos,
 **Giovanni (R4)**
 
+### Seguimiento R2 (2026-10-17)
+
+- Commit de deps (`fastapi`/`uvicorn`/`httpx`) ya en `main` (`c9a2173`); CI verde.
+- Ventana para tu commit `style` / pin `black==24.4.2`: avísame y la coordinamos.
+- Aviso en `Giovanni_R4.md` Mensaje 2: SG 22/2000/2100/3080 cerrados.
+
 ---
 
 *Fin del mensaje 3.*
@@ -228,7 +234,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Correcciones de seguridad a tu cargo (1 crítica, 11 altas) |
 
 ### Hola Cristian
@@ -269,6 +275,15 @@ el 2FA como obligatorio para toda la organización, que es una corrección a mi 
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-17)
+
+- **Hecho:** crítica/alta SG — revocado TCP 22, 2000, 2100, 3080 a `0.0.0.0/0`
+  (acceso admin por SSM). Avisado en `Giovanni_R4.md` Mensaje 2.
+- **En curso:** RADIUS fuera de Git (plantillas `.example` + scripts sin
+  `testing123` / passwords hardcode).
+- **Pendiente:** syslog persistente, CloudTrail, MFA, EBS, IPsec solo WAN MX,
+  Meraki 2FA, resto del checklist.
 
 ---
 

@@ -29,8 +29,14 @@ for n in r1 r2 r3 r4 sw1; do docker exec "${PREFIX}-${n}" vtysh -b; done
 sleep 5
 
 RAD="${PREFIX}-radius"
-docker cp "${LAB}/aaa/radius/authorize.lab" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
-docker cp "${LAB}/aaa/radius/clients.lab.conf" "${RAD}:/etc/raddb/clients.lab.conf"
+AUTH_LAB="${LAB}/aaa/radius/authorize.lab"
+CLIENTS_LAB="${LAB}/aaa/radius/clients.lab.conf"
+if [ ! -f "${AUTH_LAB}" ] || [ ! -f "${CLIENTS_LAB}" ]; then
+  echo "ERROR: faltan ${AUTH_LAB} o ${CLIENTS_LAB} (copiar desde *.example)" >&2
+  exit 1
+fi
+docker cp "${AUTH_LAB}" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
+docker cp "${CLIENTS_LAB}" "${RAD}:/etc/raddb/clients.lab.conf"
 docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
 docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
 sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
@@ -46,6 +52,11 @@ chmod +x "${LAB}/aaa/auth/ne-auth-vtysh.sh"
 sed -i 's/\r$//' "${LAB}/aaa/auth/ne-auth-vtysh.sh"
 
 docker exec "${PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
-docker exec "${RAD}" radtest operador1 'LabOp1!' 127.0.0.1 0 testing123 2>&1 | tail -2
-NE_USER=operador1 NE_PASS='LabOp1!' "${LAB}/aaa/auth/ne-auth-vtysh.sh" r1 --check
+if [ -n "${NE_RADIUS_SECRET:-}" ] && [ -n "${NE_USER:-}" ] && [ -n "${NE_PASS:-}" ]; then
+  docker exec "${RAD}" radtest "${NE_USER}" "${NE_PASS}" 127.0.0.1 0 "${NE_RADIUS_SECRET}" 2>&1 | tail -2
+  NE_USER="${NE_USER}" NE_PASS="${NE_PASS}" NE_RADIUS_SECRET="${NE_RADIUS_SECRET}" \
+    "${LAB}/aaa/auth/ne-auth-vtysh.sh" r1 --check
+else
+  echo "AVISO: omite radtest/auth-check — define NE_RADIUS_SECRET, NE_USER y NE_PASS"
+fi
 echo FIX_MERGED_OK

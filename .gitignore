@@ -32,6 +32,10 @@ inventory/hosts.yaml
 *.pem
 *.key
 
+# AAA lab: valores reales solo en la EC2 / copia local (plantillas .example sí van a Git)
+05_Laboratorio/dev/aaa/radius/authorize.lab
+05_Laboratorio/dev/aaa/radius/clients.lab.conf
+
 # Logs
 *.log
 logs/

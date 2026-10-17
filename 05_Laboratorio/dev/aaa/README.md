@@ -12,17 +12,38 @@ Integra en la misma topología Containerlab `netenforcer-dev`:
 El core FRR (`r1`–`r4`, `sw1`, `host1`, `host2`) **no cambia** de direccionamiento.
 `r1` gana `eth4` hacia `fw1` (10.2.20.2/24) solo para el segmento AAA.
 
-## Credenciales lab
+## Credenciales lab (fuera de Git)
 
-| Usuario | Password |
-|---------|----------|
-| `operador1` | `LabOp1!` |
-| `operador2` | `LabOp2!` |
+Los passwords y el secret RADIUS **no** van al repositorio (auditoría R4 / `.cursorrules` §7).
+
+```bash
+cd 05_Laboratorio/dev/aaa/radius
+cp authorize.lab.example authorize.lab
+cp clients.lab.conf.example clients.lab.conf
+# Editar authorize.lab y clients.lab.conf con valores fuertes y únicos.
+```
+
+En la EC2, esos archivos viven en `/opt/netenforcer/lab/aaa/radius/` (no
+sincronizar secretos al repo). Para pruebas:
+
+```bash
+export NE_RADIUS_SECRET='(mismo secret= de clients.lab.conf)'
+export NE_USER='operador1'
+export NE_PASS='(password de authorize.lab)'
+```
+
+Opcional en `/opt/netenforcer/app/.env` (ignorado por Git):
+
+```bash
+NE_RADIUS_SECRET=...
+NE_USER=operador1
+NE_PASS=...
+```
 
 ## Acceso autenticado (EC2)
 
 ```bash
-sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
+sudo -E /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
 ```
 
 ## Aplicar baseline fw1 tras redeploy

@@ -1,0 +1,19 @@
+# Clientes NAS del lab AAA — plantilla.
+# Copiar a clients.lab.conf (ignorado por Git) y rellenar el secret:
+#   cp clients.lab.conf.example clients.lab.conf
+#
+# El mismo valor debe ir en NE_RADIUS_SECRET (radtest / ne-auth-vtysh.sh).
+
+client lab_mgmt {
+	ipaddr = 172.20.20.0/24
+	secret = CHANGE_ME_RADIUS_SECRET
+	nastype = other
+	shortname = lab-mgmt
+}
+
+client lab_data {
+	ipaddr = 10.2.0.0/16
+	secret = CHANGE_ME_RADIUS_SECRET
+	nastype = other
+	shortname = lab-data
+}
