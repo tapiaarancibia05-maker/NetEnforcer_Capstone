@@ -21,6 +21,7 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
     if kind == "meraki":
         if lowered.startswith(
             (
+                "device ",  # alta: equipo nuevo/ausente vs SoT (p. ej. Perimetral)
                 "firewall ",
                 "vpn ",
                 "static-route ",

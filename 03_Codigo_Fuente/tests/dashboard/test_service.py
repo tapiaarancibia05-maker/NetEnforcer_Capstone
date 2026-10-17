@@ -107,3 +107,35 @@ def test_meraki_fuera_de_hosts_se_compara_con_sot(tmp_path: Path) -> None:
     added = [line.text for line in device.diff if line.type == "added"]
     assert any("name Default" in text and "Prueba" not in text for text in removed)
     assert any("Default_Prueba" in text for text in added)
+
+
+def test_meraki_nuevo_dispositivo_tiene_diff_propio(tmp_path: Path) -> None:
+    """Un switch nuevo en el extract aparece como hijo meraki-<serial> en drift."""
+    settings = _build_settings(tmp_path)
+    meraki_sot = settings.sot_root / "meraki"
+    meraki_sot.mkdir()
+    (meraki_sot / "netenforcer_duoc.txt").write_text(
+        "organization Demo\n"
+        "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA\n"
+        "network Lab\n",
+        encoding="utf-8",
+    )
+    extracted = settings.extracted_configs_dir / "meraki"
+    extracted.mkdir()
+    (extracted / "latest.txt").write_text(
+        "organization Demo\n"
+        "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA\n"
+        "device Perimetral 1 model MS120-24 serial Q2DX-XLMJ-7GGD\n"
+        "network Lab\n",
+        encoding="utf-8",
+    )
+
+    child = get_device("meraki-q2dx-xlmj-7ggd", settings)
+    assert child is not None
+    assert child.status == "drift"
+    assert child.role == "MS"
+    assert any(line.type == "added" and "Perimetral 1" in line.text for line in child.diff)
+
+    known = get_device("meraki-q2jn-aaaa-aaaa", settings)
+    assert known is not None
+    assert known.status == "sync"

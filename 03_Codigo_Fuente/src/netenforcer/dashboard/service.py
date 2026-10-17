@@ -11,6 +11,10 @@ import yaml
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.config.sot_registry import get_entry, iter_entries
 from netenforcer.diff_engine.lcs import line_opcodes
+from netenforcer.diff_engine.meraki_devices import (
+    devices_by_serial,
+    parse_meraki_devices,
+)
 from netenforcer.diff_engine.normalize import normalize_config
 
 _GROUP_LABELS = {
@@ -116,8 +120,54 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
     )
 
 
+def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
+    """Un DeviceDetail por serial visto en el extract Meraki.
+
+    Compara la línea ``device ... serial X`` contra la SoT agregada. Así un
+    switch nuevo (Perimetral 1, etc.) obtiene diff propio sin hosts.yaml.
+    """
+    entry = get_entry("meraki")
+    if entry is None:
+        return []
+    sot_path = entry.resolve(settings)
+    extract_path = _latest_extract(settings.extracted_configs_dir, "meraki")
+    if extract_path is None or not sot_path.is_file():
+        return []
+
+    sot_lines = normalize_config(sot_path.read_text(encoding="utf-8"), kind="meraki")
+    running_lines = normalize_config(
+        extract_path.read_text(encoding="utf-8"), kind="meraki"
+    )
+    approved = devices_by_serial(sot_lines)
+    last_check = datetime.fromtimestamp(extract_path.stat().st_mtime, tz=timezone.utc).strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    children: list[DeviceDetail] = []
+    for device in parse_meraki_devices(running_lines):
+        sot_dev = approved.get(device.serial.upper())
+        sot_side = [sot_dev.line] if sot_dev is not None else []
+        run_side = [device.line]
+        opcodes = line_opcodes(sot_side, run_side)
+        diff = [DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line) for op, line in opcodes]
+        has_drift = sot_dev is None or sot_dev.line != device.line
+        role = "MS" if device.model.upper().startswith("MS") else "MX"
+        children.append(
+            DeviceDetail(
+                id=device.device_id,
+                ip=device.serial,
+                type=f"Cisco Meraki {device.model}",
+                role=role,
+                status="drift" if has_drift else "sync",
+                last_check=last_check,
+                diff=diff,
+            )
+        )
+    return children
+
+
 def list_devices(settings: Settings | None = None) -> list[DeviceDetail]:
-    """Equipos con SoT definida en el registro (los demás quedan fuera del dashboard)."""
+    """Equipos con SoT + dispositivos Meraki descubiertos en el último extract."""
     settings = settings or get_settings()
     hosts = _load_hosts(settings)
     monitored = {e.host_id for e in iter_entries()}
@@ -135,11 +185,16 @@ def list_devices(settings: Settings | None = None) -> list[DeviceDetail]:
         )
         if meraki is not None:
             devices.append(meraki)
+    # Hijos Meraki (serial): aparecen solos cuando el snapshot los trae.
+    known_ids = {d.id for d in devices}
+    for child in _build_meraki_child_devices(settings):
+        if child.id not in known_ids:
+            devices.append(child)
     return devices
 
 
 def get_device(device_id: str, settings: Settings | None = None) -> DeviceDetail | None:
-    """Un equipo por id, con diff completo. None si no existe o no tiene SoT."""
+    """Un equipo por id (inventario, meraki agregado o hijo por serial)."""
     for device in list_devices(settings):
         if device.id == device_id:
             return device
