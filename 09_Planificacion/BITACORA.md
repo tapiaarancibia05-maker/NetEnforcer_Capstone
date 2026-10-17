@@ -1621,6 +1621,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   También: `enable-ebs-encryption-by-default` en us-east-1 (nuevos EBS).
   Migración de volúmenes existentes no hecha (ventana aparte).
 
+### 2026-10-17 — Fix sync SoT GitHub en EC2 (x-access-token)
+- **Fase:** 5 — GitOps / SoT
+- **Qué:** `sync-sot-github-ec2.sh` usa
+  `https://x-access-token:${GITHUB_TOKEN}@...` (PATs `github_pat_*`).
+  Verificado en lab: clone shallow OK.
+- **Por qué:** el formato `https://TOKEN@` fallaba en SSM/cron con
+  `could not read Username for 'https://github.com'`.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/sync-sot-github-ec2.sh`, bitácora.
+- **Notas:** PC/`gh` ya estaban OK; el fallo era solo el sync en EC2.
+
 ---
 
 ## Historial de fases (marcar al completar)
