@@ -32,6 +32,8 @@ fi
 CTR="${CLAB_PREFIX}-${NODE}"
 RAD="${CLAB_PREFIX}-radius"
 SYS="${CLAB_PREFIX}-syslog"
+# Copia en el host EC2 (sobrevive recreate del contenedor; ver install-syslog-persist-ec2.sh).
+HOST_SYSLOG_LOG="${NE_SYSLOG_HOST_LOG:-/opt/netenforcer/lab/syslog/logs/messages}"
 
 if ! docker ps --format '{{.Names}}' | grep -qx "$CTR"; then
   echo "Contenedor no encontrado: $CTR" >&2
@@ -43,7 +45,12 @@ log_syslog() {
   local msg="$2"
   local line
   line="$(date '+%b %e %H:%M:%S') ${NODE} ${tag}: ${msg}"
-  docker exec "$SYS" sh -c "printf '%s\n' \"$line\" >> /var/log/messages"
+  # Dual-write: host (persistente) + contenedor (atribuación vía docker exec).
+  mkdir -p "$(dirname "${HOST_SYSLOG_LOG}")"
+  printf '%s\n' "${line}" >> "${HOST_SYSLOG_LOG}" || true
+  if docker ps --format '{{.Names}}' | grep -qx "$SYS"; then
+    docker exec "$SYS" sh -c "printf '%s\n' \"$line\" >> /var/log/messages" || true
+  fi
 }
 
 prompt_creds() {

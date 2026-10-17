@@ -1592,6 +1592,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** F6 rollback sigue diferida. Boot pipeline del lab puede
   quedar lento por Meraki HTTP 429; la demo no dependió del pipeline completo.
 
+### 2026-10-17 — Syslog persistente host + logrotate 90d
+- **Fase:** 7 — Testing / seguridad
+- **Qué:** Volumen host para logs AAA, logrotate 90 días, binds en
+  `lab.clab.yml`, dual-write en `ne-auth-vtysh.sh`, lectura preferente
+  del host en `syslog_lab.py`, script `install-syslog-persist-ec2.sh`.
+  Instalado en `netenforcer-lab` (sin `--rebind` para no tumbar topología).
+  Mensaje 3 a Giovanni.
+- **Por qué:** auditoría R4 — syslog se perdía al recrear Containerlab.
+- **Archivos:** `05_Laboratorio/dev/lab.clab.yml`, `aaa/syslog/`,
+  `Scripts_Setup/install-syslog-persist-ec2.sh`, `deploy-lab-merged-ec2.sh`,
+  `aaa/auth/ne-auth-vtysh.sh`, `aaa/README.md`,
+  `03_Codigo_Fuente/src/netenforcer/atribucion/syslog_lab.py`,
+  `tests/atribucion/test_syslog_lab_host.py`, `Mensajes_Equipo/Giovanni_R4.md`,
+  bitácora.
+- **Notas:** El bind del contenedor queda pendiente del próximo redeploy/boot.
+
 ---
 
 ## Historial de fases (marcar al completar)

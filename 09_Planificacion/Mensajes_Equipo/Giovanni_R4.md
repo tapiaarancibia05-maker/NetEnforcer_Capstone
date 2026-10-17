@@ -81,4 +81,34 @@ Saludos,
 
 ---
 
-*Fin del mensaje 2.*
+## Mensaje 3 — Syslog persistente + logrotate 90d (auditoría)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-17 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cierre hallazgo syslog (retención / volumen host) |
+
+### Hola Giovanni
+
+Del Mensaje 4 (alta: syslog sin retención ni almacenamiento persistente):
+
+| Pieza | Estado |
+|-------|--------|
+| Volumen host `/opt/netenforcer/lab/syslog/logs/messages` | Hecho (sembrado desde el contenedor en lab) |
+| `logrotate` diario, **90** rotaciones | `/etc/logrotate.d/netenforcer-syslog` |
+| `binds` en `lab.clab.yml` | En repo + en lab; se aplica en próximo redeploy/boot |
+| Dual-write `ne-auth-vtysh.sh` + lectura host en `syslog_lab.py` | Hecho |
+
+No corrí `--rebind` ahora para no tumbar la topología mientras seguimos en el lab.
+En el próximo `lab-boot` / `deploy-lab-merged` el contenedor montará el dir del host.
+
+RADIUS fuera de Git ya estaba en `main`. Sigo con CloudTrail / resto.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 3.*
