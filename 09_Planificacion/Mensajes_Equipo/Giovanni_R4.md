@@ -144,3 +144,41 @@ Saludos,
 ---
 
 *Fin del mensaje 4.*
+
+---
+
+## Mensaje 5 — Cierre tanda seguridad 17-10 (para re-auditoría)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-17 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Checklist R2 del Mensaje 4: qué cerré y qué falta |
+
+### Hola Giovanni
+
+Consolidado de tu auditoría (parte R2) tras el trabajo de hoy:
+
+| Hallazgo | Estado |
+|----------|--------|
+| SSH 22 / puertos lab 2000·2100·3080 abiertos | **Hecho** (Mensaje 2) |
+| RADIUS / secretos en Git | **Hecho** (plantillas `.example` + env) |
+| Syslog sin retención / sin volumen host | **Hecho** (host log + logrotate 90d; bind en próximo redeploy) |
+| CloudTrail | **Hecho** (multirregión + validación) |
+| EBS sin cifrado | **Parcial:** default ON para **nuevos**; migración de volúmenes actuales pendiente de ventana |
+| IPsec 500/4500 solo WAN MX | **Pendiente** (Meraki sin `publicIp` al consultar) |
+| MFA consola / Meraki 2FA / usuario IAM compartido Cursor | **Pendiente** (personas / IAM) |
+
+Producto (no es hallazgo de auditoría, FYI): Diff Meraki por serial de
+dispositivos nuevos en la API (`meraki-<serial>`).
+
+Cuando puedas, re-corre la auditoría en sandbox/lab. Instancias se apagan
+al cerrar esta sesión.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 5.*

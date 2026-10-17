@@ -1644,6 +1644,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** No hay extract de puertos MS120; el diff es de inventario
   (presencia/nombre/modelo/serial vs SoT agregada).
 
+### 2026-10-17 — Mensajes equipo + cierre sesión (apagar EC2)
+- **Fase:** 7 / coordinación
+- **Qué:** Mensajes nuevos: Constanza (lab/SoT/Meraki/syslog), Isidora
+  (API `meraki-<serial>`), Giovanni (checklist seguridad cerrado/parcial).
+  Commit+push a `main`. Apagado `netenforcer-lab` (sandbox ya stopped).
+- **Por qué:** informar al equipo lo de hoy y no dejar instancias gastando.
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Isidora_R3.md`,
+  `Giovanni_R4.md`, `Cristian_R2.md`, bitácora.
+- **Notas:** sin secretos en los mensajes.
+
 ---
 
 ## Historial de fases (marcar al completar)

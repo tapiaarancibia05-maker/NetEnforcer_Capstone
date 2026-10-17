@@ -296,6 +296,10 @@ Saludos,
   volúmenes). Migración de los 2 EBS actuales: pendiente ventana.
 - **Pendiente:** MFA (consola/IAM), IPsec solo WAN MX, Meraki 2FA,
   migración EBS existentes, resto del checklist.
+- **Hecho (sesión tarde):** sync SoT GitHub con `x-access-token`; restore
+  SoT→lab (OSPF Full); extract Meraki; diff por serial
+  (`meraki_devices` / API hijos); mensajes a Constanza, Isidora y
+  Giovanni; lab apagado al cierre.
 
 ---
 

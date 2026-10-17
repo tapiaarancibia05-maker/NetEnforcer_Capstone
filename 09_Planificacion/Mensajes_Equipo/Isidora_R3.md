@@ -408,3 +408,48 @@ Saludos,
 ---
 
 *Fin del mensaje 5.*
+
+---
+
+## Mensaje 6 — API: diff por dispositivo Meraki nuevo (serial)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-17 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `/api/devices` incluye hijos `meraki-<serial>` |
+
+### Hola Isidora
+
+Tras `git pull` de `main` (commit `0f2eaf0` y anteriores de hoy):
+
+### Qué cambia en la API
+- Cada equipo que aparece en el extract Meraki genera un ítem
+  `meraki-<serial-en-minúsculas>` con **diff propio** (línea `device …`).
+- Ejemplo: Perimetral 1 → `meraki-q2dx-xlmj-7ggd` (estado `drift` si no
+  está / no coincide en la SoT agregada).
+- El host agregado `meraki` (MX / red) sigue existiendo y puede seguir en
+  drift grande vs SoT — **no lo limpies con promote** sin acuerdo del
+  equipo (demo + org nueva).
+
+### Qué puedes hacer en UI
+- Listar/detalle de esos ids como cualquier otro device.
+- En topología, nodos dinámicos `meraki-*` pueden pasar de `unmonitored`
+  a `drift`/`sync` si consumen el mismo `/api/devices`.
+
+### Alcance (acordado R2)
+- Diff de switches = **inventario** (nombre/modelo/serial), no puertos
+  MS120. Eso queda fuera del MVP del título.
+
+### Pendiente tuyo (sin cambio)
+- Bloque atribución en detalle.
+- Rollback / Auto-Remediar: F6 **diferida** (sin endpoint).
+- Mensaje 5 de Giovanni: 2FA Meraki + MFA AWS cuando puedas.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 6.*
