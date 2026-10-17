@@ -290,8 +290,12 @@ Saludos,
   `lab.clab.yml` + dual-write en `ne-auth` + lectura host en `syslog_lab.py`.
   Instalado en lab (sin `--rebind` aún; el bind se activa en el próximo
   redeploy/boot).
-- **Pendiente:** CloudTrail, MFA, EBS, IPsec solo WAN MX, Meraki 2FA,
-  resto del checklist.
+- **Hecho:** CloudTrail `netenforcer-management-events` (multirregión +
+  validación de integridad → bucket `netenforcer-cloudtrail-217722172106`).
+- **Hecho:** EBS encryption by default = ON en `us-east-1` (nuevos
+  volúmenes). Migración de los 2 EBS actuales: pendiente ventana.
+- **Pendiente:** MFA (consola/IAM), IPsec solo WAN MX, Meraki 2FA,
+  migración EBS existentes, resto del checklist.
 
 ---
 

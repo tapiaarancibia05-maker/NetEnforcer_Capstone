@@ -1608,6 +1608,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   bitácora.
 - **Notas:** El bind del contenedor queda pendiente del próximo redeploy/boot.
 
+### 2026-10-17 — CloudTrail multirregión + validación integridad
+- **Fase:** 7 — Testing / seguridad
+- **Qué:** Trail `netenforcer-management-events` (IsMultiRegionTrail +
+  EnableLogFileValidation) hacia S3 `netenforcer-cloudtrail-217722172106`
+  con block public access y bucket policy SourceArn. Script idempotente
+  `setup-cloudtrail-ec2.py`. Mensaje 4 a Giovanni.
+- **Por qué:** auditoría R4 — sin evidencia de quién cambia recursos AWS.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/setup-cloudtrail-ec2.py`,
+  `Mensajes_Equipo/Giovanni_R4.md`, bitácora.
+- **Notas:** Management events; sin data events (costo). Logging activo.
+  También: `enable-ebs-encryption-by-default` en us-east-1 (nuevos EBS).
+  Migración de volúmenes existentes no hecha (ventana aparte).
+
 ---
 
 ## Historial de fases (marcar al completar)

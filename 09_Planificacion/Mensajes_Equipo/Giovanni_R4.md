@@ -111,4 +111,36 @@ Saludos,
 
 ---
 
-*Fin del mensaje 3.*
+## Mensaje 4 — CloudTrail multirregión con validación de integridad
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-17 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Trail de management events activo (hallazgo alta auditoría) |
+
+### Hola Giovanni
+
+Quedó creado y **logging**:
+
+| Campo | Valor |
+|-------|--------|
+| Trail | `netenforcer-management-events` |
+| Multirregión | sí |
+| Log file validation | sí |
+| Bucket | `netenforcer-cloudtrail-217722172106` (privado, block public access) |
+| Script | `05_Laboratorio/Scripts_Setup/setup-cloudtrail-ec2.py` (idempotente) |
+
+También activé **EBS encryption by default** en `us-east-1` (volúmenes
+**nuevos**). Los 2 EBS actuales sin cifrar siguen pendientes de migración
+en ventana avisada (no los toqué para no romper el lab en caliente).
+
+Sin secretos en el mensaje. Cuando puedas, re-corre la auditoría.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 4.*
