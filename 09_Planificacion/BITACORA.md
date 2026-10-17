@@ -1576,8 +1576,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `auth/ne-auth-vtysh.sh`, `deploy-lab-merged-ec2.sh`, `fix-merged-lab-ec2.sh`,
   `.gitignore`, `.env.ec2.example`, `Mensajes_Equipo/Cristian_R2.md`, bitácora.
 - **Notas:** En la EC2 deben existir aún los archivos reales bajo
-  `/opt/netenforcer/lab/aaa/radius/`. Demo `sot promote` pendiente (lab
-  estaba `stopped`).
+  `/opt/netenforcer/lab/aaa/radius/`.
+
+### 2026-10-17 — Demo e2e `sot promote` r1 (CHG-PROMOTE-20261017)
+- **Fase:** 5 — GitOps / SoT
+- **Qué:** En `netenforcer-lab`: cambio planificado en FRR r1
+  (`interface lo` / `description CHG-PROMOTE-20261017`) → extract →
+  `netenforcer sot promote r1 --ticket CHG-PROMOTE-20261017` →
+  `diff --host r1` sin drift. SoT `04_Source_of_Truth/frr/r1.conf`
+  incorporada a Git. CLI `sot` sincronizada a la EC2 (antes sin el comando).
+- **Por qué:** cerrar tarea activa R2 (promote baseline / ciclo GitOps).
+- **Archivos:** `04_Source_of_Truth/frr/r1.conf`,
+  `09_Planificacion/TAREAS_R2_Cristian.md`, `Mensajes_Equipo/Cristian_R2.md`,
+  bitácora.
+- **Notas:** F6 rollback sigue diferida. Boot pipeline del lab puede
+  quedar lento por Meraki HTTP 429; la demo no dependió del pipeline completo.
 
 ---
 
