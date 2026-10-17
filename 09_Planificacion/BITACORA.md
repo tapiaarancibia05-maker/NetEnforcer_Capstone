@@ -1631,6 +1631,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `05_Laboratorio/Scripts_Setup/sync-sot-github-ec2.sh`, bitácora.
 - **Notas:** PC/`gh` ya estaban OK; el fallo era solo el sync en EC2.
 
+### 2026-10-17 — Diff por dispositivo Meraki descubierto
+- **Fase:** 4/5 — Diff Engine + dashboard
+- **Qué:** Módulo `meraki_devices.py`: cada serial del extract Meraki
+  genera un hijo `meraki-<serial>` en `/api/devices` con diff propio
+  (línea `device ...`). Severidad `device` → high. Extract Meraki corrido
+  en lab (incluye Perimetral 1/2).
+- **Por qué:** switches nuevos no tenían host Nornir; quedaban
+  `unmonitored` en topología aunque ya salían en el snapshot.
+- **Archivos:** `diff_engine/meraki_devices.py`, `classify.py`,
+  `dashboard/service.py`, tests, bitácora.
+- **Notas:** No hay extract de puertos MS120; el diff es de inventario
+  (presencia/nombre/modelo/serial vs SoT agregada).
+
 ---
 
 ## Historial de fases (marcar al completar)
