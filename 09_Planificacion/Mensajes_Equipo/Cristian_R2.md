@@ -280,8 +280,11 @@ Saludos,
 
 - **Hecho:** crítica/alta SG — revocado TCP 22, 2000, 2100, 3080 a `0.0.0.0/0`
   (acceso admin por SSM). Avisado en `Giovanni_R4.md` Mensaje 2.
-- **En curso:** RADIUS fuera de Git (plantillas `.example` + scripts sin
-  `testing123` / passwords hardcode).
+- **Hecho:** RADIUS fuera de Git (plantillas `.example` + `NE_RADIUS_*` /
+  scripts sin secretos; commits `0d10946` / `243c4c6`).
+- **Hecho:** demo e2e `netenforcer sot promote` en lab — cambio planificado
+  en r1 (`description CHG-PROMOTE-20261017`) → extract → promote →
+  `diff` sin drift; SoT en Git actualizada.
 - **Pendiente:** syslog persistente, CloudTrail, MFA, EBS, IPsec solo WAN MX,
   Meraki 2FA, resto del checklist.
 

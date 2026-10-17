@@ -11,9 +11,9 @@
 | Campo | Valor |
 |-------|--------|
 | **Registrada** | 2026-09-02 |
-| **Actualizada** | 2026-10-14 |
+| **Actualizada** | 2026-10-17 |
 | **Fase** | 5 (GitOps / SoT) — **sin** remediación F6 |
-| **Estado** | `en_curso` — CLI + tests listos; pendiente demo end-to-end en lab |
+| **Estado** | `completada` — demo e2e lab 2026-10-17 (`CHG-PROMOTE-20261017` en r1) |
 | **Prioridad** | Media — demo capstone + cierre ciclo GitOps (promote) |
 
 ### Contexto (qué problema resuelve)
@@ -58,7 +58,7 @@ Extract (netenforcer extract / pipeline)
 | CLI `netenforcer sot promote` | ✅ (2026-09-25) |
 | Tests `tests/sot/test_promote.py` | ✅ |
 | Bloqueo Meraki demo (salvo `--force`) | ✅ |
-| Demo end-to-end en lab (r1 → promote → sync) | ⏳ pendiente |
+| Demo end-to-end en lab (r1 → promote → sync) | ✅ 2026-10-17 |
 | Ventana / `drift_planned` | ❌ opcional |
 | Rollback (lab ← SoT) / botón Auto-Remediar | ⏸️ **Fase 6 diferida** (acuerdo cliente) |
 | API `POST .../promote-sot` | ❌ opcional (Isidora) |

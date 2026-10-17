@@ -131,9 +131,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   Buzón: [`Mensajes_Equipo/Isidora_R3.md`](./Mensajes_Equipo/Isidora_R3.md).
 - **Pruebas R2:** [`07_Pruebas/CLI_PASO_A_PASO.md`](../07_Pruebas/CLI_PASO_A_PASO.md),
   [`README_EC2_APP.md`](../07_Pruebas/README_EC2_APP.md).
-- **Tarea R2 pendiente (Cristian):** incorporar cambios planificados a SoT
-  (`netenforcer sot promote`) — ver [`TAREAS_R2_Cristian.md`](./TAREAS_R2_Cristian.md).
-  Preguntar en Cursor: *«¿qué tarea tengo?»*
+- **Tarea R2 promote (Cristian):** **completada** 2026-10-17 — demo e2e
+  `netenforcer sot promote` r1 (`CHG-PROMOTE-20261017`). Ver
+  [`TAREAS_R2_Cristian.md`](./TAREAS_R2_Cristian.md). Siguiente foco R2:
+  checklist auditoría (syslog, CloudTrail/MFA/EBS/IPsec) — F6 diferida.
 - **CLI web (R1, validada en sandbox y copiada al lab 2026-09-23):**
   ttyd + nginx solo en `127.0.0.1:7680` del EC2. Túnel local **17680**
   (en Windows el 7680 lo ocupa svchost). Scripts:
