@@ -1552,6 +1552,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py` (nueva función `_load_dynamic_meraki_nodes()`), `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (extensión dinámica de TNODES en polling loop)
 - **Notas:** Cambios desplegados en netenforcer-lab EC2 (i-074bb42f940068d89). Los nodos Meraki con nombre en el Dashboard API aparecen automáticamente en la zona SITIO DUOC - MERAKI sin requerir cambios de código. El motor extrajo 5 snapshots en el día con ORG_ID `1799265` y NET_ID `L_3893924827815216515`.
 
+### 2026-10-17 — SG: cierre SSH/lab ports + mensaje a Giovanni
+- **Fase:** 7 — Testing / seguridad
+- **Qué:** En `security-netenforcer` se revocó ingress `0.0.0.0/0` en TCP 22,
+  2000, 2100 y 3080. Quedan 80 (dashboard) e IPsec UDP 500/4500. Mensaje 2
+  a Giovanni en `Mensajes_Equipo/Giovanni_R4.md` avisando lo hecho.
+- **Por qué:** Mensaje 4 de R4 (auditoría): crítica SSH abierto a internet;
+  acceso admin vía SSM. No afecta Diff Engine.
+- **Archivos:** AWS SG `sg-075ba623ce876bced`;
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+- **Notas:** Pendiente restringir IPsec a WAN del MX y resto del checklist R2
+  (RADIUS, CloudTrail, MFA, etc.).
+
 ---
 
 ## Historial de fases (marcar al completar)

@@ -40,3 +40,45 @@ del Dashboard. No hay SSH al MX.
 ---
 
 *Fin del mensaje 1.*
+
+---
+
+## Mensaje 2 — SG: cerrados 22 / 2000 / 2100 / 3080 (auditoría R2)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-17 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Hecho lo pedido en el Mensaje 4 (parte SG crítica/alta) |
+
+### Hola Giovanni
+
+Atendí lo de tu Mensaje 4 relativo al grupo de seguridad `security-netenforcer`
+(`sg-075ba623ce876bced`, us-east-1, perfil `cursor`):
+
+| Puerto | Acción |
+|--------|--------|
+| TCP **22** (SSH) → `0.0.0.0/0` | **Revocado** (crítica) |
+| TCP **2000**, **2100**, **3080** → `0.0.0.0/0` | **Revocados** |
+
+Acceso admin al lab queda por **SSM** (sin SSH público). El Diff Engine no
+se ve afectado (corre dentro de la EC2).
+
+### Qué dejé igual (por ahora)
+
+- TCP **80** (dashboard) — sigue (incluye `0.0.0.0/0` + IP del equipo).
+- UDP **500/4500** (IPsec Meraki) — siguen a `0.0.0.0/0`; restringir a la WAN
+  del MX queda pendiente (necesito la IP actual del uplink).
+
+### Pendiente de mi lado (resto del Mensaje 4)
+
+RADIUS/syslog fuera de Git, CloudTrail/MFA/EBS, Meraki 2FA, etc. Voy por
+prioridad. Cuando cierres otra tanda, re-corre la auditoría en sandbox/lab.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 2.*
