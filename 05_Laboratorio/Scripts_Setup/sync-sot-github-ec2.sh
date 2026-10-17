@@ -22,8 +22,11 @@ SOT_DIR="${APP_ROOT}/04_Source_of_Truth"
 mkdir -p "${SOT_DIR}"
 
 _git_url() {
+  # PATs fine-grained (github_pat_*) y classic requieren usuario en la URL.
+  # Sin él, git pide Username en TTY y falla en SSM/cron:
+  #   fatal: could not read Username for 'https://github.com'
   if [ -n "${GITHUB_TOKEN:-}" ]; then
-    echo "${REPO_URL/https:\/\//https://${GITHUB_TOKEN}@}"
+    echo "${REPO_URL/https:\/\//https://x-access-token:${GITHUB_TOKEN}@}"
   else
     echo "${REPO_URL}"
   fi
