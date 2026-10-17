@@ -285,8 +285,13 @@ Saludos,
 - **Hecho:** demo e2e `netenforcer sot promote` en lab — cambio planificado
   en r1 (`description CHG-PROMOTE-20261017`) → extract → promote →
   `diff` sin drift; SoT en Git actualizada.
-- **Pendiente:** syslog persistente, CloudTrail, MFA, EBS, IPsec solo WAN MX,
-  Meraki 2FA, resto del checklist.
+- **Hecho:** syslog persistente en host
+  (`/opt/netenforcer/lab/syslog/logs/messages`) + logrotate 90d + binds en
+  `lab.clab.yml` + dual-write en `ne-auth` + lectura host en `syslog_lab.py`.
+  Instalado en lab (sin `--rebind` aún; el bind se activa en el próximo
+  redeploy/boot).
+- **Pendiente:** CloudTrail, MFA, EBS, IPsec solo WAN MX, Meraki 2FA,
+  resto del checklist.
 
 ---
 

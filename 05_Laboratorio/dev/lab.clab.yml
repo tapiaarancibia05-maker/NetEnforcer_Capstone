@@ -79,6 +79,10 @@ topology:
       kind: linux
       image: balabit/syslog-ng:latest
       mgmt-ipv4: 172.20.20.41
+      # Persistencia en el host EC2 (auditoría R4: no perder logs al recrear lab).
+      # Directorio creado por deploy / install-syslog-persist-ec2.sh
+      binds:
+        - /opt/netenforcer/lab/syslog/logs:/var/log
 
   links:
     # --- Core FRR (sin cambios) ---

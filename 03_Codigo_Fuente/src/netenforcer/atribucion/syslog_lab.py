@@ -3,19 +3,55 @@
 from __future__ import annotations
 
 import logging
+import os
+import re
+from pathlib import Path
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.extractor.docker_exec import extract_via_docker
 
 logger = logging.getLogger(__name__)
 
+_SYSLOG_PATTERN = re.compile(
+    r"device-auth|device-config|fw1-auth|fw1-config"
+)
 _SYSLOG_GREP = (
     "grep -E 'device-auth|device-config|fw1-auth|fw1-config' /var/log/messages | tail -80 || true"
 )
+# Persistencia en host EC2 (auditoría R4); ver install-syslog-persist-ec2.sh.
+_DEFAULT_HOST_LOG = Path("/opt/netenforcer/lab/syslog/logs/messages")
+
+
+def _host_syslog_path() -> Path:
+    """Ruta del log persistente en el host (override con NE_SYSLOG_HOST_LOG)."""
+    raw = os.environ.get("NE_SYSLOG_HOST_LOG", "").strip()
+    return Path(raw) if raw else _DEFAULT_HOST_LOG
+
+
+def _read_host_syslog(path: Path, *, max_lines: int = 80) -> str | None:
+    """Lee líneas de atribución desde el archivo del host.
+
+    Returns:
+        Texto filtrado, cadena vacía si el archivo existe sin matches, o None si no hay archivo.
+    """
+    if not path.is_file():
+        return None
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        logger.warning("No se pudo leer syslog host %s: %s", path, exc)
+        return None
+    matches = [ln for ln in text.splitlines() if _SYSLOG_PATTERN.search(ln)]
+    if not matches:
+        return ""
+    return "\n".join(matches[-max_lines:]) + "\n"
 
 
 def fetch_lab_syslog(settings: Settings | None = None) -> str:
-    """Trae lineas de atribucion desde el contenedor syslog del lab.
+    """Trae lineas de atribucion desde el host persistente o el contenedor syslog.
+
+    Prefiere ``/opt/netenforcer/lab/syslog/logs/messages`` (volumen host) para
+    no perder historial al recrear Containerlab. Si no existe, usa docker exec.
 
     Args:
         settings: Ajustes (container name).
@@ -24,9 +60,15 @@ def fetch_lab_syslog(settings: Settings | None = None) -> str:
         Texto syslog (puede ser vacio si no hay eventos AAA).
 
     Raises:
-        RuntimeError: Si docker exec falla.
+        RuntimeError: Si docker exec falla (solo cuando no hay log en host).
     """
     settings = settings or get_settings()
+    host_path = _host_syslog_path()
+    host_text = _read_host_syslog(host_path)
+    if host_text is not None:
+        logger.info("Leyendo syslog persistente del host: %s", host_path)
+        return host_text
+
     container = settings.syslog_container
     logger.info("Leyendo syslog de %s", container)
     return extract_via_docker(

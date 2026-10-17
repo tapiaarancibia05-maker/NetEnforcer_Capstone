@@ -7,6 +7,12 @@ LAB_ROOT="${LAB_ROOT:-/opt/netenforcer/lab}"
 CLAB_PREFIX="clab-netenforcer-dev"
 SOT_FRR="${SOT_FRR:-/opt/netenforcer/lab/sot/frr}"
 
+echo "=== SYSLOG HOST DIR (persistencia) ==="
+mkdir -p "${LAB_ROOT}/syslog/logs"
+touch "${LAB_ROOT}/syslog/logs/messages"
+chmod 755 "${LAB_ROOT}/syslog" "${LAB_ROOT}/syslog/logs"
+chmod 644 "${LAB_ROOT}/syslog/logs/messages"
+
 echo "=== CLAB DEPLOY ==="
 cd "$LAB_ROOT"
 containerlab deploy -t "$LAB_ROOT/lab.clab.yml" --reconfigure
