@@ -23,6 +23,8 @@ ENV/
 *.env
 .env.*
 !.env.example
+!.env.ec2.example
+!03_Codigo_Fuente/.env.ec2.example
 credentials.yml
 credentials.yaml
 secrets.yml
