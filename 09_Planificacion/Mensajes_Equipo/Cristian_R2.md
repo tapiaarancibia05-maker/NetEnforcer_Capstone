@@ -304,3 +304,58 @@ Saludos,
 ---
 
 *Fin del mensaje 4.*
+---
+
+## Mensaje 5 — Publicar en el lab la versión nueva del dashboard NOC
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-21 |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Dejar `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` como vista del lab |
+
+### Hola Cristian
+
+Subí a `main` la última versión del dashboard NOC (`11_Diseño_Dashboard/`). Ya incluye el
+cambio de Constanza (switches Meraki dinámicos) y el sidebar cerrado al abrir. Lo nuevo es
+la vista **Eventos de auditoría**:
+
+- Una fila por cada línea en drift, con columnas **Equipo, IP origen, Usuario, Fecha,
+  Descripción y Estado**.
+- Un check por fila para marcarla como revisada o dejarla sin revisar (se guarda solo en el
+  navegador de quien la marca, no cambia nada en los equipos).
+- Si no hay registro del cambio, la fila muestra **No identificado**; no se inventan datos.
+
+### Qué necesito: que el ambiente del lab use esta vista
+
+1. En la EC2 (por SSM, el SSH ya está cerrado), con el repo al día:
+   ```bash
+   cd <repo> && git pull
+   sudo cp "11_Diseño_Dashboard/NetEnforcer_Dashboard.html" /var/www/netenforcer-dashboard/index.html
+   ```
+   No hace falta reiniciar nginx: es un archivo estático y `/api/` ya se reenvía al motor.
+2. Verificar `http://<IP-EC2>/` → 200 y que en `#eventos` aparezcan las columnas nuevas.
+3. Para probarlo sin tocar la EC2: `python servir.py --api http://<IP-EC2>` desde
+   `11_Diseño_Dashboard/` y abrir `http://localhost:5180/`.
+
+### Lo que falta del motor (para la columna Usuario e IP origen)
+
+Hoy esas columnas quedan en «No identificado» / «Sin dato», porque `GET /api/attribution`
+no entrega todavía la lista `changes` por línea. El contrato está en
+`11_Diseño_Dashboard/README.md` (sección «Atribución por línea»): `operation`, `line`,
+`user`, `sourceIp`, `ts` (UTC), `channel` (`ssh` / `meraki`), `confidence` y `evidence`.
+
+### Una consulta
+
+Hoy encontré **una segunda instancia** con el motor y este dashboard en el puerto 80 (la IP
+te la paso por interno). Tiene r1–r4, sw1 y fw1 en drift con interfaces y OSPF eliminados,
+y no tiene equipos Meraki. ¿Es tuya o de alguien del equipo? Si nadie la usa, conviene
+apagarla para no gastar créditos.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 5.*

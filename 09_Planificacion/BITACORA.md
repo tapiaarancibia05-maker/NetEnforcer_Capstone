@@ -1654,6 +1654,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Giovanni_R4.md`, `Cristian_R2.md`, bitácora.
 - **Notas:** sin secretos en los mensajes.
 
+### 2026-10-21 — Isidora: eventos de auditoría por línea + aviso a Cristian para publicar la vista
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora subió la versión nueva de `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`:
+  Eventos de auditoría con una fila por línea en drift (equipo, IP origen, usuario, fecha,
+  descripción, check de revisión). Mensaje 5 en `Mensajes_Equipo/Cristian_R2.md` con los pasos
+  para dejarla como `index.html` del lab.
+- **Por qué:** que el ambiente del lab muestre esta vista para todo el equipo.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `11_Diseño_Dashboard/README.md`,
+  `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, bitácora.
+- **Notas:** probado con `servir.py` contra la EC2 encendida (`/api/devices`, `/api/topology`,
+  `/api/attribution` → 200). La columna Usuario depende de `changes[]` en `/api/attribution`
+  (pendiente R2). Sin secretos ni IPs en el mensaje.
+
 ---
 
 ## Historial de fases (marcar al completar)
