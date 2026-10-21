@@ -356,6 +356,14 @@ apagarla para no gastar créditos.
 Saludos,
 **Isidora (R3)**
 
+### Actualización (2026-10-21, más tarde): topología Meraki corregida
+
+Publica la versión más reciente del HTML (mismos pasos de arriba). La topología del sitio Duoc
+ahora es: ec2-gw → túnel → **Router ISP** → **MX100_Primario / MX100_Secundario** (recuadro «Par
+HA») → Perimetral 1 bajo el Primario y Perimetral 2 bajo el Secundario. El nodo `meraki` de la API
+ya no se dibuja como un tercer MX: su drift (VLAN/VPN de la red) se ve en la etiqueta del par HA.
+No cambia nada en la API; probé las 4 rutas y todos los campos contra el lab.
+
 ---
 
 *Fin del mensaje 5.*

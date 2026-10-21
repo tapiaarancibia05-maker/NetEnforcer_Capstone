@@ -410,6 +410,12 @@
   .zone.site rect{fill:color-mix(in srgb, var(--brand) 7%, transparent); stroke:color-mix(in srgb, var(--brand) 45%, var(--border));}
   .zone .zt{fill:var(--text-muted); font-size:11.5px; font-weight:600; letter-spacing:0.09em; text-transform:uppercase; font-family:var(--font-ui);}
   .zone .zs{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
+  .ha-box rect{fill:none; stroke:color-mix(in srgb, var(--blue) 55%, var(--border)); stroke-width:1.2; stroke-dasharray:4 4;}
+  .ha-box.selected > rect{stroke:var(--brand); stroke-width:2;}
+  .ha-box .ha-t{fill:var(--text-muted); font-size:10.5px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; text-anchor:middle; font-family:var(--font-ui);}
+  .ha-box .ha-s{fill:var(--text-faint); font-size:9.5px; text-anchor:middle; font-family:var(--font-mono);}
+  .ha-tag{cursor:pointer;}
+  .ha-tag:focus-visible rect{outline:none; stroke:var(--brand); stroke-width:2;}
 
   .tlink .wire{fill:none; stroke-width:3; stroke-linecap:round; transition:stroke 0.3s;}
   .tlink .hit{fill:none; stroke:transparent; stroke-width:16; cursor:help;}
@@ -648,7 +654,7 @@
   const STATUS_LABEL = { sync:'Conforme', drift:'Drift', 'no-data':'Sin datos', unmonitored:'Sin SoT' };
   const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint' };
   const statusPill = st => pillVar(STATUS_VAR[st] || '--text-faint', STATUS_LABEL[st] || st || '—');
-  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', meraki:'Meraki MX' };
+  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
 
   /* ----------------------------- Estado ----------------------------- */
   let initialTheme = null;
@@ -656,7 +662,7 @@
   if (initialTheme) document.documentElement.setAttribute('data-theme', initialTheme);
   const systemLight = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
 
-  const TVB = { x:-70, y:-70, w:1480, h:930 };
+  const TVB = { x:-70, y:-70, w:1640, h:930 };
   const loadLayers = () => {
     const L = { if:true, net:true, mgmt:false, anim:true };
     try { Object.keys(L).forEach(k => { const v = localStorage.getItem('ne-topo-' + k); if (v !== null) L[k] = v === '1'; }); } catch (e) {}
@@ -698,6 +704,8 @@
     ((live.topo && live.topo.nodes) || []).forEach(n => {
       const e = map.get(n.id) || { id:n.id, status:n.driftStatus || 'unmonitored', lastCheck:n.lastCheck, monitored:false };
       Object.assign(e, { label:n.label || n.id, kind:n.kind, zone:n.zone, health:n.health, container:n.container, ospf:n.ospf });
+      // 'meraki' es la configuración de red del par HA, no un tercer MX.
+      if (n.id === 'meraki') Object.assign(e, { label:'Red Meraki · MX100 HA', kind:'meraki-net' });
       if (!e.ip) e.ip = n.ip;
       if (!e.role) e.role = n.role;
       map.set(n.id, e);
@@ -848,7 +856,7 @@
     if (dv.status === 'fulfilled' || tp.status === 'fulfilled') {
       const prev = live.topo;
       if (dv.status === 'fulfilled') live.devices = dv.value;
-      if (tp.status === 'fulfilled') { live.topo = tp.value; (tp.value.nodes || []).forEach(n => { if (TNODES[n.id]) return; if (n.kind !== 'meraki' && n.kind !== 'meraki-switch') return; const cnt = Object.keys(TNODES).filter(k => k.startsWith('meraki-')).length; TNODES[n.id] = { x:1240, y:445 + 115*(cnt+1), kind:n.kind==='meraki-switch'?'switch':'appliance', role:n.role||'', shell:null, label:n.label||n.id, outside:true }; }); topoDiffEvents(prev, tp.value); }
+      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || []); topoDiffEvents(prev, tp.value); }
       live.attrib = at.status === 'fulfilled' ? at.value : [];
       live.error = null; live.lastOk = Date.now();
       // Detalle (diff) de los equipos con drift y del equipo abierto.
@@ -1000,9 +1008,9 @@
     { id:'duoc', label:'Sitio Duoc · Meraki', color:'var(--blue)', match:d => d.kind === 'meraki' || d.kind === 'meraki-switch' || d.id === 'meraki' || d.id.startsWith('meraki-') },
   ];
   const DEVICE_TYPES = [
-    { id:'switch', label:'Switch', match:d => d.kind === 'switch' },
+    { id:'switch', label:'Switch', match:d => d.kind === 'switch' || d.kind === 'meraki-switch' },
     { id:'router', label:'Router', match:d => d.kind === 'router' },
-    { id:'firewall', label:'Firewall', match:d => d.kind === 'firewall' || d.kind === 'meraki' || d.id === 'meraki' },
+    { id:'firewall', label:'Firewall', match:d => d.kind === 'firewall' || d.kind === 'meraki' },
     { id:'ap', label:'AP', match:d => d.kind === 'ap' },
     { id:'host', label:'Host', match:d => d.kind === 'host' },
   ];
@@ -1389,7 +1397,7 @@
     { id:'core', x:460, y:110, w:450, h:650, t:'Core OSPF · Área 0', s:'FRR 10 · r1–r4 + sw1' },
     { id:'lana', x:925, y:120, w:130, h:200, t:'LAN A', s:'10.1.13.0/24' },
     { id:'lanb', x:170, y:580, w:230, h:200, t:'LAN B', s:'10.1.23.0/24' },
-    { id:'site', cls:'site', x:1095, y:330, w:290, h:230, t:'Sitio Duoc · Meraki', s:'MX100 HA · VLAN 1/10/30' },
+    { id:'site', cls:'site', x:1100, y:230, w:420, h:590, t:'Sitio Duoc · Meraki', s:'Router ISP → MX100 HA → MS120 · VLAN 1/10/30' },
   ];
   const TNODES = {
     'host-aaa': { x:135,  y:175, kind:'host',      role:'Host Alpine · LAN AAA', shell:'sh' },
@@ -1404,10 +1412,12 @@
     'host1':    { x:990,  y:205, kind:'host',      role:'Host Alpine · 10.1.13.10', shell:'sh' },
     'host2':    { x:285,  y:670, kind:'host',      role:'Host Alpine · 10.1.23.10', shell:'sh' },
     'gw':       { x:1000, y:445, kind:'vpngw',     role:'Host EC2 · strongSwan IKEv2', shell:null, virtual:true, label:'ec2-gw', ipText:'172.20.20.1' },
-    'meraki':   { x:1240, y:445, kind:'appliance', role:'Meraki MX100 HA · Dashboard API', shell:null, label:'Meraki MX', outside:true },
+    'isp':      { x:1310, y:330, kind:'router',    role:'Router del ISP · WAN del sitio (no gestionado por NetEnforcer)', shell:null, virtual:true, label:'Router ISP', ipText:'WAN · no gestionado', outside:true, portDown:68 },
+    // 'meraki' no es un equipo: es la configuración de red del par HA (VLAN, VPN). Se muestra como el recuadro «Par HA».
+    'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del par MX100 HA · Dashboard API', shell:null, label:'Red Meraki · MX100 HA', outside:true, hidden:true },
   };
   // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
-  const TPOS_KEY = 'ne-topo-pos';
+  const TPOS_KEY = 'ne-topo-pos-v2';   // v2: sitio Meraki con router ISP y par HA
   const TPOS_DEFAULT = Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:TNODES[id].x, y:TNODES[id].y }]));
   try { const sv = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); Object.keys(sv).forEach(id => { if (TNODES[id] && isFinite(sv[id].x) && isFinite(sv[id].y)) Object.assign(TNODES[id], { x:sv[id].x, y:sv[id].y }); }); } catch (e) {}
   const saveTopoPos = () => { try { localStorage.setItem(TPOS_KEY, JSON.stringify(Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:Math.round(TNODES[id].x), y:Math.round(TNODES[id].y) }])))); } catch (e) {} };
@@ -1442,9 +1452,38 @@
       return { id, a:ab[0], b:ab[1], kind:tLinkKind(id), state:'unknown' };
     });
   }
+  // Equipos Meraki que entrega la API, ordenados como el sitio: los MX100 en par HA bajo el
+  // router ISP (Primario a la izquierda) y cada switch MS120 bajo su MX (Perimetral 1 → Primario).
+  let merakiParent = {}, merakiMx = [];
+  function addMerakiNodes(nodes){
+    const byLabel = (a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id), 'es', { numeric:true });
+    // El backend marca 'meraki' todo modelo que no sea MS: solo los MX van al par HA; el resto (MS, MR…) cuelga de ellos.
+    const isMx = n => n.kind === 'meraki' && n.id !== 'meraki' && /^MX/i.test(n.role || '');
+    const mx = nodes.filter(isMx)
+      .sort((a, b) => (/secund/i.test(a.label) - /secund/i.test(b.label)) || byLabel(a, b));
+    const sw = nodes.filter(n => n.id !== 'meraki' && n.id.startsWith('meraki-') && !isMx(n)).sort(byLabel);
+    merakiMx = mx.map(n => n.id);
+    merakiParent = {};
+    mx.forEach(n => { merakiParent[n.id] = 'isp'; });
+    sw.forEach((n, i) => { merakiParent[n.id] = mx.length ? mx[Math.min(i, mx.length - 1)].id : 'isp'; });
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); } catch (e) {}
+    const col = (i, len) => 1310 + (i - (len - 1) / 2) * Math.min(210, 360 / Math.max(len - 1, 1));
+    [[mx, 500, () => 'appliance'], [sw, 690, n => n.kind === 'meraki-switch' ? 'switch' : /^MR/i.test(n.role || '') ? 'ap' : 'appliance']].forEach(([list, y, kind]) => list.forEach((n, i) => {
+      if (TNODES[n.id]) return;
+      const x = col(i, list.length);
+      TNODES[n.id] = { x, y, kind:kind(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true };
+      TPOS_DEFAULT[n.id] = { x, y };
+      const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
+    }));
+  }
+  function merakiLink(l){
+    if (l.id === 'meraki-lab') return { ...l, a:'isp', b:'gw' };   // el túnel IPsec entra al sitio por el router ISP
+    const p = l.a === 'meraki' && merakiParent[l.b];
+    return p ? { ...l, a:p, subnet:'' } : l;
+  }
   function topoLinks(){
     const src = live.topo && live.topo.links && live.topo.links.length ? live.topo.links : fallbackLinks();
-    return src.map(l => ({ ...TLINK_FALLBACK[l.id], ...l }));
+    return src.map(l => merakiLink({ ...TLINK_FALLBACK[l.id], ...l }));
   }
   function tLinkEnds(l){ return [TNODES[l.a], l.id === 'meraki-lab' ? TNODES.gw : TNODES[l.b]]; }
   function tDeviceId(id){ return invById(id) ? id : null; }
@@ -1501,14 +1540,41 @@
     ]));
     svg.appendChild(s('rect', {x:-4000, y:-4000, width:9400, height:8860, fill:'url(#tgrid)'}));
 
-    const gz = s('g'), gm = s('g', {class:'mgmt'}), gl = s('g'), gt = s('g'), gn = s('g');
+    const gz = s('g'), gh = s('g'), gm = s('g', {class:'mgmt'}), gl = s('g'), gt = s('g'), gn = s('g');
     TZONES.forEach(z => {
       gz.appendChild(s('g', {class:'zone ' + (z.cls || '')}, [
         s('rect', {x:z.x, y:z.y, width:z.w, height:z.h, rx:12}),
         s('text', {x:z.x + 14, y:z.y + 22, class:'zt', text:z.t}), s('text', {x:z.x + 14, y:z.y + 37, class:'zs', text:z.s}),
       ]));
     });
+    // Recuadro del par MX100 HA: agrupa los dos MX y muestra el estado de la configuración de red
+    // (nodo 'meraki' de la API). Clic en la etiqueta → detalle del drift de la red.
+    function drawHaBox(){
+      gh.replaceChildren();
+      const mx = merakiMx.map(id => TNODES[id]).filter(Boolean);
+      if (!mx.length) return;
+      const x1 = Math.min(...mx.map(m => m.x)) - 85, x2 = Math.max(...mx.map(m => m.x)) + 85;
+      const y1 = Math.min(...mx.map(m => m.y)) - 48, y2 = Math.max(...mx.map(m => m.y)) + 92;
+      // Título y estado van al centro, entre los dos MX, donde no pasan cables.
+      const cx = (x1 + x2) / 2, cy = mx.reduce((a, m) => a + m.y, 0) / mx.length;
+      const cls = tStatusClass(tNode('meraki')), tg = tTag(cls);
+      const tag = s('g', {class:'ttag ha-tag ' + tg[0], transform:`translate(${cx.toFixed(1)},${(cy + 30).toFixed(1)})`, tabindex:'0', role:'button',
+        'aria-label':`Configuración de red del par HA: ${tg[1]}`}, [
+        s('rect', {x:-34, y:-8, width:68, height:16, rx:8}), s('text', {y:3.5, text:tg[1]}),
+      ]);
+      const open = () => { state.topoSel = 'meraki'; render(); };
+      tag.addEventListener('pointerdown', e => e.stopPropagation());
+      tag.addEventListener('click', e => { e.stopPropagation(); open(); });
+      tag.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      gh.appendChild(s('g', {class:'ha-box' + (state.topoSel === 'meraki' ? ' selected' : '')}, [
+        s('rect', {x:x1, y:y1, width:x2 - x1, height:y2 - y1, rx:10}),
+        s('text', {x:cx, y:cy - 4, class:'ha-t', text:'Par HA'}),
+        s('text', {x:cx, y:cy + 11, class:'ha-s', text:'NetEnforcer_Duoc'}),
+        tag,
+      ]));
+    }
     function drawEdges(){
+    drawHaBox();
     gm.replaceChildren(); gl.replaceChildren(); gt.replaceChildren();
     gm.appendChild(s('line', {x1:50, y1:T_MGMT_Y, x2:1040, y2:T_MGMT_Y, class:'bus'}));
     gm.appendChild(s('text', {x:56, y:T_MGMT_Y + 18, text:'OOB MGMT · 172.20.20.0/24 · docker bridge netenforcer-mgmt'}));
@@ -1516,12 +1582,15 @@
 
     links.forEach(l => {
       const ends = tLinkEnds(l), a = ends[0], b = ends[1];
-      if (!a || !b) return;
-      // El cable arranca en el borde del símbolo (no lo atraviesa).
-      const cdx = b.x - a.x, cdy = b.y - a.y, clen = Math.hypot(cdx, cdy) || 1, cux = cdx / clen, cuy = cdy / clen;
+      if (!a || !b || a.hidden || b.hidden) return;
+      // El cable arranca en el borde del símbolo (no lo atraviesa). Un equipo con portDown
+      // saca sus cables hacia abajo desde bajo su texto, para no cruzar nombre e IP.
+      const down = a.portDown && b.y > a.y + a.portDown;
+      const ax = a.x, ay = down ? a.y + a.portDown : a.y;
+      const cdx = b.x - ax, cdy = b.y - ay, clen = Math.hypot(cdx, cdy) || 1, cux = cdx / clen, cuy = cdy / clen;
       const clip = (ux, uy) => Math.min((T_SYM_W / 2 + 5) / (Math.abs(ux) || 1e-6), (T_SYM_H / 2 + 5) / (Math.abs(uy) || 1e-6));
-      const ca = clip(cux, cuy);
-      const d = `M${(a.x + cux * ca).toFixed(1)} ${(a.y + cuy * ca).toFixed(1)} L${(b.x - cux * ca).toFixed(1)} ${(b.y - cuy * ca).toFixed(1)}`;
+      const ca = clip(cux, cuy), cs = down ? 0 : ca;
+      const d = `M${(ax + cux * cs).toFixed(1)} ${(ay + cuy * cs).toFixed(1)} L${(b.x - cux * ca).toFixed(1)} ${(b.y - cuy * ca).toFixed(1)}`;
       const toDrift = [l.a, l.id === 'meraki-lab' ? 'gw' : l.b].some(i => tStatusClass(tNode(i)) === 'drift');
       const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}${toDrift ? ' to-drift' : ''}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
       grp.addEventListener('mousemove', e => showTopoTip(e, linkTip(l)));
@@ -1549,6 +1618,7 @@
     const t = live.topo;
     Object.keys(TNODES).forEach(id => {
       const m = TNODES[id], n = tNode(id), label = m.label || id;
+      if (m.hidden) return;
       let cls;
       if (id === 'gw') { const v = t && t.vpn; cls = v && v.established ? 'sync' : v && v.available ? 'down' : 'unmonitored'; }
       else cls = tStatusClass(n);
@@ -1557,7 +1627,7 @@
       grp.appendChild(s('rect', {class:'hit', x:-T_SYM_W / 2, y:-T_SYM_H / 2, width:T_SYM_W, height:T_SYM_H}));
       const sym = neSymbol(TSYMBOL[m.kind] || 'switch', 0, 0, T_SYM_W, T_SYM_H); sym.setAttribute('class', 'glyph'); grp.appendChild(sym);
       grp.appendChild(s('text', {class:'np-lbl name', y:46, text:label}));
-      grp.appendChild(s('text', {class:'np-lbl ip', y:60, text: id === 'meraki' ? 'NetEnforcer_Duoc' : ((n && n.ip) || m.ipText || '')}));
+      grp.appendChild(s('text', {class:'np-lbl ip', y:60, text:(n && n.ip) || m.ipText || ''}));
       if (!m.virtual) {
         const tg = tTag(cls);
         grp.appendChild(s('g', {class:'ttag ' + tg[0], transform:'translate(0,76)'}, [
@@ -1596,7 +1666,7 @@
       gn.appendChild(grp);
     });
 
-    [gz, gm, gl, gt, gn].forEach(g => svg.appendChild(g));
+    [gz, gh, gm, gl, gt, gn].forEach(g => svg.appendChild(g));
 
     // Zoom con rueda y arrastre del lienzo (los nodos no arrastran).
     svg.addEventListener('wheel', e => { e.preventDefault(); zoomTopo(svg, e.deltaY > 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive:false });
@@ -1645,7 +1715,7 @@
   let topoTipEl = null;
   function linkTip(l){
     const st = tLinkState(l), bName = l.id === 'meraki-lab' ? 'ec2-gw' : l.b;
-    const kind = l.kind === 'ospf' ? 'Enlace OSPF p2p' : l.kind === 'vpn' ? 'Túnel site-to-site' : l.kind === 'aaa' ? 'Enlace AAA' : 'Enlace de acceso';
+    const kind = l.kind === 'ospf' ? 'Enlace OSPF p2p' : l.kind === 'vpn' ? 'Túnel site-to-site' : l.kind === 'aaa' ? 'Enlace AAA' : l.kind === 'meraki' ? 'Enlace sitio Meraki' : 'Enlace de acceso';
     const ifs = l.aIf ? `<span class="mono">${esc(l.a)}:${esc(l.aIf)} ↔ ${esc(bName)}:${esc(l.bIf)}</span><br/>` : `<span class="mono">${esc(l.a)} ↔ ${esc(bName)}</span><br/>`;
     return `<b>${kind}</b><br/>${ifs}${l.subnet ? `<span class="mono">${esc(l.subnet)}</span><br/>` : ''}Estado: <span class="${T_STATE_CLS[st]}">${T_STATE_TXT[st]}</span>${l.detail ? ' · ' + esc(l.detail) : ''}`;
   }
@@ -1701,7 +1771,8 @@
 
   /* ---- Panel lateral de la topología: resumen o detalle del nodo ---- */
   function cmdFor(id){
-    if (id === 'meraki') return '# Meraki: sin CLI, solo Dashboard API\nnetenforcer meraki';
+    if (id === 'meraki' || id.startsWith('meraki-')) return '# Meraki: sin CLI, solo Dashboard API\nnetenforcer meraki';
+    if (id === 'isp') return '# Router del ISP: fuera de la gestión de NetEnforcer (sin CLI ni SoT)';
     const ssm = `aws ssm start-session --profile cursor --region us-east-1 --target ${LAB_INSTANCE}`;
     if (id === 'gw') return `${ssm}\nsudo swanctl --list-sas`;
     const n = TNODES[id];
