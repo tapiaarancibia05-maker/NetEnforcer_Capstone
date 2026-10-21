@@ -1,255 +1,161 @@
 #!/bin/bash
-# IPsec IKEv2 en netenforcer-lab para que el MX (detrás de NAT) llegue a
-# Containerlab (172.20.20.0/24). La IP elástica ya debe estar asociada.
-# La PSK se genera en la EC2 y no se imprime. No guarda secretos en git.
+# Instala el túnel IPsec IKEv2 (strongSwan swanctl) + proxy NFQUEUE en una EC2.
+#
+# Contexto: El Meraki MX está detrás de doble NAT (router Movistar → Meraki WAN).
+# El proxy NFQUEUE resuelve la incompatibilidad: strongSwan envía IKE en UDP 4500
+# con NONESP marker, pero el Meraki responde en UDP 500 sin marker.
+#
+# Uso:
+#   sudo LOCAL_EIP=54.166.12.174 bash instalar-vpn-meraki-ec2.sh     # lab
+#   sudo LOCAL_EIP=32.195.162.133 bash instalar-vpn-meraki-ec2.sh    # sandbox
+#
+# Variables de entorno requeridas (o las lee de /opt/netenforcer/app/.env):
+#   LOCAL_EIP      EIP de la instancia (id IKE local)
+#   LOCAL_PRIV_IP  IP privada de la instancia (10.10.1.x) — se autodetecta si no se da
+#   MERAKI_IP      IP pública del Meraki (default 186.106.64.154)
+#   PSK            Pre-shared key del túnel
 
-set -eu
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# ── Parámetros ────────────────────────────────────────────────────────────────
+LOCAL_EIP="${LOCAL_EIP:-}"
+LOCAL_PRIV_IP="${LOCAL_PRIV_IP:-$(hostname -I | awk '{print $1}')}"
+MERAKI_IP="${MERAKI_IP:-186.106.64.154}"
+PSK="${PSK:-}"
 
 APP_ENV="/opt/netenforcer/app/.env"
-PSK_FILE="/etc/ipsec.d/netenforcer-meraki.psk"
-ORG_ID="1795736"
-NET_ID="N_3893924827815219885"
-
-if [ ! -f "${APP_ENV}" ]; then
-  echo "Falta ${APP_ENV}" >&2
-  exit 1
+if [ -f "${APP_ENV}" ]; then
+  set -a; . "${APP_ENV}"; set +a
 fi
-# shellcheck disable=SC1090
-set -a
-. "${APP_ENV}"
-set +a
-if [ -z "${MERAKI_API_KEY:-}" ]; then
-  echo "Falta MERAKI_API_KEY" >&2
+
+if [ -z "${LOCAL_EIP}" ]; then
+  LOCAL_EIP=$(curl -sf http://169.254.169.254/latest/meta-data/public-ipv4 2>/dev/null || true)
+fi
+
+if [ -z "${LOCAL_EIP}" ]; then
+  echo "ERROR: LOCAL_EIP no definido y no se pudo autodetectar." >&2
   exit 1
 fi
 
-export DEBIAN_FRONTEND=noninteractive
+if [ -z "${PSK}" ]; then
+  echo "ERROR: PSK no definido." >&2
+  exit 1
+fi
+
+echo ">>> LOCAL_EIP=${LOCAL_EIP}  LOCAL_PRIV_IP=${LOCAL_PRIV_IP}  MERAKI_IP=${MERAKI_IP}"
+
+# ── 1. Paquetes ───────────────────────────────────────────────────────────────
+echo "[1/6] Instalando paquetes..."
 apt-get update -qq
-apt-get install -y -qq strongswan strongswan-swanctl libcharon-extra-plugins >/dev/null
+apt-get install -y -qq strongswan strongswan-swanctl libcharon-extra-plugins \
+  python3-pip python3-dev libnetfilter-queue-dev
+pip3 install --quiet --break-system-packages netfilterqueue scapy 2>/dev/null || \
+  apt-get install -y -qq python3-netfilterqueue python3-scapy 2>/dev/null || true
 
-TOKEN="$(curl -fsS -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60")"
-EIP="$(curl -fsS -H "X-aws-ec2-metadata-token: ${TOKEN}" http://169.254.169.254/latest/meta-data/public-ipv4)"
-IFACE="$(ip -4 route show default | awk '{print $5; exit}')"
-install -d -m 700 /etc/ipsec.d
-if [ ! -s "${PSK_FILE}" ] && [ -s /etc/swanctl/netenforcer-meraki.psk ]; then
-  cp /etc/swanctl/netenforcer-meraki.psk "${PSK_FILE}"
-  chmod 600 "${PSK_FILE}"
-fi
-if [ ! -s "${PSK_FILE}" ]; then
-  openssl rand -base64 32 > "${PSK_FILE}"
-  chmod 600 "${PSK_FILE}"
-fi
-PSK="$(tr -d '\n' < "${PSK_FILE}")"
+# ── 2. Proxy NFQUEUE ─────────────────────────────────────────────────────────
+echo "[2/6] Instalando proxy IKE NFQUEUE..."
+cp "${SCRIPT_DIR}/ike_nfq_proxy.py" /opt/ike_nfq_proxy.py
+chmod +x /opt/ike_nfq_proxy.py
 
-cat > /etc/sysctl.d/99-netenforcer-vpn.conf <<'EOF'
-net.ipv4.ip_forward=1
-net.ipv4.conf.all.rp_filter=2
-net.ipv4.conf.default.rp_filter=2
-net.ipv4.conf.all.disable_policy=0
-net.ipv4.conf.default.disable_policy=0
-EOF
-sysctl --system >/dev/null
+# Reemplazar IP del Meraki en el service unit
+sed "s/186\.106\.64\.154/${MERAKI_IP}/g" \
+  "${SCRIPT_DIR}/ike-nfq-proxy.service" \
+  > /etc/systemd/system/ike-nfq-proxy.service
 
-cat > /etc/ipsec.conf <<EOF
-config setup
-    uniqueids=no
+# ── 3. Drop-in strongswan-starter ────────────────────────────────────────────
+echo "[3/6] Configurando drop-in strongswan-starter..."
+mkdir -p /etc/systemd/system/strongswan-starter.service.d
+cp "${SCRIPT_DIR}/strongswan-after-proxy.conf" \
+  /etc/systemd/system/strongswan-starter.service.d/after-proxy.conf
 
-conn meraki-mx
-    keyexchange=ikev2
-    authby=secret
-    left=%defaultroute
-    leftid=${EIP}
-    leftsubnet=172.20.20.0/24
-    right=%any
-    rightsubnet=192.168.128.0/24,192.168.10.0/24
-    ike=aes256-sha256-modp2048,aes128-sha1-modp1024,3des-sha1-modp1024
-    esp=aes256-sha256-modp2048,aes128-sha1,3des-sha1
-    ikelifetime=28800s
-    lifetime=28800s
-    fragmentation=yes
-    forceencaps=yes
-    if_id_in=42
-    if_id_out=42
-    auto=add
-    dpdaction=clear
-    dpddelay=30s
-EOF
+# ── 4. swanctl config ─────────────────────────────────────────────────────────
+echo "[4/6] Escribiendo /etc/swanctl/conf.d/meraki-mx.conf..."
+mkdir -p /etc/swanctl/conf.d
+cat > /etc/swanctl/conf.d/meraki-mx.conf << SWAN_EOF
+connections {
+    meraki-mx {
+        version = 2
+        local_addrs  = ${LOCAL_PRIV_IP}
+        remote_addrs = ${MERAKI_IP}
+        encap   = yes
+        dpd_delay = 30s
+        mobike  = no
 
-cat > /etc/ipsec.secrets <<EOF
-${EIP} %any : PSK "${PSK}"
-EOF
-chmod 600 /etc/ipsec.secrets
+        local  { auth = psk; id = ${LOCAL_EIP} }
+        remote { auth = psk }
 
-ip link del ipsec0 2>/dev/null || true
-ip link add ipsec0 type xfrm dev "${IFACE}" if_id 42
-ip link set ipsec0 up
-ip route replace 192.168.128.0/24 dev ipsec0
-ip route replace 192.168.10.0/24 dev ipsec0
+        proposals = aes256-sha256-modp2048, aes128-sha1-modp1024, 3des-sha1-modp1024
 
-apply_forward() {
-  local src="$1" dst="$2"
-  iptables -C DOCKER-USER -s "${src}" -d "${dst}" -j ACCEPT 2>/dev/null \
-    || iptables -I DOCKER-USER 1 -s "${src}" -d "${dst}" -j ACCEPT
+        children {
+            meraki-mx {
+                local_ts  = 172.20.20.0/24, 10.10.1.0/24
+                remote_ts = 192.168.128.0/24, 192.168.100.0/24
+                esp_proposals = aes256-sha256-modp2048, aes128-sha1, 3des-sha1
+                start_action = start
+                dpd_action   = restart
+                if_id_in  = 42
+                if_id_out = 42
+            }
+        }
+    }
 }
-apply_forward 192.168.128.0/24 172.20.20.0/24
-apply_forward 192.168.10.0/24 172.20.20.0/24
-apply_forward 172.20.20.0/24 192.168.128.0/24
-apply_forward 172.20.20.0/24 192.168.10.0/24
 
-cat > /usr/local/sbin/netenforcer-vpn-routes.sh <<EOF
-#!/bin/bash
-set -eu
-ip link show ipsec0 >/dev/null 2>&1 || ip link add ipsec0 type xfrm dev ${IFACE} if_id 42
-ip link set ipsec0 up
-ip route replace 192.168.128.0/24 dev ipsec0
-ip route replace 192.168.10.0/24 dev ipsec0
-EOF
-chmod 755 /usr/local/sbin/netenforcer-vpn-routes.sh
+secrets {
+    ike-meraki {
+        id     = ${LOCAL_EIP}
+        secret = "${PSK}"
+    }
+}
+SWAN_EOF
 
-cat > /etc/systemd/system/netenforcer-vpn-routes.service <<'EOF'
+# ── 5. Timer peer-IP ──────────────────────────────────────────────────────────
+echo "[5/6] Instalando timer de actualización de IP del peer..."
+cp "${SCRIPT_DIR}/actualizar-ip-peer-meraki-ec2.sh" \
+  /usr/local/sbin/actualizar-ip-peer-meraki-ec2.sh
+chmod +x /usr/local/sbin/actualizar-ip-peer-meraki-ec2.sh
+
+cat > /etc/systemd/system/netenforcer-peer-ip.service << 'SVC_EOF'
 [Unit]
-Description=Rutas del tunel Meraki hacia Containerlab
-After=network-online.target strongswan-starter.service
+Description=Actualiza remote peer IP del túnel Meraki en swanctl
+After=network-online.target ike-nfq-proxy.service strongswan-starter.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/netenforcer-vpn-routes.sh
-RemainAfterExit=yes
+ExecStart=/usr/local/sbin/actualizar-ip-peer-meraki-ec2.sh
+SVC_EOF
+
+cat > /etc/systemd/system/netenforcer-peer-ip.timer << 'TMR_EOF'
+[Unit]
+Description=Verifica IP pública del peer Meraki cada 5 minutos
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=5min
 
 [Install]
-WantedBy=multi-user.target
-EOF
+WantedBy=timers.target
+TMR_EOF
+
+# ── 6. Habilitar y arrancar ───────────────────────────────────────────────────
+echo "[6/6] Habilitando y arrancando servicios..."
 systemctl daemon-reload
-systemctl enable netenforcer-vpn-routes.service >/dev/null
-systemctl enable strongswan-starter.service >/dev/null
-systemctl restart strongswan-starter.service
-systemctl start netenforcer-vpn-routes.service
+systemctl enable --now ike-nfq-proxy.service
+systemctl enable strongswan-starter.service
+systemctl start strongswan-starter.service
+systemctl enable --now netenforcer-peer-ip.timer
 
-export MERAKI_EIP="${EIP}"
-export MERAKI_PSK="${PSK}"
-export MERAKI_ORG="${ORG_ID}"
-export MERAKI_NET="${NET_ID}"
-python3 - <<'PY'
-import json
-import os
-import urllib.error
-import urllib.request
+sleep 4
+/usr/sbin/swanctl --load-all 2>&1 | grep -vE 'failed to load|no authorities|no pools'
 
-base = "https://api.meraki.com/api/v1"
-key = os.environ["MERAKI_API_KEY"]
-org = os.environ["MERAKI_ORG"]
-net = os.environ["MERAKI_NET"]
-eip = os.environ["MERAKI_EIP"]
-psk = os.environ["MERAKI_PSK"]
-
-
-def call(method, path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(
-        base + path,
-        data=data,
-        method=method,
-        headers={
-            "X-Cisco-Meraki-API-Key": key,
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw = resp.read().decode()
-            return resp.status, json.loads(raw) if raw else None
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode(errors="replace")
-        detail = detail.replace(psk, "***")
-        raise SystemExit(f"Meraki HTTP {exc.code} {path} {detail[:500]}") from exc
-
-
-status, peers = call("GET", f"/organizations/{org}/appliance/vpn/thirdPartyVPNPeers")
-if isinstance(peers, dict):
-    print("peers_keys", sorted(str(key) for key in peers.keys()), flush=True)
-    peers = peers.get("peers") or peers.get("items") or []
-if not isinstance(peers, list):
-    peers = []
-peers = [item for item in peers if isinstance(item, dict)]
-
-def slim(item):
-    fields = (
-        "name",
-        "publicIp",
-        "privateSubnets",
-        "secret",
-        "ikeVersion",
-        "ipsecPolicies",
-        "ipsecPoliciesPreset",
-        "localId",
-        "remoteId",
-    )
-    return {key: item[key] for key in fields if item.get(key) not in (None, "")}
-
-peer = {
-    "name": "netenforcer-lab",
-    "publicIp": eip,
-    "privateSubnets": ["172.20.20.0/24"],
-    "secret": psk,
-    "ikeVersion": "2",
-    "ipsecPolicies": {
-        "ikeCipherAlgo": ["aes256"],
-        "ikeAuthAlgo": ["sha256"],
-        "ikePrfAlgo": ["prfsha256"],
-        "ikeDiffieHellmanGroup": ["group14"],
-        "ikeLifetime": 28800,
-        "childCipherAlgo": ["aes256"],
-        "childAuthAlgo": ["sha256"],
-        "childPfsGroup": ["group14"],
-        "childLifetime": 28800,
-    },
-}
-kept = [slim(item) for item in peers if item.get("name") != "netenforcer-lab"]
-for item in kept:
-    item.pop("secret", None)
-try:
-    call(
-        "PUT",
-        f"/organizations/{org}/appliance/vpn/thirdPartyVPNPeers",
-        {"peers": kept + [peer]},
-    )
-    print("peer netenforcer-lab actualizado", flush=True)
-except SystemExit as exc:
-    print(str(exc), flush=True)
-    peer.pop("ipsecPolicies", None)
-    peer["ipsecPoliciesPreset"] = "default"
-    call(
-        "PUT",
-        f"/organizations/{org}/appliance/vpn/thirdPartyVPNPeers",
-        {"peers": kept + [peer]},
-    )
-    print("peer netenforcer-lab con politica default", flush=True)
-
-_, vpn = call("GET", f"/networks/{net}/appliance/vpn/siteToSiteVpn")
-if not isinstance(vpn, dict):
-    vpn = {}
-subnets = []
-seen = set()
-for item in vpn.get("subnets") or []:
-    if not isinstance(item, dict):
-        continue
-    cidr = item.get("localSubnet")
-    if cidr in ("192.168.128.0/24", "192.168.10.0/24"):
-        item["useVpn"] = True
-    if cidr:
-        seen.add(cidr)
-    subnets.append(item)
-for cidr in ("192.168.128.0/24", "192.168.10.0/24"):
-    if cidr not in seen:
-        subnets.append({"localSubnet": cidr, "useVpn": True})
-body = {"mode": "hub", "hubs": vpn.get("hubs") or [], "subnets": subnets}
-call("PUT", f"/networks/{net}/appliance/vpn/siteToSiteVpn", body)
-print("site-to-site mode hub")
-print("eip", eip)
-PY
-
-echo "strongswan $(systemctl is-active strongswan-starter)"
-ip -br addr show ipsec0 || true
-ipsec status || true
+echo ""
+echo "=== Estado final ==="
+for s in ike-nfq-proxy strongswan-starter netenforcer-peer-ip.timer; do
+  printf "  %-35s %s\n" "$s" "$(systemctl is-active $s)"
+done
+echo ""
+echo "Para verificar el túnel:"
+echo "  ipsec status"
+echo "  /usr/sbin/swanctl --list-sas"
