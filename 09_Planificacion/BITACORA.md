@@ -1667,6 +1667,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `/api/attribution` → 200). La columna Usuario depende de `changes[]` en `/api/attribution`
   (pendiente R2). Sin secretos ni IPs en el mensaje.
 
+### 2026-10-21 — Isidora: topología Meraki con router ISP y par MX100 HA
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora corrigió el sitio Duoc en `NetEnforcer_Dashboard.html`: túnel ec2-gw → Router ISP
+  → par HA (MX100 Primario/Secundario) → Perimetral 1/2 bajo cada MX. El nodo `meraki` (config de
+  red) deja de dibujarse como tercer MX y de contarse como firewall; los MS120 cuentan como Switch.
+- **Por qué:** la vista mostraba 3 MX y apilaba los equipos en una columna; el lab real tiene 2 MX
+  en HA detrás del router del ISP.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `11_Diseño_Dashboard/README.md`,
+  `Mensajes_Equipo/Cristian_R2.md` (actualización del Mensaje 5), bitácora.
+- **Notas:** contrato probado contra la EC2 (`/api/devices`, `/api/devices/{id}` ×11,
+  `/api/topology`, `/api/attribution` → 200, sin campos faltantes). Sin cambios en el backend.
+  Las posiciones guardadas de la topología se reinician (clave `ne-topo-pos-v2`).
+
 ---
 
 ## Historial de fases (marcar al completar)
