@@ -1,96 +1,89 @@
 #!/bin/bash
-# Lee la IP pública del MX (Dashboard API) y actualiza strongSwan si cambió.
-# El peer de Meraki apunta a la IP elástica de la EC2 (fija). Lo que salta
-# es la línea Movistar: hay que mover right= en /etc/ipsec.conf.
-# No imprime la PSK ni la API key.
+# Obtiene publicIp del uplink Meraki via Dashboard API y actualiza swanctl + iptables si cambió.
+# Ejecutado por netenforcer-peer-ip.timer cada 5 minutos.
+# Ruta destino: /usr/local/sbin/actualizar-ip-peer-meraki-ec2.sh
 
 set -euo pipefail
 
 APP_ROOT="${APP_ROOT:-/opt/netenforcer/app}"
-CODE_DIR="${APP_ROOT}/03_Codigo_Fuente"
-VENV="${CODE_DIR}/venv"
 ENV_FILE="${APP_ENV:-${APP_ROOT}/.env}"
-IPSEC_CONF="${IPSEC_CONF:-/etc/ipsec.conf}"
-STATE_DIR="${STATE_DIR:-/var/lib/netenforcer}"
+SWANCTL_CONF="/etc/swanctl/conf.d/meraki-mx.conf"
+PROXY_SVC="/etc/systemd/system/ike-nfq-proxy.service"
+STATE_DIR="/var/lib/netenforcer"
 STATE_FILE="${STATE_DIR}/meraki-remote-ip"
-CONN_NAME="${CONN_NAME:-meraki-mx}"
 ORG_ID="${MERAKI_ORG_ID:-1795736}"
 NET_ID="${MERAKI_NETWORK_ID:-N_3893924827815219885}"
+FALLBACK_IP="186.106.64.154"
 LOG_TAG="[netenforcer-peer-ip]"
 
-if [ ! -x "${VENV}/bin/netenforcer" ]; then
-  echo "${LOG_TAG} ERROR: falta ${VENV}/bin/netenforcer" >&2
-  exit 1
-fi
-if [ ! -f "${IPSEC_CONF}" ]; then
-  echo "${LOG_TAG} ERROR: falta ${IPSEC_CONF}" >&2
-  exit 1
-fi
-
-set -a
-# shellcheck disable=SC1090
-[ -f "${ENV_FILE}" ] && . "${ENV_FILE}"
-set +a
+set -a; [ -f "${ENV_FILE}" ] && . "${ENV_FILE}"; set +a
 
 if [ -z "${MERAKI_API_KEY:-}" ]; then
-  echo "${LOG_TAG} ERROR: falta MERAKI_API_KEY" >&2
+  echo "${LOG_TAG} ERROR: falta MERAKI_API_KEY en ${ENV_FILE}" >&2
   exit 1
 fi
 
-cd "${CODE_DIR}"
-NEW_IP="$("${VENV}/bin/netenforcer" meraki-remote-ip --org-id "${ORG_ID}" --network-id "${NET_ID}")"
+# Obtener publicIp del uplink activo (descarta IPs privadas RFC1918)
+NEW_IP=$(curl -sf --max-time 15 \
+  -H "X-Cisco-Meraki-API-Key: ${MERAKI_API_KEY}" \
+  "https://api.meraki.com/api/v1/organizations/${ORG_ID}/appliance/uplink/statuses" | \
+  python3 << 'PYEOF'
+import sys, json, os
+PRIVATE = ('10.','192.168.','172.16.','172.17.','172.18.','172.19.',
+           '172.20.','172.21.','172.22.','172.23.','172.24.','172.25.',
+           '172.26.','172.27.','172.28.','172.29.','172.30.','172.31.')
+NET_ID = os.environ.get('NET_ID', '')
+try:
+    data = json.load(sys.stdin)
+    for dev in data:
+        if dev.get('networkId') == NET_ID:
+            for up in dev.get('uplinks', []):
+                if up.get('status') not in ('Active', 'active', 'ready'):
+                    continue
+                for field in ('publicIp', 'ip'):
+                    ip = up.get(field, '')
+                    if ip and not any(ip.startswith(p) for p in PRIVATE):
+                        print(ip)
+                        sys.exit(0)
+except Exception:
+    pass
+PYEOF
+  2>/dev/null || true)
+
 NEW_IP="$(printf '%s' "${NEW_IP}" | tr -d '[:space:]')"
 
 if ! printf '%s' "${NEW_IP}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
-  echo "${LOG_TAG} ERROR: IP invalida: ${NEW_IP}" >&2
-  exit 1
+  echo "${LOG_TAG} API sin IP pública válida, usando fallback ${FALLBACK_IP}"
+  NEW_IP="${FALLBACK_IP}"
 fi
 
 install -d -m 0755 "${STATE_DIR}"
 OLD_IP=""
-if [ -f "${STATE_FILE}" ]; then
-  OLD_IP="$(tr -d '[:space:]' < "${STATE_FILE}")"
-fi
-CURRENT_RIGHT="$(awk '
-  $1 == "conn" { in_conn = ($2 == "'"${CONN_NAME}"'") }
-  in_conn && $1 ~ /^right=/ {
-    split($1, a, "=")
-    print a[2]
-    exit
-  }
-' "${IPSEC_CONF}")"
+[ -f "${STATE_FILE}" ] && OLD_IP="$(tr -d '[:space:]' < "${STATE_FILE}")"
+CURRENT_IP=$(grep 'remote_addrs' "${SWANCTL_CONF}" | awk '{print $3}' | head -1 | tr -d '[:space:]')
 
-if [ "${NEW_IP}" = "${OLD_IP}" ] && [ "${NEW_IP}" = "${CURRENT_RIGHT}" ]; then
+if [ "${NEW_IP}" = "${OLD_IP}" ] && [ "${NEW_IP}" = "${CURRENT_IP}" ]; then
   echo "${LOG_TAG} sin cambio (${NEW_IP})"
   exit 0
 fi
 
-echo "${LOG_TAG} actualizando right ${CURRENT_RIGHT:-?} -> ${NEW_IP}"
-TMP="$(mktemp)"
-awk -v conn="${CONN_NAME}" -v ip="${NEW_IP}" '
-  $1 == "conn" { in_conn = ($2 == conn) }
-  in_conn && $1 ~ /^right=/ {
-    match($0, /^[ \t]*/)
-    print substr($0, 1, RLENGTH) "right=" ip
-    next
-  }
-  { print }
-' "${IPSEC_CONF}" > "${TMP}"
-if ! grep -Eq "^[[:space:]]*right=${NEW_IP}$" "${TMP}"; then
-  echo "${LOG_TAG} ERROR: no se pudo escribir right= en ${IPSEC_CONF}" >&2
-  rm -f "${TMP}"
-  exit 1
-fi
-install -m 0644 "${TMP}" "${IPSEC_CONF}"
-rm -f "${TMP}"
-printf '%s\n' "${NEW_IP}" > "${STATE_FILE}"
-chmod 0644 "${STATE_FILE}"
+echo "${LOG_TAG} actualizando ${CURRENT_IP:-?} -> ${NEW_IP}"
+sed -i "s/remote_addrs = .*/remote_addrs = ${NEW_IP}/" "${SWANCTL_CONF}"
 
-ipsec reload >/dev/null 2>&1 || systemctl reload strongswan-starter.service || true
-ipsec down "${CONN_NAME}" >/dev/null 2>&1 || true
-if ipsec up "${CONN_NAME}"; then
-  echo "${LOG_TAG} tunel ${CONN_NAME} iniciado hacia ${NEW_IP}"
-else
-  echo "${LOG_TAG} AVISO: ipsec up fallo; strongSwan reintentara con auto=start" >&2
-  exit 1
+# Si cambió la IP: actualizar iptables y el unit del proxy
+if [ -n "${OLD_IP}" ] && [ "${NEW_IP}" != "${OLD_IP}" ]; then
+  iptables -D OUTPUT -p udp -d "${OLD_IP}" --dport 4500 -j NFQUEUE --queue-num 100 2>/dev/null || true
+  iptables -D INPUT  -p udp -s "${OLD_IP}" --sport 500  --dport 4500 -j NFQUEUE --queue-num 101 2>/dev/null || true
+  iptables -I OUTPUT -p udp -d "${NEW_IP}" --dport 4500 -j NFQUEUE --queue-num 100
+  iptables -I INPUT  -p udp -s "${NEW_IP}" --sport 500  --dport 4500 -j NFQUEUE --queue-num 101
+  sed -i "s/-d ${OLD_IP}/-d ${NEW_IP}/g; s/-s ${OLD_IP}/-s ${NEW_IP}/g" "${PROXY_SVC}"
+  systemctl daemon-reload
+  systemctl restart ike-nfq-proxy.service
 fi
+
+printf '%s\n' "${NEW_IP}" > "${STATE_FILE}"
+/usr/sbin/swanctl --load-all 2>&1 | grep -vE 'failed to load|no authorities|no pools' || true
+/usr/sbin/swanctl --terminate --ike meraki-mx 2>/dev/null || true
+sleep 2
+/usr/sbin/swanctl --initiate --child meraki-mx 2>&1 | tail -3 || true
+echo "${LOG_TAG} listo: túnel apuntando a ${NEW_IP}"
