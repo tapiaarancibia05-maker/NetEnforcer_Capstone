@@ -332,6 +332,13 @@
   table.grid td.mono{font-size:12px; white-space:nowrap;}
   .cell-name{font-family:var(--font-mono); font-weight:600; color:var(--brand);}
   .cell-sub{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .rev-check{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:6px; cursor:pointer;
+    border:1.5px solid var(--text-faint); background:transparent; color:transparent; transition:background .15s, border-color .15s, color .15s;}
+  .rev-check:hover:not(:disabled){border-color:var(--brand);}
+  .rev-check:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+  .rev-check.on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .rev-check:disabled{cursor:default; opacity:.45;}
+  .rev-check svg{width:14px; height:14px; stroke-width:3;}
   .bar{position:relative; width:92px; height:18px; border-radius:4px; background:var(--surface-3); overflow:hidden; font-family:var(--font-mono); font-size:10.5px;}
   .bar i{position:absolute; inset:0 auto 0 0; background:var(--pc);}
   .bar span{position:relative; padding-left:6px; line-height:18px; color:var(--text);}
@@ -703,6 +710,16 @@
   const diffLinesOf = id => { const det = live.details[id]; return det && det.diff ? det.diff.map(l => ({ t: l.type === 'added' ? 'a' : l.type === 'removed' ? 'r' : 'u', x:l.text })) : null; };
   const diffCounts = lines => ({ a:lines.filter(l => l.t === 'a').length, r:lines.filter(l => l.t === 'r').length });
 
+  // Atribución por línea: /api/attribution puede traer, por host, changes[] =
+  // { operation:'added'|'removed', line, user, sourceIp, ts, channel:'ssh'|'meraki', confidence, evidence }.
+  // Se empareja con la línea del diff por operación + texto (sin espacios de los bordes).
+  const CHANNEL_LABEL = { ssh:'Consola SSH', meraki:'API Meraki' };
+  const normLine = x => String(x || '').trim().replace(/\s+/g, ' ');
+  function lineAttrib(at, l){
+    const op = l.t === 'a' ? 'added' : 'removed', key = normLine(l.x);
+    return ((at && at.changes) || []).find(c => c.operation === op && normLine(c.line) === key) || null;
+  }
+
   // Eventos de auditoría = drift vigente de cada equipo + transiciones vistas en esta sesión.
   function buildEvents(){
     const acks = readAcks(), out = [];
@@ -712,10 +729,27 @@
         msg: c ? `Configuración distinta al Source of Truth (+${c.a} / −${c.r} líneas)` : 'Configuración distinta al Source of Truth',
         via: at ? `Syslog + RADIUS (confianza ${at.confidence})` : 'Extract vs Source of Truth',
         author: at && at.user ? at.user : null,
+        lines: lines ? lines.filter(l => l.t !== 'u').map(l => ({ ...l, who:lineAttrib(at, l) })) : null,
         status: acks[ackKey(d)] ? 'revisado' : 'nuevo', ackAt: acks[ackKey(d)] ? new Date(acks[ackKey(d)]) : null });
     });
     liveEvents.forEach(e => out.push(e));
     return out;
+  }
+
+  // Filas de la tabla de Eventos: una por cada línea en drift (quién, desde qué IP, a qué hora),
+  // y una por evento operacional. Revisar una fila revisa el drift completo de ese equipo.
+  function auditRows(){
+    const rows = [];
+    buildEvents().forEach(e => {
+      if (e.kind !== 'config' || !e.lines || !e.lines.length) { rows.push({ ...e, parent:e.id }); return; }
+      e.lines.forEach((l, i) => {
+        const w = l.who, ts = w && parseTs(w.ts);
+        rows.push({ ...e, id:`${e.id}-${String(i + 1).padStart(2, '0')}`, parent:e.id, line:l,
+          ts: ts || e.ts, raw: ts ? w.ts : e.raw, author: w ? w.user : null, ip: w ? w.sourceIp : null,
+          channel: w ? w.channel : null, confidence: w ? w.confidence : null, evidence: w ? w.evidence : null });
+      });
+    });
+    return rows;
   }
   const pendingAlerts = () => buildEvents().filter(e => e.kind === 'config' && e.status === 'nuevo');
   const eventFor = id => buildEvents().find(e => e.kind === 'config' && e.device === id) || null;
@@ -853,6 +887,13 @@
     const acks = readAcks(); acks[ackKey(d)] = new Date().toISOString();
     try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
     showToast(`Alerta ${ev.id} marcada como revisada (solo en este navegador). La configuración de ${d.label} no se modificó.`);
+  }
+  function unacknowledge(eventId){
+    const ev = buildEvents().find(e => e.id === eventId); if (!ev || ev.kind !== 'config') return;
+    const d = invById(ev.device); if (!d) return;
+    const acks = readAcks(); delete acks[ackKey(d)];
+    try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
+    showToast(`Alerta ${ev.id} vuelve a quedar sin revisar.`);
   }
   function exportEvidence(id){
     const d = invById(id); if (!d) return;
@@ -1231,31 +1272,42 @@
   /* ---------------------------- Eventos ---------------------------- */
   function renderEventos(){
     const q = state.evSearch.trim().toLowerCase();
-    const list = buildEvents().sort((a,b) => b.ts - a.ts).filter(e => {
+    const list = auditRows().sort((a,b) => b.ts - a.ts).filter(e => {
       if (state.evFilter === 'nuevo' && e.status !== 'nuevo') return false;
       if (state.evFilter === 'config' && e.kind !== 'config') return false;
       if (state.evFilter === 'op' && e.kind !== 'op') return false;
       if (state.evScope && state.evScope.ids && !state.evScope.ids.has(e.device)) return false;
-      if (q && !(e.device + ' ' + e.msg + ' ' + e.id + ' ' + (e.author || '')).toLowerCase().includes(q)) return false;
+      if (q && !(e.device + ' ' + e.msg + ' ' + e.id + ' ' + (e.author || '') + ' ' + (e.ip || '') + ' ' + (e.line ? e.line.x : '')).toLowerCase().includes(q)) return false;
       return true;
     });
     const chips = [['todos','Todos'],['nuevo','Sin revisar'],['config','Cambios de configuración'],['op','Operacionales']].map(([id,lbl]) =>
       el('button', {class:'fchip' + (state.evFilter === id ? ' on' : ''), onclick:() => { state.evFilter = id; render(); }}, [lbl]));
     if (state.evScope) chips.push(el('button', {class:'fchip on', title:'Quitar filtro', onclick:() => { state.evScope = null; render(); }}, [`Equipos: ${state.evScope.label}  ✕`]));
-    const search = el('input', {id:'ev-search', class:'search', type:'search', placeholder:'Buscar por equipo, usuario o ID', value:state.evSearch, 'aria-label':'Buscar eventos'});
+    const search = el('input', {id:'ev-search', class:'search', type:'search', placeholder:'Buscar por equipo, IP, usuario o línea', value:state.evSearch, 'aria-label':'Buscar eventos'});
     search.addEventListener('input', e => { state.evSearch = e.target.value; const pos = e.target.selectionStart; render(); const n = document.getElementById('ev-search'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } });
 
     const rows = list.map(e => {
       const d = invById(e.device);
-      return el('tr', {tabindex:'0', onclick:() => goDevice(e.device, e.kind === 'config' ? 'comparacion' : 'bitacora'), onkeydown:ev => { if (ev.key === 'Enter') goDevice(e.device); }}, [
-        el('td', {class:'mono'}, [e.id]),
-        el('td', {class:'mono'}, [whenOf(e)]),
+      const isCfg = e.kind === 'config', done = !isCfg || e.status !== 'nuevo';
+      const check = el('button', {class:'rev-check' + (done ? ' on' : ''), role:'checkbox', 'aria-checked':done ? 'true' : 'false', disabled:!isCfg,
+        title: !isCfg ? 'Evento operacional (no requiere revisión)' : done ? 'Revisada · clic para dejarla sin revisar' : 'Sin revisar · clic para marcar revisado el drift de este equipo',
+        'aria-label': done ? `Revisada: ${e.device}` : `Marcar revisada: ${e.device}`,
+        onclick:ev => { ev.stopPropagation(); if (!isCfg) return; done ? unacknowledge(e.parent) : acknowledge(e.parent); }}, [ICONS.check()]);
+      return el('tr', {tabindex:'0', onclick:() => goDevice(e.device, isCfg ? 'comparacion' : 'bitacora'), onkeydown:ev => { if (ev.key === 'Enter') goDevice(e.device); }}, [
         el('td', {}, [el('span', {class:'cell-name'}, [d ? d.label : e.device])]),
-        el('td', {}, [e.kind === 'config' ? pillVar('--purple', 'Configuración') : pillVar('--cyan', 'Operacional')]),
-        el('td', {style:'min-width:240px'}, [e.msg, el('div', {class:'cell-sub'}, [e.via + (e.author ? ' · ' + e.author : '')])]),
-        el('td', {}, [e.kind === 'config' && e.status === 'nuevo'
-          ? el('button', {class:'btn btn-sm btn-brand', onclick:ev => { ev.stopPropagation(); acknowledge(e.id); }}, ['Marcar revisada'])
-          : pillVar('--blue', 'Revisada')]),
+        el('td', {class:'mono'}, [!isCfg ? el('span', {class:'muted'}, ['—']) : e.ip ? e.ip : el('span', {class:'muted'}, ['Sin dato'])]),
+        el('td', {}, !isCfg
+          ? [el('span', {class:'muted'}, ['Sistema']), el('div', {class:'cell-sub'}, ['Evento operacional'])]
+          : e.author
+            ? [el('div', {style:'font-weight:600'}, [e.author]), el('div', {class:'cell-sub'}, [CHANNEL_LABEL[e.channel] || e.channel || ''])]
+            : [el('span', {class:'muted'}, ['No identificado']), el('div', {class:'cell-sub'}, ['Sin registro del cambio'])]),
+        el('td', {class:'mono'}, [whenOf(e)]),
+        el('td', {style:'min-width:260px'}, e.line
+          ? [el('div', {class:'np-chg ' + e.line.t, style:'margin-top:0'}, [el('span', {class:'sg'}, [e.line.t === 'a' ? '+' : '−']), el('code', {}, [e.line.x.trim()])]),
+             el('div', {class:'cell-sub'}, [(e.line.t === 'a' ? 'Línea agregada' : 'Línea eliminada') + ' respecto al Source of Truth' + (e.confidence ? ` · confianza ${e.confidence}` : '')]),
+             e.evidence ? el('div', {class:'cell-sub mono', style:'word-break:break-all'}, [e.evidence]) : null]
+          : [e.msg, el('div', {class:'cell-sub'}, [e.via + (e.author ? ' · ' + e.author : '')])]),
+        el('td', {style:'text-align:center'}, [check]),
       ]);
     });
     return el('div', {}, [
@@ -1263,7 +1315,7 @@
       el('section', {class:'panel'}, [
         el('div', {class:'toolbar'}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(list.length)])]), search, el('div', {class:'chipset'}, chips)]),
         el('div', {class:'table-wrap'}, [el('table', {class:'grid'}, [
-          el('thead', {}, [el('tr', {}, ['ID','Fecha','Equipo','Tipo','Descripción','Alerta'].map(h => el('th', {}, [h])))]),
+          el('thead', {}, [el('tr', {}, ['Equipo','IP origen','Usuario','Fecha','Descripción','Estado'].map(h => el('th', h === 'Estado' ? {style:'text-align:center'} : {}, [h])))]),
           el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'6', style:'text-align:center; color:var(--text-faint); padding:28px'}, ['— Sin eventos para este filtro —'])])]),
         ])]),
       ]),

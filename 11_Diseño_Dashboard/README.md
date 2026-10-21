@@ -30,7 +30,25 @@ También sirve abrir el HTML con `?api=http://HOST` (requiere que la API permita
 | Comparación / Source of Truth de un equipo | `GET /api/devices/{id}` (diff) |
 | Usuario y evidencia del cambio | `GET /api/attribution` (syslog + RADIUS; hoy r1 y r2) |
 | Topología, Conectividad, VPN | `GET /api/topology` (cada 8 s) |
-| Eventos de auditoría | Drift vigente de cada equipo + cambios de estado vistos con la página abierta |
+| Eventos de auditoría | Drift vigente de cada equipo + cambios de estado vistos con la página abierta. Una fila por cada línea en drift, con usuario, IP de origen y hora (ver abajo) |
+
+### Atribución por línea (Eventos de auditoría → columna Usuario)
+
+El dashboard lee, dentro de cada host de `GET /api/attribution`, una lista opcional `changes`:
+
+```json
+{ "host": "r1", "hasDrift": true, "...": "...",
+  "changes": [
+    { "operation": "added", "line": "description CAMBIO-OPERADOR1-PRUEBA",
+      "user": "operador1", "sourceIp": "10.2.10.10", "ts": "2026-10-17 14:03:40",
+      "channel": "ssh", "confidence": "high",
+      "evidence": "vtysh[operador1@10.2.10.10]: description CAMBIO-OPERADOR1-PRUEBA" } ] }
+```
+
+- `operation` + `line` se emparejan con la línea `added`/`removed` del diff de `GET /api/devices/{id}` (se ignoran los espacios de los bordes).
+- `channel`: `ssh` (consola: syslog + RADIUS + registro de comandos) o `meraki` (`configurationChanges`: `adminEmail`, `page`, `label`, `oldValue`, `newValue`).
+- `ts` en UTC, igual que `lastCheck`.
+- Si una línea no tiene registro, la fila muestra **No identificado**. El motor todavía no entrega `changes`: hay que acordarlo con R2.
 
 Si el motor no responde se muestra un aviso y los contadores quedan en 0; no se inventan datos.
 
