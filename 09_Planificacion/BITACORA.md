@@ -1714,6 +1714,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   detención del túnel de la sandbox (`systemctl stop strongswan-starter`; reversión:
   `systemctl start strongswan-starter`). Sin IP, claves ni contraseñas en los mensajes.
 
+### 2026-10-22 — Línea base de seguridad de fw1 en QA y mensajes a Constanza y Cristian (R4)
+- **Fase:** 7 — Testing
+- **Qué:** nueva carpeta `07_Pruebas/Linea_Base_Seguridad/` con la línea base de seguridad (marco
+  normativo: Ley 21.663, Ley 21.719, Compendio de la Superintendencia de Pensiones Libro V
+  Título XVIII, Ley 21.459; buenas prácticas CIS Controls v8, NIST CSF 2.0 e ISO/IEC 27001:2022) y
+  los archivos de fw1: reglas propuestas, parámetros del kernel y un script que aplica, revierte o
+  muestra el estado (solo corre en QA = Quality Assurance, EC2 `netenforcer-sandbox`). Se aplicó en
+  fw1 de QA: los controles FW-01 a FW-07 de la auditoría quedan cerrados y el motor lo detectó como
+  drift en 1 min 23 s. Mensaje 4 a Constanza (enlaces de datos de la sandbox, fw1 con la línea base,
+  SoT antigua, túnel al arrancar) y Mensaje 8 a Cristian (SG = Security Group compartido entre QA y
+  PRD = Producción, dashboard solo por HTTPS, corrección: los equipos Meraki están en el DC de
+  AFP UNO en Santiago).
+- **Por qué:** definir y probar en QA la configuración de seguridad de los firewalls antes de PRD y
+  antes de que Cristian actualice la SoT (Source of Truth).
+- **Archivos:** `07_Pruebas/Linea_Base_Seguridad/README.md`, `fw1/fw1.rules.propuesto`,
+  `fw1/sysctl-fw1.conf`, `fw1/aplicar-fw1-qa.sh`, `Mensajes_Equipo/Constanza_R1.md` (Mensaje 4),
+  `Mensajes_Equipo/Cristian_R2.md` (Mensaje 8), bitácora.
+- **Notas:** la SoT de fw1 no cambia. El cambio en QA se pierde con un redespliegue de Containerlab;
+  respaldo en la EC2 y reversión con `aplicar-fw1-qa.sh revertir`. Los artículos legales se
+  verificarán en leychile.cl y spensiones.cl. La sandbox aún no tiene enlaces de datos, así que no
+  se probó tráfico a través de fw1.
+
 ---
 
 ## Historial de fases (marcar al completar)

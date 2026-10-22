@@ -1,0 +1,50 @@
+# Línea base de seguridad — fw1 (iptables, tabla filter). PROPUESTA R4, 22-10-2026.
+# Estado: en prueba en QA (EC2 netenforcer-sandbox). NO es la SoT: la SoT vigente es
+# 04_Source_of_Truth/fw1/fw1.rules y solo cambia por acuerdo del equipo (sot promote).
+#
+# Interfaces (05_Laboratorio/dev/lab.clab.yml):
+#   eth0 = gestión Containerlab 172.20.20.0/24   eth1 = LAN no confiable 10.2.10.0/24 (host-aaa)
+#   eth2 = hacia r1 10.2.20.0/24                  eth3 = radius   eth4 = syslog
+#
+# Cierra los hallazgos de la auditoría: FW-01 (FORWARD en DROP), FW-02 (INPUT protegido),
+# FW-03 (registro del tráfico bloqueado), FW-07 (control de salida). FW-04, FW-05 y FW-06
+# se cierran con sysctl-fw1.conf. Las reglas FORWARD de la SoT se conservan sin cambios.
+#
+# Aplicar: iptables-restore < fw1.rules.propuesto   Revertir: ver aplicar-fw1-qa.sh
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+:LOG_DROP - [0:0]
+# --- Registro con límite de tasa antes de descartar (FW-03) ---
+-A LOG_DROP -m limit --limit 10/min --limit-burst 20 -j LOG --log-prefix "FW1-DROP " --log-level 4
+-A LOG_DROP -j DROP
+# --- INPUT: acceso al propio firewall (FW-02) ---
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -m conntrack --ctstate INVALID -j LOG_DROP
+-A INPUT -i eth0 -s 172.20.20.0/24 -p tcp --dport 22 -j ACCEPT
+-A INPUT -i eth0 -s 172.20.20.0/24 -p icmp --icmp-type echo-request -j ACCEPT
+-A INPUT -j LOG_DROP
+# --- FORWARD: reglas de la SoT vigente + registro de lo descartado (FW-01, FW-03) ---
+-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -m conntrack --ctstate INVALID -j LOG_DROP
+-A FORWARD -i eth1 -o eth2 -p icmp -j ACCEPT
+-A FORWARD -i eth1 -o eth2 -p tcp --dport 22 -j ACCEPT
+-A FORWARD -i eth2 -o eth1 -j LOG_DROP
+-A FORWARD -i eth1 -o eth3 -j ACCEPT
+-A FORWARD -i eth3 -o eth1 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -j LOG_DROP
+# --- OUTPUT: salida del propio firewall limitada a lo necesario (FW-07) ---
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A OUTPUT -p udp --dport 53 -j ACCEPT
+-A OUTPUT -p tcp --dport 53 -j ACCEPT
+-A OUTPUT -p udp --dport 123 -j ACCEPT
+-A OUTPUT -p udp --dport 514 -j ACCEPT
+-A OUTPUT -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A OUTPUT -p icmp --icmp-type echo-request -j ACCEPT
+# Excepción documentada: el arranque del contenedor instala iptables con apk (HTTP/HTTPS).
+-A OUTPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+-A OUTPUT -j LOG_DROP
+COMMIT
