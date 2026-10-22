@@ -49,7 +49,7 @@ del Dashboard. No hay SSH al MX.
 |-------|--------|
 | **Fecha** | 2026-10-17 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Hecho lo pedido en el Mensaje 4 (parte SG crítica/alta) |
 
 ### Hola Giovanni
@@ -87,7 +87,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-17 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierre hallazgo syslog (retención / volumen host) |
 
 ### Hola Giovanni
@@ -117,7 +117,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-17 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Trail de management events activo (hallazgo alta auditoría) |
 
 ### Hola Giovanni
@@ -153,7 +153,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-17 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Checklist R2 del Mensaje 4: qué cerré y qué falta |
 
 ### Hola Giovanni
