@@ -214,3 +214,65 @@ Saludos,
 ---
 
 *Fin del mensaje 3.*
+
+---
+
+## Mensaje 4 — Complemento del Mensaje 3: lo que encontramos hoy en la sandbox
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-22 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Enlaces de datos, fw1 con la línea base, SoT antigua y túnel al arrancar |
+
+### Hola Constanza
+
+Hoy volví a encender la sandbox (QA = Quality Assurance, ambiente de pruebas, EC2
+`netenforcer-sandbox`) para cargar la línea base de seguridad de fw1. Te sumo cuatro cosas al
+Mensaje 3.
+
+### 1. La sandbox no tiene enlaces de datos
+
+fw1 y r1 solo tienen la interfaz de gestión (`eth0`, red 172.20.20.0/24 de Containerlab); no
+aparece ninguna interfaz de datos (`eth1` en adelante). Es decir, faltan todos los enlaces de la
+topología, y esa es la causa directa de que OSPF (Open Shortest Path First) esté en 0 y de que no
+se pueda probar tráfico. Los pasos 2 y 5 de la propuesta del Mensaje 3 (copiar `lab.clab.yml` del
+lab y redesplegar Containerlab) lo resuelven.
+
+### 2. fw1 de QA ahora tiene la línea base de seguridad
+
+Antes no tenía ninguna regla (ni siquiera la tabla `filter`: dejaba pasar todo). Hoy le cargué la
+línea base que propongo para fw1: política DROP en INPUT, FORWARD y OUTPUT, administración solo
+desde la red de gestión, registro de lo descartado e IPv6 desactivado. Cierra los controles FW-01 a
+FW-07 de la auditoría, y el motor lo detectó como drift (diferencia con la SoT = Source of Truth) en
+1 min 23 s.
+
+- Archivos (en mi rama, pronto por PR = Pull Request): `07_Pruebas/Linea_Base_Seguridad/fw1/`.
+- En la EC2 quedó en `/opt/netenforcer/linea-base/fw1/`, con respaldo del estado anterior.
+- **Para revertir:** `sudo bash /opt/netenforcer/linea-base/fw1/aplicar-fw1-qa.sh revertir`.
+- **Ojo:** si redespliegas Containerlab se pierde. Después de reconstruir la sandbox lo vuelvo a
+  aplicar con `aplicar-fw1-qa.sh aplicar` (o me avisas y lo hago yo).
+
+### 3. La SoT de la sandbox parece antigua
+
+El motor de la sandbox marca como "nueva" una regla de fw1 que sí está en la SoT de `main`
+(`-A FORWARD -i eth3 -o eth1 ... RELATED,ESTABLISHED`). Parece que la sandbox no está
+sincronizando la SoT al día. Al construirla desde `main` conviene verificar que el sincronizador
+de la SoT (`sync-sot-github-ec2.sh`) apunte a `main` y funcione.
+
+### 4. El túnel vuelve a conectarse en cada encendido
+
+Hoy, al encender la sandbox, su túnel IPsec (Internet Protocol Security) se conectó solo otra vez
+y lo detuve igual que anoche (`systemctl stop strongswan-starter`). Confirma la pregunta 3 del
+Mensaje 3: mientras siga habilitado al arranque, cada encendido de la sandbox puede botar el túnel
+del lab (PRD = Producción, EC2 `netenforcer-lab`).
+
+Lo vemos hoy a las 19:00.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 4.*
