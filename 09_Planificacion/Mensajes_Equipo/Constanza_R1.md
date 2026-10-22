@@ -107,3 +107,110 @@ Saludos,
 ---
 
 *Fin del mensaje 2.*
+
+---
+
+## Mensaje 3 — Sandbox (QA) vs lab (PRD): diferencias y propuesta para dejarlas iguales, y CI en rojo
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-22 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | La sandbox todavía no es réplica del lab; qué falta, cómo propongo resolverlo, y formato de un archivo para la CI |
+
+### Hola Constanza
+
+Gracias por dejar lista la sandbox. Antes de correr las pruebas de QA (Quality Assurance,
+ambiente de pruebas = EC2 `netenforcer-sandbox`) comparé las dos instancias por SSM (AWS
+Systems Manager, acceso sin SSH), sin cambiar nada (salvo lo que te cuento más abajo), y encontré
+diferencias que impiden usar la sandbox como QA del lab (PRD = Producción, EC2
+`netenforcer-lab`). Te las dejo por escrito para
+verlas hoy a las 19:00.
+
+### Lo que encontré
+
+| Qué | Lab (PRD) | Sandbox (QA) |
+|-----|-----------|--------------|
+| Versión de la app en `/opt/netenforcer/app` | 15-10 | **21-09** (ninguna coincide con `main` de hoy) |
+| Topología `lab.clab.yml` (Containerlab) | Con módulo AAA = Authentication, Authorization and Accounting (fw1, radius, syslog, host-aaa) | **Archivo distinto** (otro contenido y direccionamiento) |
+| OSPF = Open Shortest Path First (vecinos Full en r1–r4) | 2, 2, 3 y 3 | **0 en los cuatro** |
+| Servicio `netenforcer-lab-boot` (redeploy + OSPF + primer pipeline al arrancar) | Sí | **No** |
+| Servicio `netenforcer-vpn-routes` (rutas del túnel hacia Containerlab) | Sí | **No** |
+| Servicio `netenforcer-cli-web` | Sí | **No** (la carpeta existe, falta la unidad) |
+| Datos de Meraki en `.env` (clave, org y red) | Sí | **No** (el pipeline de la sandbox no ve Meraki) |
+| Túnel IPsec (Internet Protocol Security) al arrancar | Sí (canónico) | **También**, con las mismas subredes que el lab |
+
+Igual en las dos: cron del pipeline cada 5 min, timer de la IP del peer, proxy IKE (Internet Key Exchange),
+nginx con dashboard y CLI (Command Line Interface) web, y la API (Application Programming
+Interface) respondiendo.
+
+El OSPF en 0 explica el drift (diferencias con la SoT = Source of Truth) en r1–r4, sw1 y fw1
+que vio Isidora en la sandbox.
+
+### Lo que hice
+
+- Encendí la sandbox y luego el lab. Al arrancar, **el túnel de la sandbox se conectó
+  solo** (el lab estaba apagado). Para que no botara el del lab, lo **detuve**
+  (`systemctl stop strongswan-starter`). Sigue habilitado al arranque: no lo cambié.
+- **Para revertirlo:** `sudo systemctl start strongswan-starter` en la sandbox.
+
+### Propuesta para dejar las dos iguales
+
+1. **Construir la sandbox desde `main` del repo**, no clonando el lab: `main` es la
+   fuente oficial y ya trae tu trabajo del 21-10 en el túnel. Después, aplicar lo mismo
+   al lab para que las dos queden con el mismo código.
+2. Copiar a la sandbox la topología del lab (`lab.clab.yml`) y los scripts que faltan
+   (`deploy-lab-merged-ec2.sh`, `lab-boot-redeploy-ec2.sh`, persistencia de syslog).
+3. Instalar los servicios que faltan: `netenforcer-lab-boot`
+   (`instalar-lab-boot-ec2.sh`), `netenforcer-vpn-routes` y `netenforcer-cli-web`.
+4. Completar el `.env` de la sandbox con los datos de Meraki (sin subirlos a Git).
+5. Redesplegar Containerlab y verificar OSPF Full y "sin drift" en r1–r4, sw1 y fw1.
+6. **Túnel:** dejar el de la sandbox deshabilitado al arranque
+   (`systemctl disable strongswan-starter`), para que el canónico sea siempre el del lab.
+   Cuando haya que probar el túnel en QA, se apaga el del lab o se usan otras subredes,
+   como explicaste en el grupo.
+
+Cada paso con su reversión anotada. Te ofrezco hacerlos yo contigo, o que los hagas tú,
+como prefieras: es tu instancia y sabes qué más quedó a medias en la réplica.
+
+### Lo que necesito que me confirmes
+
+1. ¿Te parece construir la sandbox desde `main` (punto 1) o prefieres clonar el lab?
+2. ¿Qué clave de Meraki usa la sandbox? (La del lab es del equipo; la mía personal
+   dejaría todo registrado a mi nombre en Meraki.)
+3. ¿Dejamos el túnel de la sandbox deshabilitado al arranque (punto 6)?
+4. ¿Hay algo más de la réplica que no hayas alcanzado a terminar?
+
+### CI en rojo: formato de `topology_service.py`
+
+La CI (Integración Continua = Continuous Integration, el robot de GitHub Actions que revisa
+cada cambio) de `main` está en rojo. Las pruebas pasan; falla el job `lint` (revisión de
+estilo). Uno de los 4 archivos que `black` (el formateador de código Python) reformatearía es
+tuyo: `src/netenforcer/dashboard/topology_service.py`, desde el commit `94f644d` (topología
+dinámica Meraki, 15-10). Además, `flake8` (detector de problemas de estilo) marca la línea 614
+de ese archivo: 108 caracteres, el máximo es 100.
+
+**Qué hacer** (en `03_Codigo_Fuente/`, con el venv = entorno virtual de Python activo; solo
+cambia espacios y saltos de línea, no la lógica):
+
+```powershell
+black --line-length 100 src/netenforcer/dashboard/topology_service.py
+```
+
+y partir la línea 614 si `black` no la deja bajo 100.
+
+**Cómo verificarlo:** `black --check --line-length 100 src tests` y
+`flake8 --max-line-length 100 src tests` sin errores en ese archivo, y subirlo por PR
+(Pull Request, solicitud de integración a `main`) para que la CI lo revise antes de entrar.
+La CI usa `black==24.4.2`.
+
+Con la sandbox igual al lab sigo con la configuración de los firewalls y las auditorías
+de QA, y después PRD.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 3.*
