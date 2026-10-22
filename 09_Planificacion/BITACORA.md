@@ -1680,6 +1680,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `/api/topology`, `/api/attribution` → 200, sin campos faltantes). Sin cambios en el backend.
   Las posiciones guardadas de la topología se reinician (clave `ne-topo-pos-v2`).
 
+### 2026-10-22 — Respuesta a Cristian (R2): re-auditoría y pendientes (R4)
+- **Fase:** 7 — Testing
+- **Qué:** Giovanni respondió los Mensajes 2 a 5 de Cristian con el Mensaje 6 en su buzón:
+  re-auditoría en QA (Quality Assurance = EC2 `netenforcer-sandbox`) y luego PRD (Producción =
+  EC2 `netenforcer-lab`); IPsec (Internet Protocol Security) UDP 500/4500 solo desde la WAN del MX;
+  pendientes de IAM (Identity and Access Management) y retiro del usuario compartido `Cursor`;
+  versión del lab distinta de `main`; perfil AWS `cursor` fijo en 12 scripts. Los Mensajes 2 a 5
+  quedan como `leído`.
+- **Por qué:** cerrar la tanda de seguridad del 17-10 y dejar registro de lo pendiente. Desde ahora,
+  el informe completo de cada auditoría se comparte por WhatsApp y las correcciones van por los
+  buzones de `Mensajes_Equipo/` (qué corregir y cómo verificarlo, sin datos sensibles).
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md` (Mensaje 6), `Mensajes_Equipo/Giovanni_R4.md`
+  (estados), bitácora.
+- **Notas:** sin IP, claves ni contraseñas en el mensaje.
+
 ---
 
 ## Historial de fases (marcar al completar)
