@@ -452,3 +452,57 @@ Saludos,
 ---
 
 *Fin del mensaje 6.*
+
+---
+
+## Mensaje 7 — CI en rojo desde el 17-10: formato `black` en 3 archivos tuyos
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-22 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Correr `black` en 3 archivos para que el job `lint` vuelva a verde |
+
+### Hola Cristian
+
+La CI (Integración Continua = Continuous Integration, el robot de GitHub Actions que revisa
+cada cambio) de `main` está en rojo desde el 17-10. Las pruebas (`test` en Python 3.10 y 3.11)
+pasan; lo que falla es el job `lint` (revisión de estilo), porque `black` (el formateador de
+código Python del proyecto) reformatearía 4 archivos. Tres quedaron así en tus commits del 17-10:
+
+| Archivo | Commit |
+|---------|--------|
+| `src/netenforcer/atribucion/syslog_lab.py` | `43251f9` (syslog persistente) |
+| `src/netenforcer/dashboard/service.py` | `0f2eaf0` (diff Meraki por equipo) |
+| `src/netenforcer/diff_engine/meraki_devices.py` | `0f2eaf0` (diff Meraki por equipo) |
+
+El cuarto es de Constanza y se lo pido a ella.
+
+### Qué hacer
+
+Solo cambia espacios y saltos de línea; no toca la lógica. En `03_Codigo_Fuente/`, con el venv
+(entorno virtual de Python = virtual environment) activo:
+
+```powershell
+black --line-length 100 src/netenforcer/atribucion/syslog_lab.py src/netenforcer/dashboard/service.py src/netenforcer/diff_engine/meraki_devices.py
+```
+
+### Cómo verificarlo
+
+1. `black --check --line-length 100 src tests` → no debe listar tus 3 archivos.
+2. `flake8 --max-line-length 100 src tests` → sin errores en tus archivos (flake8 = detector de
+   problemas de estilo; hoy no corre en la CI porque `black` falla antes).
+3. Súbelo por PR (Pull Request, solicitud de integración a `main`): así la CI lo revisa antes de
+   que entre, y se ve el `lint` en verde.
+
+Ojo con la versión: la CI usa `black==24.4.2`; si tu venv tiene otra, puede formatear distinto.
+
+Gracias. Respóndeme aquí cuando quede.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 7.*
