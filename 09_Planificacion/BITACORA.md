@@ -1736,6 +1736,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   verificarán en leychile.cl y spensiones.cl. La sandbox aún no tiene enlaces de datos, así que no
   se probó tráfico a través de fw1.
 
+### 2026-10-22 — Prompts Claude para diagramas de software
+- **Fase:** 1/2 — Documentación / arquitectura
+- **Qué:** Dos prompts para que Claude diseñe (1) diagrama de componentes y
+  (2) diagrama de secuencia del pipeline (+ promote). Índice README en
+  `Diagramas_Arquitectura/`.
+- **Por qué:** material listo para Claude Artifacts sin dibujar a mano aquí.
+- **Archivos:**
+  `02_Arquitectura_Diseno/Diagramas_Arquitectura/PROMPT_Claude_Diagrama_Componentes_Software.md`,
+  `PROMPT_Claude_Diagrama_Secuencia_Pipeline.md`,
+  `README_Prompts_Diagramas_Claude.md`, bitácora.
+- **Notas:** piden salida Mermaid; el diagrama final lo genera Claude.
+
 ---
 
 ## Historial de fases (marcar al completar)
