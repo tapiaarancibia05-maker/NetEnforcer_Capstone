@@ -367,3 +367,88 @@ No cambia nada en la API; probé las 4 rutas y todos los campos contra el lab.
 ---
 
 *Fin del mensaje 5.*
+
+---
+
+## Mensaje 6 — Recibidos tus Mensajes 2 a 5: re-auditoría y lo que falta
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-22 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por la tanda del 17-10; re-auditoría y pendientes |
+
+### Hola Cristian
+
+Gracias por la tanda del 17-10. Leí tus Mensajes 2 a 5 y los dejé como `leído`.
+
+### Re-auditoría
+
+Esta semana vuelvo a correr la auditoría completa, primero en la sandbox y
+después en el lab, y te comparo el resultado con el del 14-10. El informe completo no va al
+repo: te lo comparto por el grupo de WhatsApp. Lo que quede por corregir te lo dejo en este
+buzón (qué corregir y cómo verificarlo, sin datos sensibles), para que quede registro y me
+respondas aquí cuando lo cierres. Con eso confirmamos el cierre de SSH (Secure Shell, acceso
+remoto por consola), puertos del lab, RADIUS (Remote Authentication Dial-In User Service,
+autenticación de los equipos), syslog (registro de eventos), CloudTrail (registro de auditoría
+de AWS = Amazon Web Services) y EBS (Elastic Block Store, discos de las EC2 = Elastic Compute
+Cloud).
+
+### IPsec UDP 500/4500 solo desde la WAN del MX
+
+IPsec (Internet Protocol Security, el túnel cifrado) usa los puertos UDP (User Datagram
+Protocol) 500 y 4500. Hoy los MX (Meraki Security Appliance) salen por DHCP (Dynamic Host
+Configuration Protocol, IP asignada automáticamente) detrás del router del ISP (Internet
+Service Provider, proveedor de internet), así que su IP pública puede cambiar en la WAN (Wide
+Area Network, enlace de salida a internet). Si la fijamos a mano en el SG (Security Group,
+grupo de seguridad de AWS), el túnel se puede cortar sin aviso. Propongo una de dos:
+
+1. Que el mismo proceso que ya sincroniza la IP pública del MX cada 2 minutos
+   actualice también la regla del SG (conviene esperar a que Constanza termine de
+   ajustar ese proceso al túnel nuevo del 21-10, con el proxy IKE = Internet Key Exchange
+   para la doble NAT = Network Address Translation), o
+2. dejarlo pendiente hasta que corrijamos la WAN estática del MX en el DC (Data Center,
+   la sala de Duoc donde están los equipos) con los datos reales del ISP.
+
+La IP actual te la paso por WhatsApp: no la dejemos en el repo (ya está en 5
+archivos versionados y es uno de los hallazgos).
+
+### Pendientes de personas e IAM
+
+IAM = Identity and Access Management (usuarios y permisos de AWS).
+
+| Tema | Estado |
+|------|--------|
+| MFA (Multi-Factor Authentication) de mi usuario IAM `Giovanni` | **Hecho** (15-10) |
+| 2FA (Two-Factor Authentication, doble verificación) en Meraki (org nueva) | Solo falta Isidora; cuando lo active, puedes dejar el 2FA obligatorio para la org |
+| Usuario compartido `Cursor` | Yo ya trabajo solo con mi usuario `Giovanni`. Ejemplo de por qué conviene retirarlo: el 21-10 `Cursor` encendió el lab y la sandbox, y CloudTrail no permite saber quién fue. Te propongo que pases a tu propio usuario IAM (ya lo usaste para apagarlas), para que CloudTrail atribuya cada cambio a una persona, y luego retiramos `Cursor` |
+
+### Lab y scripts (revisión del 22-10)
+
+- **Versión del lab:** el código en `/opt/netenforcer/app` del lab es del 15-10 y no
+  coincide con `main` de hoy. Cuando la sandbox quede igual al lab (el detalle se lo
+  dejaré a Constanza en su buzón), propongo desplegar `main` en las dos para que QA
+  (Quality Assurance, ambiente de pruebas = EC2 `netenforcer-sandbox`) y PRD (Producción
+  = EC2 `netenforcer-lab`) corran el mismo código.
+- **Perfil AWS fijo en 12 scripts:** `07_Pruebas/probar-cli.ps1`, `probar-r2-aws.ps1`,
+  `probar-atribucion.ps1`, `deploy-ec2-app.ps1` y 8 de `05_Laboratorio/Scripts_Setup/`
+  tienen `cursor` escrito en el código, así que no sirven con un usuario propio. Propongo
+  un parámetro `-AwsProfile` que por defecto siga siendo `cursor`, para no romperte nada.
+  Si te parece, lo preparo yo en una PR (Pull Request, solicitud de integración a `main`)
+  y tú la revisas.
+
+### Para la reunión del viernes
+
+- Ventana para migrar los 2 discos EBS sin cifrar.
+- Flujo de trabajo: los commits del 17-10 entraron directo a `main` y con la
+  línea `Co-authored-by: Cursor`. Te pido que volvamos a las PR cortas y sin
+  atribución de IA (inteligencia artificial), como acordamos. Lo vamos a conversar como
+  regla de todo el equipo.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 6.*
