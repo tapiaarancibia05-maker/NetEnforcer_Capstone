@@ -506,3 +506,58 @@ Saludos,
 ---
 
 *Fin del mensaje 7.*
+
+---
+
+## Mensaje 8 — Grupo de seguridad compartido entre QA y PRD, y una corrección al Mensaje 6
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-22 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Separar el SG de la sandbox del SG del lab; opciones para el dashboard |
+
+### Hola Cristian
+
+### 1. La sandbox y el lab comparten el mismo grupo de seguridad
+
+Las dos EC2 usan el SG (Security Group, firewall de AWS = Amazon Web Services)
+`security-netenforcer`. Cualquier regla que cambiemos para probar en QA (Quality Assurance =
+EC2 `netenforcer-sandbox`) cambia también PRD (Producción = EC2 `netenforcer-lab`), y al revés.
+
+**Propuesta:** crear un SG propio para la sandbox (por ejemplo `security-netenforcer-qa`), copia
+del actual, y asignárselo solo a ella. El lab no se toca. Reversión: volver a asignarle
+`security-netenforcer` a la sandbox. Como la cuenta de AWS es de tu parte de la auditoría, ¿lo
+haces tú o prefieres que lo haga yo con mi usuario?
+
+### 2. Dashboard en el puerto 80 abierto a internet, sin inicio de sesión
+
+Está así en las dos EC2 y va en el primer informe de la auditoría. Restringirlo a "las IP del
+equipo" no sirve: nuestras IP públicas cambian (casa, trabajo).
+
+**Requisito: el dashboard se usa siempre por HTTPS** (HTTP sobre TLS = Transport Layer Security,
+tráfico cifrado), nunca por HTTP en claro. Propuesta:
+
+1. **Abrir HTTPS (TCP 443) con certificado TLS en nginx** y que el puerto 80 solo redirija a
+   HTTPS (o cerrarlo). El certificado puede ser de Let's Encrypt (requiere un nombre de dominio
+   que apunte a la IP elástica) o, en QA, uno autofirmado.
+2. **Inicio de sesión en nginx** (usuario y contraseña, que con HTTPS ya no viajan en claro).
+3. En QA, además, se puede **cerrar 80 y 443 a internet y entrar por un túnel de SSM** (AWS
+   Systems Manager, port forwarding), como ya hacemos con la CLI (Command Line Interface) web.
+
+Propongo empezar por QA (con el SG separado) y, si funciona, llevarlo a PRD acordando cómo
+mostraremos la demo.
+
+### 3. Corrección al Mensaje 6
+
+En el Mensaje 6 escribí "DC (Data Center, la sala de Duoc donde están los equipos)". Es un error:
+los equipos Meraki (2 MX100 y 2 MS120) están en el **DC de AFP UNO en Santiago**, y solo Isidora
+tiene acceso físico. La corrección de la WAN (Wide Area Network) estática de los MX depende de ella.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 8.*
