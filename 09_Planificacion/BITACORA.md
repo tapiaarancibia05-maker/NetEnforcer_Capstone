@@ -1695,6 +1695,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (estados), bitácora.
 - **Notas:** sin IP, claves ni contraseñas en el mensaje.
 
+### 2026-10-22 — Mensajes de R4 a Constanza (sandbox y CI) y a Cristian (formato black)
+- **Fase:** 7 — Testing
+- **Qué:** Mensaje 3 a Constanza: la sandbox (QA = Quality Assurance, EC2 `netenforcer-sandbox`)
+  todavía no es réplica del lab (PRD = Producción, EC2 `netenforcer-lab`): código del 21-09 vs
+  15-10, otra topología de Containerlab, OSPF (Open Shortest Path First) en 0, faltan los servicios
+  `netenforcer-lab-boot`, `netenforcer-vpn-routes` y `netenforcer-cli-web`, sin datos de Meraki en
+  el `.env` y túnel IPsec (Internet Protocol Security) que arranca solo con las mismas subredes que
+  el lab; propuesta en 6 pasos y 4 preguntas. Mensaje 7 a Cristian y sección en el Mensaje 3 de
+  Constanza: la CI (Integración Continua) de `main` está en rojo desde el 17-10 porque `black` no
+  aprueba 4 archivos (3 de Cristian, 1 de Constanza, que además tiene una línea de 108 caracteres
+  para `flake8`).
+- **Por qué:** dejar QA igual a PRD antes de configurar los firewalls y correr las auditorías, y
+  volver a tener la CI en verde. Cada autor corrige su archivo y responde en su buzón.
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md` (Mensaje 3), `Mensajes_Equipo/Cristian_R2.md`
+  (Mensaje 7), bitácora.
+- **Notas:** la revisión de las EC2 fue por SSM (AWS Systems Manager), de solo lectura, salvo la
+  detención del túnel de la sandbox (`systemctl stop strongswan-starter`; reversión:
+  `systemctl start strongswan-starter`). Sin IP, claves ni contraseñas en los mensajes.
+
 ---
 
 ## Historial de fases (marcar al completar)
