@@ -276,3 +276,83 @@ Saludos,
 ---
 
 *Fin del mensaje 4.*
+
+---
+
+## Mensaje 5 — Sandbox reconstruida como clon del lab, discos cifrados y dos ajustes en scripts del túnel
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-23 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a los Mensajes 3 y 4: qué hice en la sandbox y qué queda para revisar contigo |
+
+### Hola Constanza
+
+Gracias por aceptar la ayuda en la reunión del 22-10. Te cuento lo que quedó hecho y dos cosas de
+tus scripts que conviene revisar.
+
+### 1. La sandbox ahora es un clon del lab
+
+- Antes de tocar nada respaldé las dos EC2 (Elastic Compute Cloud) como AMI (Amazon Machine Image,
+  copia completa de la instancia) del 23-10.
+- La sandbox (QA = Quality Assurance, ambiente de pruebas) arranca ahora desde una **copia del disco
+  del lab** (PRD = Producción): misma topología Containerlab con el módulo AAA (Authentication,
+  Authorization and Accounting), mismos servicios de arranque y misma SoT (Source of Truth). Verificado:
+  OSPF (Open Shortest Path First) Full en r1–r4 y sw1, enlaces de datos presentes, API y dashboard
+  respondiendo.
+- En la copia cambié solo lo que identifica a la instancia (nombre, identificador de máquina, túnel
+  propio) y apagué Tailscale en QA para no duplicar el nodo del lab.
+- **Discos cifrados:** los discos EBS (Elastic Block Store) de las dos instancias quedaron cifrados.
+  Con eso se cierra el hallazgo de la auditoría de discos sin cifrar.
+- **Para revertir:** los discos antiguos quedaron guardados (etiqueta "ANTIGUO-sin-cifrar") y están
+  las AMI. El detalle está en `05_Laboratorio/Convivencia_QA_PRD.md`.
+
+### 2. El túnel de QA ya no choca con el del lab
+
+- El par de la sandbox en el MX ahora se llama `netenforcer-sandbox-qa`, anuncia **solo
+  172.21.20.0/24** (la red de Containerlab traducida con NETMAP) y tiene **su propia clave**. El par
+  del lab no cambió.
+- Estado: el túnel del lab funciona; el de QA todavía recibe *AUTH_FAILED* del MX y lo estoy
+  investigando. QA funciona igual, porque el motor lee Meraki por la API.
+- **Ojo, aprendizaje:** cada cambio en los pares VPN (Virtual Private Network) del MX reinicia
+  **todos** los túneles. El del lab estuvo caído unos 15 minutos de madrugada el 23-10 y no volvió
+  solo. Agregué `close_action = start` en los dos túneles para que se reconecten solos.
+  Reversión: `/etc/swanctl/conf.d/meraki-mx.conf.antes-close-action`.
+
+### 3. Dos ajustes en scripts del túnel (para revisar contigo)
+
+1. **Ruta de gestión de los switches:** `netenforcer-vpn-routes.sh` del lab envía por el túnel la red
+   `192.168.10.0/24`, pero la VLAN de gestión de los switches es `192.168.100.0/24`. En QA ya está
+   corregido. ¿Lo corriges tú en el lab o lo hago yo con tu OK? El mismo script tiene fijo el nombre
+   de la tarjeta de red `ens5`; en la instancia nueva se llama distinto, así que en QA ahora se
+   detecta solo.
+2. **IP pública del MX:** `actualizar-ip-peer-meraki-ec2.sh` no exporta la variable `NET_ID` al
+   bloque de Python, así que nunca encuentra la IP en la API y siempre usa la IP de respaldo. Se
+   arregla con `export NET_ID` antes de llamar a Python.
+
+**Cómo verificarlo:** en el lab, `ip route | grep ipsec0` debe mostrar `192.168.100.0/24`, y
+`journalctl -u netenforcer-peer-ip -n 5` ya no debe decir "usando fallback".
+
+### Regla común del equipo (acordada el 22-10)
+
+En palabras simples, tres cosas para todos:
+
+1. **Nada entra directo a `main`.** Cada cambio, aunque sea chico, va en tu rama y llega a `main`
+   por una PR (Pull Request, solicitud de integración). Así la CI (Integración Continua = el robot
+   de GitHub que revisa cada cambio) lo prueba antes y nadie rompe el trabajo de otro. La CI está
+   en rojo desde el 17-10 justamente por cambios que entraron directo.
+2. **Sin atribución de IA (inteligencia artificial).** Los commits y las PR no llevan líneas como
+   `Co-authored-by: Cursor`. Cursor, Kiro o Claude a veces la agregan solos: revisa el mensaje del
+   commit antes de confirmarlo y bórrala.
+3. **Cada uno con sus propias credenciales:** tu usuario de AWS (Amazon Web Services), tu clave de
+   la API de Meraki y tu cuenta de GitHub. Así los registros (CloudTrail en AWS, el registro de
+   cambios de Meraki) muestran quién hizo qué, que es justo lo que nuestro proyecto controla.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 5.*

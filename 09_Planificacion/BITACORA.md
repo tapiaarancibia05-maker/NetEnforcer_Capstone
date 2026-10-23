@@ -1748,6 +1748,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `README_Prompts_Diagramas_Claude.md`, bitácora.
 - **Notas:** piden salida Mermaid; el diagrama final lo genera Claude.
 
+### 2026-10-23 — Sandbox clonada del lab, discos cifrados, convivencia QA/PRD y mensajes (R4)
+- **Fase:** 7 — Testing / seguridad (ambientes QA y PRD)
+- **Qué:** Respaldo de las dos EC2 como AMI (Amazon Machine Image) y de la configuración de Meraki
+  (solo lectura, fuera de Git). La sandbox (QA = Quality Assurance) se reconstruyó desde una copia
+  del disco del lab (PRD = Producción); los discos EBS (Elastic Block Store) de ambas quedaron
+  cifrados. SG (Security Group) propio `security-netenforcer-qa` para QA. En el MX, el par VPN
+  (Virtual Private Network) de QA pasó a `netenforcer-sandbox-qa`, con solo 172.21.20.0/24
+  (NETMAP) y clave propia. `close_action = start` en los túneles de QA y PRD (también en las
+  plantillas `swanctl-*.conf`). Mensajes a
+  Constanza (5), Cristian (9) e Isidora (7) con los acuerdos de la reunión del 22-10 y la regla común
+  del equipo.
+- **Por qué:** acuerdos de la reunión del 22-10: QA y PRD idénticos, funcionando a la vez con un solo
+  Meraki; cerrar el hallazgo de discos sin cifrar.
+- **Archivos:** `05_Laboratorio/Convivencia_QA_PRD.md`,
+  `05_Laboratorio/Scripts_Setup/netenforcer-qa-netmap.sh`, `netenforcer-qa-netmap.service`,
+  `swanctl-meraki-lab.conf`, `swanctl-meraki-sandbox.conf`, `Mensajes_Equipo/Constanza_R1.md`,
+  `Cristian_R2.md`, `Isidora_R3.md`, bitácora.
+- **Notas:** el túnel de QA recibe *AUTH_FAILED* del MX (en revisión); QA funciona por la API. Cada
+  cambio en los pares VPN del MX reinicia todos los túneles: el del lab estuvo caído ~15 min el 23-10
+  de madrugada. Discos antiguos y AMI guardados para revertir. El código de las EC2 sigue siendo el
+  del 15-10 (actualización a `main` por coordinar con Cristian).
+
 ---
 
 ## Historial de fases (marcar al completar)
