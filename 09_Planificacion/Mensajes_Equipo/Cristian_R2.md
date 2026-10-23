@@ -561,3 +561,74 @@ Saludos,
 ---
 
 *Fin del mensaje 8.*
+
+---
+
+## Mensaje 9 — SG propio para QA listo, sandbox clonada del lab y próximos pasos con la SoT
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-23 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cierre del punto 1 del Mensaje 8 y coordinación para actualizar el código de las EC2 |
+
+### Hola Cristian
+
+Te cuento lo que quedó hecho tras la reunión del 22-10 y dos cosas que quiero coordinar contigo.
+
+### 1. La sandbox ya tiene su propio SG
+
+- Creé `security-netenforcer-qa` y se lo asigné solo a la sandbox (QA = Quality Assurance). No
+  publica nada a Internet: solo acepta el intercambio de claves del túnel desde la WAN (Wide Area
+  Network) del MX, y se entra por SSM (AWS Systems Manager).
+- El SG (Security Group, firewall de AWS) del lab (PRD = Producción) **no cambió**. El puerto 80
+  abierto a todos sigue ahí hasta que se resuelva el dashboard por HTTPS (le dejé la propuesta a
+  Isidora).
+- **Reversión:** volver a asignarle `security-netenforcer` a la sandbox.
+
+### 2. Sandbox clonada del lab y discos cifrados
+
+- La sandbox arranca desde una copia del disco del lab, así que hoy las dos son iguales en
+  topología, servicios y SoT (Source of Truth). Detalle y reversión en
+  `05_Laboratorio/Convivencia_QA_PRD.md`.
+- Los discos EBS (Elastic Block Store) de las **dos** instancias quedaron cifrados: se cierra el
+  "parcial" de tu Mensaje 5 (EBS sin cifrar).
+
+### 3. Para coordinar contigo
+
+1. **Código de las EC2:** las dos corren el código del 15-10; `main` ya trae tus cambios del 17-10
+   (diff por equipo Meraki nuevo, etc.). Propongo actualizar primero QA a `main`, revisar contigo
+   el resultado del motor y después PRD. ¿Prefieres hacer tú el despliegue en PRD, como
+   responsable de integración, o lo hago yo con tu OK?
+2. **SoT y primera "foto":** cuando estén configurados y validados todos los equipos de la
+   topología, y hechas las primeras auditorías de seguridad de AWS (Amazon Web Services) y de
+   Meraki, te aviso para que actualices la SoT, saques la primera "foto" (línea base de versiones)
+   y levantes la base de datos, según la gestión de la configuración del PMBOK (Project Management
+   Body of Knowledge) 7.ª edición. Es prioridad para empezar las pruebas de drift reales en QA y
+   PRD.
+3. **Clave de Meraki en las EC2:** propongo que las EC2 usen una clave de **solo lectura** (ideal:
+   de una cuenta de servicio del equipo) y que los cambios en Meraki se hagan con la clave personal
+   de quien los hace. ¿Lo vemos juntos?
+
+### Regla común del equipo (acordada el 22-10)
+
+En palabras simples, tres cosas para todos:
+
+1. **Nada entra directo a `main`.** Cada cambio, aunque sea chico, va en tu rama y llega a `main`
+   por una PR (Pull Request, solicitud de integración). Así la CI (Integración Continua = el robot
+   de GitHub que revisa cada cambio) lo prueba antes y nadie rompe el trabajo de otro. La CI está
+   en rojo desde el 17-10 justamente por cambios que entraron directo.
+2. **Sin atribución de IA (inteligencia artificial).** Los commits y las PR no llevan líneas como
+   `Co-authored-by: Cursor`. Cursor, Kiro o Claude a veces la agregan solos: revisa el mensaje del
+   commit antes de confirmarlo y bórrala.
+3. **Cada uno con sus propias credenciales:** tu usuario de AWS (Amazon Web Services), tu clave de
+   la API de Meraki y tu cuenta de GitHub. Así los registros (CloudTrail en AWS, el registro de
+   cambios de Meraki) muestran quién hizo qué, que es justo lo que nuestro proyecto controla.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 9.*
