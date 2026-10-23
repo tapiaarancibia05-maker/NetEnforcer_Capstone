@@ -1,0 +1,11 @@
+[Unit]
+Description=NetEnforcer QA: reaplica NETMAP del tunel tras redeploy de Containerlab
+After=netenforcer-lab-boot.service netenforcer-vpn-routes.service docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/netenforcer-qa-netmap.sh
+
+[Install]
+WantedBy=multi-user.target
