@@ -453,3 +453,94 @@ Saludos,
 ---
 
 *Fin del mensaje 6.*
+
+---
+
+## Mensaje 7 — Dashboard por HTTPS, nombre del sitio, licencia de Meraki y tareas del DC
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-23 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Acuerdos de la reunión del 22-10 que quedan a tu cargo, con propuestas para facilitarlos |
+
+### Hola Isidora
+
+Como acordamos en la reunión del 22-10, te dejo por escrito lo que queda a tu cargo, con
+propuestas de cómo hacerlo. La idea es que, como líder, nos ayudes a coordinarlo; cualquier parte
+la podemos hacer juntos.
+
+### 1. Dashboard solo por HTTPS y con inicio de sesión
+
+**Problema:** el dashboard del lab (PRD = Producción) se publica por HTTP en el puerto 80, abierto a
+cualquiera y sin inicio de sesión. Chrome, con conexión segura, ya no lo abre.
+
+**Propuesta, en cuatro pasos:**
+
+1. **Certificado TLS (Transport Layer Security, el cifrado de HTTPS):** con un dominio gratuito
+   (por ejemplo DuckDNS) que apunte a la IP elástica del lab, Let's Encrypt entrega un certificado
+   válido gratis y lo renueva solo (`certbot --nginx`). Alternativa más rápida para la demo: un
+   certificado autofirmado (el navegador muestra una advertencia una vez).
+2. **Inicio de sesión:** como mínimo, usuario y contraseña en nginx (`auth_basic`, siempre sobre
+   HTTPS). Si prefieres un inicio de sesión dentro del NOC, lo vemos con Cristian.
+3. **Puertos:** abrir el 443 en el SG (Security Group, firewall de AWS) del lab y dejar el 80 solo
+   para redirigir a HTTPS. El SG es de Cristian (cuenta AWS = R2).
+4. **QA no se publica:** la sandbox (QA = Quality Assurance) ya tiene su propio SG sin puertos
+   públicos; su dashboard se abre por un túnel SSM (AWS Systems Manager) desde el PC.
+
+**Cómo verificarlo:** `https://<dominio>` abre con candado y pide usuario; `http://` redirige a
+`https://`; sin usuario no se ve nada.
+
+**Para la demo:** se entra por HTTPS con un usuario de demo, y la contraseña se comparte solo por
+WhatsApp.
+
+### 2. "Sitio Duoc" → "AFP UNO" en el dashboard
+
+Como pidió Constanza, cambiar el nombre del sitio en el NOC (Network Operations Center) para que
+calce con el caso del proyecto.
+
+### 3. Licencia de Meraki (la red se apaga el 14-11)
+
+- Revisamos el panel: la opción "Request grace period reset" **no aparece**, porque solo existe
+  cuando vence una licencia que ya estaba aplicada, y nuestra organización nunca tuvo una.
+- **Vía recomendada:** pedir a la sales manager una **licencia de prueba**. Las pruebas oficiales de
+  Meraki duran 90 días y se pueden extender. En el panel (Organización → Información de licencia)
+  está el enlace "Póngase en contacto con el Departamento de Ventas" y el botón "Copy license SKUs"
+  con lo que falta: `LIC-MX100-ENT-3YR` ×1 y `LIC-MS120-24-3YR` ×2. Para *preguntar* no hace falta
+  esperar a tu jefatura.
+- **Plan B (reclamar los equipos en otra organización):** tenemos respaldada toda la configuración
+  de Meraki para replicarla. Pero no encontramos una página oficial que lo permita, y los equipos
+  son de AFP UNO; sugiero hacerlo solo con el OK por escrito de Cisco o de AFP UNO.
+- **En cualquier caso:** grabemos el video de la demo **antes del 14-11**.
+
+### 4. Tareas que requieren estar en el DC (centro de datos)
+
+Todo lo remoto lo hacemos nosotros. En el DC te necesitamos para:
+
+1. Corregir la WAN (Wide Area Network) de los dos MX, que en la nube tiene una IP fija que ya no
+   corresponde (alerta "Bad IPv4 assignment"), con los datos reales del proveedor de Internet.
+2. Las pruebas físicas de conmutación por falla (failover): desconectar un enlace o un cable
+   mientras medimos el corte. Coordinemos un día y hora.
+
+### Regla común del equipo (acordada el 22-10)
+
+En palabras simples, tres cosas para todos:
+
+1. **Nada entra directo a `main`.** Cada cambio, aunque sea chico, va en tu rama y llega a `main`
+   por una PR (Pull Request, solicitud de integración). Así la CI (Integración Continua = el robot
+   de GitHub que revisa cada cambio) lo prueba antes y nadie rompe el trabajo de otro. La CI está
+   en rojo desde el 17-10 justamente por cambios que entraron directo.
+2. **Sin atribución de IA (inteligencia artificial).** Los commits y las PR no llevan líneas como
+   `Co-authored-by: Cursor`. Cursor, Kiro o Claude a veces la agregan solos: revisa el mensaje del
+   commit antes de confirmarlo y bórrala.
+3. **Cada uno con sus propias credenciales:** tu usuario de AWS (Amazon Web Services), tu clave de
+   la API de Meraki y tu cuenta de GitHub. Así los registros (CloudTrail en AWS, el registro de
+   cambios de Meraki) muestran quién hizo qué, que es justo lo que nuestro proyecto controla.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 7.*
