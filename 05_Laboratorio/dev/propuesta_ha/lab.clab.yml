@@ -1,0 +1,229 @@
+# Propuesta HA (R4, solo QA): lab canónico + BGP de borde + par de firewalls + VRRP/acceso.
+# Módulo AAA detrás del núcleo (reglas de fw1 sin cambios); sw1 reconvertido en acc3 (LAN C).
+# Rutas de datos solo a prefijos del lab (10.1/16, 10.2/16, 10.3/16): 10.0.0.0/8 tapaba el DNS de la VPC (10.10.0.2).
+# Borde r1–r2 · firewalls fwa–fwb · núcleo r3–r4 · acceso acc1–acc3 · AAA (fw1, radius, syslog, host-aaa, sw-transito-aaa)
+# Mgmt: 172.20.20.0/24
+
+name: netenforcer-dev
+
+mgmt:
+  network: netenforcer-mgmt
+  ipv4-subnet: 172.20.20.0/24
+
+topology:
+  nodes:
+    r1:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.21
+    r2:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.22
+    r3:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.23
+      # VRRP (propuesta HA): ignorar rutas de la interfaz virtual en respaldo y no responder ARP por la VIP desde la interfaz real
+      exec:
+        - sysctl -w net.ipv4.conf.all.ignore_routes_with_linkdown=1
+        - sysctl -w net.ipv4.conf.all.arp_ignore=1
+    r4:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.24
+      # VRRP (propuesta HA): ignorar rutas de la interfaz virtual en respaldo y no responder ARP por la VIP desde la interfaz real
+      exec:
+        - sysctl -w net.ipv4.conf.all.ignore_routes_with_linkdown=1
+        - sysctl -w net.ipv4.conf.all.arp_ignore=1
+    host1:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.31
+      cmd: sleep infinity
+      exec:
+        - ip addr add 10.1.13.10/24 dev eth1
+        - ip route add 10.1.0.0/16 via 10.1.13.1
+        - ip route add 10.2.0.0/16 via 10.1.13.1
+        - ip route add 10.3.0.0/16 via 10.1.13.1
+        - ip route add 192.0.2.0/24 via 10.1.13.1
+    host2:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.32
+      cmd: sleep infinity
+      exec:
+        - ip addr add 10.1.23.10/24 dev eth1
+        - ip route add 10.1.0.0/16 via 10.1.23.1
+        - ip route add 10.2.0.0/16 via 10.1.23.1
+        - ip route add 10.3.0.0/16 via 10.1.23.1
+        - ip route add 192.0.2.0/24 via 10.1.23.1
+    host-aaa:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.33
+      cmd: sleep infinity
+      exec:
+        - ip addr add 10.2.10.10/24 dev eth1
+        - ip route add 10.1.0.0/16 via 10.2.10.1
+        - ip route add 10.3.0.0/16 via 10.2.10.1
+        - ip route add 10.2.0.0/16 via 10.2.10.1
+    fw1:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.50
+      cmd: sleep infinity
+      exec:
+        - ip addr add 10.2.10.1/24 dev eth1
+        - ip addr add 10.2.20.1/24 dev eth2
+        - ip route add 10.1.0.0/16 via 10.2.20.254
+        - ip route add 10.3.0.0/16 via 10.2.20.254
+        - sysctl -w net.ipv4.ip_forward=1
+        - apk add --no-cache iptables
+        - iptables -F FORWARD
+        - iptables -P FORWARD DROP
+        - iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
+        - iptables -A FORWARD -i eth1 -o eth2 -p icmp -j ACCEPT
+        - iptables -A FORWARD -i eth1 -o eth2 -p tcp --dport 22 -j ACCEPT
+        - iptables -A FORWARD -i eth2 -o eth1 -j DROP
+        - iptables -A FORWARD -i eth1 -o eth3 -j ACCEPT
+    radius:
+      kind: linux
+      image: freeradius/freeradius-server:latest
+      mgmt-ipv4: 172.20.20.40
+    syslog:
+      kind: linux
+      image: balabit/syslog-ng:latest
+      mgmt-ipv4: 172.20.20.41
+      # Persistencia en el host EC2 (auditoría R4: no perder logs al recrear lab).
+      # Directorio creado por deploy / install-syslog-persist-ec2.sh
+      binds:
+        - /opt/netenforcer/lab/syslog/logs:/var/log
+    # --- Proveedores de Internet simulados (BGP de borde, R4) ---
+    # Externos a AFP UNO: no están en la SoT ni en el inventario de NetEnforcer.
+    isp1:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.61
+    isp2:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.62
+
+    # --- Fase 1 (R4, propuesta HA): par de firewalls perimetrales entre borde y núcleo ---
+    fwa:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.51
+      labels: {ne-kind: firewall, ne-role: "Firewall perimetral A · activo", ne-layer: perimetro}
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - sysctl -w net.ipv4.conf.all.rp_filter=0
+    fwb:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.52
+      labels: {ne-kind: firewall, ne-role: "Firewall perimetral B · en espera", ne-layer: perimetro}
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - sysctl -w net.ipv4.conf.all.rp_filter=0
+    # --- Fase 2 (R4, propuesta HA): switches de acceso L2 con doble enlace hacia r3/r4 ---
+    acc1:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.71
+      cmd: sleep infinity
+      labels: {ne-kind: switch, ne-role: "Switch de acceso · LAN A", ne-layer: acceso}
+      exec:
+        - ip link add br0 type bridge
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set br0 up
+    acc2:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.72
+      cmd: sleep infinity
+      labels: {ne-kind: switch, ne-role: "Switch de acceso · LAN B", ne-layer: acceso}
+      exec:
+        - ip link add br0 type bridge
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set br0 up
+
+    # --- Fase 2b: LAN C (servidores) con acceso de doble enlace; reemplaza a sw1 ---
+    acc3:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.73
+      cmd: sleep infinity
+      labels: {ne-kind: switch, ne-role: "Switch de acceso · LAN C (servidores)", ne-layer: acceso}
+      exec:
+        - ip link add br0 type bridge
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set br0 up
+    host3:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.34
+      cmd: sleep infinity
+      labels: {ne-kind: host, ne-role: "Servidor · LAN C 10.1.33.10", ne-layer: hosts}
+      exec:
+        - ip addr add 10.1.33.10/24 dev eth1
+        - ip route add 10.1.0.0/16 via 10.1.33.1
+        - ip route add 10.2.0.0/16 via 10.1.33.1
+        - ip route add 10.3.0.0/16 via 10.1.33.1
+        - ip route add 192.0.2.0/24 via 10.1.33.1
+    # --- Módulo AAA detrás del núcleo: segmento de tránsito núcleo ↔ fw1 con doble enlace a r3/r4 (VRRP .254) ---
+    sw-transito-aaa:
+      kind: linux
+      image: alpine:3
+      mgmt-ipv4: 172.20.20.74
+      cmd: sleep infinity
+      labels: {ne-kind: switch, ne-role: "Tránsito núcleo ↔ fw1 · VRRP .254 de r3/r4", ne-layer: servicios}
+      exec:
+        - ip link add br0 type bridge
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set br0 up
+
+  links:
+    # --- Core FRR (propuesta HA: r1–r3 y r2–r4 pasan por los firewalls) ---
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r3:eth2", "r4:eth2"]
+    # --- Módulo AAA (desde sandbox) ---
+    - endpoints: ["host-aaa:eth1", "fw1:eth1"]
+    - endpoints: ["fw1:eth3", "radius:eth1"]
+    - endpoints: ["fw1:eth4", "syslog:eth1"]
+    # --- BGP de borde: r1 ↔ isp1 (AS 65100), r2 ↔ isp2 (AS 65200) ---
+    - endpoints: ["r1:eth5", "isp1:eth1"]
+    - endpoints: ["r2:eth4", "isp2:eth1"]
+    # --- Fase 1: cada firewall ve a r1, r2 (borde) y r3, r4 (núcleo); eth5 = enlace HA ---
+    - endpoints: ["r1:eth3", "fwa:eth1"]
+    - endpoints: ["r2:eth3", "fwa:eth2"]
+    - endpoints: ["fwa:eth3", "r3:eth1"]
+    - endpoints: ["fwa:eth4", "r4:eth4"]
+    - endpoints: ["r1:eth2", "fwb:eth1"]
+    - endpoints: ["r2:eth2", "fwb:eth2"]
+    - endpoints: ["fwb:eth3", "r3:eth4"]
+    - endpoints: ["fwb:eth4", "r4:eth1"]
+    - endpoints: ["fwa:eth5", "fwb:eth5"]
+    # --- Fase 2: acceso con doble enlace hacia r3/r4 (VRRP) ---
+    - endpoints: ["acc1:eth1", "r3:eth5"]
+    - endpoints: ["acc1:eth2", "r4:eth5"]
+    - endpoints: ["acc1:eth3", "host1:eth1"]
+    - endpoints: ["acc2:eth1", "r3:eth6"]
+    - endpoints: ["acc2:eth2", "r4:eth6"]
+    - endpoints: ["acc2:eth3", "host2:eth1"]
+    # --- Fase 2b: LAN C y módulo AAA con doble enlace hacia r3/r4 ---
+    - endpoints: ["acc3:eth1", "r3:eth3"]
+    - endpoints: ["acc3:eth2", "r4:eth3"]
+    - endpoints: ["acc3:eth3", "host3:eth1"]
+    - endpoints: ["fw1:eth2", "sw-transito-aaa:eth1"]
+    - endpoints: ["sw-transito-aaa:eth2", "r3:eth7"]
+    - endpoints: ["sw-transito-aaa:eth3", "r4:eth7"]
