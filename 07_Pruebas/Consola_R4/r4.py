@@ -20,7 +20,7 @@ from rich.table import Table
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from consola_r4 import inicio  # noqa: E402
+from consola_r4 import inicio, preauditoria  # noqa: E402
 from consola_r4.nucleo import (  # noqa: E402
     Contexto,
     GuardaError,
@@ -89,14 +89,32 @@ def _meraki(ctx: Contexto) -> None:
     )
 
 
+def _preauditoria(ctx: Contexto) -> None:
+    explicar(
+        "Pre-auditoría de infraestructura",
+        "Evalúa el catálogo de controles (línea base + normas) contra el entorno, AWS y Meraki.",
+        "Mide las brechas antes de corregir o de fotografiar la SoT; la matriz es evidencia.",
+        "aws ssm send-command (lectura) · aws ec2/iam/cloudtrail describe · GET Meraki",
+    )
+    filas = preauditoria.ejecutar_preauditoria(ctx)
+    ruta = preauditoria.mostrar_y_guardar(filas, ctx)
+    registrar(f"pre-auditoría ({sum(f['cumple'] for f in filas)}/{len(filas)})", ctx, str(ruta))
+
+
 MENU: list[Opcion] = [
     Opcion("1", "Inicio de sesión (Git, mensajes, EC2, Meraki)", Riesgo.LECTURA, _inicio),
     Opcion("2", "Estado de las EC2", Riesgo.LECTURA, _ec2),
     Opcion("3", "Estado de Meraki", Riesgo.LECTURA, _meraki),
-    Opcion("4", "Infraestructura y línea base (etapa B)", Riesgo.LECTURA, None),
-    Opcion("5", "Auditoría y mensajes de corrección (etapa C)", Riesgo.LECTURA, None),
-    Opcion("6", "Respaldo en Git: commit, push y PR (etapa A2)", Riesgo.COMPARTIDO, None),
-    Opcion("7", "Cierre de sesión (etapa A2)", Riesgo.LECTURA, None),
+    Opcion(
+        "4",
+        "Pre-auditoría de infraestructura (matriz de cumplimiento)",
+        Riesgo.LECTURA,
+        _preauditoria,
+    ),
+    Opcion("5", "Carga de línea base de políticas (etapa B2)", Riesgo.COMPARTIDO, None),
+    Opcion("6", "Auditoría formal y mensajes de corrección (etapa C)", Riesgo.LECTURA, None),
+    Opcion("7", "Respaldo en Git: commit, push y PR (etapa A2)", Riesgo.COMPARTIDO, None),
+    Opcion("8", "Cierre de sesión (etapa A2)", Riesgo.LECTURA, None),
 ]
 
 
@@ -177,6 +195,20 @@ def cmd_ec2(como_json: bool) -> None:
             for e in filas
         )
     )
+
+
+@cli.command("preauditoria")
+@click.option("--json", "como_json", is_flag=True, help="Salida JSON de la matriz.")
+@click.pass_obj
+def cmd_preauditoria(entorno: str | None, como_json: bool) -> None:
+    """Pre-auditoría de infraestructura (solo lectura)."""
+    ctx = Contexto(entorno or "QA", cargar_config())
+    filas = preauditoria.ejecutar_preauditoria(ctx)
+    if como_json:
+        click.echo(inicio.como_json(filas))
+    else:
+        preauditoria.mostrar_y_guardar(filas, ctx)
+    registrar("pre-auditoría (subcomando)", ctx, f"{sum(f['cumple'] for f in filas)}/{len(filas)}")
 
 
 @cli.command("meraki")
