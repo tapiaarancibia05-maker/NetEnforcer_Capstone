@@ -1,5 +1,5 @@
 # Source of Truth — fwa (iptables filter)
-# Promovido ticket=QA-SOT-HA-001 at=2026-10-24T04:09:25Z
+# Promovido ticket=QA-SOT-HA-003 at=2026-10-24T05:47:53Z
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
 
 *filter

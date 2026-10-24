@@ -1,5 +1,5 @@
 # Source of Truth — Meraki (promovido)
-# ticket=QA-SOT-HA-002 at=2026-10-24T04:25:31Z
+# ticket=QA-SOT-HA-003 at=2026-10-24T05:47:53Z
 
 organization Net_EnforcerDuoc_2
 device MX100_Primario model MX100 serial Q2JN-STXX-JB35
@@ -22,6 +22,10 @@ vlan 100
  appliance-ip 192.168.100.1
  dhcp Run a DHCP server
  dns upstream_dns
+firewall allow any 192.168.100.0/24:Any -> Any:Any M3 gestión switches (VLAN 100) hacia nube Meraki
+firewall deny any 192.168.128.0/24:Any -> 192.168.100.0/24:Any M3 segmentación: usuarios (VLAN 1) sin acceso a gestión
+firewall allow any 192.168.128.0/24:Any -> Any:Any M3 usuarios (VLAN 1) hacia Internet y VPN
+firewall deny any Any:Any -> Any:Any M3 denegación explícita (línea base)
 firewall allow Any Any:Any -> Any:Any Default rule
 vpn mode hub
  vpn subnet 192.168.100.0/24 use-vpn yes
