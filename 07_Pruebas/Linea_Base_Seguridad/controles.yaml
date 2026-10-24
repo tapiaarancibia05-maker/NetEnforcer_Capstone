@@ -1,0 +1,70 @@
+# Catálogo de controles de la línea base — NetEnforcer (R4) · v0.3 · 24-10-2026
+# Fuente única para la pre-auditoría (consola R4, opción 4) y la carga de línea base (opción 5).
+# nivel: N = normativo (exigido por una norma aplicable) · B = buena práctica.
+# normas: ver MARCO_NORMATIVO.md (Ley 21.663, NCG 278 SP, Ley 21.719, Ley 21.459) + ISO 27001:2022,
+# NIST CSF 2.0 y CIS v8. verificacion: nombre de la función que lo comprueba en consola_r4/preauditoria.py.
+
+controles:
+  # --- Firewalls (fw1 módulo AAA, fwa/fwb perímetro) ---
+  - {id: F1, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: N, control: "Política FORWARD en DROP (lista blanca)",
+     normas: ["NCG 278 D.6 j", "Ley 21.459 art. 2", "ISO 27001 A.8.20", "CIS 4.4"], verificacion: fw_forward_drop}
+  - {id: F2, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: N, control: "INPUT en DROP; administración solo desde gestión",
+     normas: ["NCG 278 D.5 a", "ISO 27001 A.8.20", "CIS 4.4"], verificacion: fw_input_drop}
+  - {id: F3, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: N, control: "Registro del tráfico descartado (LOG_DROP)",
+     normas: ["NCG 278 D.6 b", "Ley 21.663 art. 8 b", "CIS 8.2"], verificacion: fw_log_drop}
+  - {id: F4, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: B, control: "IPv6 desactivado o filtrado",
+     normas: ["CIS 4.8"], verificacion: fw_ipv6_off}
+  - {id: F5, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: B, control: "Protección anti suplantación (rp_filter)",
+     normas: ["CIS 12.2"], verificacion: fw_rp_filter}
+  - {id: F6, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: B, control: "Sin redirecciones ICMP",
+     normas: ["CIS 12.2"], verificacion: fw_redirects_off}
+  - {id: F7, area: Firewalls, equipos: [fw1, fwa, fwb], nivel: B, control: "Salida del propio firewall limitada (OUTPUT DROP)",
+     normas: ["ISO 27001 A.8.20", "CIS 4.4"], verificacion: fw_output_drop}
+
+  # --- Routers FRR (borde r1/r2, núcleo r3/r4, firewalls como vecinos OSPF) ---
+  - {id: R2, area: Routers, equipos: [r1, r2, r3, r4, fwa, fwb], nivel: B, control: "Autenticación OSPF en todos los enlaces",
+     normas: ["NCG 278 D.6 j", "CIS 12.6"], verificacion: ospf_auth}
+  - {id: R3, area: Routers, equipos: [r3, r4], nivel: B, control: "Interfaces OSPF pasivas hacia las LAN",
+     normas: ["CIS 12.2"], verificacion: ospf_lan_pasivas}
+  - {id: R4, area: Routers, equipos: [r1, r2, r3, r4, fwa, fwb], nivel: N, control: "Registro centralizado (syslog remoto)",
+     normas: ["NCG 278 D.6 b", "Ley 21.663 art. 8 b", "CIS 8.9"], verificacion: syslog_remoto}
+  - {id: R6, area: Routers, equipos: [r1, r2, r3, r4, fwa, fwb], nivel: N, control: "Adyacencias OSPF completas (disponibilidad)",
+     normas: ["NCG 278 D.9", "Ley 21.663 art. 8 c"], verificacion: ospf_full}
+  - {id: B1, area: Borde BGP, equipos: [r1, r2], nivel: B, control: "Filtros de prefijos de entrada y salida",
+     normas: ["CIS 12.2", "MANRS"], verificacion: bgp_filtros}
+  - {id: B2, area: Borde BGP, equipos: [r1, r2], nivel: B, control: "GTSM, maximum-prefix y registro de vecinos",
+     normas: ["CIS 12.2", "MANRS"], verificacion: bgp_protecciones}
+
+  # --- AAA y registros ---
+  - {id: R1, area: AAA, equipos: [radius], nivel: N, control: "Acceso administrativo por RADIUS con credenciales sin texto claro",
+     normas: ["NCG 278 D.5 c", "ISO 27001 A.5.17", "CIS 5.2"], verificacion: radius_sin_texto_claro}
+  - {id: L1, area: AAA, equipos: [syslog], nivel: N, control: "Syslog central recibe de todos los equipos gestionados",
+     normas: ["NCG 278 D.6 b", "Ley 21.663 art. 8 b", "CIS 8.2"], verificacion: syslog_equipos}
+  - {id: S1, area: AAA, equipos: [ec2-qa], nivel: N, control: "Secretos fuera de Git, solo root (600)",
+     normas: ["NCG 278 D.6 e", "Ley 21.719 art. 14 quinquies", "CIS 3.11"], verificacion: secretos_protegidos}
+
+  # --- Plataforma y AWS ---
+  - {id: A1, area: AWS, equipos: [sg-qa], nivel: N, control: "SG de QA sin entradas abiertas a todo Internet",
+     normas: ["NCG 278 D.6 j", "CIS 4.4"], verificacion: sg_sin_0000}
+  - {id: A2, area: AWS, equipos: [dashboard-qa], nivel: N, control: "Dashboard solo por HTTPS con inicio de sesión",
+     normas: ["NCG 278 D.6 k", "Ley 21.719 art. 14 quinquies", "CIS 3.10"], verificacion: dashboard_https}
+  - {id: A4, area: AWS, equipos: [sg-qa], nivel: N, control: "Sin SSH público (administración por SSM)",
+     normas: ["NCG 278 D.5 e", "CIS 12.7"], verificacion: sin_ssh_publico}
+  - {id: A5, area: AWS, equipos: [iam], nivel: N, control: "Usuarios IAM personales con MFA; sin usuarios compartidos",
+     normas: ["NCG 278 D.5 b", "CIS 6.5"], verificacion: iam_mfa}
+  - {id: A6, area: AWS, equipos: [ec2-qa, ec2-prd], nivel: N, control: "Discos EBS cifrados",
+     normas: ["NCG 278 D.6 e", "Ley 21.719 art. 14 quinquies", "CIS 3.11"], verificacion: ebs_cifrado}
+  - {id: A7, area: AWS, equipos: [cuenta], nivel: N, control: "CloudTrail activo (auditoría de la cuenta)",
+     normas: ["NCG 278 D.6 b", "CIS 8.2"], verificacion: cloudtrail_activo}
+
+  # --- Meraki (gestionado desde la nube: cuentas con 2FA + API) ---
+  - {id: M1, area: Meraki, equipos: [org], nivel: N, control: "2FA obligatorio en la organización (pendientes como observación)",
+     normas: ["NCG 278 D.5 b", "CIS 6.5"], verificacion: meraki_2fa}
+  - {id: M2, area: Meraki, equipos: [org], nivel: N, control: "Bloqueo por intentos fallidos y cierre por inactividad",
+     normas: ["NCG 278 D.5 c", "CIS 4.3"], verificacion: meraki_bloqueo}
+  - {id: M3, area: Meraki, equipos: [mx], nivel: N, control: "Firewall L3 con segmentación y denegación explícita",
+     normas: ["NCG 278 D.6 j", "CIS 4.4"], verificacion: meraki_l3}
+  - {id: M4, area: Meraki, equipos: [org], nivel: N, control: "Eventos enviados al registro central (syslog o API)",
+     normas: ["NCG 278 D.6 b", "CIS 8.9"], verificacion: meraki_eventos}
+  - {id: M6, area: Meraki, equipos: [mx, ms], nivel: B, control: "Firmware en versión estable",
+     normas: ["NCG 278 D.6 d", "CIS 7.3"], verificacion: meraki_firmware}
