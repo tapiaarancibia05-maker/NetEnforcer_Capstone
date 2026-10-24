@@ -28,9 +28,20 @@ for n in r1 r2 r3 r4 sw1 $(for f in "${SOT_FRR}"/*.conf; do basename "${f}" .con
   [ -f "${SOT_FRR}/${n}.conf" ] && docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 \
     && SOT_NODES="${SOT_NODES} ${n}"
 done
+# Secretos del lab: solo en la EC2 (root, 600), nunca en Git. La SoT guarda marcadores como ${OSPF_KEY};
+# aquí se reemplazan por la clave real al copiar. Si no existe, se genera una vez (16 hex, máximo MD5 de FRR).
+SECRETOS="${SECRETOS:-/etc/netenforcer/secretos.env}"
+if [ ! -f "${SECRETOS}" ]; then
+  mkdir -p "$(dirname "${SECRETOS}")"
+  (umask 077; echo "OSPF_KEY=$(openssl rand -hex 8)" > "${SECRETOS}")
+fi
+chmod 600 "${SECRETOS}"
+OSPF_KEY="$(sed -n 's/^OSPF_KEY=//p' "${SECRETOS}")"
 for n in ${SOT_NODES}; do
   C="${CLAB_PREFIX}-${n}"
-  docker cp "${SOT_FRR}/${n}.conf" "${C}:/etc/frr/frr.conf"
+  (umask 077; sed "s|\${OSPF_KEY}|${OSPF_KEY}|g" "${SOT_FRR}/${n}.conf" > /tmp/frr-render.conf)
+  docker cp /tmp/frr-render.conf "${C}:/etc/frr/frr.conf"
+  rm -f /tmp/frr-render.conf
   docker cp "${SOT_FRR}/../daemons.conf" "${C}:/etc/frr/daemons" 2>/dev/null \
     || docker cp "${LAB_ROOT}/frr/daemons.conf" "${C}:/etc/frr/daemons"
   docker cp /tmp/vtysh.conf "${C}:/etc/frr/vtysh.conf"
