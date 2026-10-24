@@ -272,3 +272,10 @@ def test_parse_ip_addr_subnets() -> None:
         "eth1": "10.3.1.0/30",
         "eth5": "10.1.13.0/24",
     }
+
+
+def test_link_state_vpn_en_modo_api() -> None:
+    """En QA sin túnel, el enlace hacia Meraki depende de la lectura por API."""
+    vpn_link = next(link for link in topo._TOPOLOGY_LINKS if link["kind"] == "vpn")
+    assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": True})[0] == "up"
+    assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": False})[0] == "down"

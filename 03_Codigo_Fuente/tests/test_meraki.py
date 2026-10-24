@@ -374,3 +374,25 @@ def test_texto_incluye_ip_vpn_y_omite_la_psk() -> None:
     diff = config_line_diff(snapshot, moved)
     assert "- appliance-ip 192.168.128.1" in diff
     assert "+ appliance-ip 192.168.128.9" in diff
+
+
+class _ClienteDosOrgs:
+    """Cliente falso con dos organizaciones: la antigua y la nueva."""
+
+    def get(self, path: str) -> Any:
+        if path == "/organizations":
+            return [{"id": "1795736", "name": "DuocUC"}, {"id": "1799265", "name": "Nueva"}]
+        return []
+
+    def get_optional(self, path: str) -> Any:
+        return None
+
+
+def test_collect_snapshot_limita_a_la_org_indicada() -> None:
+    """Con organization_id solo se lee esa org; sin él, todas (comportamiento anterior)."""
+    from netenforcer.extractor.meraki import collect_snapshot
+
+    solo = collect_snapshot(_ClienteDosOrgs(), organization_id="1799265")  # type: ignore[arg-type]
+    todas = collect_snapshot(_ClienteDosOrgs())  # type: ignore[arg-type]
+    assert [o["id"] for o in solo["organizations"]] == ["1799265"]
+    assert [o["id"] for o in todas["organizations"]] == ["1795736", "1799265"]

@@ -19,6 +19,29 @@ _SKIP_EXACT = {
     "no ipv6 forwarding",
 }
 
+# Secretos que FRR muestra en claro: se reemplazan por un marcador antes de comparar o guardar.
+# La SoT guarda el marcador (``${OSPF_KEY}``); la clave real vive solo en la EC2.
+_SECRETOS = (
+    (re.compile(r"(ip ospf message-digest-key \d+ md5 )\S+"), r"\1${OSPF_KEY}"),
+    (re.compile(r"(ip ospf authentication-key )\S+"), r"\1${OSPF_KEY}"),
+    (re.compile(r"(neighbor \S+ password )\S+"), r"\1${BGP_PASSWORD}"),
+)
+
+
+def ocultar_secretos(text: str) -> str:
+    """Reemplaza claves de OSPF/BGP por su marcador (para comparar, guardar y mostrar).
+
+    Args:
+        text: running-config o SoT de FRR.
+
+    Returns:
+        Texto sin secretos.
+    """
+    for patron, marcador in _SECRETOS:
+        text = patron.sub(marcador, text)
+    return text
+
+
 _CHAIN_COUNTER = re.compile(r"^(:[A-Z]+)\s+(\S+)\s+\[\d+:\d+\]$")
 _STATE_MODULE = re.compile(r"-m state --state (RELATED,ESTABLISHED|ESTABLISHED,RELATED)")
 _TCP_MATCH = re.compile(r"-p tcp -m tcp --dport")
@@ -99,7 +122,7 @@ def _normalize_meraki(text: str) -> list[str]:
 
 
 def _normalize_frr(text: str) -> list[str]:
-    cleaned = text.lstrip("\ufeff")
+    cleaned = ocultar_secretos(text.lstrip("\ufeff"))
     lines: list[str] = []
     for raw in cleaned.splitlines():
         line = raw.strip().lstrip("\ufeff")
