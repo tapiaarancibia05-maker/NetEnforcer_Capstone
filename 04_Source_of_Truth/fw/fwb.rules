@@ -1,0 +1,43 @@
+# Source of Truth — fwb (iptables filter)
+# Promovido ticket=QA-SOT-HA-001 at=2026-10-24T04:09:25Z
+# Comparar con: iptables-save -t filter (normalizado por diff_engine)
+
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+:LOG_DROP - [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -m conntrack --ctstate INVALID -j LOG_DROP
+-A INPUT -p ospf -j ACCEPT
+-A INPUT -i eth5 -j ACCEPT
+-A INPUT -s 172.20.20.0/24 -i eth0 -p tcp --dport 22 -j ACCEPT
+-A INPUT -s 172.20.20.0/24 -i eth0 -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A INPUT -j LOG_DROP
+-A FORWARD -m conntrack --ctstate INVALID -j LOG_DROP
+-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -s 10.3.1.0/28 -d 10.2.40.10/32 -i eth1 -p udp -m udp --dport 514 -j ACCEPT
+-A FORWARD -s 10.3.1.0/28 -d 10.2.40.10/32 -i eth2 -p udp -m udp --dport 514 -j ACCEPT
+-A FORWARD -s 10.3.1.0/28 -d 10.2.30.10/32 -i eth1 -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A FORWARD -s 10.3.1.0/28 -d 10.2.30.10/32 -i eth2 -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A FORWARD -i eth3 -o eth1 -j ACCEPT
+-A FORWARD -i eth3 -o eth2 -j ACCEPT
+-A FORWARD -i eth4 -o eth1 -j ACCEPT
+-A FORWARD -i eth4 -o eth2 -j ACCEPT
+-A FORWARD -i eth3 -o eth4 -j ACCEPT
+-A FORWARD -i eth4 -o eth3 -j ACCEPT
+-A FORWARD -j LOG_DROP
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A OUTPUT -p ospf -j ACCEPT
+-A OUTPUT -o eth5 -j ACCEPT
+-A OUTPUT -d 10.2.40.10/32 -p udp -m udp --dport 514 -j ACCEPT
+-A OUTPUT -p udp -m udp --dport 53 -j ACCEPT
+-A OUTPUT -p tcp --dport 53 -j ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A OUTPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+-A OUTPUT -j LOG_DROP
+-A LOG_DROP -m limit --limit 10/min --limit-burst 20 -j LOG --log-prefix "FWB-DROP "
+-A LOG_DROP -j DROP
+COMMIT
