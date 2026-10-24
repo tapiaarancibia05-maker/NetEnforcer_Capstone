@@ -19,7 +19,16 @@ containerlab deploy -t "$LAB_ROOT/lab.clab.yml" --reconfigure
 
 echo "=== FRR SoT ==="
 touch /tmp/vtysh.conf
-for n in r1 r2 r3 r4 sw1; do
+# Base r1–r4 + sw1; además, cualquier equipo con su .conf en la SoT y contenedor en la
+# topología (p. ej. firewalls perimetrales fwa/fwb de la propuesta HA).
+SOT_NODES=""
+for n in r1 r2 r3 r4 sw1 $(for f in "${SOT_FRR}"/*.conf; do basename "${f}" .conf; done); do
+  case " ${SOT_NODES} " in *" ${n} "*) continue ;; esac
+  # Solo equipos con .conf en la SoT y contenedor en la topología (p. ej. sin sw1 en la propuesta HA).
+  [ -f "${SOT_FRR}/${n}.conf" ] && docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 \
+    && SOT_NODES="${SOT_NODES} ${n}"
+done
+for n in ${SOT_NODES}; do
   C="${CLAB_PREFIX}-${n}"
   docker cp "${SOT_FRR}/${n}.conf" "${C}:/etc/frr/frr.conf"
   docker cp "${SOT_FRR}/../daemons.conf" "${C}:/etc/frr/daemons" 2>/dev/null \
@@ -28,19 +37,83 @@ for n in r1 r2 r3 r4 sw1; do
   docker exec "${C}" chown frr:frr /etc/frr/frr.conf /etc/frr/daemons /etc/frr/vtysh.conf
 done
 
+# Proveedores simulados (BGP de borde): configuración propia, fuera de la SoT.
+# Si los nodos no existen en la topología, se omiten (compatible con labs sin BGP).
+EXT_FRR="${EXT_FRR:-${LAB_ROOT}/frr}"
+FRR_NODES="${SOT_NODES}"
+for n in isp1 isp2; do
+  C="${CLAB_PREFIX}-${n}"
+  if docker inspect "${C}" >/dev/null 2>&1 && [ -f "${EXT_FRR}/${n}.conf" ]; then
+    docker cp "${EXT_FRR}/${n}.conf" "${C}:/etc/frr/frr.conf"
+    docker cp /tmp/vtysh.conf "${C}:/etc/frr/vtysh.conf"
+    docker exec "${C}" chown frr:frr /etc/frr/frr.conf /etc/frr/vtysh.conf
+    FRR_NODES="${FRR_NODES} ${n}"
+  fi
+done
+
 sleep 2
-for n in r1 r2 r3 r4 sw1; do
+for n in ${FRR_NODES}; do
   C="${CLAB_PREFIX}-${n}"
   docker exec "${C}" sh -c 'pkill -9 ospfd 2>/dev/null || true; rm -f /var/run/frr/ospfd.pid'
+  docker exec "${C}" sh -c 'pkill -9 bgpd 2>/dev/null || true; rm -f /var/run/frr/bgpd.pid'
+  docker exec "${C}" sh -c 'pkill -9 vrrpd 2>/dev/null || true; rm -f /var/run/frr/vrrpd.pid'
 done
 sleep 2
-for n in r1 r2 r3 r4 sw1; do
+
+# VRRP (FRR vrrpd) necesita una macvlan por grupo con la MAC virtual 00:00:5e:00:01:<vrid>.
+# Se crean desde la configuración (interface → "vrrp N ip VIP"); sin VRRP no hace nada.
+create_vrrp_macvlans() {
+  awk '/^interface /{ifc=$2} /^ *ip address /{split($3,a,"/"); pl[ifc]=a[2]}
+       /^ *vrrp [0-9]+ ip /{print ifc, $2, $4, pl[ifc]}' "$2" |
+  while read -r ifc vrid vip plen; do
+    mv="vrrp4-${ifc}-${vrid}"; mac="$(printf '00:00:5e:00:01:%02x' "${vrid}")"
+    docker exec "$1" sh -c "ip link del ${mv} 2>/dev/null; ip link add ${mv} link ${ifc} type macvlan mode bridge \
+      && ip link set dev ${mv} address ${mac} && ip addr add ${vip}/${plen:-24} dev ${mv} && ip link set dev ${mv} up" \
+      || echo "  AVISO: no se pudo crear ${mv} en $1 (VRRP sin interfaz virtual)"
+  done
+}
+for n in ${SOT_NODES}; do
+  create_vrrp_macvlans "${CLAB_PREFIX}-${n}" "${SOT_FRR}/${n}.conf"
+done
+
+for n in ${FRR_NODES}; do
   C="${CLAB_PREFIX}-${n}"
   docker exec "${C}" sh -c 'pgrep zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
   docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1
+  # bgpd / vrrpd solo donde la configuración los usa (staticd y mgmtd los levanta la imagen FRR).
+  docker exec "${C}" sh -c 'grep -q "^router bgp" /etc/frr/frr.conf && /usr/lib/frr/bgpd -d -A 127.0.0.1 || true'
+  docker exec "${C}" sh -c 'grep -q "^ *vrrp [0-9]" /etc/frr/frr.conf && /usr/lib/frr/vrrpd -d -A 127.0.0.1 || true'
 done
+
+# Firewalls perimetrales (propuesta HA): política iptables desde la SoT (${SOT_FRR}/../fw).
+# fw1 (módulo AAA) NO se toca aquí: conserva su propio flujo más abajo.
+SOT_FW="${SOT_FW:-${SOT_FRR}/../fw}"
+for f in "${SOT_FW}"/*.rules; do
+  [ -f "${f}" ] || continue
+  n="$(basename "${f}" .rules)"; C="${CLAB_PREFIX}-${n}"
+  [ "${n}" = "fw1" ] && continue
+  docker inspect "${C}" >/dev/null 2>&1 || continue
+  docker exec "${C}" sh -c 'command -v iptables-restore >/dev/null || apk add --no-cache iptables >/dev/null'
+  docker cp "${f}" "${C}:/etc/iptables.rules"
+  docker exec "${C}" sh -c 'iptables-restore < /etc/iptables.rules' && echo "  ${n}: política aplicada"
+  if [ -f "${SOT_FW}/sysctl-${n}.conf" ]; then
+    docker cp "${SOT_FW}/sysctl-${n}.conf" "${C}:/etc/sysctl-ne.conf"
+    docker exec "${C}" sysctl -q -p /etc/sysctl-ne.conf || echo "  AVISO: sysctl de ${n} con errores"
+  fi
+done
+
+# Registro centralizado (opcional: ${SOT_FRR}/../syslog-remoto con "host:puerto"): cada equipo gestionado
+# reenvía su syslog local (FRR "log syslog") al servidor syslog por el plano de datos. Los isp quedan fuera.
+SYSLOG_REMOTO="${SOT_FRR}/../syslog-remoto"
+if [ -f "${SYSLOG_REMOTO}" ]; then
+  DEST="$(head -1 "${SYSLOG_REMOTO}")"
+  for n in ${SOT_NODES}; do
+    docker exec "${CLAB_PREFIX}-${n}" sh -c "pkill syslogd 2>/dev/null; syslogd -R ${DEST} -L" \
+      && echo "  ${n}: syslog → ${DEST}" || echo "  AVISO: ${n} sin reenvío de syslog"
+  done
+fi
 sleep 3
-for n in r1 r2 r3 r4 sw1; do docker exec "${CLAB_PREFIX}-${n}" vtysh -b; done
+for n in ${FRR_NODES}; do docker exec "${CLAB_PREFIX}-${n}" vtysh -b; done
 sleep 5
 
 echo "=== RADIUS ==="
@@ -65,10 +138,38 @@ docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
 docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
 docker restart "${RAD}"
 sleep 4
+# Un reinicio borra los enlaces de containerlab del contenedor: se recrea fw1:eth3 ↔ radius:eth1.
+if ! nsenter -t "$(docker inspect -f '{{.State.Pid}}' "${RAD}")" -n ip link show eth1 >/dev/null 2>&1; then
+  containerlab tools veth create -a "${CLAB_PREFIX}-fw1:eth3" -b "${RAD}:eth1" >/dev/null \
+    && echo "  enlace fw1:eth3 ↔ radius:eth1 recreado tras el reinicio de RADIUS"
+fi
+
+# Direcciones de datos aplicadas con nsenter (opcional: ${SOT_FRR}/../netns-addr.conf).
+NETNS_CONF="${SOT_FRR}/../netns-addr.conf"
+if [ -f "${NETNS_CONF}" ]; then
+  grep -vE '^\s*(#|$)' "${NETNS_CONF}" | while read -r n ifc cidr gw prefixes; do
+    pid="$(docker inspect -f '{{.State.Pid}}' "${CLAB_PREFIX}-${n}" 2>/dev/null)" || continue
+    nsenter -t "${pid}" -n ip addr replace "${cidr}" dev "${ifc}" && nsenter -t "${pid}" -n ip link set "${ifc}" up
+    for p in ${prefixes}; do nsenter -t "${pid}" -n ip route replace "${p}" via "${gw}"; done
+    echo "  ${n} ${ifc} ${cidr}"
+  done
+fi
 
 echo "=== FW1 BASELINE ==="
-docker cp "${LAB_ROOT}/aaa/fw1-baseline-rules.sh" "${CLAB_PREFIX}-fw1:/tmp/fw1-baseline-rules.sh"
-docker exec "${CLAB_PREFIX}-fw1" sh /tmp/fw1-baseline-rules.sh
+if [ -f "${SOT_FW}/fw1.rules" ]; then
+  # Política de fw1 desde la SoT de la propuesta (línea base + sysctl); si no existe, el script del módulo AAA.
+  F1="${CLAB_PREFIX}-fw1"
+  docker exec "${F1}" sh -c 'for i in 1 2 3; do command -v iptables-restore >/dev/null && break; apk add --no-cache iptables >/dev/null 2>&1 || sleep 5; done'
+  docker cp "${SOT_FW}/fw1.rules" "${F1}:/etc/iptables.rules"
+  if [ -f "${SOT_FW}/sysctl-fw1.conf" ]; then
+    docker cp "${SOT_FW}/sysctl-fw1.conf" "${F1}:/etc/sysctl-fw1.conf"
+    docker exec "${F1}" sysctl -q -p /etc/sysctl-fw1.conf || echo "  AVISO: sysctl de fw1 con errores"
+  fi
+  docker exec "${F1}" sh -c 'iptables-restore < /etc/iptables.rules' && echo "  fw1: política de la SoT aplicada"
+else
+  docker cp "${LAB_ROOT}/aaa/fw1-baseline-rules.sh" "${CLAB_PREFIX}-fw1:/tmp/fw1-baseline-rules.sh"
+  docker exec "${CLAB_PREFIX}-fw1" sh /tmp/fw1-baseline-rules.sh
+fi
 
 echo "=== AUTH SCRIPT ==="
 mkdir -p "${LAB_ROOT}/aaa/auth"
