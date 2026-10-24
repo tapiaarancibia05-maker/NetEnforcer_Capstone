@@ -430,6 +430,7 @@
   .tlink.vpn.up .wire{animation:tflow 1.2s linear infinite;}
   .tlink.vpn.down .wire{stroke:var(--sev-critico);}
   .tlink.vpn .flow{display:none;}
+  .tlink.bgp.up .wire{stroke-dasharray:16 6 3 6;}   /* sesión BGP de borde (descubierta) */
   .tlink:not(.up) .flow{display:none;}
   .no-anim .flow, .no-anim .tlink.vpn .wire{animation:none !important;}
   @keyframes tflow{to{stroke-dashoffset:-48;}}
@@ -437,7 +438,7 @@
   .tlabel rect{fill:var(--surface); stroke:var(--border); stroke-width:1;}
   .tlabel.if text{fill:var(--text-muted); font-size:10.5px; font-family:var(--font-mono);}
   .tlabel.net text{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
-  .hide-if .tlabel.if, .hide-net .tlabel.net, .hide-mgmt .mgmt{display:none;}
+  .hide-if .tlabel.if, .hide-net .tlabel.net, .hide-mgmt .mgmt, .hide-ip .np-lbl.ip{display:none;}
   .mgmt line{stroke:var(--edge-mgmt); stroke-width:1; stroke-dasharray:2 4;}
   .mgmt .bus{stroke-width:3; stroke-dasharray:none;}
   .mgmt text{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
@@ -664,7 +665,7 @@
 
   const TVB = { x:-70, y:-70, w:1640, h:930 };
   const loadLayers = () => {
-    const L = { if:true, net:true, mgmt:false, anim:true };
+    const L = { if:true, net:true, mgmt:false, anim:true, ip:true };
     try { Object.keys(L).forEach(k => { const v = localStorage.getItem('ne-topo-' + k); if (v !== null) L[k] = v === '1'; }); } catch (e) {}
     return L;
   };
@@ -856,7 +857,7 @@
     if (dv.status === 'fulfilled' || tp.status === 'fulfilled') {
       const prev = live.topo;
       if (dv.status === 'fulfilled') live.devices = dv.value;
-      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || []); topoDiffEvents(prev, tp.value); }
+      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || []); addLabNodes(tp.value.nodes || [], tp.value.links || []); topoDiffEvents(prev, tp.value); }
       live.attrib = at.status === 'fulfilled' ? at.value : [];
       live.error = null; live.lastOk = Date.now();
       // Detalle (diff) de los equipos con drift y del equipo abierto.
@@ -1390,7 +1391,7 @@
      GET /api/topology cada 8 s: salud docker, drift contra la SoT, vecinos
      OSPF, interfaces/subredes por enlace y estado del túnel IPsec Meraki.
   ===================================================================== */
-  const T_MGMT_Y = 800;
+  let T_MGMT_Y = 800;   // el diseño por capas HA lo baja (más alto el lienzo)
   const TZONES = [
     { id:'aws', cls:'aws', x:20, y:20, w:1050, h:820, t:'AWS us-east-1 · EC2 netenforcer-lab', s:'Containerlab netenforcer-dev' },
     { id:'aaa', x:50, y:90, w:380, h:460, t:'Módulo AAA', s:'10.2.10.0/24 · 10.2.20.0/24' },
@@ -1417,7 +1418,7 @@
     'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del par MX100 HA · Dashboard API', shell:null, label:'Red Meraki · MX100 HA', outside:true, hidden:true },
   };
   // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
-  const TPOS_KEY = 'ne-topo-pos-v2';   // v2: sitio Meraki con router ISP y par HA
+  const TPOS_KEY = 'ne-topo-pos-v7';   // v7: tránsito AAA entre el núcleo y fw1   // v5: diseño por capas HA con zonas más grandes, LAN A–C y AAA tras el núcleo
   const TPOS_DEFAULT = Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:TNODES[id].x, y:TNODES[id].y }]));
   try { const sv = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); Object.keys(sv).forEach(id => { if (TNODES[id] && isFinite(sv[id].x) && isFinite(sv[id].y)) Object.assign(TNODES[id], { x:sv[id].x, y:sv[id].y }); }); } catch (e) {}
   const saveTopoPos = () => { try { localStorage.setItem(TPOS_KEY, JSON.stringify(Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:Math.round(TNODES[id].x), y:Math.round(TNODES[id].y) }])))); } catch (e) {} };
@@ -1476,6 +1477,67 @@
       const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
     }));
   }
+  // Equipos del lab que la API descubre (topology-data.json de containerlab) y no están en el
+  // modelo fijo, p. ej. isp1/isp2 del BGP de borde: se ubican sobre el equipo al que se conectan,
+  // sin chocar con otros nodos; se pueden mover y la posición se guarda como las demás.
+  // Diseño por capas para la topología de alta disponibilidad (solo si existe el par de firewalls
+  // perimetrales): ISP → borde BGP → firewalls → núcleo VRRP → acceso. Sin HA, el diagrama no cambia.
+  // Capas de izquierda a derecha y de arriba abajo: proveedores → borde → firewalls → núcleo/distribución
+  // → acceso (acc1–acc3) → hosts (LAN A–C). El módulo AAA queda a la izquierda, detrás del núcleo.
+  const HA_LAYOUT = { isp1:[560,110], isp2:[860,110], r1:[560,290], r2:[860,290], fwa:[560,450], fwb:[860,450],
+    r3:[560,610], r4:[860,610], acc1:[512,795], acc2:[710,795], acc3:[907,795], host1:[512,940], host2:[710,940], host3:[907,940],
+    'host-aaa':[105,300], fw1:[225,440], radius:[95,640], syslog:[245,660], 'sw-transito-aaa':[335,545], gw:[1042,450] };
+  let haLayoutDone = false;
+  function applyHaLayout(nodes, saved){
+    if (haLayoutDone || !nodes.some(n => n.zone === 'perimetro')) return;
+    haLayoutDone = true;
+    // Lienzo y zonas más grandes (sobre todo Core OSPF · Área 0); bus de gestión al fondo.
+    T_MGMT_Y = 1045; Object.assign(TVB, { h:1210 }); state.topoView = { ...TVB };
+    const Z = id => TZONES.find(z => z.id === id) || {};
+    Object.assign(Z('aws'), { w:1075, h:1060 });
+    Object.assign(Z('aaa'), { x:40, y:220, w:350, h:800 });
+    Object.assign(Z('core'), { x:420, y:220, w:580, h:490, s:'FRR 10 · borde r1–r2 · firewalls fwa–fwb · núcleo/distribución r3–r4' });
+    Object.assign(Z('lana'), { x:420, y:730, w:185, h:290 });
+    Object.assign(Z('lanb'), { x:617, y:730, w:185, h:290 });
+    if (!TZONES.some(z => z.id === 'lanc')) TZONES.push({ id:'lanc', x:815, y:730, w:185, h:290, t:'LAN C', s:'10.1.33.0/24 · servidores' });
+    if (!TZONES.some(z => z.id === 'prov')) TZONES.push({ id:'prov', x:420, y:45, w:580, h:160, t:'Proveedores de Internet', s:'isp1 · isp2 — simulados, no gestionados' });
+    // Equipos fijos que ya no están en el lab (p. ej. sw1 reconvertido en acc3) no se dibujan.
+    Object.keys(TNODES).forEach(id => { const m = TNODES[id];
+      if (!m.virtual && !m.outside && id !== 'meraki' && !id.startsWith('meraki-') && !nodes.some(n => n.id === id)) m.hidden = true; });
+    Object.entries(HA_LAYOUT).forEach(([id, [x, y]]) => {
+      if (!TNODES[id] && !nodes.some(n => n.id === id)) return;
+      if (!TNODES[id]) TNODES[id] = { kind:'router', role:'', shell:null, label:id };
+      TPOS_DEFAULT[id] = { x, y };
+      const sv = saved[id]; Object.assign(TNODES[id], sv && isFinite(sv.x) && isFinite(sv.y) ? { x:sv.x, y:sv.y } : { x, y });
+      if (y < 900 && id !== 'gw') TNODES[id].portDown = 84;   // los cables verticales salen/llegan bajo la ficha
+    });
+  }
+  function addLabNodes(nodes, links){
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); } catch (e) {}
+    applyHaLayout(nodes, saved);
+    // Datos de los equipos que el diseño por capas ubicó antes de conocerlos (tipo, rol, nombre).
+    nodes.filter(n => n.discovered && TNODES[n.id] && HA_LAYOUT[n.id]).forEach(n =>
+      Object.assign(TNODES[n.id], { kind:n.kind || 'router', role:n.role || '', label:n.label || n.id }));
+    // Un vecino ya dibujado: encima de él. Varios: al centro de ellos (p. ej. firewall entre borde y
+    // núcleo). Si choca con otro equipo, se corre en espiral. Se repite hasta ubicar a todos.
+    const SPIRAL = [[0,0],[130,0],[-130,0],[0,115],[0,-115],[130,115],[-130,115],[130,-115],[-130,-115],[260,0],[-260,0]];
+    let pending = nodes.filter(n => n.discovered && !TNODES[n.id]), progress = true;
+    while (pending.length && progress) {
+      progress = false;
+      pending = pending.filter(n => {
+        const peers = links.filter(k => k.a === n.id || k.b === n.id).map(k => TNODES[k.a === n.id ? k.b : k.a]).filter(Boolean);
+        if (!peers.length && pending.some(o => o !== n && links.some(k => [k.a, k.b].includes(o.id) && [k.a, k.b].includes(n.id)))) return true;
+        const cx = peers.length ? peers.reduce((s, p) => s + p.x, 0) / peers.length : 990;
+        const cy = peers.length === 1 ? peers[0].y - 115 : peers.length ? peers.reduce((s, p) => s + p.y, 0) / peers.length : 600;
+        const free = ([dx, dy]) => !Object.values(TNODES).some(o => Math.hypot(o.x - cx - dx, o.y - cy - dy) < 100);
+        const [dx, dy] = SPIRAL.find(free) || [0, 0], x = Math.round(cx + dx), y = Math.round(cy + dy);
+        TNODES[n.id] = { x, y, kind:n.kind || 'router', role:n.role || '', shell:null, label:n.label || n.id };
+        TPOS_DEFAULT[n.id] = { x, y };
+        const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
+        progress = true; return false;
+      });
+    }
+  }
   function merakiLink(l){
     if (l.id === 'meraki-lab') return { ...l, a:'isp', b:'gw' };   // el túnel IPsec entra al sitio por el router ISP
     const p = l.a === 'meraki' && merakiParent[l.b];
@@ -1532,7 +1594,7 @@
 
   function buildTopoSvg(links){
     const L = state.topoLayers;
-    const svg = s('svg', { class:'np-svg' + (L.if ? '' : ' hide-if') + (L.net ? '' : ' hide-net') + (L.mgmt ? '' : ' hide-mgmt') + (L.anim ? '' : ' no-anim'),
+    const svg = s('svg', { class:'np-svg' + (L.if ? '' : ' hide-if') + (L.net ? '' : ' hide-net') + (L.mgmt ? '' : ' hide-mgmt') + (L.anim ? '' : ' no-anim') + (L.ip ? '' : ' hide-ip'),
       viewBox:`${state.topoView.x} ${state.topoView.y} ${state.topoView.w} ${state.topoView.h}`, preserveAspectRatio:'xMidYMid meet', role:'img', 'aria-label':'Topología de red NetEnforcer' });
     svg.appendChild(s('defs', {}, [
       s('radialGradient', {id:'driftGrad'}, [s('stop', {offset:'0%', 'stop-color':'#F0625E', 'stop-opacity':'0.45'}), s('stop', {offset:'55%', 'stop-color':'#F0625E', 'stop-opacity':'0.2'}), s('stop', {offset:'100%', 'stop-color':'#F0625E', 'stop-opacity':'0'})]),
@@ -1578,8 +1640,9 @@
     gm.replaceChildren(); gl.replaceChildren(); gt.replaceChildren();
     gm.appendChild(s('line', {x1:50, y1:T_MGMT_Y, x2:1040, y2:T_MGMT_Y, class:'bus'}));
     gm.appendChild(s('text', {x:56, y:T_MGMT_Y + 18, text:'OOB MGMT · 172.20.20.0/24 · docker bridge netenforcer-mgmt'}));
-    Object.keys(TNODES).forEach(id => { const n = TNODES[id]; if (!n.outside) gm.appendChild(s('line', {x1:n.x, y1:n.y + (n.virtual ? 66 : 86), x2:n.x, y2:T_MGMT_Y})); });
+    Object.keys(TNODES).forEach(id => { const n = TNODES[id]; if (!n.outside && !n.hidden) gm.appendChild(s('line', {x1:n.x, y1:n.y + (n.virtual ? 66 : 86), x2:n.x, y2:T_MGMT_Y})); });
 
+    const netPills = [];
     links.forEach(l => {
       const ends = tLinkEnds(l), a = ends[0], b = ends[1];
       if (!a || !b || a.hidden || b.hidden) return;
@@ -1590,7 +1653,10 @@
       const cdx = b.x - ax, cdy = b.y - ay, clen = Math.hypot(cdx, cdy) || 1, cux = cdx / clen, cuy = cdy / clen;
       const clip = (ux, uy) => Math.min((T_SYM_W / 2 + 5) / (Math.abs(ux) || 1e-6), (T_SYM_H / 2 + 5) / (Math.abs(uy) || 1e-6));
       const ca = clip(cux, cuy), cs = down ? 0 : ca;
-      const d = `M${(ax + cux * cs).toFixed(1)} ${(ay + cuy * cs).toFixed(1)} L${(b.x - cux * ca).toFixed(1)} ${(b.y - cuy * ca).toFixed(1)}`;
+      // Simétrico: si el cable llega desde abajo a un equipo con portDown, termina bajo su ficha.
+      const up = b.portDown && ay > b.y + b.portDown;
+      const ex = up ? b.x : b.x - cux * ca, ey = up ? b.y + b.portDown : b.y - cuy * ca;
+      const d = `M${(ax + cux * cs).toFixed(1)} ${(ay + cuy * cs).toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`;
       const toDrift = [l.a, l.id === 'meraki-lab' ? 'gw' : l.b].some(i => tStatusClass(tNode(i)) === 'drift');
       const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}${toDrift ? ' to-drift' : ''}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
       grp.addEventListener('mousemove', e => showTopoTip(e, linkTip(l)));
@@ -1603,13 +1669,26 @@
       let offA = offFor(uy), offB = offFor(-uy);
       const room = len - 34;
       if (offA + offB > room) { const k = room / (offA + offB); offA *= k; offB *= k; }
-      if (l.aIf) gt.appendChild(tPill('if', a.x + ux * offA, a.y + uy * offA, l.aIf));
-      if (l.bIf) gt.appendChild(tPill('if', b.x - ux * offB, b.y - uy * offB, l.bIf));
+      // Etiquetas con detección de choques (fichas de equipos y otras etiquetas): primero su lugar
+      // normal, luego otros puntos del enlace y, si no cabe, al costado del enlace.
+      const nx = -uy, ny = ux;
+      const place = (cls, txt, ts, required) => {
+        const hw = (txt.length * 6.3 + 10) / 2, side = Math.abs(nx) * (hw + 8) + Math.abs(ny) * 14;
+        const free = (px, py) => !Object.values(TNODES).some(o => !o.hidden && Math.abs(o.x - px) < 46 + hw && py > o.y - 40 && py < o.y + 92)
+          && !netPills.some(q => Math.abs(q.x - px) < q.hw + hw + 3 && Math.abs(q.y - py) < 16);
+        const cands = ts.map(t => [a.x + dx * t, a.y + dy * t]);
+        ts.forEach(t => [1, -1].forEach(sg => cands.push([a.x + dx * t + nx * sg * side, a.y + dy * t + ny * sg * side])));
+        const pos = cands.find(([px, py]) => free(px, py)) || (required ? cands[0] : null);
+        if (!pos) return;
+        netPills.push({ x:pos[0], y:pos[1], hw });
+        gt.appendChild(tPill(cls, pos[0], pos[1], txt));
+      };
+      if (l.aIf) place('if', l.aIf, [offA / len, 0.3, 0.38], true);
+      if (l.bIf) place('if', l.bIf, [1 - offB / len, 0.7, 0.62], true);
       const mid = l.aIf ? (offA + (len - offB)) / 2 : len / 2;
       if (l.subnet) {
-        const proj = txt => (txt.length * 6.3 + 10) * Math.abs(ux) + 15 * Math.abs(uy);
-        const gap = l.aIf ? len - offA - offB : len;
-        if (gap >= proj(l.subnet) + (l.aIf ? proj('eth0') : 0) + 4) gt.appendChild(tPill('net', a.x + ux * mid, a.y + uy * mid, l.subnet));
+        // La subred se omite del dibujo si no cabe en ningún lugar libre; queda en el tooltip.
+        place('net', l.subnet, [mid / len, 0.5, 0.42, 0.58], false);
       }
     });
     }
@@ -1715,7 +1794,7 @@
   let topoTipEl = null;
   function linkTip(l){
     const st = tLinkState(l), bName = l.id === 'meraki-lab' ? 'ec2-gw' : l.b;
-    const kind = l.kind === 'ospf' ? 'Enlace OSPF p2p' : l.kind === 'vpn' ? 'Túnel site-to-site' : l.kind === 'aaa' ? 'Enlace AAA' : l.kind === 'meraki' ? 'Enlace sitio Meraki' : 'Enlace de acceso';
+    const kind = l.kind === 'ospf' ? 'Enlace OSPF p2p' : l.kind === 'vpn' ? 'Túnel site-to-site' : l.kind === 'aaa' ? 'Enlace AAA' : l.kind === 'meraki' ? 'Enlace sitio Meraki' : l.kind === 'bgp' ? 'Sesión BGP (eBGP de borde)' : 'Enlace de acceso';
     const ifs = l.aIf ? `<span class="mono">${esc(l.a)}:${esc(l.aIf)} ↔ ${esc(bName)}:${esc(l.bIf)}</span><br/>` : `<span class="mono">${esc(l.a)} ↔ ${esc(bName)}</span><br/>`;
     return `<b>${kind}</b><br/>${ifs}${l.subnet ? `<span class="mono">${esc(l.subnet)}</span><br/>` : ''}Estado: <span class="${T_STATE_CLS[st]}">${T_STATE_TXT[st]}</span>${l.detail ? ' · ' + esc(l.detail) : ''}`;
   }
@@ -1749,7 +1828,7 @@
     const layerBtn = (key, label) => el('button', {type:'button', 'aria-pressed': state.topoLayers[key] ? 'true' : 'false', onclick:e => {
       const on = !state.topoLayers[key]; state.topoLayers[key] = on;
       e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const cls = { if:'hide-if', net:'hide-net', mgmt:'hide-mgmt', anim:'no-anim' }[key];
+      const cls = { if:'hide-if', net:'hide-net', mgmt:'hide-mgmt', anim:'no-anim', ip:'hide-ip' }[key];
       svg.classList.toggle(cls, !on);
       try { localStorage.setItem('ne-topo-' + key, on ? '1' : '0'); } catch (er) {}
     }}, [label]);
@@ -1760,7 +1839,7 @@
       el('button', {title:'Restablecer posiciones de los equipos', 'aria-label':'Restablecer posiciones de los equipos', onclick:() => { resetTopoPos(); render(); }}, [ICONS.refresh()]),
     ]);
     const layers = el('div', {class:'np-layers', role:'group', 'aria-label':'Capas'}, [
-      layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('mgmt', 'Mgmt OOB'), layerBtn('anim', 'Tráfico'),
+      layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('mgmt', 'Mgmt OOB'), layerBtn('anim', 'Tráfico'), layerBtn('ip', 'IP'),
     ]);
     const canvas = el('div', {class:'np-canvas'}, [tools, layers, el('div', {class:'np-scroll'}, [svg]), topoTipEl, el('div', {class:'np-hint'}, ['Arrastra equipos o el lienzo · rueda = zoom'])]);
 

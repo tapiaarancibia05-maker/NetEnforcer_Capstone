@@ -49,4 +49,18 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
         return "high"
     if "ip ospf" in lowered:
         return "high"
+    # BGP de borde: vecinos, políticas y filtros de prefijos cambian qué rutas entran/salen.
+    if lowered.startswith(
+        (
+            "router bgp",
+            "bgp ",
+            "neighbor ",
+            "address-family ",
+            "ip prefix-list ",
+            "route-map ",
+            "match ip address ",
+            "ip route ",
+        )
+    ):
+        return "high"
     return "low"
