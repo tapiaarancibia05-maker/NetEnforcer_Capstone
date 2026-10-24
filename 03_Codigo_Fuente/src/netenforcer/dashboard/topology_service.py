@@ -581,6 +581,8 @@ def _link_state(
 ) -> tuple[str, str]:
     """Estado de un enlace: ``up`` | ``degraded`` | ``down`` | ``unknown`` + detalle."""
     if link["kind"] == "vpn":
+        if vpn.get("mode") == "api":
+            return ("up", "API Meraki OK") if vpn.get("apiOk") else ("down", "API Meraki sin datos")
         if vpn.get("established"):
             return "up", "IPsec ESTABLISHED"
         return ("down", "IPsec DOWN") if vpn.get("available") else ("unknown", "sin strongSwan")
@@ -878,6 +880,16 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
 
     ospf = _ospf_summary()
     vpn = _vpn_summary()
+    # QA sin túnel (plan C): Meraki se lee por API; el enlace indica si hay lectura reciente.
+    if settings.meraki_modo.lower() == "api":
+        latest = settings.extracted_configs_dir / "meraki" / "latest.json"
+        fresh = latest.is_file() and time.time() - latest.stat().st_mtime < 900
+        vpn = {
+            **vpn,
+            "mode": "api",
+            "apiOk": fresh,
+            "detail": "API Meraki OK (sin túnel)" if fresh else "API Meraki sin datos recientes",
+        }
     e2e = _dataplane_ping_ok()
 
     links: list[dict[str, Any]] = []
@@ -913,7 +925,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
                 up_count >= 11
                 and drift_count == 0
                 and bool(ospf.get("fullNeighbors", 0) >= 2)
-                and bool(vpn.get("established"))
+                and bool(vpn.get("apiOk") if vpn.get("mode") == "api" else vpn.get("established"))
                 and e2e is True
             ),
         },

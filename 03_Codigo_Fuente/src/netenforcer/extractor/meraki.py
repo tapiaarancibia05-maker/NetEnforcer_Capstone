@@ -221,12 +221,15 @@ def fetch_mx_public_ip(
     return pick_active_mx_public_ip(statuses, network_id=network_id)
 
 
-def collect_snapshot(client: MerakiDashboard, timespan_seconds: int = 86400) -> dict[str, Any]:
+def collect_snapshot(
+    client: MerakiDashboard, timespan_seconds: int = 86400, organization_id: str = ""
+) -> dict[str, Any]:
     """Arma un snapshot JSON de organizaciones, MX y change log.
 
     Args:
         client: Cliente ya autenticado.
         timespan_seconds: Ventana del change log.
+        organization_id: Si se indica, solo esa organización (las demás de la key se omiten).
 
     Returns:
         Diccionario serializable.
@@ -234,6 +237,8 @@ def collect_snapshot(client: MerakiDashboard, timespan_seconds: int = 86400) -> 
     organizations = client.get("/organizations")
     if isinstance(organizations, dict):
         organizations = [organizations]
+    if organization_id:
+        organizations = [o for o in organizations if str(o.get("id")) == str(organization_id)]
     snapshot_orgs: list[dict[str, Any]] = []
     for org in organizations:
         org_id = str(org["id"])
@@ -665,7 +670,9 @@ def pull_and_diff(settings: Settings, timespan_seconds: int = 86400) -> MerakiRe
         MerakiApiError: Si falta la key o la API falla.
     """
     client = MerakiDashboard(settings.meraki_api_key, base_url=settings.meraki_base_url)
-    current = collect_snapshot(client, timespan_seconds=timespan_seconds)
+    current = collect_snapshot(
+        client, timespan_seconds=timespan_seconds, organization_id=settings.meraki_org_id
+    )
     out_dir = settings.extracted_configs_dir / "meraki"
     out_dir.mkdir(parents=True, exist_ok=True)
     latest = out_dir / "latest.json"
