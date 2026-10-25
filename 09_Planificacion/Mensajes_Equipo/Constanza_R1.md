@@ -356,3 +356,71 @@ Saludos,
 ---
 
 *Fin del mensaje 5.*
+
+## Mensaje 6 — Avances en QA (24 y 25-10): lo que te toca y opciones para PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-25 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Línea base de seguridad aplicada en QA, correcciones de la auditoría a tu cargo y decisiones para PRD |
+
+### Hola Constanza
+
+Te dejo en un solo mensaje lo que avanzamos en la sandbox (QA = Quality Assurance, ambiente de pruebas). **En el lab (PRD = producción) no toqué nada.** Todo lo de QA tiene respaldo y script de reversión.
+
+### 1. Qué cambió en QA
+
+- **Línea base de seguridad:** 27 de 28 controles cumplen (17 de 18 normativos). Falta solo el MFA (Multi-Factor Authentication, verificación en dos pasos) de algunos usuarios de AWS (Amazon Web Services).
+- **Topología propuesta:** par de firewalls (fwa/fwb), núcleo r3/r4 con VRRP (Virtual Router Redundancy Protocol, respaldo entre routers), BGP (Border Gateway Protocol) de borde y el módulo AAA (Authentication, Authorization and Accounting) detrás del núcleo. Las pruebas de falla dieron cortes de 1 segundo o menos.
+- **Meraki:** encontré por qué el servicio de arranque del lab terminaba en `failed`: el pipeline quedaba en un bucle infinito de consultas a Meraki. En QA ya está corregido (detalle en el mensaje a Cristian).
+
+### 2. Correcciones de la auditoría a tu cargo (EC2 y routers)
+
+Auditoría formal de QA del 25-10, solo lectura. El informe completo te lo comparto por WhatsApp.
+
+| Hallazgo | Severidad | Equipos |
+|----------|-----------|---------|
+| Contenedores con privilegios completos | Media | EC2 |
+| Imágenes sin versión fija (`latest`) | Media | EC2 |
+| Servicios escuchando en todas las interfaces | Media | EC2 |
+| Sin auditoría del sistema (`auditd`) | Media | EC2 |
+| Sin firewall en el servidor | Media | EC2 |
+| `vtysh` sin contraseña local | Media | fwa, fwb, r1–r4 |
+| Revisar FRR (Free Range Routing) 10.0.0 contra avisos de seguridad | Baja | fwa, fwb, r1–r4 |
+| Sin aviso legal de acceso (`banner motd`) | Baja | fwa, fwb, r1–r4 |
+
+### 3. Línea base: opciones para llevar a PRD
+
+| Control | En QA | Qué hacer en PRD |
+|---------|-------|------------------|
+| Autenticación OSPF (Open Shortest Path First) en todos los enlaces | ✅ | Clave en `/etc/netenforcer/secretos.env` (nunca en Git) inyectada en la SoT (Source of Truth, fuente única de verdad) con el marcador `${OSPF_KEY}` |
+| Interfaces OSPF pasivas hacia las LAN | ✅ | `ip ospf passive` en las interfaces de usuarios |
+| Adyacencias OSPF completas | ✅ | Se verifica con la pre-auditoría |
+| Filtros BGP, GTSM y `maximum-prefix` | ✅ | Solo si se adopta el BGP de borde |
+| Secretos solo para root (permisos 600) | ✅ | `chmod 600` y dueño root |
+
+**Antes, una decisión de equipo:** ¿adoptamos en PRD la topología de QA, o adaptamos estos controles a la topología actual del lab?
+
+### 4. Temas que siguen abiertos contigo
+
+1. **RADIUS (Remote Authentication Dial-In User Service) pierde su enlace al reiniciar:** el despliegue reinicia el contenedor de RADIUS y eso borra el enlace fw1↔radius. En QA el script lo recrea. ¿Lo incorporamos al despliegue del lab?
+2. **Túnel de QA (plan C):** QA trabaja solo por la API de Meraki, sin túnel; PRD sigue con el túnel. ¿Te parece bien dejarlo así?
+3. **Script del túnel:** `actualizar-ip-peer-meraki-ec2.sh` no exporta `NET_ID` al Python y usa valores de la org antigua.
+
+### 5. Dashboard de QA publicado por unos días
+
+Para que el equipo revise los cambios, el dashboard de QA queda en internet **hasta el 29-10**. Se entra por HTTPS con un usuario de demo, con bloqueo automático tras 5 intentos fallidos y cierre automático al término del plazo. La dirección y la credencial las comparto por WhatsApp. QA se enciende a pedido, así que avísame cuando quieras revisarlo.
+
+### Cómo seguimos
+
+- Cuéntame qué opinas de las decisiones de los puntos 3 y 4.
+- Para las correcciones, te ayudo a prepararlas con respaldo y reversión, primero en QA.
+- En la reunión del viernes 30-10 revisamos el paso a PRD.
+
+**Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · GTSM = Generalized TTL Security Mechanism (protección de sesiones BGP) · HTTPS = HTTP seguro, con cifrado · LAN = Local Area Network (red local)
+
+---
+
+*Fin del mensaje 6.*
