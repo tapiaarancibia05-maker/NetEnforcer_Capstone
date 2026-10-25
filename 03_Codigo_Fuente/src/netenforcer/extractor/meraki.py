@@ -8,6 +8,7 @@ from __future__ import annotations
 import difflib
 import json
 import logging
+import random
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -38,13 +39,23 @@ class MerakiApiError(RuntimeError):
 
 
 class MerakiDashboard:
-    """Cliente mínimo de `GET` sobre `api.meraki.com`.
+    """Cliente mínimo de `GET` sobre `api.meraki.com`, respetuoso del límite de la org.
+
+    Meraki permite 10 solicitudes/s por organización, compartidas por todas las aplicaciones
+    (pipeline, NOC, consola R4, recolector de eventos). Por eso el cliente limita su ritmo
+    (`max_rps`), corta paginaciones que se repiten, reintenta los 429 con espera creciente y
+    tiene un tope de solicitudes por corrida: nunca consulta sin fin.
 
     Args:
         api_key: Key del dashboard.
         base_url: Prefijo `/api/v1`.
         session: Sesión `requests` (inyectable en tests).
         timeout: Segundos por request.
+        max_rps: Solicitudes por segundo de este cliente (0 = sin límite, solo en tests).
+        max_requests: Tope de solicitudes por instancia (una corrida del pipeline).
+        max_pages: Tope de páginas por `get`.
+        max_attempts: Intentos por solicitud ante HTTP 429.
+        user_agent: Identifica la aplicación en API Analytics de Meraki (auditoría del consumo).
     """
 
     def __init__(
@@ -53,16 +64,29 @@ class MerakiDashboard:
         base_url: str = "https://api.meraki.com/api/v1",
         session: Optional[requests.Session] = None,
         timeout: int = 30,
+        max_rps: float = 5.0,
+        max_requests: int = 500,
+        max_pages: int = 50,
+        max_attempts: int = 5,
+        user_agent: str = "NetEnforcer/1.0 (Capstone AFP UNO)",
     ) -> None:
         if not api_key.strip():
             raise MerakiApiError("Falta MERAKI_API_KEY en el entorno")
         self._base = base_url.rstrip("/")
         self._timeout = timeout
+        self._intervalo = 1.0 / max_rps if max_rps > 0 else 0.0
+        self._max_requests = max_requests
+        self._max_pages = max_pages
+        self._max_attempts = max_attempts
+        self._ultimo = 0.0
+        self._sleep = time.sleep
+        self.requests_made = 0
         self._session = session or requests.Session()
         self._session.headers.update(
             {
                 "X-Cisco-Meraki-API-Key": api_key.strip(),
                 "Accept": "application/json",
+                "User-Agent": user_agent,
             }
         )
 
@@ -82,14 +106,24 @@ class MerakiDashboard:
         url = path if path.startswith("http") else f"{self._base}{path}"
         pages: list[Any] = []
         query = params
+        vistas: set[str] = set()
         while url:
+            # Meraki a veces devuelve un `next` que apunta a la misma página (configurationChanges
+            # con startingAfter = ts del último cambio): sin este corte el bucle no termina.
+            if url in vistas or len(vistas) >= self._max_pages:
+                logger.warning("Meraki: paginación cortada en %s", url.split("?")[0])
+                break
+            vistas.add(url)
             response = self._request(url, query)
             query = None
             body = response.json()
-            if isinstance(body, list):
-                pages.extend(body)
-            else:
+            if not isinstance(body, list):
                 return body
+            nuevos = [item for item in body if item not in pages]
+            if pages and not nuevos:
+                logger.warning("Meraki: página sin datos nuevos en %s", url.split("?")[0])
+                break
+            pages.extend(nuevos)
             url = response.links.get("next", {}).get("url")
         return pages
 
@@ -110,8 +144,16 @@ class MerakiDashboard:
                 return None
             raise
 
+    def _esperar_turno(self) -> None:
+        """Espacia las solicitudes para no pasar de `max_rps`."""
+        if self._intervalo:
+            falta = self._ultimo + self._intervalo - time.monotonic()
+            if falta > 0:
+                self._sleep(falta)
+        self._ultimo = time.monotonic()
+
     def _request(self, url: str, params: Optional[dict[str, Any]]) -> requests.Response:
-        """Un GET, con un reintento si Meraki pide esperar.
+        """Un GET con ritmo limitado y reintentos ante 429 (Retry-After con espera creciente).
 
         Args:
             url: URL completa.
@@ -121,14 +163,22 @@ class MerakiDashboard:
             Respuesta exitosa.
 
         Raises:
-            MerakiApiError: Error HTTP distinto de un 429 ya reintentado.
+            MerakiApiError: Error HTTP, 429 persistente o tope de solicitudes agotado.
         """
-        for attempt in (1, 2):
+        for attempt in range(1, self._max_attempts + 1):
+            if self.requests_made >= self._max_requests:
+                raise MerakiApiError(
+                    f"Meraki: tope de {self._max_requests} solicitudes por corrida alcanzado",
+                    status=429,
+                )
+            self._esperar_turno()
+            self.requests_made += 1
             response = self._session.get(url, params=params, timeout=self._timeout)
-            if response.status_code == 429 and attempt == 1:
-                wait = int(response.headers.get("Retry-After", "1"))
-                logger.warning("Meraki 429, esperando %ss", wait)
-                time.sleep(wait)
+            if response.status_code == 429 and attempt < self._max_attempts:
+                base = float(response.headers.get("Retry-After", "1") or 1)
+                wait = min(base * 2 ** (attempt - 1) + random.uniform(0, 0.5), 60.0)
+                logger.warning("Meraki 429, esperando %.1fs (intento %s)", wait, attempt)
+                self._sleep(wait)
                 continue
             if response.status_code >= 400:
                 raise MerakiApiError(
@@ -136,7 +186,7 @@ class MerakiDashboard:
                     status=response.status_code,
                 )
             return response
-        raise MerakiApiError(f"Meraki sin respuesta valida en {url}")
+        raise MerakiApiError(f"Meraki sin respuesta valida en {url.split('?')[0]}", status=429)
 
 
 def pick_active_mx_public_ip(
@@ -669,7 +719,12 @@ def pull_and_diff(settings: Settings, timespan_seconds: int = 86400) -> MerakiRe
     Raises:
         MerakiApiError: Si falta la key o la API falla.
     """
-    client = MerakiDashboard(settings.meraki_api_key, base_url=settings.meraki_base_url)
+    client = MerakiDashboard(
+        settings.meraki_api_key,
+        base_url=settings.meraki_base_url,
+        max_rps=settings.meraki_max_rps,
+        max_requests=settings.meraki_max_requests,
+    )
     current = collect_snapshot(
         client, timespan_seconds=timespan_seconds, organization_id=settings.meraki_org_id
     )

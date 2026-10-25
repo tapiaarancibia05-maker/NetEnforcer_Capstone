@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     meraki_org_id: str = ""
     # "api" sin túnel (QA, plan C): el dashboard muestra el estado de la lectura por API.
     meraki_modo: str = ""
+    # Ritmo y tope del cliente Meraki: la org admite 10 req/s compartidas por todas las apps.
+    meraki_max_rps: float = 5.0
+    meraki_max_requests: int = 500
 
     @property
     def attribution_json_path(self) -> Path:
