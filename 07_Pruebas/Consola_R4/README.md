@@ -21,6 +21,30 @@ perfil personal; la API key de Meraki se lee de la variable de usuario `MERAKI_A
   módulo por área (`inicio.py`; próximos: infraestructura, auditoría, Git).
 - **Entorno al iniciar:** QA por defecto; PRD exige escribir `PRD`.
 - **Guardas:** identidad AWS = usuario IAM personal (nunca el perfil `cursor`); nunca en `main`.
+- **Sesión AWS vencida:** la consola no se cierra; ofrece ejecutar `aws login` en la misma terminal
+  (o seguir sin AWS) y vuelve al menú. Las opciones que usan AWS verifican la sesión antes de correr.
+  Ninguna opción cierra la consola por un error: se muestra y se vuelve al menú.
+- **Inicio de sesión (opción 1)** = comando `/inicio`: commits nuevos en `main` con alertas (sin PR o
+  con atribución de IA), mensajes que traen esos commits antes de poner al día la rama
+  (`git merge --ff-only main`, con confirmación), buzón, EC2, Meraki, notas de claude.ai pendientes,
+  tablero y nota de sesión en `Local_NoGit/R4/sync/sesiones/`.
+- **Pre-auditoría (opción 4):** evalúa `Linea_Base_Seguridad/controles.yaml` contra el entorno, AWS
+  y Meraki. Si la EC2 está apagada ofrece parcial, encender o volver; espera el arranque del lab
+  (o 10 minutos encendida) antes de medir. Leyenda "Cómo leer la matriz" en pantalla y en el archivo.
+- **Carga de línea base (opción 5):** corrige en QA los controles que fallan reaplicando la SoT de QA
+  (`/opt/netenforcer/lab/propuesta_ha` en la EC2): firewalls (`iptables-restore` + `sysctl`), FRR
+  (`frr-reload.py`, con la clave OSPF inyectada desde `secretos.env`), syslog, permisos de secretos,
+  dashboard HTTPS y recolector M4. Cada carga deja `/root/respaldo-lb-<grupo>-<fecha>` y
+  `/root/rollback-lb-<grupo>-<fecha>.sh`; después vuelve a medir. Lo manual (AWS, Meraki, MFA, RADIUS)
+  queda indicado con su responsable. Siempre genera el **paquete de cambio para PRD**
+  (`Local_NoGit/R4/paquetes_prd/`). En PRD no aplica nada.
+- **Auditoría formal (opción 6):** corre `07_Pruebas/Auditoria_Seguridad/auditoria.py` contra la org
+  Meraki nueva, verifica que se auditó la org correcta, compara con la corrida anterior (corregido /
+  sigue / nuevo) y deja los borradores de mensaje en la carpeta de la corrida. No publica nada.
+- **Cierre (opción 8):** Git pendiente, apagado de las EC2 (avisa si las encendió otra persona; PRD
+  exige escribir `PRD`) y nota de sesión con el estado final. El tablero lo actualiza Claude Code
+  (`/cierre`), que es su único escritor.
+- **Opción 7 (respaldo en Git):** visible pero bloqueada hasta validar las opciones 5, 6 y 8.
 - **Niveles de riesgo:** 🟢 lectura · 🟡 cambio local o en la rama · 🔴 cambio compartido o en un
   equipo real (pide escribir `CONFIRMO`, o `PRD` en producción, y muestra la reversión).
 - **Modo aprendizaje:** cada opción explica qué hace, por qué y el comando real equivalente.
@@ -31,8 +55,10 @@ perfil personal; la API key de Meraki se lee de la variable de usuario `MERAKI_A
 
 | Etapa | Contenido | Estado |
 |---|---|---|
-| A | Núcleo + inicio de sesión (Git, mensajes, EC2, Meraki) | ✅ |
-| A2 | Respaldo en Git (commit, push, PR) y cierre de sesión | Pendiente |
-| B | Infraestructura y línea base (estado de equipos, respaldos AMI/Meraki, cumplimiento) | Pendiente |
-| C | Auditoría (envuelve `07_Pruebas/Auditoria_Seguridad`) y mensajes de corrección | Pendiente |
+| A | Núcleo + inicio de sesión completo (Git, mensajes, EC2, Meraki, tablero, nota) | ✅ |
+| A2 | Cierre de sesión (opción 8) | ✅ |
+| A2 | Respaldo en Git: commit, push y PR (opción 7) | 🔒 Bloqueada |
+| B1 | Pre-auditoría de infraestructura (matriz de cumplimiento) | ✅ |
+| B2 | Carga de línea base de políticas + paquete para PRD (opción 5) | ✅ |
+| C | Auditoría formal y mensajes de corrección (opción 6) | ✅ |
 | D | Preparación de la defensa (preguntas de la comisión) | Pendiente |

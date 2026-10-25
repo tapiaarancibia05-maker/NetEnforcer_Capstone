@@ -13,19 +13,25 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import click
+from rich.panel import Panel
+from rich.prompt import Prompt
 from rich.table import Table
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from consola_r4 import inicio, preauditoria  # noqa: E402
+from consola_r4 import auditoria_formal, cierre, inicio, linea_base, preauditoria  # noqa: E402
 from consola_r4.nucleo import (  # noqa: E402
     Contexto,
     GuardaError,
     Riesgo,
+    SesionAwsVencida,
+    asegurar_sesion_aws,
     cargar_config,
+    confirmar,
     consola,
     elegir_entorno,
     explicar,
@@ -43,20 +49,31 @@ class Opcion:
     titulo: str
     riesgo: Riesgo
     accion: Callable[[Contexto], None] | None  # None = próximamente
+    aws: str = ""  # "" = no usa AWS · "opcional" = sigue sin AWS · "requerido" = no corre sin AWS
+    bloqueo: str = ""  # opción visible pero deshabilitada (motivo)
 
 
 def _inicio(ctx: Contexto) -> None:
     explicar(
         "Inicio de sesión",
-        "Trae los cambios de GitHub y muestra commits y mensajes nuevos, "
-        "el estado de las EC2 y el de Meraki.",
+        "Trae los cambios de GitHub (commits nuevos, alertas de PR o IA), revisa los mensajes "
+        "antes de poner tu rama al día, y muestra el buzón, las EC2, Meraki y el tablero. "
+        "Al final crea la nota de sesión.",
         "Antes de trabajar hay que saber qué cambió el equipo "
         "y en qué estado está la infraestructura.",
-        "git fetch · git log rama..origin/main · aws ec2 describe-instances · GET Meraki",
+        "git fetch · git log main..origin/main · git fetch origin main:main · "
+        "git merge --ff-only main · aws ec2 describe-instances · GET Meraki",
     )
     datos = inicio.resumen(ctx)
-    inicio.mostrar(datos)
-    registrar("inicio de sesión", ctx, "ok")
+    inicio.mostrar_git(datos["git"])
+    if inicio.poner_al_dia(ctx.config, ctx, datos["git"]):
+        datos["git"] = inicio.git_estado(ctx.config, traer=False)
+        inicio.mostrar_git(datos["git"])
+    inicio.mostrar_resto(datos)
+    inicio.mostrar_final(datos)
+    ruta, nueva = inicio.crear_nota(datos)
+    consola.print(f"[green]Nota de sesión ({'creada' if nueva else 'actualizada'}):[/] {ruta}")
+    registrar("inicio de sesión", ctx, str(ruta))
 
 
 def _ec2(ctx: Contexto) -> None:
@@ -75,18 +92,67 @@ def _ec2(ctx: Contexto) -> None:
 def _meraki(ctx: Contexto) -> None:
     explicar(
         "Estado de Meraki",
-        "Licencia y equipos de la organización (solo lectura).",
-        "La licencia vence y los equipos están en el DC de AFP UNO: "
-        "hay que vigilarlos a distancia.",
-        "GET /organizations/{id}/licenses/overview · GET /organizations/{id}/devices/statuses",
+        "Licencia, equipos y consumo de la API de la última hora (solo lectura).",
+        "La licencia vence y los equipos están en el DC de AFP UNO: hay que vigilarlos a "
+        "distancia. El consumo muestra si alguna aplicación satura el límite de la org (M7).",
+        "GET /organizations/{id}/licenses/overview · GET /organizations/{id}/devices/statuses · "
+        "GET /organizations/{id}/apiRequests/overview",
     )
     mk = inicio.meraki_estado(ctx.config)
     consola.print(
         mk
         if "error" in mk
         else f"  licencia: {mk['licencia']} · equipos online: "
-        f"{sum(e['estado'] == 'online' for e in mk['equipos'])}/{len(mk['equipos'])}"
+        f"{sum(e['estado'] == 'online' for e in mk['equipos'])}/{len(mk['equipos'])} · "
+        f"API última hora: {mk['api_1h']['total']} solicitudes, {mk['api_1h']['429']} con 429 "
+        "(límite de la org: 10/s compartidas)"
     )
+
+
+def _preparar_ec2(ctx: Contexto, que: str) -> bool | None:
+    """Si la EC2 del entorno está apagada, ofrece parcial, encender o volver.
+
+    Returns:
+        True = con la EC2 · False = parcial (sin SSM) · None = volver al menú.
+    """
+    estado = preauditoria.estado_ec2(ctx)
+    if estado == "running":
+        return True
+    encender = (
+        "[dim]e: no disponible en PRD (el lab no se enciende desde la consola: se acuerda con "
+        "el equipo).[/]\n"
+        if ctx.es_prd
+        else f"[bold]e[/]: encender {ctx.ec2['nombre']} y esperar a SSM (consume créditos; "
+        "apágala al terminar).\n"
+    )
+    consola.print(
+        Panel(
+            f"La EC2 de {ctx.entorno} ([bold]{ctx.ec2['nombre']}[/]) está [bold]{estado}[/]. "
+            "SSM solo llega a una instancia encendida.\n"
+            f"[bold]p[/]: {que} parcial (AWS y Meraki); lo del lab queda ⚪ no verificable, "
+            "sin contar como falla.\n" + encender + "[bold]v[/]: volver al menú.",
+            title="EC2 no disponible",
+            border_style="yellow",
+        )
+    )
+    opciones = ["p", "v"] if ctx.es_prd else ["p", "e", "v"]
+    eleccion = Prompt.ask("¿Qué hago?", choices=opciones, default="p")
+    if eleccion == "v":
+        return None
+    if eleccion == "p":
+        return False
+    if not confirmar(
+        Riesgo.COMPARTIDO,
+        f"encender {ctx.ec2['nombre']} ({ctx.ec2['id']})",
+        ctx,
+        reversion=f"aws ec2 stop-instances --instance-ids {ctx.ec2['id']} (o en el cierre)",
+    ):
+        return None
+    if preauditoria.encender_y_esperar(ctx):
+        registrar(f"encendida {ctx.ec2['nombre']}", ctx, "ok")
+        return True
+    consola.print(f"Sigo con {que} parcial (AWS y Meraki).")
+    return False
 
 
 def _preauditoria(ctx: Contexto) -> None:
@@ -96,25 +162,236 @@ def _preauditoria(ctx: Contexto) -> None:
         "Mide las brechas antes de corregir o de fotografiar la SoT; la matriz es evidencia.",
         "aws ssm send-command (lectura) · aws ec2/iam/cloudtrail describe · GET Meraki",
     )
-    filas = preauditoria.ejecutar_preauditoria(ctx)
+    con_ec2 = _preparar_ec2(ctx, "pre-auditoría")
+    if con_ec2 is None:
+        return
+    filas = preauditoria.ejecutar_preauditoria(ctx, con_ec2=con_ec2)
     ruta = preauditoria.mostrar_y_guardar(filas, ctx)
-    registrar(f"pre-auditoría ({sum(f['cumple'] for f in filas)}/{len(filas)})", ctx, str(ruta))
+    preauditoria.guardar_completa(filas, ctx.entorno)
+    registrar(f"pre-auditoría ({preauditoria.totales(filas)})", ctx, str(ruta))
+
+
+def _linea_base(ctx: Contexto) -> None:
+    explicar(
+        "Carga de línea base de políticas",
+        "Mide los controles, corrige en QA los que fallan reaplicando la SoT de QA (con respaldo "
+        "y reversión) y vuelve a medir. Siempre genera el paquete de cambio para PRD.",
+        "La línea base se puede perder (reinicios, cambios a mano); corregirla con el mismo "
+        "procedimiento cada vez evita errores y deja evidencia. PRD lo aplica cada responsable "
+        "cuando el equipo lo acuerde.",
+        "aws ssm send-command: iptables-restore · sysctl -p · frr-reload.py · syslogd -R",
+    )
+    con_ec2 = _preparar_ec2(ctx, "medición")
+    if con_ec2 is None:
+        return
+    filas = preauditoria.ejecutar_preauditoria(ctx, con_ec2=con_ec2)
+    consola.print(f"[bold]Antes:[/] {preauditoria.totales(filas)}")
+    items = linea_base.plan(filas)
+    aplicado: dict[str, dict[str, str]] = {}
+    if not items:
+        consola.print("[green]Todos los controles verificados cumplen: nada que cargar.[/]")
+    else:
+        linea_base.mostrar_plan(items)
+        scripts = linea_base.scripts_para(items, ctx.config["meraki"]["red_id"])
+        if ctx.es_prd:
+            consola.print(
+                "[bold red]PRD: la consola no aplica cambios.[/] Usa el paquete de cambio con "
+                "cada responsable, cuando el equipo lo acuerde."
+            )
+        elif not scripts:
+            consola.print("No hay correcciones automáticas: todas son manuales (ver el paquete).")
+        elif not con_ec2:
+            consola.print("[yellow]Sin la EC2 encendida no se aplica nada en el lab.[/]")
+        elif confirmar(
+            Riesgo.COMPARTIDO,
+            "cargar en QA: " + ", ".join(linea_base.TITULOS[g] for g in scripts),
+            ctx,
+            reversion="cada carga deja /root/rollback-lb-<grupo>-<fecha>.sh en la EC2",
+        ):
+            for grupo, script in scripts.items():
+                consola.print(f"Cargando: {linea_base.TITULOS[grupo]}…")
+                estado, salida, errores = preauditoria.ssm_ejecutar(
+                    ctx, script, comentario=f"R4 carga linea base QA ({grupo})"
+                )
+                res = linea_base.leer_resultado(salida)
+                for linea in salida.splitlines():
+                    if linea.startswith("  "):
+                        consola.print(linea)
+                if estado == "Success":
+                    aplicado[grupo] = res
+                    consola.print(f"[green]OK[/] · reversión: {res.get('REVERSION', '—')}")
+                    registrar(f"línea base {grupo}", ctx, res.get("REVERSION", ""))
+                else:
+                    falta = f" (falta {res['FALTA']})" if "FALTA" in res else ""
+                    consola.print(f"[red]Falló {grupo}{falta}:[/] {errores.strip()[-300:]}")
+                    registrar(f"línea base {grupo} FALLÓ", ctx, errores.strip()[-200:])
+            if aplicado:
+                consola.print("Verificando después de la carga…")
+                despues = preauditoria.ejecutar_preauditoria(ctx, con_ec2=True)
+                antes_ids = {i["id"] for i in items}
+                for f in despues:
+                    if f["id"] in antes_ids:
+                        marca = "[green]✅ corregido[/]" if f["cumple"] else "[red]❌ sigue[/]"
+                        consola.print(f"  {f['id']} {f['control']}: {marca} · {f['evidencia']}")
+                consola.print(f"[bold]Después:[/] {preauditoria.totales(despues)}")
+                filas = despues
+    if preauditoria.guardar_completa(filas, ctx.entorno) is None:
+        previa = preauditoria.ultima_completa(ctx.entorno)
+        if previa is None:
+            consola.print(
+                "[yellow]Medición parcial y sin medición completa previa: el paquete y los "
+                "borradores se generan cuando la EC2 esté encendida.[/]"
+            )
+            registrar("carga de línea base (parcial, sin paquete)", ctx, "")
+            return
+        filas, fecha = previa
+        consola.print(
+            f"[yellow]Medición parcial: el paquete y los borradores usan la última medición "
+            f"completa ({fecha}).[/]"
+        )
+    ruta = linea_base.paquete_prd(filas, ctx, aplicado)
+    consola.print(f"[green]Paquete de cambio para PRD:[/] {ruta}")
+    for b in linea_base.borradores_por_rol(filas):
+        consola.print(f"  Borrador para el equipo (sin publicar): {b.name}")
+    consola.print(
+        "[yellow]Los borradores se revisan contigo en Claude Code (/mensaje) antes de subirlos. "
+        "En PRD no se aplica nada desde la consola.[/]"
+    )
+    registrar("carga de línea base", ctx, str(ruta))
+
+
+def _auditoria(ctx: Contexto) -> None:
+    explicar(
+        "Auditoría formal y mensajes de corrección",
+        "Corre la auditoría completa (EC2, AWS, Meraki y GitHub, solo lectura), la compara con "
+        "la corrida anterior y deja un borrador de mensaje por responsable, fuera de Git.",
+        "Es la evidencia formal del informe; la comparación muestra qué se corrigió. Los "
+        "mensajes se revisan contigo antes de publicarlos (la consola no publica nada).",
+        "python 07_Pruebas/Auditoria_Seguridad/auditoria.py --entorno QA "
+        "--meraki-org Net_EnforcerDuoc_2",
+    )
+    if ctx.es_prd and Prompt.ask("Auditar PRD (solo lectura). Escribe PRD") != "PRD":
+        return
+    con_ec2 = _preparar_ec2(ctx, "auditoría")
+    if con_ec2 is None:
+        return
+    if con_ec2:
+        preauditoria.esperar_lab(ctx)
+    carpeta = auditoria_formal.correr(ctx, con_ec2)
+    if carpeta is None:
+        return
+    problema = auditoria_formal.verificar_org(carpeta, ctx.config["meraki"]["org_id"])
+    if problema:
+        consola.print(f"[bold red]Meraki: {problema}. Revisa antes de usar este informe.[/]")
+    else:
+        mk = auditoria_formal.datos_meraki_ok(carpeta)
+        consola.print(f"[green]Meraki auditado:[/] org {mk['org']} · red {mk['red']}")
+    ahora = auditoria_formal.leer_fallas(carpeta)
+    anterior = auditoria_formal.corrida_anterior(carpeta, ctx.entorno)
+    comunes = auditoria_formal.componentes_auditados(carpeta) & (
+        auditoria_formal.componentes_auditados(anterior) if anterior else set()
+    )
+    comp = auditoria_formal.comparar(
+        auditoria_formal.solo(auditoria_formal.leer_fallas(anterior), comunes) if anterior else {},
+        auditoria_formal.solo(ahora, comunes),
+    )
+    consola.print(
+        f"Corrida anterior: {anterior.name if anterior else 'ninguna'} · componentes comparados: "
+        f"{', '.join(sorted(comunes)) or 'ninguno'} (los demás no tienen corrida anterior)"
+    )
+    auditoria_formal.mostrar_comparacion(comp, ahora)
+    resumen = auditoria_formal.resumen_md(carpeta, anterior, comp, ahora)
+    consola.print(f"Informe: {carpeta / 'informe.html'} (para WhatsApp: imprímelo a PDF)")
+    consola.print(f"Comparación: {resumen}")
+    for b in auditoria_formal.borradores(carpeta):
+        consola.print(f"  Borrador: {b.name}")
+    consola.print(
+        "[yellow]Los borradores no se publican desde aquí: revísalos con Claude Code (/mensaje), "
+        "sin IP reales ni detalle explotable, antes de subirlos al buzón.[/]"
+    )
+    registrar(f"auditoría formal ({auditoria_formal.resumen_corto(ahora)})", ctx, str(carpeta))
+
+
+def _cierre(ctx: Contexto) -> None:
+    explicar(
+        "Cierre de sesión",
+        "Muestra lo pendiente en Git, ofrece apagar las EC2 encendidas y completa la nota de "
+        "sesión con el resumen y el estado final de las EC2.",
+        "Que ningún avance se pierda y que no queden EC2 gastando créditos (vencen el 2/12).",
+        "git status · git rev-list · aws ec2 stop-instances",
+    )
+    g = cierre.git_pendiente(ctx.config)
+    cierre.mostrar_git(g)
+    final: dict[str, str] = {}
+    if ctx.arn:
+        ec2 = inicio.ec2_estado(ctx.config)
+        for e in ec2:
+            consola.print(f"  {e['nombre']}: [bold]{e['estado']}[/] · {e['ultimo_evento'] or '—'}")
+        final = cierre.ofrecer_apagado(ctx, ec2)
+    else:
+        consola.print("[yellow]Sin sesión AWS: no se revisan ni apagan las EC2.[/]")
+    acciones = cierre.acciones_de_hoy()
+    lineas = [
+        f"{datetime.now():%H:%M} cierre (consola R4): Git {len(g['cambios'])} sin commit, "
+        f"{g['sin_subir']} sin subir, {g['adelante_de_main']} adelante de main; "
+        f"{len(acciones)} acciones registradas hoy en la consola."
+    ]
+    ruta, _ = inicio.anotar(
+        lineas, ec2_final=cierre.linea_ec2(final, ctx.config) if final else None
+    )
+    consola.print(f"[green]Nota de sesión actualizada:[/] {ruta}")
+    consola.print(
+        Panel(
+            "1. En Claude Code: [cyan]/cierre[/] (actualiza el tablero y el glosario: solo Claude "
+            "Code los escribe).\n"
+            "2. En claude.ai: [cyan]actualiza tu memoria[/].\n"
+            "3. Respaldo en Git: [cyan]/pr[/] en Claude Code (la opción 7 sigue bloqueada).",
+            title="Para terminar",
+            border_style="cyan",
+        )
+    )
+    registrar("cierre de sesión", ctx, str(ruta))
 
 
 MENU: list[Opcion] = [
-    Opcion("1", "Inicio de sesión (Git, mensajes, EC2, Meraki)", Riesgo.LECTURA, _inicio),
-    Opcion("2", "Estado de las EC2", Riesgo.LECTURA, _ec2),
+    Opcion(
+        "1",
+        "Inicio de sesión (Git, mensajes, EC2, Meraki, tablero y nota)",
+        Riesgo.LECTURA,
+        _inicio,
+        aws="opcional",
+    ),
+    Opcion("2", "Estado de las EC2", Riesgo.LECTURA, _ec2, aws="requerido"),
     Opcion("3", "Estado de Meraki", Riesgo.LECTURA, _meraki),
     Opcion(
         "4",
         "Pre-auditoría de infraestructura (matriz de cumplimiento)",
         Riesgo.LECTURA,
         _preauditoria,
+        aws="requerido",
     ),
-    Opcion("5", "Carga de línea base de políticas (etapa B2)", Riesgo.COMPARTIDO, None),
-    Opcion("6", "Auditoría formal y mensajes de corrección (etapa C)", Riesgo.LECTURA, None),
-    Opcion("7", "Respaldo en Git: commit, push y PR (etapa A2)", Riesgo.COMPARTIDO, None),
-    Opcion("8", "Cierre de sesión (etapa A2)", Riesgo.LECTURA, None),
+    Opcion(
+        "5",
+        "Carga de línea base de políticas (QA; paquete para PRD)",
+        Riesgo.COMPARTIDO,
+        _linea_base,
+        aws="requerido",
+    ),
+    Opcion(
+        "6",
+        "Auditoría formal y mensajes de corrección",
+        Riesgo.LECTURA,
+        _auditoria,
+        aws="requerido",
+    ),
+    Opcion(
+        "7",
+        "Respaldo en Git: commit, push y PR",
+        Riesgo.COMPARTIDO,
+        None,
+        bloqueo="🔒 bloqueada hasta validar las opciones 5, 6 y 8 (mientras: /pr en Claude Code)",
+    ),
+    Opcion("8", "Cierre de sesión (Git, EC2 y nota)", Riesgo.COMPARTIDO, _cierre, aws="opcional"),
 ]
 
 
@@ -122,20 +399,55 @@ def _contexto(entorno: str | None) -> Contexto:
     cfg = cargar_config()
     ctx = Contexto(entorno or elegir_entorno(), cfg)
     verificar_rama(cfg)
-    arn = verificar_identidad_aws(cfg)
-    consola.print(f"[green]Identidad AWS verificada:[/] {arn} · entorno [bold]{ctx.entorno}[/]")
+    ctx.arn = asegurar_sesion_aws(cfg)
+    if ctx.arn:
+        consola.print(
+            f"[green]Identidad AWS verificada:[/] {ctx.arn} · entorno [bold]{ctx.entorno}[/]"
+        )
+    else:
+        consola.print(f"[yellow]Sin sesión AWS[/] · entorno [bold]{ctx.entorno}[/]")
     return ctx
+
+
+def _dibujar_menu(ctx: Contexto) -> None:
+    aws = "AWS ok" if ctx.arn else "[yellow]sin sesión AWS[/]"
+    t = Table(title=f"Consola R4 · entorno {ctx.entorno} · {aws}", show_header=False)
+    for o in MENU:
+        if o.accion:
+            t.add_row(o.clave, o.titulo, o.riesgo.value)
+        elif o.bloqueo:
+            t.add_row(f"[dim]{o.clave}[/]", f"[dim]{o.titulo} · {o.bloqueo}[/]", "")
+    t.add_row("E", "Cambiar de entorno (QA/PRD)", "")
+    t.add_row("0", "Salir", "")
+    consola.print(t)
+    pronto = [f"{o.clave} {o.titulo}" for o in MENU if not o.accion and not o.bloqueo]
+    if pronto:
+        consola.print("[dim]Hoja de ruta (próximamente): " + " · ".join(pronto) + "[/]")
+
+
+def _correr(opcion: Opcion, ctx: Contexto) -> None:
+    """Corre una opción sin que un error o una sesión vencida cierren la consola."""
+    assert opcion.accion is not None
+    if opcion.aws:
+        ctx.arn = asegurar_sesion_aws(ctx.config)
+        if not ctx.arn and opcion.aws == "requerido":
+            consola.print("[yellow]Esta opción necesita AWS: reconecta y vuelve a elegirla.[/]")
+            return
+    try:
+        opcion.accion(ctx)
+    except SesionAwsVencida:
+        ctx.arn = None
+        consola.print("[yellow]La sesión AWS venció durante la opción: vuelve a elegirla.[/]")
+    except KeyboardInterrupt:
+        consola.print("\n[yellow]Opción interrumpida.[/]")
+    except Exception as exc:  # noqa: BLE001 — la consola nunca se cae por una opción
+        consola.print(f"[bold red]Error en la opción {opcion.clave}:[/] {exc}")
+        registrar(f"error en opción {opcion.clave}", ctx, str(exc))
 
 
 def menu(ctx: Contexto) -> None:
     while True:
-        t = Table(title=f"Consola R4 · entorno {ctx.entorno}", show_header=False)
-        for o in MENU:
-            estado = "" if o.accion else " [dim](próximamente)[/]"
-            t.add_row(o.clave, o.titulo + estado, o.riesgo.value)
-        t.add_row("E", "Cambiar de entorno (QA/PRD)", "")
-        t.add_row("0", "Salir", "")
-        consola.print(t)
+        _dibujar_menu(ctx)
         eleccion = consola.input("Opción: ").strip().upper()
         if eleccion == "0":
             return
@@ -145,10 +457,14 @@ def menu(ctx: Contexto) -> None:
         opcion = next((o for o in MENU if o.clave == eleccion), None)
         if opcion is None:
             consola.print("[red]Opción inválida.[/]")
-        elif opcion.accion is None:
-            consola.print("[yellow]Esta opción llega en una etapa siguiente.[/]")
+            continue
+        if opcion.accion is None:
+            consola.print(
+                f"[yellow]{opcion.bloqueo or 'Esta opción llega en una etapa siguiente.'}[/]"
+            )
         else:
-            opcion.accion(ctx)
+            _correr(opcion, ctx)
+        consola.input("[dim]Enter para volver al menú…[/]")
 
 
 @click.group(invoke_without_command=True)
@@ -174,6 +490,10 @@ def cli(click_ctx: click.Context, entorno: str | None) -> None:
 def cmd_inicio(entorno: str | None, como_json: bool, sin_fetch: bool) -> None:
     """Inicio de sesión de solo lectura."""
     ctx = Contexto(entorno or "QA", cargar_config())
+    try:  # sin menú no se puede preguntar: si la sesión venció, se informa en el resultado
+        ctx.arn = verificar_identidad_aws(ctx.config)
+    except SesionAwsVencida:
+        ctx.arn = None
     datos = inicio.resumen(ctx, traer=not sin_fetch)
     if como_json:
         click.echo(inicio.como_json(datos))
@@ -203,12 +523,15 @@ def cmd_ec2(como_json: bool) -> None:
 def cmd_preauditoria(entorno: str | None, como_json: bool) -> None:
     """Pre-auditoría de infraestructura (solo lectura)."""
     ctx = Contexto(entorno or "QA", cargar_config())
-    filas = preauditoria.ejecutar_preauditoria(ctx)
+    # sin menú no se enciende nada: con la EC2 apagada, la pre-auditoría es parcial
+    filas = preauditoria.ejecutar_preauditoria(
+        ctx, con_ec2=preauditoria.estado_ec2(ctx) == "running"
+    )
     if como_json:
         click.echo(inicio.como_json(filas))
     else:
         preauditoria.mostrar_y_guardar(filas, ctx)
-    registrar("pre-auditoría (subcomando)", ctx, f"{sum(f['cumple'] for f in filas)}/{len(filas)}")
+    registrar("pre-auditoría (subcomando)", ctx, preauditoria.totales(filas))
 
 
 @cli.command("meraki")
