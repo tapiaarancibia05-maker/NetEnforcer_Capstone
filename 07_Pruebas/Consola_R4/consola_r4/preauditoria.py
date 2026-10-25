@@ -17,6 +17,7 @@ from typing import Any
 
 import requests
 import yaml
+from rich.panel import Panel
 from rich.table import Table
 
 from consola_r4.nucleo import RAIZ, Contexto, consola, ejecutar, meraki_key
@@ -61,7 +62,9 @@ f["radius"] = {"hash": len(re.findall(r"Crypt-Password", auth)),
 ng = open(os.path.realpath("/etc/nginx/sites-enabled/ne-dashboard")).read()
 f["dashboard"] = {"https": "listen 443 ssl" in ng, "auth": "auth_basic " in ng,
                   "redirect": "return 301 https" in ng, "hsts": "Strict-Transport-Security" in ng}
-logs = sh("tail -n 4000 /opt/netenforcer/lab/syslog/logs/messages")
+# Incluye el archivo rotado: justo después de la rotación el actual casi no tiene líneas.
+LOGS = "/opt/netenforcer/lab/syslog/logs"
+logs = sh(f"cd {LOGS} && cat messages.1 messages 2>/dev/null | tail -n 20000")
 f["syslog"] = {"origenes": sorted(set(re.findall(r"^\w{3}\s+\d+ [\d:]+ (\S+)", logs, re.M)))}
 try:
     st = os.stat("/etc/netenforcer/secretos.env")
@@ -73,13 +76,127 @@ print(json.dumps(f))
 """
 
 
-def hechos_ec2(ctx: Contexto) -> dict[str, Any]:
-    """Ejecuta el script remoto por SSM en la EC2 del entorno y devuelve sus hechos."""
+def estado_ec2(ctx: Contexto) -> str:
+    """Estado de la EC2 del entorno (running, stopped, pending…) o 'error'."""
+    cfg = ctx.config
+    code, out = ejecutar(
+        [
+            "aws",
+            "ec2",
+            "describe-instances",
+            "--profile",
+            cfg["perfil_aws"],
+            "--region",
+            cfg["region"],
+            "--instance-ids",
+            ctx.ec2["id"],
+            "--query",
+            "Reservations[0].Instances[0].State.Name",
+            "--output",
+            "text",
+        ],
+        timeout=40,
+    )
+    return out.strip() if code == 0 else "error"
+
+
+def encender_y_esperar(ctx: Contexto, minutos: int = 6) -> bool:
+    """Enciende la EC2 del entorno y espera a que SSM la vea en línea (Online)."""
     cfg = ctx.config
     base = ["--profile", cfg["perfil_aws"], "--region", cfg["region"]]
-    cmd = "python3 - <<'PY'\n" + _REMOTO + "\nPY\n"
+    iid = ctx.ec2["id"]
+    if estado_ec2(ctx) == "stopped":
+        code, out = ejecutar(["aws", "ec2", "start-instances", *base, "--instance-ids", iid])
+        if code != 0:
+            consola.print(f"[red]No se pudo encender: {out.strip()}[/]")
+            return False
+    consola.print("Esperando que la instancia quede en running…")
+    ejecutar(["aws", "ec2", "wait", "instance-running", *base, "--instance-ids", iid], 300)
+    consola.print("Esperando que el agente SSM quede en línea…")
+    for _ in range(minutos * 6):
+        _, ping = ejecutar(
+            [
+                "aws",
+                "ssm",
+                "describe-instance-information",
+                *base,
+                "--filters",
+                f"Key=InstanceIds,Values={iid}",
+                "--query",
+                "InstanceInformationList[0].PingStatus",
+                "--output",
+                "text",
+            ],
+            timeout=40,
+        )
+        if ping.strip() == "Online":
+            consola.print("[green]SSM en línea.[/]")
+            return True
+        time.sleep(10)
+    consola.print("[red]SSM no quedó en línea a tiempo.[/]")
+    return False
+
+
+# Señales de que el lab terminó de levantar (el arranque tarda varios minutos después de SSM).
+_LISTO = r"""
+X=clab-netenforcer-dev
+echo "uptime=$(cut -d. -f1 /proc/uptime)"
+echo "ospf_r3=$(docker exec $X-r3 vtysh -c 'show ip ospf neighbor' 2>/dev/null | grep -c Full)"
+P=$(for n in fw1 fwa fwb; do docker exec $X-$n iptables -S 2>/dev/null; done)
+echo "fw_drop=$(echo "$P" | grep -c '^-P .* DROP')"
+"""
+
+
+def lab_listo(ctx: Contexto) -> dict[str, int]:
+    """Señales de arranque del lab: segundos encendida, vecinos OSPF Full en r3 y políticas DROP."""
+    salida = _ssm(ctx, _LISTO, intentos=20)
+    datos = dict(x.split("=", 1) for x in salida.split() if "=" in x)
+    return {k: int(v) if v.isdigit() else 0 for k, v in datos.items()}
+
+
+ARRANQUE_MAX_S = 600  # el despliegue del lab termina en pocos minutos tras encender la EC2
+
+
+def estado_arranque(s: dict[str, int]) -> str:
+    """'listo' (señales OK) · 'arrancado' (pasó el tiempo de arranque: lo que falte es desviación
+    real y la pre-auditoría debe mostrarlo) · 'arrancando' (hay que esperar)."""
+    if s.get("ospf_r3", 0) >= 3 and s.get("fw_drop", 0) >= 9:
+        return "listo"
+    return "arrancado" if s.get("uptime", 0) >= ARRANQUE_MAX_S else "arrancando"
+
+
+def esperar_lab(ctx: Contexto, minutos: int = 12) -> bool:
+    """Espera el arranque del lab: r3 con 3 vecinos OSPF Full y 9 políticas DROP (3 firewalls),
+    o 10 minutos encendida (después, las señales que falten son desviaciones a reportar)."""
+    for _ in range(minutos * 4):
+        s = lab_listo(ctx)
+        estado = estado_arranque(s)
+        if estado == "listo":
+            consola.print(f"[green]Lab listo[/] (encendida hace {s.get('uptime', 0) // 60} min).")
+            return True
+        if estado == "arrancado":
+            consola.print(
+                f"[yellow]El lab ya arrancó ({s.get('uptime', 0) // 60} min) pero hay señales "
+                f"fuera de la línea base (OSPF Full en r3: {s.get('ospf_r3', 0)}/3 · políticas "
+                f"DROP: {s.get('fw_drop', 0)}/9): la pre-auditoría lo mostrará como falla.[/]"
+            )
+            return True
+        consola.print(
+            f"  lab arrancando: {s.get('uptime', 0) // 60} min encendida · OSPF Full en r3: "
+            f"{s.get('ospf_r3', 0)}/3 · políticas DROP: {s.get('fw_drop', 0)}/9"
+        )
+        time.sleep(15)
+    return False
+
+
+def ssm_ejecutar(
+    ctx: Contexto, script: str, intentos: int = 60, comentario: str = "R4 consola"
+) -> tuple[str, str, str]:
+    """Ejecuta un script bash por SSM en la EC2 del entorno: (estado, salida, errores)."""
+    cfg = ctx.config
+    base = ["--profile", cfg["perfil_aws"], "--region", cfg["region"]]
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
-        json.dump({"commands": [cmd]}, tmp)
+        json.dump({"commands": [script]}, tmp)
     code, cid = ejecutar(
         [
             "aws",
@@ -91,7 +208,7 @@ def hechos_ec2(ctx: Contexto) -> dict[str, Any]:
             "--document-name",
             "AWS-RunShellScript",
             "--comment",
-            "R4 pre-auditoria (lectura)",
+            comentario,
             "--parameters",
             f"file://{tmp.name}",
             "--query",
@@ -104,7 +221,7 @@ def hechos_ec2(ctx: Contexto) -> dict[str, Any]:
     Path(tmp.name).unlink(missing_ok=True)
     if code != 0:
         raise RuntimeError(f"SSM no disponible: {cid.strip()}")
-    for _ in range(60):
+    for _ in range(intentos):
         time.sleep(3)
         _, out = ejecutar(
             [
@@ -117,19 +234,30 @@ def hechos_ec2(ctx: Contexto) -> dict[str, Any]:
                 "--command-id",
                 cid.strip(),
                 "--query",
-                "[Status,StandardOutputContent]",
+                "[Status,StandardOutputContent,StandardErrorContent]",
                 "--output",
                 "json",
             ],
             timeout=40,
         )
         try:
-            estado, salida = json.loads(out)
+            estado, salida, errores = json.loads(out)
         except ValueError:
             continue
-        if estado not in ("Pending", "InProgress"):
-            return json.loads(salida.strip().splitlines()[-1])
+        if estado not in ("Pending", "InProgress", "Delayed"):
+            return str(estado), str(salida), str(errores)
     raise RuntimeError("la consulta SSM no terminó a tiempo")
+
+
+def _ssm(ctx: Contexto, script: str, intentos: int = 60) -> str:
+    """Script de solo lectura por SSM: devuelve la salida estándar."""
+    return ssm_ejecutar(ctx, script, intentos, "R4 pre-auditoria (lectura)")[1]
+
+
+def hechos_ec2(ctx: Contexto) -> dict[str, Any]:
+    """Ejecuta el script remoto por SSM en la EC2 del entorno y devuelve sus hechos."""
+    salida = _ssm(ctx, "python3 - <<'PY'\n" + _REMOTO + "\nPY\n")
+    return dict(json.loads(salida.strip().splitlines()[-1]))
 
 
 def hechos_aws(ctx: Contexto) -> dict[str, Any]:
@@ -188,6 +316,7 @@ def hechos_meraki(ctx: Contexto) -> dict[str, Any]:
 
     def get(ruta: str) -> Any:
         for intento in range(7):
+            time.sleep(0.25)  # ≤ 4 req/s: deja la mayor parte del límite de la org al pipeline
             r = requests.get(
                 f"https://api.meraki.com/api/v1{ruta}",
                 headers={"X-Cisco-Meraki-API-Key": key or ""},
@@ -205,7 +334,23 @@ def hechos_meraki(ctx: Contexto) -> dict[str, Any]:
         "admins": get(f"/organizations/{org}/admins"),
         "l3": get(f"/networks/{red}/appliance/firewall/l3FirewallRules")["rules"],
         "firmware": get(f"/networks/{red}/firmwareUpgrades"),
+        "api": get(f"/organizations/{org}/apiRequests/overview?timespan=3600"),
     }
+
+
+LIMITE_429 = 0.01  # más de 1 % de respuestas 429 en la última hora = la org está saturada
+
+
+def consumo_api(overview: dict[str, Any]) -> tuple[bool, str]:
+    """M7: consumo de la API de Meraki de la última hora bajo el límite de la org."""
+    codigos = {int(k): int(v) for k, v in (overview.get("responseCodeCounts") or {}).items()}
+    total = sum(codigos.values())
+    saturadas = codigos.get(429, 0)
+    proporcion = saturadas / total if total else 0.0
+    return (
+        proporcion <= LIMITE_429,
+        f"{total} solicitudes en 1 h · {saturadas} con 429 ({proporcion:.1%})",
+    )
 
 
 # --- Verificaciones: (hechos, equipos) -> (cumple, evidencia) ---
@@ -316,6 +461,7 @@ VERIFICACIONES: dict[str, Verif] = {
         h["ec2"]["meraki_m4"]["cron"],
         "recolector por API activo" if h["ec2"]["meraki_m4"]["cron"] else "sin recolector",
     ),
+    "meraki_api_sana": lambda h, e: consumo_api(h["meraki"]["api"]),
     "meraki_firmware": lambda h, e: (
         (
             h["meraki"]["firmware"]
@@ -330,13 +476,24 @@ VERIFICACIONES: dict[str, Verif] = {
 }
 
 
-def ejecutar_preauditoria(ctx: Contexto) -> list[dict[str, Any]]:
-    """Recolecta hechos, evalúa el catálogo y devuelve las filas de la matriz."""
-    catalogo = yaml.safe_load(CATALOGO.read_text(encoding="utf-8"))["controles"]
-    consola.print("Recolectando hechos: EC2 (SSM), AWS (CLI) y Meraki (API)…")
-    hechos = {"ec2": hechos_ec2(ctx), "aws": hechos_aws(ctx), "meraki": hechos_meraki(ctx)}
+# Verificaciones que leen hechos del lab (SSM): sin EC2 quedan no verificables.
+USA_EC2 = {k for k in VERIFICACIONES if k.startswith(("fw_", "ospf_", "syslog_", "bgp_"))} | {
+    "radius_sin_texto_claro",
+    "secretos_protegidos",
+    "dashboard_https",
+    "meraki_eventos",
+}
+
+
+def evaluar(catalogo: list[dict[str, Any]], hechos: dict[str, Any]) -> list[dict[str, Any]]:
+    """Evalúa cada control. Sin hechos de la EC2, sus controles quedan no verificables (None)."""
     filas = []
     for c in catalogo:
+        if not hechos.get("ec2") and c["verificacion"] in USA_EC2:
+            filas.append(
+                {**c, "cumple": None, "evidencia": "no verificable: EC2 apagada (sin SSM)"}
+            )
+            continue
         try:
             cumple, evidencia = VERIFICACIONES[c["verificacion"]](hechos, c["equipos"])
         except (KeyError, TypeError, IndexError) as exc:
@@ -345,34 +502,124 @@ def ejecutar_preauditoria(ctx: Contexto) -> list[dict[str, Any]]:
     return filas
 
 
+def ejecutar_preauditoria(ctx: Contexto, con_ec2: bool = True) -> list[dict[str, Any]]:
+    """Recolecta hechos y evalúa el catálogo; con_ec2=False = parcial (solo AWS y Meraki)."""
+    catalogo = yaml.safe_load(CATALOGO.read_text(encoding="utf-8"))["controles"]
+    fuentes = "EC2 (SSM), AWS (CLI) y Meraki (API)" if con_ec2 else "AWS (CLI) y Meraki (API)"
+    if con_ec2 and not esperar_lab(ctx):
+        consola.print(
+            "[bold yellow]El lab no terminó de levantar: los controles del lab pueden salir "
+            "como fallas falsas. Repite la opción 4 en unos minutos.[/]"
+        )
+    consola.print(f"Recolectando hechos: {fuentes}…")
+    hechos = {
+        "ec2": hechos_ec2(ctx) if con_ec2 else {},
+        "aws": hechos_aws(ctx),
+        "meraki": hechos_meraki(ctx),
+    }
+    return evaluar(catalogo, hechos)
+
+
+def guardar_completa(filas: list[dict[str, Any]], entorno: str) -> Path | None:
+    """Guarda en JSON una medición completa (con datos del lab) para el paquete PRD."""
+    if any(f["cumple"] is None for f in filas):
+        return None
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    ruta = SALIDA / f"medicion_{entorno}_{datetime.now():%Y-%m-%d_%H%M}.json"
+    ruta.write_text(json.dumps(filas, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ruta
+
+
+def ultima_completa(entorno: str) -> tuple[list[dict[str, Any]], str] | None:
+    """La última medición completa guardada del entorno: (filas, fecha AAAA-MM-DD_HHMM)."""
+    rutas = sorted(SALIDA.glob(f"medicion_{entorno}_*.json")) if SALIDA.exists() else []
+    if not rutas:
+        return None
+    ruta = rutas[-1]
+    return json.loads(ruta.read_text(encoding="utf-8")), ruta.stem.split("_", 2)[2]
+
+
+def totales(filas: list[dict[str, Any]]) -> str:
+    """Resumen: cumplen sobre verificados, normativos y no verificables."""
+    verif = [f for f in filas if f["cumple"] is not None]
+    ok = sum(f["cumple"] is True for f in verif)
+    n_ok = sum(f["cumple"] is True for f in verif if f["nivel"] == "N")
+    n_tot = sum(f["nivel"] == "N" for f in verif)
+    sin = len(filas) - len(verif)
+    return f"{ok}/{len(verif)} controles cumplen · normativos {n_ok}/{n_tot}" + (
+        f" · {sin} no verificables" if sin else ""
+    )
+
+
+LEYENDA = [
+    (
+        "ID",
+        "código único del control en el catálogo (controles.yaml). La letra es la familia: "
+        "F firewalls · R routers y RADIUS · B borde BGP · L registros (syslog) · S secretos · "
+        "A AWS · M Meraki. Los números que faltan (R5, A3, M5) no están en el catálogo actual.",
+    ),
+    ("Área", "parte de la infraestructura que se revisa."),
+    ("Control", "qué se exige, en una frase."),
+    (
+        "Nivel",
+        "N = normativo: lo exige una norma aplicable a una AFP (Ley 21.663, NCG 278 de la "
+        "Superintendencia de Pensiones, Ley 21.719 o Ley 21.459). B = buena práctica "
+        "internacional (CIS v8, ISO 27001, NIST CSF, MANRS): recomendable, no obligatorio.",
+    ),
+    (
+        "Estado",
+        "✅ cumple · ❌ no cumple · ⚪ no verificable (no hubo datos, por ejemplo con la EC2 "
+        "apagada; no cuenta ni a favor ni en contra).",
+    ),
+    ("Evidencia", "lo que se observó en el equipo real; en los ❌ dice qué equipos fallan."),
+    (
+        "Normas",
+        "artículos o controles de cada norma que respaldan el control (en la matriz "
+        "guardada, MARCO_NORMATIVO.md).",
+    ),
+    (
+        "Resultado",
+        "X/Y = controles que cumplen sobre los verificados; 'normativos' cuenta solo "
+        "los de nivel N, que son los obligatorios.",
+    ),
+]
+
+
 def mostrar_y_guardar(filas: list[dict[str, Any]], ctx: Contexto) -> Path:
     """Tabla en pantalla y matriz Markdown en Local_NoGit (evidencia)."""
     t = Table(title=f"Pre-auditoría · entorno {ctx.entorno}")
     for col in ("ID", "Área", "Control", "Nivel", "Estado", "Evidencia"):
         t.add_column(col)
+    vista = {True: "[green]✅ cumple[/]", False: "[red]❌ no cumple[/]", None: "⚪ no verificable"}
+    icono = {True: "✅", False: "❌", None: "⚪"}
     for f in filas:
-        estado = "[green]✅ cumple[/]" if f["cumple"] else "[red]❌ no cumple[/]"
-        t.add_row(f["id"], f["area"], f["control"], f["nivel"], estado, f["evidencia"])
+        t.add_row(f["id"], f["area"], f["control"], f["nivel"], vista[f["cumple"]], f["evidencia"])
     consola.print(t)
-    ok = sum(f["cumple"] for f in filas)
-    n_ok = sum(f["cumple"] for f in filas if f["nivel"] == "N")
-    n_tot = sum(f["nivel"] == "N" for f in filas)
-    consola.print(f"[bold]{ok}/{len(filas)} controles cumplen · normativos {n_ok}/{n_tot}[/]")
+    resumen = totales(filas)
+    consola.print(f"[bold]{resumen}[/]")
+    consola.print(
+        Panel(
+            "\n".join(f"[bold]{k}:[/] {v}" for k, v in LEYENDA),
+            title="Cómo leer la matriz",
+            border_style="blue",
+        )
+    )
     SALIDA.mkdir(parents=True, exist_ok=True)
     ruta = SALIDA / f"preauditoria_{ctx.entorno}_{datetime.now():%Y-%m-%d_%H%M}.md"
     lineas = [
         f"# Pre-auditoría de infraestructura — {ctx.entorno} — {datetime.now():%Y-%m-%d %H:%M}",
         "",
-        f"Resultado: **{ok}/{len(filas)} controles cumplen** (normativos {n_ok}/{n_tot}).",
+        f"Resultado: **{resumen}**.",
         "",
         "| ID | Área | Control | Nivel | Normas | Estado | Evidencia |",
         "|---|---|---|---|---|---|---|",
     ]
     lineas += [
         f"| {f['id']} | {f['area']} | {f['control']} | {f['nivel']} | {'; '.join(f['normas'])} | "
-        f"{'✅' if f['cumple'] else '❌'} | {f['evidencia']} |"
+        f"{icono[f['cumple']]} | {f['evidencia']} |"
         for f in filas
     ]
+    lineas += ["", "## Cómo leer la matriz", ""] + [f"- **{k}:** {v}" for k, v in LEYENDA]
     ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     consola.print(f"Matriz guardada: {ruta}")
     return ruta
