@@ -1,6 +1,7 @@
 """Informe HTML, CSV y borradores de mensajes."""
 
 import json
+import re
 
 import auditoria
 
@@ -23,8 +24,10 @@ def test_flujo_completo_desde_json(tmp_path, datos_lab):
         texto = (tmp_path / f"mensaje_para_{archivo}").read_text(encoding="utf-8")
         assert "| **Estado** | `nuevo` |" in texto
         assert "Hallazgos de la auditoría de seguridad (QA)" in texto
-    assert "## Mensaje 1 " in (tmp_path / "mensaje_para_Constanza_R1.md").read_text(
-        encoding="utf-8"
+    # El número sigue al último mensaje del buzón real (crece con el tiempo): solo su formato.
+    assert re.match(
+        r"## Mensaje \d+ — ",
+        (tmp_path / "mensaje_para_Constanza_R1.md").read_text(encoding="utf-8"),
     )
 
 
