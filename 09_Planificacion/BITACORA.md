@@ -1770,6 +1770,31 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   de madrugada. Discos antiguos y AMI guardados para revertir. El código de las EC2 sigue siendo el
   del 15-10 (actualización a `main` por coordinar con Cristian).
 
+### 2026-10-25 — Consola R4, línea base en QA, causa de los 429 de Meraki y dashboard de QA publicado (R4)
+- **Fase:** 7 — Testing / seguridad (QA; PRD sin cambios)
+- **Qué:** Consola R4 con inicio de sesión completo, reconexión de la sesión AWS (Amazon Web
+  Services), pre-auditoría, carga de línea base con respaldo y reversión, auditoría formal y cierre
+  (la opción 7 queda bloqueada). Línea base de QA: 27/28 controles (17/18 normativos), con el nuevo
+  control M7 sobre el consumo de la API (Application Programming Interface) de Meraki. Causa de los
+  errores 429: el extractor seguía sin fin una paginación repetida de `configurationChanges`
+  (≈ 25 700 solicitudes por hora); se corrigió el cliente (ritmo de 5/s, corte de paginación,
+  reintento con `Retry-After`, tope por corrida) y se agregó un candado para un solo pipeline a la
+  vez. Auditoría: la org se elige por nombre exacto y se eliminaron falsos positivos (OSPF en
+  interfaces pasivas, ISP simulados, comparación entre corridas). HTTPS del dashboard persistente
+  tras cada reinicio. Dashboard de QA publicado hasta el 29-10 (usuario de demo, fail2ban y cierre
+  automático). Semana anterior (7 commits): BGP (Border Gateway Protocol) y alta disponibilidad en
+  QA, topología automática, autenticación OSPF (Open Shortest Path First), marco normativo y
+  consola etapa A.
+- **Por qué:** dejar QA conforme a la línea base antes de la SoT (Source of Truth) y de las pruebas
+  de drift; los 429 dejaban sin datos al motor, al NOC y a la consola.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`, `config/settings.py`,
+  `tests/test_meraki.py`, `07_Pruebas/Auditoria_Seguridad/`, `07_Pruebas/Consola_R4/`,
+  `07_Pruebas/Linea_Base_Seguridad/` (`controles.yaml`, `MERAKI_API.md`, `qa_ec2/`),
+  `Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`, `Isidora_R3.md`, bitácora.
+- **Notas:** el commit del motor espera la revisión de Cristian antes de fusionar. La CI sigue en rojo
+  por el formato de 3 archivos ajenos a este cambio (pendiente del Mensaje 7 a Cristian). El acceso
+  público a QA se cierra el 30-10.
+
 ---
 
 ## Historial de fases (marcar al completar)

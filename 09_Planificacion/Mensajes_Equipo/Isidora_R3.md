@@ -544,3 +544,58 @@ Saludos,
 ---
 
 *Fin del mensaje 7.*
+
+## Mensaje 8 — Dashboard de QA con HTTPS publicado para revisión, y pendientes del NOC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-25 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | HTTPS con inicio de sesión listo en QA (opción para PRD), dashboard publicado hasta el 29-10 y temas del NOC |
+
+### Hola Isidora
+
+Te dejo en un solo mensaje lo que avanzamos en la sandbox (QA = Quality Assurance, ambiente de pruebas), sobre todo lo que tiene que ver con tu NOC (Network Operations Center). **En el lab (PRD = producción) no toqué nada.** Todo lo de QA tiene respaldo y reversión.
+
+### 1. Dashboard de QA publicado para que lo revises
+
+- Hasta el **29-10**, el dashboard de QA se puede abrir desde internet por HTTPS, con un usuario de demo. La dirección y la credencial te las paso por WhatsApp.
+- **Protecciones:** HTTPS obligatorio, inicio de sesión, bloqueo automático de la IP tras 5 intentos fallidos, límite de solicitudes por IP y cierre automático al término del plazo.
+- QA se enciende a pedido, para no gastar créditos de AWS (Amazon Web Services). Avísame cuándo quieres revisarlo y la enciendo.
+- **Lo que verás:** la topología propuesta (par de firewalls, núcleo con respaldo VRRP y módulo AAA detrás del núcleo), 12 equipos en sincronía, 0 con drift y el enlace "API Meraki OK".
+
+### 2. HTTPS con inicio de sesión: ya probado en QA (tu tarea para PRD)
+
+Lo que acordamos el 22-10 ya funciona en QA, así que te queda como opción lista para PRD:
+
+| Pieza | En QA | Para PRD |
+|-------|-------|----------|
+| HTTPS (TLS 1.2/1.3) y redirección de HTTP a HTTPS | ✅ | Igual |
+| Inicio de sesión (`auth_basic` de nginx) | ✅ | Igual, con usuarios propios |
+| Encabezados de seguridad (HSTS y otros) | ✅ | Igual |
+| Persistencia tras cada reinicio | ✅ | Necesaria: `bind-dashboard.sh` dejaba nginx solo en HTTP en cada arranque |
+| Certificado | Autofirmado (advertencia del navegador) | De una CA (Certificate Authority) real, por ejemplo Let's Encrypt con un dominio gratuito |
+
+Los scripts y las instrucciones están en `07_Pruebas/Linea_Base_Seguridad/qa_ec2/`. Te ayudo a aplicarlo en PRD cuando lo acordemos.
+
+### 3. Temas del NOC que siguen abiertos
+
+1. **"Sitio Duoc" → "AFP UNO":** en el NOC todavía aparece "Sitio Duoc · Meraki", en la topología y en el gráfico de la portada.
+2. **Acceso:** el NOC muestra `--profile cursor`. Cada uno trabaja con su perfil propio; ¿lo podemos sacar?
+3. **Propuesta (fase 3):** una vista de la topología por capas que se pueda expandir y contraer, para que el operador elija el nivel de detalle.
+
+### 4. Seguridad de tus cuentas
+
+- **Meraki:** el 2FA (doble verificación) ya es obligatorio en la organización, así que te lo pedirá en tu próximo inicio de sesión.
+- **AWS:** tu usuario aún no tiene MFA (Multi-Factor Authentication). Se activa en IAM → Credenciales de seguridad → Asignar dispositivo MFA. Es un control que exige la normativa para AFP.
+
+### 5. Licencia de Meraki
+
+Sigue en "License Required". Según el panel, el período de gracia llega hasta el 12-02-2027. ¿Pudiste confirmar de dónde salió esa extensión?
+
+**Siglas:** AAA = Authentication, Authorization and Accounting · AFP = Administradora de Fondos de Pensiones · HSTS = HTTP Strict Transport Security (obliga a usar HTTPS) · HTTPS = HTTP seguro, con cifrado · IAM = Identity and Access Management (usuarios de AWS) · TLS = Transport Layer Security (cifrado de HTTPS) · VRRP = Virtual Router Redundancy Protocol
+
+---
+
+*Fin del mensaje 8.*
