@@ -1842,6 +1842,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** `sw1` sigue en el modelo fijo como down (fantasma). Políticas
   iptables fwa/fwb/fw1 best-effort (apk DNS). Solo QA; lab PRD no tocado.
 
+### 2026-10-25 — QA: SoT del diff desde rama `qa/sot`
+- **Fase:** 7 — Testing / GitOps QA
+- **Qué:** Acordado que el Diff Engine en sandbox usa
+  `04_Source_of_Truth/` de la rama
+  [`qa/sot`](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth).
+  En EC2: `NETENFORCER_GIT_BRANCH=qa/sot` + sync. Corregido
+  `sync-sot-github-ec2.sh` para leer `.env` **antes** de resolver la rama
+  (antes quedaba siempre en `main`). Sync OK: frr r1–r4 con `${OSPF_KEY}`
+  y redes 10.3.x, `fw/fwa.rules`, `fw/fwb.rules`, meraki.
+- **Por qué:** separar SoT canónica PRD (`main`) de la línea base HA de QA.
+- **Archivos:** sandbox `.env` + SoT en disco; `sync-sot-github-ec2.sh`;
+  regla `r2-ambiente-qa-activo.mdc`; bitácora.
+- **Notas:** smoke `diff r1` con drift residual (p. ej. clave OSPF
+  sustituida en running vs marcador en SoT). PRD no tocado.
+
 ---
 
 ## Historial de fases (marcar al completar)
