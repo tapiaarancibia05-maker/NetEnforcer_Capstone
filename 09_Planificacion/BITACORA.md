@@ -1827,6 +1827,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** `healthy=false` sigue por VPN Meraki QA (IPsec DOWN, conocido).
   Propuesta HA queda en backups locales de la sandbox, no destruida del disco.
 
+### 2026-10-25 — QA: restaurar topología HA (vista UNO AFP)
+- **Fase:** 7 — Testing / sandbox QA
+- **Qué:** Tras el alineamiento canónico, el dashboard HA de sandbox no
+  mostraba `isp1`/`fwa`/`acc*`. Se volvió a desplegar `lab.clab.yml.ha2` +
+  configs `propuesta_ha/frr`, y se restauró
+  `/root/respaldo-ha2-20261024-0233/topology_service.py` (el sync de `main`
+  había dejado el servicio canónico sin zona `perimetro`). API: 25 nodos,
+  `fwa`/`fwb` en `perimetro`, `missing=[]`, OSPF Full en r1 hacia fwa/fwb.
+- **Por qué:** la UI `HA_LAYOUT` solo aplica si la API trae nodos
+  `zone=perimetro`; hace falta lab HA + topology_service HA juntos.
+- **Archivos:** EC2 sandbox lab + `topology_service.py` (backup canónico
+  `.canonical-bak-*`); bitácora.
+- **Notas:** `sw1` sigue en el modelo fijo como down (fantasma). Políticas
+  iptables fwa/fwb/fw1 best-effort (apk DNS). Solo QA; lab PRD no tocado.
+
 ---
 
 ## Historial de fases (marcar al completar)
