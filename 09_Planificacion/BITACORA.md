@@ -1812,6 +1812,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** PRD no marca `NETENFORCER_AMBIENTE` en `.env` (esperado).
   Siguiente backlog: T4 atribución por línea; T5 resto buzón Giovanni.
 
+### 2026-10-25 — QA: restaurar core OSPF canónico (sw1)
+- **Fase:** 7 — Testing / ambientes (QA)
+- **Qué:** En sandbox el core OSPF salía en rojo porque corría la topología
+  HA experimental (`lab.clab.yml.ha*`: `sw1` reconvertido a `acc3`; sin
+  contenedor `sw1`). Se respaldó esa topo, se copió desde el lab canónico
+  `lab.clab.yml` + SoT FRR (`r1`–`r4`/`sw1`) y se redeployó con
+  `deploy-lab-merged-ec2.sh`. Resultado: `ospfAdjUp=6/6`, `sw1` up, enlaces
+  r3–sw1 y r4–sw1 en Full.
+- **Por qué:** el dashboard (`topology_service`) modela el core canónico con
+  `sw1`; QA/PRD deben coincidir (convivencia).
+- **Archivos:** EC2 sandbox `/opt/netenforcer/lab/` (yml + sot/frr); backup
+  `lab.clab.yml.ha-backup-*`; bitácora.
+- **Notas:** `healthy=false` sigue por VPN Meraki QA (IPsec DOWN, conocido).
+  Propuesta HA queda en backups locales de la sandbox, no destruida del disco.
+
 ---
 
 ## Historial de fases (marcar al completar)
