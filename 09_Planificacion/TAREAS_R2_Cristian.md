@@ -20,8 +20,8 @@
 
 | # | Prioridad | Tarea | Mensaje | Hecho cuando |
 |---|-----------|--------|---------|--------------|
-| **T1** | P0 | CI verde: `black` en 3 archivos tuyos + PR | R4 #7 | `en_curso` — rama `fix/black-lint-r2-t1` (black 24.4.2) |
-| **T2** | P0 | Publicar NOC nuevo en **lab** (`index.html`) | R3 #5 | `http://lab/` muestra Eventos de auditoría |
+| **T1** | P0 | CI verde: `black` en 3 archivos tuyos + PR | R4 #7 | `completada` — PR #11 mergeada (`2adb9cb`) |
+| **T2** | P0 | Publicar NOC nuevo en **lab** (`index.html`) | R3 #5 | `completada` — 2026-10-25 en `/var/www/.../index.html` |
 | **T3** | P1 | Desplegar `main` en **QA** (sandbox), validar motor, luego **PRD** (lab) | R4 #9 | EC2 con código ≥ 17-10; pipeline/diff OK |
 | **T4** | P1 | API atribución **por línea** (`changes[]`: user, sourceIp, ts, …) | R3 #5 | Isidora deja de ver «No identificado» en Usuario/IP |
 | **T5** | P1 | Responder buzón Giovanni: OK despliegue PRD; Meraki key RO; `-AwsProfile` | R4 #6/#9 | Mensajes 6–9 en seguimiento / `leído` con notas |
