@@ -588,7 +588,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-23 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierre del punto 1 del Mensaje 8 y coordinación para actualizar el código de las EC2 |
 
 ### Hola Cristian
@@ -646,6 +646,17 @@ En palabras simples, tres cosas para todos:
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho (punto 3.1 / T3):** sync SSM 21/21 de `main` en QA (sandbox) y
+  después PRD (lab). Smoke: CLI `sot`/`extract`/`diff`, import
+  `meraki_devices`, API `/api/devices` con 11 equipos (incl. hijos
+  `meraki-<serial>`), sync-sot con `x-access-token`. QA:
+  `NETENFORCER_AMBIENTE=qa`; PRD r1 sin drift en el smoke.
+- **Pendiente (T5 / resto msg):** clave Meraki RO en EC2; respuesta formal
+  a puntos abiertos de msgs 6 y 8 (HTTPS dashboard, IAM propio, etc.).
+- **Pendiente (T8):** primera foto SoT cuando R4 avise topología/auditorías.
 
 ---
 

@@ -1797,6 +1797,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** EC2 lab www; `Cristian_R2.md`; `TAREAS_R2_Cristian.md`; bitácora.
 - **Notas:** backup `index.html.bak-20261025`. Siguiente: T3 deploy `main` QA→PRD.
 
+### 2026-10-25 — T3: `main` desplegado en QA y PRD
+- **Fase:** 7 — Testing / ambientes
+- **Qué:** Sync SSM de app code (21/21 batches) primero en sandbox (QA =
+  `i-030df5c146b501406`), smoke OK (`sot` CLI, `meraki_devices`, extract+diff
+  r1, `/api/devices` n=11 con hijos Meraki, `NETENFORCER_AMBIENTE=qa`). Luego
+  mismo sync en lab (PRD = `i-074bb42f940068d89`): API active, r1 sin drift,
+  n=11 devices, sync-sot con `x-access-token`.
+- **Por qué:** Mensaje 9 Giovanni — código EC2 aún del 15-10; actualizar
+  QA→validar→PRD.
+- **Archivos:** EC2 `/opt/netenforcer/app` (ambas); batches
+  `ssm-sync-app-code-*.json`; `TAREAS_R2_Cristian.md`; `Cristian_R2.md`
+  (msg 9 seguimiento); bitácora.
+- **Notas:** PRD no marca `NETENFORCER_AMBIENTE` en `.env` (esperado).
+  Siguiente backlog: T4 atribución por línea; T5 resto buzón Giovanni.
+
 ---
 
 ## Historial de fases (marcar al completar)
