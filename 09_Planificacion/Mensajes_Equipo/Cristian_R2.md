@@ -312,7 +312,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-21 |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dejar `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` como vista del lab |
 
 ### Hola Cristian
@@ -363,6 +363,17 @@ ahora es: ec2-gw → túnel → **Router ISP** → **MX100_Primario / MX100_Secu
 HA») → Perimetral 1 bajo el Primario y Perimetral 2 bajo el Secundario. El nodo `meraki` de la API
 ya no se dibuja como un tercer MX: su drift (VLAN/VPN de la red) se ve en la etiqueta del par HA.
 No cambia nada en la API; probé las 4 rutas y todos los campos contra el lab.
+
+---
+
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho:** publicado `NetEnforcer_Dashboard.html` como
+  `/var/www/netenforcer-dashboard/index.html` en `netenforcer-lab`
+  (backup `index.html.bak-20261025`). HTTP 200; vista Eventos de auditoría
+  presente. URL: `http://54.166.12.174/`.
+- **Pendiente motor:** `GET /api/attribution` → lista `changes` por línea
+  (Usuario / IP origen) — backlog **T4**.
 
 ---
 
@@ -461,7 +472,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-22 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Correr `black` en 3 archivos para que el job `lint` vuelva a verde |
 
 ### Hola Cristian
@@ -502,6 +513,13 @@ Gracias. Respóndeme aquí cuando quede.
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho:** `black==24.4.2` en los 3 archivos + `topology_service.py`
+  (necesario para que `black --check src tests` pase). PR #11 mergeada a
+  `main` (`2adb9cb`). Commit sin `Co-authored-by: Cursor`.
+- CI `lint` + tests 3.10/3.11 en verde en la PR.
 
 ---
 
