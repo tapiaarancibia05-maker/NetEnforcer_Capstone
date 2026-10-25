@@ -1770,6 +1770,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   de madrugada. Discos antiguos y AMI guardados para revertir. El código de las EC2 sigue siendo el
   del 15-10 (actualización a `main` por coordinar con Cristian).
 
+### 2026-10-25 — Backlog R2 desde mensajes 5–9
+- **Fase:** 5/7 — Automatización + testing
+- **Qué:** Actualizado `TAREAS_R2_Cristian.md` con backlog priorizado T1–T9
+  (CI black, publicar NOC lab, deploy QA→PRD, atribución por línea, etc.).
+- **Por qué:** mensajes `nuevo` de Isidora y Giovanni definen el trabajo
+  siguiente; promote queda como archivo completado.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** lab y sandbox estaban `running` al armar el backlog.
+
+### 2026-10-25 — T1: black 24.4.2 en 3 archivos R2 + backlog en PR
+- **Fase:** 7 — CI / testing
+- **Qué:** Formateo con `black==24.4.2` de `syslog_lab.py`, `service.py`,
+  `meraki_devices.py`. Rama `fix/black-lint-r2-t1` + PR (regla: no push
+  directo a `main`). Incluye backlog T1–T9 en `TAREAS_R2_Cristian.md`.
+- **Por qué:** Mensaje 7 Giovanni — job `lint` en rojo desde 17-10.
+- **Archivos:** los 3 `.py` citados; `TAREAS_R2_Cristian.md`; bitácora.
+- **Notas:** sin lógica cambiada; solo formato.
+
 ---
 
 ## Historial de fases (marcar al completar)

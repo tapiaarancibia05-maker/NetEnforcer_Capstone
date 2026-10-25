@@ -552,23 +552,27 @@ def _load_dynamic_meraki_nodes() -> tuple[list[dict], list[dict]]:
         if node_id in existing_ids:
             continue
         kind = "meraki-switch" if model.startswith("MS") else "meraki"
-        nodes.append({
-            "id": node_id,
-            "kind": kind,
-            "label": name,
-            "role": model,
-            "mgmt": "",
-            "zone": "wan",
-        })
-        links.append({
-            "id": f"{node_id}-link",
-            "a": "meraki",
-            "b": node_id,
-            "kind": "meraki",
-            "aIf": "",
-            "bIf": "",
-            "subnet": model,
-        })
+        nodes.append(
+            {
+                "id": node_id,
+                "kind": kind,
+                "label": name,
+                "role": model,
+                "mgmt": "",
+                "zone": "wan",
+            }
+        )
+        links.append(
+            {
+                "id": f"{node_id}-link",
+                "a": "meraki",
+                "b": node_id,
+                "kind": "meraki",
+                "aIf": "",
+                "bIf": "",
+                "subnet": model,
+            }
+        )
     return nodes, links
 
 
@@ -611,7 +615,9 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     for meta in _all_nodes:
         node_id = meta["id"]
         running = running_map[node_id]
-        container = None if meta.get("kind") in ("meraki", "meraki-switch") else f"{_CLAB_PREFIX}-{node_id}"
+        container = (
+            None if meta.get("kind") in ("meraki", "meraki-switch") else f"{_CLAB_PREFIX}-{node_id}"
+        )
 
         mon = monitored.get(node_id)
         if mon is not None:
