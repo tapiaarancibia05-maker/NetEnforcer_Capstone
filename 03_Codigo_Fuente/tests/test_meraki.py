@@ -97,6 +97,49 @@ def test_get_concatena_paginas() -> None:
     assert session.headers["X-Cisco-Meraki-API-Key"] == "secret-key"
 
 
+def test_paginacion_que_se_repite_se_corta() -> None:
+    """Caso real (24-10-2026): configurationChanges devuelve un `next` a la misma página."""
+    base = "https://api.meraki.com/api/v1/organizations/1/configurationChanges"
+    repetida = f"{base}?startingAfter=2026-10-24T05:25:09Z"
+    cambio = {"ts": "2026-10-24T05:25:09Z", "label": "L3"}
+    session = _Session(
+        {
+            base: [_Response([{"ts": "t0"}, cambio], next_url=repetida)],
+            repetida: [_Response([cambio], next_url=repetida) for _ in range(3)],
+        }
+    )
+    client = MerakiDashboard("secret-key", session=session, max_rps=0)
+    assert client.get("/organizations/1/configurationChanges") == [{"ts": "t0"}, cambio]
+    assert len(session.calls) == 2  # antes: infinitas (miles de solicitudes por corrida)
+
+
+def test_429_reintenta_con_espera_creciente_y_tiene_tope() -> None:
+    """Respeta Retry-After con espera creciente y no reintenta sin fin."""
+    url = "https://api.meraki.com/api/v1/organizations"
+    session = _Session(
+        {url: [_Response({}, status=429, headers={"Retry-After": "2"}) for _ in range(3)]}
+    )
+    client = MerakiDashboard("secret-key", session=session, max_rps=0, max_attempts=3)
+    esperas: list[float] = []
+    client._sleep = esperas.append  # type: ignore[method-assign]
+    with pytest.raises(MerakiApiError) as exc:
+        client.get("/organizations")
+    assert exc.value.status == 429 and len(session.calls) == 3
+    assert 2 <= esperas[0] < 2.6 and 4 <= esperas[1] < 4.6
+
+
+def test_tope_de_solicitudes_por_corrida() -> None:
+    """Un error de lógica no puede convertirse en miles de consultas a la org."""
+    url = "https://api.meraki.com/api/v1/organizations"
+    session = _Session({url: [_Response([{"id": "1"}]) for _ in range(3)]})
+    client = MerakiDashboard("secret-key", session=session, max_rps=0, max_requests=2)
+    client.get("/organizations")
+    client.get("/organizations")
+    with pytest.raises(MerakiApiError, match="tope"):
+        client.get("/organizations")
+    assert session.headers["User-Agent"].startswith("NetEnforcer/")
+
+
 def test_get_optional_404_es_none() -> None:
     """Una red sin VLANs no tumba la extracción."""
     session = _Session(
