@@ -1,4 +1,4 @@
-# Catálogo de controles de la línea base — NetEnforcer (R4) · v0.3 · 24-10-2026
+# Catálogo de controles de la línea base — NetEnforcer (R4) · v0.4 · 24-10-2026 (+M7 consumo API)
 # Fuente única para la pre-auditoría (consola R4, opción 4) y la carga de línea base (opción 5).
 # nivel: N = normativo (exigido por una norma aplicable) · B = buena práctica.
 # normas: ver MARCO_NORMATIVO.md (Ley 21.663, NCG 278 SP, Ley 21.719, Ley 21.459) + ISO 27001:2022,
@@ -68,3 +68,5 @@ controles:
      normas: ["NCG 278 D.6 b", "CIS 8.9"], verificacion: meraki_eventos}
   - {id: M6, area: Meraki, equipos: [mx, ms], nivel: B, control: "Firmware en versión estable",
      normas: ["NCG 278 D.6 d", "CIS 7.3"], verificacion: meraki_firmware}
+  - {id: M7, area: Meraki, equipos: [api], nivel: B, control: "Consumo de la API bajo el límite de la org (≤ 1 % de respuestas 429 en 1 h)",
+     normas: ["NCG 278 D.9", "ISO 27001 A.8.6", "NIST CSF PR.IR-04"], verificacion: meraki_api_sana}
