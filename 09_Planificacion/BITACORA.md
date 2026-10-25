@@ -1788,6 +1788,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** los 3 `.py` citados; `TAREAS_R2_Cristian.md`; bitácora.
 - **Notas:** sin lógica cambiada; solo formato.
 
+### 2026-10-25 — T1 mergeada + T2 NOC publicado en lab
+- **Fase:** 5/7 — UI + CI
+- **Qué:** PR #11 mergeada a `main` (`2adb9cb`). Dashboard NOC Isidora
+  publicado en lab (`/var/www/netenforcer-dashboard/index.html`); HTTP 200
+  y sección Eventos de auditoría. Msgs 5 y 7 → `leído` con seguimiento.
+- **Por qué:** cerrar T1/T2 del backlog R2.
+- **Archivos:** EC2 lab www; `Cristian_R2.md`; `TAREAS_R2_Cristian.md`; bitácora.
+- **Notas:** backup `index.html.bak-20261025`. Siguiente: T3 deploy `main` QA→PRD.
+
 ---
 
 ## Historial de fases (marcar al completar)
