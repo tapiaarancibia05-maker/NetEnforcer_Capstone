@@ -83,6 +83,16 @@ topology:
       # Directorio creado por deploy / install-syslog-persist-ec2.sh
       binds:
         - /opt/netenforcer/lab/syslog/logs:/var/log
+    # --- Proveedores de Internet simulados (BGP de borde, R4) ---
+    # Externos a AFP UNO: no están en la SoT ni en el inventario de NetEnforcer.
+    isp1:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.61
+    isp2:
+      kind: linux
+      image: quay.io/frrouting/frr:10.0.0
+      mgmt-ipv4: 172.20.20.62
 
   links:
     # --- Core FRR (sin cambios) ---
@@ -99,3 +109,6 @@ topology:
     - endpoints: ["fw1:eth2", "r1:eth4"]
     - endpoints: ["fw1:eth3", "radius:eth1"]
     - endpoints: ["fw1:eth4", "syslog:eth1"]
+    # --- BGP de borde: r1 ↔ isp1 (AS 65100), r2 ↔ isp2 (AS 65200) ---
+    - endpoints: ["r1:eth5", "isp1:eth1"]
+    - endpoints: ["r2:eth4", "isp2:eth1"]

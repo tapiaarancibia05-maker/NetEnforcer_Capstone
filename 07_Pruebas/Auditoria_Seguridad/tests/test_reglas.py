@@ -241,3 +241,22 @@ def test_meraki_firmware_igual_no_se_marca(datos_lab):
     for d in m["dispositivos"]["datos"]:
         d["firmware"] = "wired-18-107"
     assert "MRK-22" not in _por_id(reglas_meraki(m))
+
+
+def test_frr_pasivas_y_loopback_no_exigen_autenticacion(datos_lab):
+    c = datos_lab["ec2"]["contenedores"]["lista"][0]
+    c["detalle"]["running"] = (
+        "frr version 10.0.0\nhostname r1\nlog syslog informational\n"
+        "interface eth1\n ip address 10.1.12.1/24\n ip ospf authentication message-digest\n"
+        "exit\ninterface eth3\n ip address 10.20.1.1/24\n ip ospf passive\nexit\n"
+        "interface lo\n ip address 10.255.0.1/32\nexit\n"
+        "router ospf\n network 10.1.12.0/24 area 0\n network 10.20.1.0/24 area 0\n"
+        " network 10.255.0.1/32 area 0\nexit\n"
+    )
+    assert _por_id(evaluar(datos_lab))["FRR-01-r1"].estado == "cumple"
+
+
+def test_isp_simulados_no_se_auditan(datos_lab):
+    c = datos_lab["ec2"]["contenedores"]["lista"][0]
+    c["nodo"] = "isp1"
+    assert not [h for h in evaluar(datos_lab) if h.equipo == "isp1"]

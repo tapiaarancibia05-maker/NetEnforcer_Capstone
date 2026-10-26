@@ -114,9 +114,11 @@ def recolectar(cliente: MerakiLectura, org_nombre: str, red_nombre: str, aviso=p
         return d if ok else None
 
     orgs = guardar("organizaciones", "/organizations") or []
-    org = next((o for o in orgs if o.get("name") == org_nombre), orgs[0] if orgs else None)
+    # Sin respaldo a la primera org: la key también ve la org antigua y se auditaría la equivocada.
+    org = next((o for o in orgs if o.get("name") == org_nombre), None)
     if not org:
-        r["no_verificable"] = "La API key no tiene acceso a ninguna organización."
+        visibles = ", ".join(str(o.get("name")) for o in orgs) or "ninguna"
+        r["no_verificable"] = f"No se encontró la org '{org_nombre}' (visibles: {visibles})."
         return r
     oid = org["id"]
     r["org"] = {"id": oid, "nombre": org.get("name"), "api_habilitada": org.get("api")}

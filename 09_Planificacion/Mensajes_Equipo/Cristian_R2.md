@@ -830,6 +830,8 @@ Cualquier duda, escríbanme por aquí o por WhatsApp.
 Saludos,
 **Giovanni (R4)**
 
+**Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · PR = Pull Request (solicitud de integración)
+
 ### Seguimiento R2 (2026-10-25)
 
 - **Hecho:** sandbox con `NETENFORCER_GIT_BRANCH=qa/sot`; sync SoT OK
