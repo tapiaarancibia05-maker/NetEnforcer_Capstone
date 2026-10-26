@@ -387,7 +387,7 @@ No cambia nada en la API; probé las 4 rutas y todos los campos contra el lab.
 |-------|--------|
 | **Fecha** | 2026-10-22 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por la tanda del 17-10; re-auditoría y pendientes |
 
 ### Hola Cristian
@@ -459,6 +459,21 @@ IAM = Identity and Access Management (usuarios y permisos de AWS).
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-25)
+
+- **IAM / `Cursor`:** paso a mi usuario IAM propio para operación diaria;
+  objetivo retirar `Cursor` cuando MFA + keys propias estén listas (antes
+  del 30-10 si alcanza; si no, lo cerramos en la reunión). CloudTrail debe
+  atribuir a persona.
+- **IPsec UDP 500/4500:** elijo la **opción 1** (el sync de IP del MX
+  actualice también el SG), cuando Constanza termine el ajuste del túnel
+  nuevo. Mientras, no hardcodear la WAN en el repo.
+- **`-AwsProfile` en los 12 scripts:** sí — prepáralo tú en una PR (default
+  `cursor` para no romper) y yo la reviso.
+- **Código EC2 / PR:** regla de equipo OK (solo PR, sin `Co-authored-by:
+  Cursor`). Despliegue `main` QA→PRD ya hecho el 25-10 (T3); lo fino del
+  motor HA/Meraki queda en PR #10.
 
 ---
 
@@ -533,7 +548,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-22 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Separar el SG de la sandbox del SG del lab; opciones para el dashboard |
 
 ### Hola Cristian
@@ -576,6 +591,15 @@ tiene acceso físico. La corrección de la WAN (Wide Area Network) estática de 
 Saludos,
 **Giovanni (R4)**
 
+### Seguimiento R2 (2026-10-25)
+
+- **SG QA:** punto 1 cerrado por ti en el Mensaje 9
+  (`security-netenforcer-qa`) — OK.
+- **Dashboard PRD solo HTTPS + login:** **sí**, lo llevamos a PRD cuando el
+  piloto de QA (HTTPS/auth/fail2ban) esté estable. Coordinamos con Isidora
+  cómo se muestra la demo (URL/credenciales fuera de Git).
+- **Corrección DC AFP UNO:** anotado; WAN estática del MX depende de Isidora.
+
 ---
 
 *Fin del mensaje 8.*
@@ -588,7 +612,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-23 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierre del punto 1 del Mensaje 8 y coordinación para actualizar el código de las EC2 |
 
 ### Hola Cristian
@@ -647,6 +671,20 @@ En palabras simples, tres cosas para todos:
 Saludos,
 **Giovanni (R4)**
 
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho (punto 3.1 / T3):** sync SSM 21/21 de `main` en QA (sandbox) y
+  después PRD (lab). Smoke: CLI `sot`/`extract`/`diff`, import
+  `meraki_devices`, API `/api/devices` con 11 equipos (incl. hijos
+  `meraki-<serial>`), sync-sot con `x-access-token`.
+- **Clave Meraki RO en EC2 (punto 3.3):** **sí** — clave de solo lectura /
+  cuenta de servicio por ambiente; cambios en Meraki con clave personal.
+  Diseño SSM en `MERAKI_API.md`; lo vemos juntos (también msg 10).
+- **Primera foto SoT (punto 3.2 / T8):** espero tu aviso cuando topología +
+  auditorías estén listas; en QA la SoT activa es `qa/sot` (msg 11).
+- **Msgs 6 y 8:** respondidos en sus seguimientos (IAM, IPsec opt.1,
+  `-AwsProfile`, HTTPS PRD).
+
 ---
 
 *Fin del mensaje 9.*
@@ -657,7 +695,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Bucle infinito del extractor de Meraki (causa de los 429), correcciones de la auditoría a tu cargo y decisiones para PRD |
 
 ### Hola Cristian
@@ -719,6 +757,36 @@ Para que el equipo revise los cambios, el dashboard de QA queda en internet **ha
 
 **Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · HTTPS = HTTP seguro, con cifrado · SHA = Secure Hash Algorithm · SSH = Secure Shell · VPC = Virtual Private Cloud (red privada en AWS)
 
+### Seguimiento R2 (2026-10-25)
+
+- **Motor PR #10 (3 commits):** apruebo
+  `8d1c6d3` (cliente Meraki 429/ritmo/tope),
+  `97fdb51` (normalize `${OSPF_KEY}` + org/modo API — evita drift falso
+  r1–r4) y
+  `5bdb06b` (topology desde containerlab + severidad BGP). Comentario
+  ampliado en la PR. Preferible merge a `main` pronto para que un sync de
+  `main` en QA no pise estas correcciones.
+- **Decisiones (punto 4):**
+  1. Sí — arreglo Meraki (y motor asociado) a `main`.
+  2. Candado `flock` **dentro** de `netenforcer-pipeline-ec2.sh`.
+  3. Identidad Meraki RO + key en SSM Parameter Store: de acuerdo.
+  4. `deploy-ec2-app.ps1`: **siempre QA primero, luego PRD** con OK R2.
+     `sot_registry` por ambiente: **sí** — en QA inventariar `fwa`/`fwb` y
+     **sin** `sw1`; lo tomo yo tras el merge de #10 (o en PR corta).
+  5. CI: **`black==24.4.2`** (no 26.x).
+- **Auditoría a mi cargo (punto 2) — qué tomo y cuándo:**
+  | Hallazgo | Cuándo |
+  |----------|--------|
+  | RADIUS secreto de ejemplo | Antes del 30-10 (rotar + `Crypt-Password` como en QA) |
+  | Secretos en repo (2 archivos) | Al recibir detalle por WhatsApp; PR inmediata |
+  | Syslog sin rotación | Antes del 30-10 (logrotate / retención en host) |
+  | MFA + retirar `Cursor` | En curso; cierre meta reunión 30-10 |
+  | Keys >90d / GuardDuty / password policy / VPC Flow Logs | Plan con R4 post-reunión (media) |
+  | Puerto abierto en SG lab | Con HTTPS PRD (msg 8) — mismo paquete |
+  | `main` sin protección / CODEOWNERS / presupuesto | Baja; lo vemos el 30-10 |
+- **Nota QA:** drift Meraki `organization DuocUC` → `meraki_org_id`; drift
+  r1–r4 por `${OSPF_KEY}` → se cierra con `97fdb51` al redesplegar.
+
 ---
 
 *Fin del mensaje 10.*
@@ -729,7 +797,7 @@ Para que el equipo revise los cambios, el dashboard de QA queda en internet **ha
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dónde revisar la SoT de QA y cómo coordinar cambios en QA |
 
 ### Hola Cristian
@@ -763,6 +831,17 @@ Saludos,
 **Giovanni (R4)**
 
 **Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · PR = Pull Request (solicitud de integración)
+
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho:** sandbox con `NETENFORCER_GIT_BRANCH=qa/sot`; sync SoT OK
+  (`fw/fwa.rules`, `fw/fwb.rules`, frr HA con `${OSPF_KEY}`).
+- **Acuerdo:** diffs/promotes en QA solo vs `qa/sot`; no redesplegar ni
+  tocar equipos HA sin avisar a R4.
+- **Nota:** r1–r4 vs SoT = drift solo por marcador `${OSPF_KEY}` vs clave
+  aplicada (esperado). fw1 con drift real de iptables. fwa/fwb aún fuera
+  del inventario Nornir (sin extract).
+- **Promote** `qa/sot` → `main`: cuando el equipo lo decida.
 
 ---
 
