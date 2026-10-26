@@ -1,4 +1,11 @@
-"""Registro de hosts monitoreados y rutas de su Source of Truth."""
+"""Registro de hosts monitoreados y rutas de su Source of Truth.
+
+El inventario SoT depende del ambiente (`NETENFORCER_AMBIENTE`):
+
+- **prd / vacío:** lab canónico — r1–r4, sw1, fw1, meraki.
+- **qa:** sandbox HA — r1–r4, isp1/isp2, fw1, fwa, fwb, meraki (sin sw1;
+  fwa/fwb iptables en ``fw/``; isp FRR/BGP; MX/MS vía extract Meraki).
+"""
 
 from __future__ import annotations
 
@@ -24,8 +31,8 @@ class SotEntry:
         return settings.sot_root / self.relative_path
 
 
-# Hosts con SoT activa (orden estable para CLI y dashboard).
-SOT_ENTRIES: tuple[SotEntry, ...] = (
+# Lab canónico (PRD) y default si no hay ambiente.
+_SOT_PRD: tuple[SotEntry, ...] = (
     SotEntry("r1", "frr", "frr/r1.conf"),
     SotEntry("r2", "frr", "frr/r2.conf"),
     SotEntry("r3", "frr", "frr/r3.conf"),
@@ -35,15 +42,47 @@ SOT_ENTRIES: tuple[SotEntry, ...] = (
     SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
 )
 
+# Sandbox QA (topo HA): sin sw1; ISP + firewalls perimetrales + Meraki (MX/MS).
+_SOT_QA: tuple[SotEntry, ...] = (
+    SotEntry("r1", "frr", "frr/r1.conf"),
+    SotEntry("r2", "frr", "frr/r2.conf"),
+    SotEntry("r3", "frr", "frr/r3.conf"),
+    SotEntry("r4", "frr", "frr/r4.conf"),
+    SotEntry("isp1", "frr", "frr/isp1.conf"),
+    SotEntry("isp2", "frr", "frr/isp2.conf"),
+    SotEntry("fw1", "iptables", "fw1/fw1.rules"),
+    SotEntry("fwa", "iptables", "fw/fwa.rules"),
+    SotEntry("fwb", "iptables", "fw/fwb.rules"),
+    SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
+)
 
-def get_entry(host_id: str) -> SotEntry | None:
-    """Busca entrada por id de inventario."""
-    for entry in SOT_ENTRIES:
+
+def _ambiente(settings: Settings | None = None) -> str:
+    settings = settings or get_settings()
+    return (settings.netenforcer_ambiente or "").strip().lower()
+
+
+def iter_entries(settings: Settings | None = None) -> tuple[SotEntry, ...]:
+    """Entradas SoT del ambiente activo.
+
+    Args:
+        settings: Settings opcionales (tests).
+
+    Returns:
+        Tupla estable de ``SotEntry`` para CLI, pipeline y dashboard.
+    """
+    if _ambiente(settings) == "qa":
+        return _SOT_QA
+    return _SOT_PRD
+
+
+# Compat: importadores antiguos que leen SOT_ENTRIES directamente.
+SOT_ENTRIES: tuple[SotEntry, ...] = _SOT_PRD
+
+
+def get_entry(host_id: str, settings: Settings | None = None) -> SotEntry | None:
+    """Busca entrada por id de inventario en el ambiente activo."""
+    for entry in iter_entries(settings):
         if entry.host_id == host_id:
             return entry
     return None
-
-
-def iter_entries() -> tuple[SotEntry, ...]:
-    """Todas las entradas SoT."""
-    return SOT_ENTRIES

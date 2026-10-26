@@ -736,7 +736,7 @@ def pull_and_diff(settings: Settings, timespan_seconds: int = 86400) -> MerakiRe
         previous = json.loads(latest.read_text(encoding="utf-8"))
     diff = diff_snapshots(previous, current)
     config_text = snapshot_to_text(current)
-    entry = get_entry("meraki")
+    entry = get_entry("meraki", settings)
     sot_path = entry.resolve(settings) if entry is not None else None
     sot_text = ""
     if sot_path is not None and sot_path.is_file():

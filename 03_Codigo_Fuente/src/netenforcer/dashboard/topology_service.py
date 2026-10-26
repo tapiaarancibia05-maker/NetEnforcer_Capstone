@@ -581,6 +581,7 @@ def _link_state(
 ) -> tuple[str, str]:
     """Estado de un enlace: ``up`` | ``degraded`` | ``down`` | ``unknown`` + detalle."""
     if link["kind"] == "vpn":
+        # QA (plan C): sin túnel IPsec; el enlace refleja lectura fresca de la API Meraki.
         if vpn.get("mode") == "api":
             return ("up", "API Meraki OK") if vpn.get("apiOk") else ("down", "API Meraki sin datos")
         if vpn.get("established"):
@@ -888,6 +889,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
             **vpn,
             "mode": "api",
             "apiOk": fresh,
+            "established": fresh,  # UI legado que mira established
             "detail": "API Meraki OK (sin túnel)" if fresh else "API Meraki sin datos recientes",
         }
     e2e = _dataplane_ping_ok()
@@ -896,7 +898,10 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     for link in _all_links:
         state, detail = _link_state(link, running_map, ospf_map, vpn, iface_map)
         up: bool | None = True if state == "up" else None if state == "unknown" else False
-        links.append({**link, "state": state, "up": up, "detail": detail})
+        item = {**link, "state": state, "up": up, "detail": detail}
+        if link.get("id") == "meraki-lab" and vpn.get("mode") == "api":
+            item["subnet"] = "API Meraki"
+        links.append(item)
 
     sync_count = sum(1 for n in nodes if n["driftStatus"] == "sync")
     drift_count = sum(1 for n in nodes if n["driftStatus"] == "drift")

@@ -10,6 +10,7 @@ import pytest
 from netenforcer.extractor.meraki import (
     MerakiApiError,
     MerakiDashboard,
+    collect_snapshot,
     config_line_diff,
     diff_snapshots,
     pick_active_mx_public_ip,
@@ -417,6 +418,30 @@ def test_texto_incluye_ip_vpn_y_omite_la_psk() -> None:
     diff = config_line_diff(snapshot, moved)
     assert "- appliance-ip 192.168.128.1" in diff
     assert "+ appliance-ip 192.168.128.9" in diff
+
+
+def test_collect_snapshot_filtra_por_organization_id() -> None:
+    """Con MERAKI_ORG_ID solo se consulta esa organización (QA/PRD aislados)."""
+    base = "https://api.meraki.com/api/v1"
+    session = _Session(
+        {
+            f"{base}/organizations": [
+                _Response([{"id": "111", "name": "A"}, {"id": "222", "name": "B"}])
+            ],
+            f"{base}/organizations/222/networks": [_Response([])],
+            f"{base}/organizations/222/configurationChanges?timespan=60&perPage=100": [
+                _Response([])
+            ],
+            f"{base}/organizations/222/devices": [_Response([])],
+            f"{base}/organizations/222/appliance/vpn/thirdPartyVPNPeers": [
+                _Response({"peers": []})
+            ],
+        }
+    )
+    client = MerakiDashboard("fake-key", session=session)
+    snap = collect_snapshot(client, timespan_seconds=60, organization_id="222")
+    assert [o["id"] for o in snap["organizations"]] == ["222"]
+    assert all("/organizations/111/" not in url for url in session.calls)
 
 
 class _ClienteDosOrgs:
