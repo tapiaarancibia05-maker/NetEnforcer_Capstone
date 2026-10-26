@@ -9,6 +9,7 @@ from nornir import InitNornir
 from nornir.core.task import Result, Task
 
 from netenforcer.config.settings import Settings
+from netenforcer.diff_engine.normalize import ocultar_secretos
 from netenforcer.extractor.frr import FrrExtractor
 from netenforcer.extractor.iptables import IptablesExtractor
 from netenforcer.extractor.srlinux import SrlinuxExtractor
@@ -94,7 +95,8 @@ def extract_hosts(host_names: list[str], settings: Settings) -> list[str]:
             logger.error("Extract fallo en %s", hostname)
             continue
         path = output_dir / f"{hostname}_{stamp}.txt"
-        path.write_text(str(first.result), encoding="utf-8")
+        # Nunca se guardan claves en disco: se reemplazan por su marcador.
+        path.write_text(ocultar_secretos(str(first.result)), encoding="utf-8")
         logger.info("Config guardada: %s", path)
         saved.append(hostname)
     return saved
