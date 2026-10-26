@@ -139,3 +139,38 @@ def test_meraki_nuevo_dispositivo_tiene_diff_propio(tmp_path: Path) -> None:
     known = get_device("meraki-q2jn-aaaa-aaaa", settings)
     assert known is not None
     assert known.status == "sync"
+
+
+def test_puerto_de_switch_cambiado_pone_en_drift_solo_a_ese_switch(tmp_path: Path) -> None:
+    """Un puerto habilitado fuera de la SoT marca al switch que lo tiene, no al otro."""
+    settings = _build_settings(tmp_path)
+    base = (
+        "organization Demo\n"
+        "device MX100_Primario model MX100 serial Q2JN-AAAA-AAAA\n"
+        "device Perimetral 1 model MS120-24 serial Q2DX-1111-1111\n"
+        "device Perimetral 2 model MS120-24 serial Q2DX-2222-2222\n"
+        "network Lab\n"
+        "firewall deny any Any:Any -> Any:Any LB11\n"
+        "switch-port Perimetral 1 15 disabled access vlan 999 voice None\n"
+        "switch-port Perimetral 2 15 disabled access vlan 999 voice None\n"
+    )
+    meraki_sot = settings.sot_root / "meraki"
+    meraki_sot.mkdir()
+    (meraki_sot / "netenforcer_duoc.txt").write_text(base, encoding="utf-8")
+    extracted = settings.extracted_configs_dir / "meraki"
+    extracted.mkdir()
+    (extracted / "latest.txt").write_text(
+        base.replace(
+            "switch-port Perimetral 1 15 disabled access vlan 999",
+            "switch-port Perimetral 1 15 enabled access vlan 10",
+        ),
+        encoding="utf-8",
+    )
+
+    p1 = get_device("meraki-q2dx-1111-1111", settings)
+    assert p1 is not None and p1.status == "drift"
+    assert any(x.type == "added" and "15 enabled" in x.text for x in p1.diff)
+    p2 = get_device("meraki-q2dx-2222-2222", settings)
+    mx = get_device("meraki-q2jn-aaaa-aaaa", settings)
+    assert p2 is not None and p2.status == "sync"
+    assert mx is not None and mx.status == "sync"
