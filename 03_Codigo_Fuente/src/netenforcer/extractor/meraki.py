@@ -293,11 +293,28 @@ def collect_snapshot(
     for org in organizations:
         org_id = str(org["id"])
         networks = client.get(f"/organizations/{org_id}/networks")
+        devices = client.get(f"/organizations/{org_id}/devices")
         appliances = []
         for network in networks:
-            if "appliance" not in (network.get("productTypes") or []):
+            products = network.get("productTypes") or []
+            if "appliance" not in products:
                 continue
             net_id = network["id"]
+            switch: dict[str, Any] = {}
+            if "switch" in products:
+                # Puertos y STP de los MS de la red: la línea base de puertos (AP, usuarios,
+                # servidores y sin uso) también es configuración que el motor debe vigilar.
+                switch = {
+                    "switch_stp": client.get_optional(f"/networks/{net_id}/switch/stp"),
+                    "switch_ports": {
+                        device["serial"]: client.get_optional(
+                            f"/devices/{device['serial']}/switch/ports"
+                        )
+                        for device in devices
+                        if device.get("networkId") == net_id
+                        and str(device.get("model") or "").startswith("MS")
+                    },
+                }
             appliances.append(
                 {
                     "id": net_id,
@@ -306,6 +323,10 @@ def collect_snapshot(
                     "l3_firewall_rules": client.get_optional(
                         f"/networks/{net_id}/appliance/firewall/l3FirewallRules"
                     ),
+                    "l7_firewall_rules": client.get_optional(
+                        f"/networks/{net_id}/appliance/firewall/l7FirewallRules"
+                    ),
+                    "appliance_ports": client.get_optional(f"/networks/{net_id}/appliance/ports"),
                     "site_to_site_vpn": client.get_optional(
                         f"/networks/{net_id}/appliance/vpn/siteToSiteVpn"
                     ),
@@ -315,6 +336,7 @@ def collect_snapshot(
                     "static_routes": client.get_optional(
                         f"/networks/{net_id}/appliance/staticRoutes"
                     ),
+                    **switch,
                 }
             )
         try:
@@ -330,7 +352,6 @@ def collect_snapshot(
             raw_changes = None
         change_log_available = isinstance(raw_changes, list)
         changes = raw_changes if change_log_available else []
-        devices = client.get(f"/organizations/{org_id}/devices")
         third_party_vpn_peers = client.get_optional(
             f"/organizations/{org_id}/appliance/vpn/thirdPartyVPNPeers"
         )
@@ -544,6 +565,84 @@ def _static_route_lines(routes: Any) -> list[str]:
     ]
 
 
+def _l7_lines(l7: Any) -> list[str]:
+    """Reglas L7 del MX (bloqueo por aplicación o categoría).
+
+    Args:
+        l7: Respuesta de ``l7FirewallRules``, o None.
+
+    Returns:
+        Una línea por regla, con el id de la categoría o el valor.
+    """
+    rules = l7.get("rules") if isinstance(l7, dict) else None
+    lines = []
+    for rule in rules or []:
+        value = rule.get("value")
+        if isinstance(value, dict):
+            value = value.get("id")
+        lines.append(f"firewall-l7 {rule.get('policy')} {rule.get('type')} {value}")
+    return lines
+
+
+def _onoff(value: Any) -> str:
+    return "enabled" if value else "disabled"
+
+
+def _appliance_port_lines(ports: Any) -> list[str]:
+    """Puertos LAN del MX: estado, modo y VLAN.
+
+    Args:
+        ports: Respuesta de ``appliance/ports``, o None.
+
+    Returns:
+        Una línea por puerto.
+    """
+    if not isinstance(ports, list):
+        return []
+    ordered = sorted(
+        (p for p in ports if isinstance(p, dict)), key=lambda p: int(p.get("number") or 0)
+    )
+    return [
+        f"mx-port {p.get('number')} {_onoff(p.get('enabled'))} {p.get('type')} "
+        f"vlan {p.get('vlan')} allowed {p.get('allowedVlans')}"
+        for p in ordered
+    ]
+
+
+def _switch_lines(net: dict[str, Any], names: dict[str, str]) -> list[str]:
+    """STP y puertos de los switches MS de la red.
+
+    Args:
+        net: Red del snapshot (con ``switch_stp`` y ``switch_ports`` si tiene switches).
+        names: Serial → nombre del equipo, para que el diff diga qué switch cambió.
+
+    Returns:
+        Líneas de STP y una línea por puerto (estado, modo, VLAN, voz y protección STP).
+    """
+    lines: list[str] = []
+    stp = net.get("switch_stp")
+    if isinstance(stp, dict):
+        lines.append(f"switch-stp rstp {_onoff(stp.get('rstpEnabled'))}")
+        for item in stp.get("stpBridgePriority") or []:
+            for serial in item.get("switches") or []:
+                lines.append(
+                    f"switch-stp priority {names.get(serial, serial)} {item.get('stpPriority')}"
+                )
+    ports_by_serial = net.get("switch_ports") or {}
+    for serial in sorted(ports_by_serial, key=lambda s: names.get(s, s)):
+        ports = ports_by_serial[serial]
+        if not isinstance(ports, list):
+            continue
+        for p in sorted(ports, key=lambda p: int(str(p.get("portId") or 0).split("_")[-1] or 0)):
+            lines.append(
+                f"switch-port {names.get(serial, serial)} {p.get('portId')} "
+                f"{_onoff(p.get('enabled'))} {p.get('type')} vlan {p.get('vlan')} "
+                f"voice {p.get('voiceVlan')} allowed {p.get('allowedVlans')} "
+                f"stp-guard {p.get('stpGuard')} name {p.get('name')}"
+            )
+    return lines
+
+
 def snapshot_to_text(snapshot: dict[str, Any]) -> str:
     """Vuelca el snapshot a líneas estables, tipo running-config.
 
@@ -562,6 +661,7 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
                 f"device {device.get('name')} model {device.get('model')} "
                 f"serial {device.get('serial')}"
             )
+        names = {str(d.get("serial")): str(d.get("name") or d.get("serial")) for d in devices}
         for net in org.get("appliance_networks") or []:
             lines.append(f"network {net.get('name')}")
             vlans = net.get("vlans") if isinstance(net.get("vlans"), list) else []
@@ -577,6 +677,9 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
                     f"{rule.get('srcCidr')}:{rule.get('srcPort')} -> "
                     f"{rule.get('destCidr')}:{rule.get('destPort')} {comment}".rstrip()
                 )
+            lines.extend(_l7_lines(net.get("l7_firewall_rules")))
+            lines.extend(_appliance_port_lines(net.get("appliance_ports")))
+            lines.extend(_switch_lines(net, names))
             lines.extend(_static_route_lines(net.get("static_routes")))
             lines.extend(_vpn_lines(net.get("site_to_site_vpn"), net.get("third_party_vpn_peers")))
         lines.extend(_vpn_lines(None, org.get("third_party_vpn_peers")))

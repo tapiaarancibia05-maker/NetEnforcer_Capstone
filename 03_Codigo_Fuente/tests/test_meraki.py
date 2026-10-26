@@ -464,3 +464,105 @@ def test_collect_snapshot_limita_a_la_org_indicada() -> None:
     todas = collect_snapshot(_ClienteDosOrgs())  # type: ignore[arg-type]
     assert [o["id"] for o in solo["organizations"]] == ["1799265"]
     assert [o["id"] for o in todas["organizations"]] == ["1795736", "1799265"]
+
+
+class _ClienteSitio:
+    """Cliente falso con una red MX + MS (como el sitio AFP UNO)."""
+
+    def __init__(self) -> None:
+        self.paths: list[str] = []
+
+    def get(self, path: str) -> Any:
+        self.paths.append(path)
+        if path == "/organizations":
+            return [{"id": "1", "name": "Org"}]
+        if path == "/organizations/1/networks":
+            return [{"id": "N", "name": "Sitio", "productTypes": ["appliance", "switch"]}]
+        if path == "/organizations/1/devices":
+            return [
+                {"serial": "MX-1", "name": "MX100_Primario", "model": "MX100", "networkId": "N"},
+                {"serial": "MS-1", "name": "Perimetral 1", "model": "MS120-24", "networkId": "N"},
+                {"serial": "MS-9", "name": "Otro", "model": "MS120-24", "networkId": "OTRA"},
+            ]
+        return []
+
+    def get_optional(self, path: str) -> Any:
+        self.paths.append(path)
+        respuestas: dict[str, Any] = {
+            "/networks/N/appliance/firewall/l7FirewallRules": {
+                "rules": [
+                    {
+                        "policy": "deny",
+                        "type": "applicationCategory",
+                        "value": {"id": "meraki:layer7/category/8", "name": "P2P"},
+                    },
+                    {"policy": "deny", "type": "host", "value": "ejemplo.cl"},
+                ]
+            },
+            "/networks/N/appliance/ports": [
+                {"number": 4, "enabled": False, "type": "trunk", "vlan": 1, "allowedVlans": "all"},
+                {"number": 3, "enabled": True, "type": "trunk", "vlan": 1, "allowedVlans": "all"},
+            ],
+            "/networks/N/switch/stp": {
+                "rstpEnabled": True,
+                "stpBridgePriority": [{"switches": ["MS-1"], "stpPriority": 4096}],
+            },
+            "/devices/MS-1/switch/ports": [
+                {
+                    "portId": "11",
+                    "enabled": False,
+                    "type": "access",
+                    "vlan": 999,
+                    "voiceVlan": None,
+                    "allowedVlans": "all",
+                    "stpGuard": "bpdu guard",
+                    "name": "SIN_USO",
+                },
+                {
+                    "portId": "2",
+                    "enabled": True,
+                    "type": "trunk",
+                    "vlan": 100,
+                    "voiceVlan": None,
+                    "allowedVlans": "40,50,100",
+                    "stpGuard": "bpdu guard",
+                    "name": "SCL01-AP",
+                },
+            ],
+        }
+        return respuestas.get(path)
+
+
+def test_snapshot_incluye_l7_puertos_del_mx_y_de_los_switches() -> None:
+    """La línea base de puertos y L7 también se vigila (drift en switches y MX)."""
+    cliente = _ClienteSitio()
+    snap = collect_snapshot(cliente, organization_id="1")  # type: ignore[arg-type]
+    assert "/devices/MS-9/switch/ports" not in cliente.paths  # switch de otra red
+    texto = snapshot_to_text(snap)
+    assert "firewall-l7 deny applicationCategory meraki:layer7/category/8" in texto
+    assert "firewall-l7 deny host ejemplo.cl" in texto
+    assert texto.index("mx-port 3 enabled") < texto.index("mx-port 4 disabled")
+    assert "switch-stp rstp enabled" in texto
+    assert "switch-stp priority Perimetral 1 4096" in texto
+    puerto_ap = (
+        "switch-port Perimetral 1 2 enabled trunk vlan 100 voice None allowed 40,50,100 "
+        "stp-guard bpdu guard name SCL01-AP"
+    )
+    assert puerto_ap in texto
+    assert texto.index("switch-port Perimetral 1 2 ") < texto.index("switch-port Perimetral 1 11 ")
+
+
+def test_red_sin_switches_no_consulta_puertos() -> None:
+    """Una red solo con MX no pide STP ni puertos de switch."""
+
+    class SoloMx(_ClienteSitio):
+        def get(self, path: str) -> Any:
+            if path == "/organizations/1/networks":
+                return [{"id": "N", "name": "Sitio", "productTypes": ["appliance"]}]
+            return super().get(path)
+
+    cliente = SoloMx()
+    snap = collect_snapshot(cliente, organization_id="1")  # type: ignore[arg-type]
+    texto = snapshot_to_text(snap)
+    assert "switch-" not in texto
+    assert not any("/switch/" in p for p in cliente.paths)
