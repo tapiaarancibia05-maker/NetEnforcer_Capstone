@@ -1,5 +1,23 @@
 # Source of Truth (SoT)
 
+## ⚠️ Esta rama es la SoT de QA
+
+**Rama `qa/sot` = SoT (Source of Truth, configuración aprobada) del ambiente QA (Quality
+Assurance, `netenforcer-sandbox`).** PRD (producción, `netenforcer-lab`) usa la rama `main`.
+
+- La EC2 de QA la sigue con `NETENFORCER_GIT_BRANCH=qa/sot` en su `.env`. El pipeline sincroniza
+  `04_Source_of_Truth/` desde esta rama antes de cada comparación.
+- QA tiene una topología propia de alta disponibilidad (HA = High Availability): isp1/isp2,
+  fwa/fwb, r1–r4 y acc1–acc3. **No es igual al lab y no hay que "corregirla"** con la topología o
+  la SoT de `main`.
+- Para revisar QA, se lee esta rama. Para cambiar QA, primero se coordina con R4 (Giovanni).
+- Pasar cambios de QA a PRD (`qa/sot` → `main`) requiere acuerdo del equipo.
+
+El resto de este archivo describe el procedimiento general de la SoT; donde dice `main`, en QA se
+entiende `qa/sot`.
+
+---
+
 Configs aprobadas versionadas en Git. El Diff Engine compara el estado
 extraído del lab contra estos archivos.
 
