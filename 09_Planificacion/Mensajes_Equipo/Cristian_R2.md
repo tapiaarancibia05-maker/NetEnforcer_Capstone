@@ -650,3 +650,120 @@ Saludos,
 ---
 
 *Fin del mensaje 9.*
+
+## Mensaje 10 — Meraki: causa de los 429 corregida en QA, auditoría y propuesta de PR
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-25 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Bucle infinito del extractor de Meraki (causa de los 429), correcciones de la auditoría a tu cargo y decisiones para PRD |
+
+### Hola Cristian
+
+Te dejo en un solo mensaje lo que avanzamos en la sandbox (QA = Quality Assurance, ambiente de pruebas). **En el lab (PRD = producción) no toqué nada.** Todo lo de QA tiene respaldo y script de reversión.
+
+### 1. Meraki: encontré la causa de los errores 429
+
+**Qué pasaba:** `configurationChanges` de Meraki a veces responde con un enlace `next` que apunta a la misma página. `MerakiDashboard.get` lo seguía sin fin, así que cada corrida del pipeline nunca terminaba y el cron (cada 5 min) lanzaba otra encima. Lo medí con los registros de la API de Meraki: unas 25 700 solicitudes en una hora desde QA, y 991 de las últimas 1 000 eran a `configurationChanges`. Eso explica los 429 (demasiadas solicitudes) de estos días y que el arranque del lab termine en `failed`.
+
+**Qué propongo** (en mi rama `r4/giovanni`, con 3 pruebas nuevas; el motor queda en verde con 81 % de cobertura):
+
+| Cambio | Archivo |
+|--------|---------|
+| Corta la paginación si `next` repite una URL, si una página no trae nada nuevo o a las 50 páginas | `extractor/meraki.py` |
+| Ritmo máximo de 5 solicitudes/s (`MERAKI_MAX_RPS`) y tope de 500 por corrida (`MERAKI_MAX_REQUESTS`) | `extractor/meraki.py`, `config/settings.py` |
+| Reintento ante 429 respetando `Retry-After`, con espera creciente y máximo 5 intentos | `extractor/meraki.py` |
+| `User-Agent: NetEnforcer/1.0` para ver el consumo en API Analytics de Meraki | `extractor/meraki.py` |
+| Un solo pipeline a la vez (candado `flock`) en el cron y en el arranque | Solo en la EC2 de QA; versionado en `07_Pruebas/Linea_Base_Seguridad/qa_ec2/` |
+
+**Resultado en QA:** el pipeline termina, el dashboard muestra "API Meraki OK" y la org recibe unas 140 solicitudes por hora, sin ningún 429.
+
+### 2. Correcciones de la auditoría a tu cargo
+
+Auditoría formal de QA del 25-10, solo lectura. El informe completo te lo comparto por WhatsApp.
+
+| Hallazgo | Severidad | Dónde |
+|----------|-----------|-------|
+| RADIUS (Remote Authentication Dial-In User Service) usa el secreto compartido de ejemplo | Alta | `clients.conf` |
+| Posibles secretos escritos en el repositorio | Alta | 2 archivos (detalle por WhatsApp) |
+| Syslog sin retención definida (sin rotación) | Alta | contenedor syslog |
+| Usuarios de consola sin MFA (Multi-Factor Authentication) y usuario compartido `Cursor` | Alta | Cuenta AWS (Amazon Web Services) |
+| Access keys con más de 90 días · sin GuardDuty · sin política de contraseñas · sin VPC Flow Logs | Media | Cuenta AWS |
+| Un puerto abierto a todo internet | Media | SG (Security Group) del lab |
+| `main` sin protección (el plan gratuito no la permite en repositorios privados) | Media | GitHub |
+| Sin alertas de presupuesto · sin CODEOWNERS · cadenas por revisar | Baja | AWS y GitHub |
+
+### 3. Línea base: opciones para llevar a PRD
+
+| Control | En QA | Qué hacer en PRD |
+|---------|-------|------------------|
+| Syslog central desde todos los equipos | ✅ | `log syslog` en FRR (Free Range Routing) y reenvío `syslogd -R` al servidor central |
+| RADIUS sin contraseñas en texto claro | ✅ | `Crypt-Password` (hash SHA-512) en `authorize.lab` |
+| SG sin entradas abiertas a todo internet y sin SSH público | ✅ | SG propio por ambiente; administración solo por SSM (Systems Manager) |
+| CloudTrail activo | ✅ | Ya lo dejaste multirregión |
+| Consumo de la API de Meraki bajo el límite | ✅ | Los cambios del punto 1 |
+
+### 4. Para decidir juntos
+
+1. ¿Llevamos el arreglo de Meraki a `main` en una PR corta, para que PRD lo tome al redesplegar? La PR va con mis otros cambios de la semana; tú revisas la parte del motor antes de fusionar.
+2. El candado del pipeline: ¿lo dejamos dentro de `netenforcer-pipeline-ec2.sh` (mejor) o como envoltorio aparte, como en QA?
+3. La EC2 de QA usa una API key personal. Propongo una identidad de servicio de solo lectura por ambiente, con la key en SSM Parameter Store (cifrada) y rotación cada 90 días. El diseño está en `07_Pruebas/Linea_Base_Seguridad/MERAKI_API.md`.
+4. Pendientes anteriores: `deploy-ec2-app.ps1` despliega directo a PRD (¿pruebas antes en QA?), `sot_registry` fijo en el código, y cuándo promover la SoT (Source of Truth) de QA (`qa/sot` → `main`), con acuerdo del equipo.
+5. Dato menor: con `black` 26.10, tres archivos tuyos (`syslog_lab.py`, `service.py` y `meraki_devices.py`) cambian de formato. ¿Qué versión fija la CI (Continuous Integration)?
+
+### 5. Dashboard de QA publicado por unos días
+
+Para que el equipo revise los cambios, el dashboard de QA queda en internet **hasta el 29-10**. Se entra por HTTPS con un usuario de demo, con fail2ban (bloqueo tras 5 intentos fallidos), límite de solicitudes por IP y cierre automático al término del plazo. El puerto 443 se abrió solo en el SG propio de QA y se cierra el 30-10. La dirección y la credencial van por WhatsApp.
+
+**Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · HTTPS = HTTP seguro, con cifrado · SHA = Secure Hash Algorithm · SSH = Secure Shell · VPC = Virtual Private Cloud (red privada en AWS)
+
+---
+
+*Fin del mensaje 10.*
+
+## Mensaje 11 — La SoT de QA es la rama `qa/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-25 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Dónde revisar la SoT de QA y cómo coordinar cambios en QA |
+
+### Hola Cristian
+
+Este mensaje va igual a todo el equipo, para que revisemos QA (Quality Assurance, `netenforcer-sandbox`) con el mismo criterio.
+
+### 1. Cada ambiente tiene su SoT
+
+| Ambiente | EC2 | SoT (Source of Truth, configuración aprobada) |
+|----------|-----|----------------------------------------------|
+| PRD (producción) | `netenforcer-lab` | Rama `main` |
+| QA (pruebas) | `netenforcer-sandbox` | Rama **`qa/sot`** |
+
+Enlace a la SoT de QA: <https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth>
+
+La EC2 de QA ya la sigue sola (`NETENFORCER_GIT_BRANCH=qa/sot` en su `.env`). Quedó escrito en la PR #14, ya fusionada: `05_Laboratorio/Convivencia_QA_PRD.md` (v1.1) y el `README.md` de `04_Source_of_Truth/`.
+
+### 2. QA tiene una topología propia
+
+Desde el 24-10, QA prueba la propuesta de alta disponibilidad (HA = High Availability): isp1/isp2, fwa/fwb, r1–r4 y acc1–acc3. Por eso **QA no es igual al lab**, y es a propósito: no se corrige con la topología ni con la SoT de `main`.
+
+### 3. Cómo trabajamos en QA
+
+1. **Para revisar QA**, se compara contra `qa/sot`.
+2. **Para cambiar algo en QA** (redesplegar, actualizar código o tocar equipos), avísenme antes y lo coordinamos.
+3. **Pasar algo de QA a PRD** (`qa/sot` → `main`) se decide en equipo.
+
+Cualquier duda, escríbanme por aquí o por WhatsApp.
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · PR = Pull Request (solicitud de integración)
+
+---
+
+*Fin del mensaje 11.*
