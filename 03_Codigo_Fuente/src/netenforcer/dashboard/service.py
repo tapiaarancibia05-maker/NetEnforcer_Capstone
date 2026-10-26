@@ -135,9 +135,7 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
         return []
 
     sot_lines = normalize_config(sot_path.read_text(encoding="utf-8"), kind="meraki")
-    running_lines = normalize_config(
-        extract_path.read_text(encoding="utf-8"), kind="meraki"
-    )
+    running_lines = normalize_config(extract_path.read_text(encoding="utf-8"), kind="meraki")
     approved = devices_by_serial(sot_lines)
     last_check = datetime.fromtimestamp(extract_path.stat().st_mtime, tz=timezone.utc).strftime(
         "%Y-%m-%d %H:%M:%S"
