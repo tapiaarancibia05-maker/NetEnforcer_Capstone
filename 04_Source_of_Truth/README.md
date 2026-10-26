@@ -7,6 +7,18 @@ extraído del lab contra estos archivos.
 (`04_Source_of_Truth/`). En la EC2 el pipeline hace `git fetch` de esta
 carpeta antes de cada diff (`sync-sot-github-ec2.sh`).
 
+| Ambiente | EC2 | Rama de la SoT |
+|----------|-----|----------------|
+| PRD (producción) | `netenforcer-lab` | `main` (esta) |
+| QA (Quality Assurance, pruebas) | `netenforcer-sandbox` | **`qa/sot`** (`NETENFORCER_GIT_BRANCH=qa/sot` en su `.env`) |
+
+**QA no se revisa contra esta rama.** QA tiene una topología propia de alta disponibilidad
+(HA = High Availability: isp1/isp2, fwa/fwb, r1–r4, acc1–acc3) y su SoT está en
+[`qa/sot`](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth).
+No se "corrige" con la SoT ni con la topología de `main`. Los cambios en QA se coordinan antes con
+R4 (Giovanni); pasar algo de QA a PRD (`qa/sot` → `main`) requiere acuerdo del equipo. Detalle en
+`05_Laboratorio/Convivencia_QA_PRD.md`.
+
 Registro canónico en código: `03_Codigo_Fuente/src/netenforcer/config/sot_registry.py`
 
 ## Cambio planificado → incorporar a la SoT (promote)
