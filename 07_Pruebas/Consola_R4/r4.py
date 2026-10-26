@@ -10,6 +10,7 @@ Etapa A (núcleo + inicio de sesión). Las demás opciones se agregan como módu
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,7 +24,15 @@ from rich.table import Table
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from consola_r4 import auditoria_formal, cierre, inicio, linea_base, preauditoria  # noqa: E402
+from consola_r4 import (  # noqa: E402
+    auditoria_formal,
+    cierre,
+    drift,
+    inicio,
+    linea_base,
+    meraki_lb,
+    preauditoria,
+)
 from consola_r4.nucleo import (  # noqa: E402
     Contexto,
     GuardaError,
@@ -35,6 +44,7 @@ from consola_r4.nucleo import (  # noqa: E402
     consola,
     elegir_entorno,
     explicar,
+    meraki_key,
     registrar,
     verificar_identidad_aws,
     verificar_rama,
@@ -172,6 +182,111 @@ def _preauditoria(ctx: Contexto) -> None:
 
 
 def _linea_base(ctx: Contexto) -> None:
+    consola.print(
+        Panel(
+            "[bold]l[/]: lab de la EC2 (firewalls, FRR, syslog, secretos y dashboard).\n"
+            "[bold]m[/]: Meraki, sitio AFP UNO (VLAN, firewall L3/L7, alertas, puertos y L2).\n"
+            "[bold]v[/]: volver al menú.",
+            title="¿Dónde cargo la línea base?",
+            border_style="blue",
+        )
+    )
+    eleccion = Prompt.ask("¿Dónde?", choices=["l", "m", "v"], default="l")
+    if eleccion == "m":
+        _linea_base_meraki(ctx)
+    elif eleccion == "l":
+        _linea_base_lab(ctx)
+
+
+def _linea_base_meraki(ctx: Contexto) -> None:
+    explicar(
+        "Línea base Meraki (sitio AFP UNO)",
+        "Compara el equipo real con el estado deseado (linea_base_meraki.yaml) y aplica solo "
+        "las brechas, por etapa, con respaldo, vigilancia de 4 minutos y reversión automática.",
+        "Declarar la línea base y aplicar solo lo que falta evita repetir cambios y deja "
+        "evidencia; si ya cumple, se pasa directo a la auditoría (opción 6).",
+        "GET y PUT/POST /networks/{id}/appliance/... · /devices/{serial}/switch/ports/{id}",
+    )
+    key = meraki_key()
+    if not key:
+        consola.print("[red]No existe la variable MERAKI_API_KEY.[/]")
+        return
+    mk = ctx.config["meraki"]
+    lb = meraki_lb.cargar()
+    titulos = {e: d["titulo"] for e, d in lb["etapas"].items()}
+    cliente = meraki_lb.Cliente(key)
+    consola.print("Tomando la foto de Meraki (solo lectura)…")
+    foto = meraki_lb.foto(cliente, mk["red_id"], mk["org_id"])
+    pendientes = meraki_lb.brechas(foto, lb)
+    if not pendientes:
+        consola.print("[green]Meraki cumple la línea base: no hay nada que cargar.[/]")
+        registrar("línea base Meraki: cumple", ctx, "")
+        if Prompt.ask("¿Paso a la auditoría formal?", choices=["s", "n"], default="s") == "s":
+            _auditoria(ctx)
+        return
+    meraki_lb.mostrar_plan(pendientes, titulos)
+    etapas = sorted({c.etapa for c in pendientes})
+    previa = meraki_lb.ultima_reversion()
+    opciones = etapas + (["r"] if previa else []) + ["v"]
+    consola.print(
+        "Etapas con brechas: "
+        + " · ".join(
+            f"[bold]{e}[/] {titulos[e]} (riesgo {lb['etapas'][e]['riesgo']})" for e in etapas
+        )
+        + (f"\n[bold]r[/]: revertir la última carga ({previa.parent.name})" if previa else "")
+    )
+    eleccion = Prompt.ask("¿Qué aplico? (una etapa por vez)", choices=opciones, default="v")
+    if eleccion == "v":
+        return
+    if eleccion == "r":
+        assert previa is not None
+        if confirmar(Riesgo.COMPARTIDO, f"revertir {previa.parent.name} en Meraki", ctx):
+            ops = json.loads(previa.read_text(encoding="utf-8"))
+            errores = meraki_lb.revertir_cambios(cliente, ops)
+            consola.print("[green]Revertido.[/]" if not errores else f"[red]Errores:[/] {errores}")
+            registrar(f"línea base Meraki revertida ({previa.parent.name})", ctx, str(errores))
+        return
+    cambios = [c for c in pendientes if c.etapa == eleccion]
+    carpeta = meraki_lb.carpeta_nueva(eleccion)
+    meraki_lb.guardar(carpeta, "foto_antes.json", foto)
+    consola.print(
+        "[bold red]Meraki no tiene QA:[/] es el sitio real que comparten QA y PRD; "
+        "cada cambio se aplica al instante."
+    )
+    if not confirmar(
+        Riesgo.COMPARTIDO,
+        f"aplicar la etapa {eleccion} en Meraki ({len(cambios)} cambios)",
+        ctx,
+        reversion=f"automática si un equipo se cae; manual con r ({carpeta / 'reversion.json'})",
+    ):
+        return
+
+    def reconsultar() -> list[meraki_lb.Cambio]:
+        nueva = meraki_lb.foto(cliente, mk["red_id"], mk["org_id"])
+        return meraki_lb.brechas(nueva, lb, [eleccion])
+
+    res = meraki_lb.aplicar(cliente, cambios, carpeta, mk["org_id"], reconsultar=reconsultar)
+    if res.error or res.caidos:
+        motivo = res.error or f"equipos fuera de línea: {', '.join(res.caidos)}"
+        estado = "revertido" if res.revertido else "[bold red]REVERSIÓN INCOMPLETA[/]"
+        consola.print(f"[red]Falló la etapa {eleccion} ({motivo}). Estado: {estado}.[/]")
+        registrar(f"línea base Meraki {eleccion} FALLÓ", ctx, f"{motivo} · {estado}")
+        return
+    despues = meraki_lb.foto(cliente, mk["red_id"], mk["org_id"])
+    meraki_lb.guardar(carpeta, "foto_despues.json", despues)
+    quedan = meraki_lb.brechas(despues, lb)
+    consola.print(
+        f"[green]Etapa {eleccion} aplicada:[/] {len(res.aplicados)} cambios · "
+        f"brechas restantes: {len(quedan)} · respaldo y reversión en {carpeta}"
+    )
+    registrar(f"línea base Meraki {eleccion} ({len(res.aplicados)} cambios)", ctx, str(carpeta))
+    consola.print(
+        "[yellow]Siguiente: actualizar la SoT de QA (rama qa/sot) con el nuevo estado de Meraki; "
+        "se acuerda y se hace con Claude Code.[/]"
+    )
+
+
+def _linea_base_lab(ctx: Contexto) -> None:
     explicar(
         "Carga de línea base de políticas",
         "Mide los controles, corrige en QA los que fallan reaplicando la SoT de QA (con respaldo "
@@ -312,6 +427,119 @@ def _auditoria(ctx: Contexto) -> None:
     registrar(f"auditoría formal ({auditoria_formal.resumen_corto(ahora)})", ctx, str(carpeta))
 
 
+def _drift(ctx: Contexto) -> None:
+    explicar(
+        "Pruebas de drift con reversión (QA)",
+        "Inyecta cambios controlados del catálogo (BGP, OSPF, VRRP, firewalls, L2 y Meraki), "
+        "espera a verlos en el NOC, los revierte y mide el tiempo de detección y de restauración. "
+        "Los controles negativos verifican que no haya falsos positivos.",
+        "Es la evidencia de que NetEnforcer detecta cambios no autorizados (métricas del sprint "
+        "y del informe). Todo cambio tiene respaldo y reversión antes de inyectarse.",
+        "aws ssm send-command (docker exec … ; netenforcer pipeline ; GET /api/devices) · "
+        "PUT Dashboard API Meraki",
+    )
+    if ctx.es_prd:
+        consola.print("[bold red]Las pruebas de drift solo corren en QA.[/]")
+        return
+    if _preparar_ec2(ctx, "pruebas de drift") is not True:
+        consola.print(
+            "[yellow]Se necesita la EC2 de QA encendida (el NOC y el pipeline viven ahí).[/]"
+        )
+        return
+    catalogo = drift.cargar()
+    t = Table(title="Catálogo de pruebas de drift")
+    for col in ("ID", "Equipo", "Escenario", "Esperado", "Referencia"):
+        t.add_column(col)
+    for e in catalogo:
+        t.add_row(e["id"], e["equipo"], e["titulo"], e["esperado"], e.get("referencia", ""))
+    consola.print(t)
+    consola.print(
+        "Elige: [bold]lab[/] (todos los del lab) · [bold]meraki[/] · [bold]neg[/] (controles "
+        "negativos) · [bold]todo[/] · o IDs separados por coma (p. ej. QA-FW-01,NEG-02)"
+    )
+    pedido = Prompt.ask("¿Qué corro?", default="v").strip()
+    if pedido.lower() == "v":
+        return
+    grupos = {
+        "lab": [e for e in catalogo if e["tipo"] != "meraki"],
+        "meraki": [e for e in catalogo if e["tipo"] == "meraki"],
+        "neg": [e for e in catalogo if e["esperado"] == "sync"],
+        "todo": catalogo,
+    }
+    ids = {x.strip().upper() for x in pedido.split(",")}
+    elegidos = grupos.get(pedido.lower()) or [e for e in catalogo if e["id"].upper() in ids]
+    if not elegidos:
+        consola.print("[red]No reconocí ningún escenario.[/]")
+        return
+    forzar = (
+        Prompt.ask(
+            "Modo: [bold]f[/] fuerza el pipeline (demo, segundos) · [bold]c[/] espera al cron "
+            "(métrica real, hasta 5 min)",
+            choices=["f", "c"],
+            default="f",
+        )
+        == "f"
+    )
+    demo = Prompt.ask(
+        "¿Pausa para mirar el NOC antes de revertir?", choices=["s", "n"], default="n"
+    )
+    hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
+    if not confirmar(
+        Riesgo.COMPARTIDO,
+        f"inyectar {len(elegidos)} escenarios de drift en QA"
+        + (" y en Meraki (sitio real)" if hay_meraki else ""),
+        ctx,
+        reversion="automática al final de cada escenario; en la EC2 queda "
+        "/root/drift/<id>-<fecha>/revertir.sh",
+    ):
+        return
+    cliente = None
+    if hay_meraki:
+        key = meraki_key()
+        if not key:
+            consola.print("[red]No existe MERAKI_API_KEY: se omiten los escenarios Meraki.[/]")
+            elegidos = [e for e in elegidos if e["tipo"] != "meraki"]
+        else:
+            cliente = meraki_lb.Cliente(key)
+
+    def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+        return preauditoria.ssm_ejecutar(ctx, script, intentos, "R4 prueba de drift QA")
+
+    def pausa(r: drift.Resultado) -> None:
+        consola.print(f"  NOC: [bold]{r.obtenido or '—'}[/] en {r.deteccion_s} s")
+        if demo == "s":
+            consola.input("  [cyan]Míralo en el NOC; Enter para revertir…[/]")
+
+    resultados = []
+    for e in elegidos:
+        consola.print(f"[bold]{e['id']}[/] {e['equipo']}: {e['titulo']}")
+        if e["tipo"] == "meraki":
+            assert cliente is not None
+            r = drift.correr_meraki(e, cliente, ctx.config["meraki"]["red_id"], ssm, pausa, forzar)
+        else:
+            r = drift.correr_lab(e, ssm, pausa, forzar)
+        color = "green" if r.veredicto.startswith("OK") else "red"
+        consola.print(
+            f"  [{color}]{r.veredicto}[/] · restaurado: {'sí' if r.restaurado else 'NO'}"
+            f" ({r.restauracion_s} s)" + (f" · {r.error}" if r.error else "")
+        )
+        resultados.append(r)
+        registrar(f"drift {e['id']}: {r.veredicto}", ctx, r.carpeta)
+    carpeta = drift.guardar(resultados, "pipeline forzado" if forzar else "cron (5 min)")
+    m = drift.metricas(resultados)
+    consola.print(
+        f"[bold]Resumen:[/] detectados {m['detectados']} · falsos positivos "
+        f"{m['falsos_positivos']} · restaurados {m['restaurados']} · detección promedio "
+        f"{m['deteccion_prom_s']} s · restauración promedio {m['restauracion_prom_s']} s"
+    )
+    consola.print(f"Resultados: {carpeta / 'resumen.md'}")
+    if any(not r.restaurado for r in resultados):
+        consola.print(
+            "[bold red]Hay escenarios sin restaurar:[/] revisa su carpeta en /root/drift/ "
+            "(revertir.sh) o el respaldo Meraki antes de seguir."
+        )
+
+
 def _cierre(ctx: Contexto) -> None:
     explicar(
         "Cierre de sesión",
@@ -372,7 +600,7 @@ MENU: list[Opcion] = [
     ),
     Opcion(
         "5",
-        "Carga de línea base de políticas (QA; paquete para PRD)",
+        "Carga de línea base de políticas (lab QA o Meraki; paquete para PRD)",
         Riesgo.COMPARTIDO,
         _linea_base,
         aws="requerido",
@@ -392,6 +620,13 @@ MENU: list[Opcion] = [
         bloqueo="🔒 bloqueada hasta validar las opciones 5, 6 y 8 (mientras: /pr en Claude Code)",
     ),
     Opcion("8", "Cierre de sesión (Git, EC2 y nota)", Riesgo.COMPARTIDO, _cierre, aws="opcional"),
+    Opcion(
+        "9",
+        "Pruebas de drift con reversión (QA y Meraki; se ven en el NOC)",
+        Riesgo.COMPARTIDO,
+        _drift,
+        aws="requerido",
+    ),
 ]
 
 

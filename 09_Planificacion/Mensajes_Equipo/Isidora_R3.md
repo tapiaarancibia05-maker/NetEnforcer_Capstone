@@ -675,3 +675,46 @@ Saludos,
 ---
 
 *Fin del mensaje 10.*
+
+## Mensaje 11 — Meraki con línea base aplicada, pruebas de drift en QA y acceso al NOC de QA
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-26 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Meraki con línea base aplicada, pruebas de drift en QA y acceso al NOC de QA |
+
+Hola:
+
+Les cuento lo que quedó hoy, para revisarlo juntos:
+
+1. **Meraki tiene la línea base aplicada** (desde la consola R4, con respaldo y reversión):
+   VLAN por función en 10.40.x.0/24 (usuarios, voz, servidores, Wi-Fi corporativo, invitados e
+   IoT), firewall con segmentación y denegación explícita, bloqueo L7 y puertos sin uso apagados.
+   La VPN al lab no cambió.
+2. **Puertos de los switches (Isidora, para el DC):** 1 = MX, 23–24 = LACP (no tocar); 2–3 = AP
+   (apagados hasta conectar el AP); 4–8 = usuarios; 9–10 = servidores; el resto está apagado. Si
+   conectan algo en el DC, usen esos puertos o avísenme para habilitarlo.
+3. **Alertas por correo:** Meraki ahora avisa a todos los administradores ante cambios de
+   configuración, caída de equipos, conmutación del respaldo en caliente y DHCP no autorizado.
+4. **Pruebas de drift en QA:** 17 escenarios (BGP, OSPF, VRRP, firewalls, L2 y controles
+   negativos): todos detectados en unos 6 segundos, sin falsos positivos y revertidos.
+5. **Acceso al NOC de QA:** cada uno tiene usuario propio, de solo lectura. La dirección y la clave
+   se las envío por WhatsApp. El acceso público cierra el 30/10; si lo necesitamos después, lo
+   vemos en la reunión.
+6. **Motor:** el extractor de Meraki ahora ve L7 y puertos, y cada switch y MX tiene su propio diff
+   en el NOC. Va en esta PR; PRD no se tocó.
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** AP = Access Point (punto de acceso Wi-Fi) · DC = Data Center (centro de datos) ·
+DHCP = Dynamic Host Configuration Protocol · L7 = capa 7 (aplicación) · LACP = Link Aggregation
+Control Protocol (agregación de enlaces) · NOC = Network Operations Center · OSPF = Open Shortest
+Path First · BGP = Border Gateway Protocol · VRRP = Virtual Router Redundancy Protocol ·
+PRD = producción · QA = ambiente de pruebas
+
+---
+
+*Fin del mensaje 11.*
