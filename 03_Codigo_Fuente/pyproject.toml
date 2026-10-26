@@ -51,7 +51,8 @@ extend-ignore = ["E203"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --cov=netenforcer --cov-report=term-missing"
+# Umbral obligatorio (R4): si la cobertura total baja del 80 %, pytest falla y la CI queda en rojo.
+addopts = "-q --cov=netenforcer --cov-report=term-missing --cov-fail-under=80"
 
 [tool.coverage.run]
 source = ["netenforcer"]
