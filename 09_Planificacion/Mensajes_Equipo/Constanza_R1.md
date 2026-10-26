@@ -469,3 +469,34 @@ Saludos,
 ---
 
 *Fin del mensaje 7.*
+
+## Mensaje 8 — Borrador v4 del Informe Final para revisión
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-26 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Borrador v4 del Informe Final para revisión |
+
+Hola:
+
+Dejé el borrador v4 del Informe Completo de la Etapa 2 en
+`01_Documentacion/Informe_Final/`. Parte del Preinforme v3 aprobado y usa el formato oficial.
+Todavía es un borrador; lo seguiremos ajustando a medida que avancemos.
+
+Les pido tres cosas, idealmente antes de la reunión del viernes 30/10:
+
+1. **Revisar** la parte que corresponde a su rol y anotar correcciones o faltantes
+   (comentarios en el mismo Word o un mensaje en mi buzón).
+2. **Horas semanales promedio** que dedicaron al proyecto, según la bitácora y TeamWork.
+3. **Capturas** que quieran incluir de lo que construyeron (sin IP públicas, contraseñas ni claves).
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** IP = Internet Protocol (dirección de red)
+
+---
+
+*Fin del mensaje 8.*
