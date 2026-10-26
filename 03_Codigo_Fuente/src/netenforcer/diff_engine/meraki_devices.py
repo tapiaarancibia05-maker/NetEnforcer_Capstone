@@ -68,9 +68,7 @@ def devices_by_serial(lines: list[str]) -> dict[str, MerakiDevice]:
     return {d.serial.upper(): d for d in parse_meraki_devices(lines)}
 
 
-def new_devices_vs_sot(
-    sot_lines: list[str], extract_lines: list[str]
-) -> list[MerakiDevice]:
+def new_devices_vs_sot(sot_lines: list[str], extract_lines: list[str]) -> list[MerakiDevice]:
     """Dispositivos presentes en el extract y ausentes en la SoT.
 
     Args:

@@ -12,9 +12,7 @@ from netenforcer.extractor.docker_exec import extract_via_docker
 
 logger = logging.getLogger(__name__)
 
-_SYSLOG_PATTERN = re.compile(
-    r"device-auth|device-config|fw1-auth|fw1-config"
-)
+_SYSLOG_PATTERN = re.compile(r"device-auth|device-config|fw1-auth|fw1-config")
 _SYSLOG_GREP = (
     "grep -E 'device-auth|device-config|fw1-auth|fw1-config' /var/log/messages | tail -80 || true"
 )

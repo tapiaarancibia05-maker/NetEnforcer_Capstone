@@ -2,11 +2,77 @@
 
 > **Uso:** al iniciar sesión en Cursor, pregunta *«¿qué tarea tengo?»* o
 > *«¿cuál es mi tarea pendiente?»*. El asistente debe leer este archivo y
-> responder con el contenido de la tarea activa marcada abajo.
+> responder con el **backlog activo** (abajo) y los mensajes `nuevo` en
+> `Mensajes_Equipo/Cristian_R2.md`.
 
 ---
 
-## Tarea activa — Incorporar cambios planificados a la SoT (promote baseline)
+## Backlog activo — desde mensajes 5–9 (2026-10-25)
+
+| Campo | Valor |
+|-------|--------|
+| **Actualizada** | 2026-10-25 |
+| **Origen** | Isidora Msg 5; Giovanni Msg 6–9 |
+| **Estado** | `en_curso` |
+| **Reglas de equipo** | Nada directo a `main` (solo PR); sin `Co-authored-by: Cursor`; credenciales propias |
+
+### Orden sugerido (prioridad)
+
+| # | Prioridad | Tarea | Mensaje | Hecho cuando |
+|---|-----------|--------|---------|--------------|
+| **T1** | P0 | CI verde: `black` en 3 archivos tuyos + PR | R4 #7 | `completada` — PR #11 mergeada (`2adb9cb`) |
+| **T2** | P0 | Publicar NOC nuevo en **lab** (`index.html`) | R3 #5 | `completada` — 2026-10-25 en `/var/www/.../index.html` |
+| **T3** | P1 | Desplegar `main` en **QA** (sandbox), validar motor, luego **PRD** (lab) | R4 #9 | EC2 con código ≥ 17-10; pipeline/diff OK |
+| **T4** | P1 | API atribución **por línea** (`changes[]`: user, sourceIp, ts, …) | R3 #5 | Isidora deja de ver «No identificado» en Usuario/IP |
+| **T5** | P1 | Responder buzón Giovanni: OK despliegue PRD; Meraki key RO; `-AwsProfile` | R4 #6/#9 | Mensajes 6–9 en seguimiento / `leído` con notas |
+| **T6** | P2 | Dashboard HTTPS (+ auth nginx); empezar QA con SG separado | R4 #8 | Propuesta acordada con Isidora; piloto QA |
+| **T7** | P2 | IPsec SG solo WAN MX (cuando IP estable / sync automático) | R4 #6 | UDP 500/4500 no `0.0.0.0/0` |
+| **T8** | P2 | Primera «foto» SoT + línea base (cuando R4 avise topología/auditorías) | R4 #9 | SoT actualizada; drift de prueba real en QA/PRD |
+| **T9** | P3 | IAM propio (no `Cursor`); MFA; 2FA Meraki org | R4 #6 | CloudTrail atribuye a tu usuario |
+
+### Detalle T1 — black (rápido)
+
+```powershell
+cd 03_Codigo_Fuente
+# venv con black==24.4.2 (misma versión que CI)
+black --line-length 100 `
+  src/netenforcer/atribucion/syslog_lab.py `
+  src/netenforcer/dashboard/service.py `
+  src/netenforcer/diff_engine/meraki_devices.py
+# Rama + PR (no push directo a main)
+```
+
+### Detalle T2 — publicar dashboard lab
+
+```bash
+# En netenforcer-lab por SSM, repo al día:
+git pull
+sudo cp "11_Diseño_Dashboard/NetEnforcer_Dashboard.html" /var/www/netenforcer-dashboard/index.html
+# Verificar http://<IP-lab>/ → #eventos con columnas nuevas
+```
+
+### Detalle T3 — despliegue código
+
+1. Sync app/`main` primero en **sandbox** (QA).  
+2. Correr extract/diff o pipeline; revisar r1–fw1 + meraki.  
+3. Con OK → mismo despliegue en **lab** (tú como integración, salvo que delegues a R4).  
+4. Documentar en bitácora; avisar Isidora si cambia contrato API.
+
+### Detalle T4 — atribución por línea (motor)
+
+Contrato en `11_Diseño_Dashboard/README.md` («Atribución por línea»). Extender
+`GET /api/attribution` (o refresh por device) con lista `changes` por línea de
+drift. Tests + PR. Coordinar con Isidora cuando esté en `main`.
+
+### En espera / no bloquear
+
+- **SoT foto (T8):** la dispara Giovanni cuando topología + auditorías estén listas.  
+- **F6 rollback:** sigue `diferida`.  
+- **Promote baseline:** `completada` (2026-10-17).
+
+---
+
+## Archivo — Incorporar cambios planificados a la SoT (promote baseline)
 
 | Campo | Valor |
 |-------|--------|

@@ -1795,6 +1795,33 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   por el formato de 3 archivos ajenos a este cambio (pendiente del Mensaje 7 a Cristian). El acceso
   público a QA se cierra el 30-10.
 
+### 2026-10-25 — Backlog R2 desde mensajes 5–9
+- **Fase:** 5/7 — Automatización + testing
+- **Qué:** Actualizado `TAREAS_R2_Cristian.md` con backlog priorizado T1–T9
+  (CI black, publicar NOC lab, deploy QA→PRD, atribución por línea, etc.).
+- **Por qué:** mensajes `nuevo` de Isidora y Giovanni definen el trabajo
+  siguiente; promote queda como archivo completado.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** lab y sandbox estaban `running` al armar el backlog.
+
+### 2026-10-25 — T1: black 24.4.2 en 3 archivos R2 + backlog en PR
+- **Fase:** 7 — CI / testing
+- **Qué:** Formateo con `black==24.4.2` de `syslog_lab.py`, `service.py`,
+  `meraki_devices.py`. Rama `fix/black-lint-r2-t1` + PR (regla: no push
+  directo a `main`). Incluye backlog T1–T9 en `TAREAS_R2_Cristian.md`.
+- **Por qué:** Mensaje 7 Giovanni — job `lint` en rojo desde 17-10.
+- **Archivos:** los 3 `.py` citados; `TAREAS_R2_Cristian.md`; bitácora.
+- **Notas:** sin lógica cambiada; solo formato.
+
+### 2026-10-25 — T1 mergeada + T2 NOC publicado en lab
+- **Fase:** 5/7 — UI + CI
+- **Qué:** PR #11 mergeada a `main` (`2adb9cb`). Dashboard NOC Isidora
+  publicado en lab (`/var/www/netenforcer-dashboard/index.html`); HTTP 200
+  y sección Eventos de auditoría. Msgs 5 y 7 → `leído` con seguimiento.
+- **Por qué:** cerrar T1/T2 del backlog R2.
+- **Archivos:** EC2 lab www; `Cristian_R2.md`; `TAREAS_R2_Cristian.md`; bitácora.
+- **Notas:** backup `index.html.bak-20261025`. Siguiente: T3 deploy `main` QA→PRD.
+
 ---
 
 ## Historial de fases (marcar al completar)
