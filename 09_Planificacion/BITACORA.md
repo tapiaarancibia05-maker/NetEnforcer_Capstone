@@ -1797,21 +1797,65 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** EC2 lab www; `Cristian_R2.md`; `TAREAS_R2_Cristian.md`; bitácora.
 - **Notas:** backup `index.html.bak-20261025`. Siguiente: T3 deploy `main` QA→PRD.
 
-### 2026-10-25 — SoT de QA documentada: rama `qa/sot` (R4)
-- **Fase:** 7 — Testing (QA; PRD sin cambios)
-- **Qué:** Se deja escrito en un solo criterio que la SoT (Source of Truth) de QA (Quality
-  Assurance, `netenforcer-sandbox`) es la rama `qa/sot` y la de PRD (producción, `netenforcer-lab`)
-  es `main`. Aviso al inicio del `README.md` de la SoT en `qa/sot`; tabla de ambientes en el
-  `README.md` de la SoT en `main`; `Convivencia_QA_PRD.md` v1.1 corrige la fila "SoT" (decía
-  `main` para QA) y agrega que QA tiene topología propia de alta disponibilidad (HA = High
-  Availability).
-- **Por qué:** que todo el equipo revise QA contra la misma SoT; la documentación anterior indicaba
-  `main` para los dos ambientes.
-- **Archivos:** `04_Source_of_Truth/README.md` (en `main` y en `qa/sot`),
-  `05_Laboratorio/Convivencia_QA_PRD.md`, bitácora.
-- **Notas:** cambios en QA se coordinan antes con R4; `qa/sot` → `main` solo con acuerdo del
-  equipo. Pendiente aparte: el registro del motor (`sot_registry.py`) no incluye fwa/fwb y vigila
-  sw1, que no existe en QA.
+### 2026-10-25 — T3: `main` desplegado en QA y PRD
+- **Fase:** 7 — Testing / ambientes
+- **Qué:** Sync SSM de app code (21/21 batches) primero en sandbox (QA =
+  `i-030df5c146b501406`), smoke OK (`sot` CLI, `meraki_devices`, extract+diff
+  r1, `/api/devices` n=11 con hijos Meraki, `NETENFORCER_AMBIENTE=qa`). Luego
+  mismo sync en lab (PRD = `i-074bb42f940068d89`): API active, r1 sin drift,
+  n=11 devices, sync-sot con `x-access-token`.
+- **Por qué:** Mensaje 9 Giovanni — código EC2 aún del 15-10; actualizar
+  QA→validar→PRD.
+- **Archivos:** EC2 `/opt/netenforcer/app` (ambas); batches
+  `ssm-sync-app-code-*.json`; `TAREAS_R2_Cristian.md`; `Cristian_R2.md`
+  (msg 9 seguimiento); bitácora.
+- **Notas:** PRD no marca `NETENFORCER_AMBIENTE` en `.env` (esperado).
+  Siguiente backlog: T4 atribución por línea; T5 resto buzón Giovanni.
+
+### 2026-10-25 — QA: restaurar core OSPF canónico (sw1)
+- **Fase:** 7 — Testing / ambientes (QA)
+- **Qué:** En sandbox el core OSPF salía en rojo porque corría la topología
+  HA experimental (`lab.clab.yml.ha*`: `sw1` reconvertido a `acc3`; sin
+  contenedor `sw1`). Se respaldó esa topo, se copió desde el lab canónico
+  `lab.clab.yml` + SoT FRR (`r1`–`r4`/`sw1`) y se redeployó con
+  `deploy-lab-merged-ec2.sh`. Resultado: `ospfAdjUp=6/6`, `sw1` up, enlaces
+  r3–sw1 y r4–sw1 en Full.
+- **Por qué:** el dashboard (`topology_service`) modela el core canónico con
+  `sw1`; QA/PRD deben coincidir (convivencia).
+- **Archivos:** EC2 sandbox `/opt/netenforcer/lab/` (yml + sot/frr); backup
+  `lab.clab.yml.ha-backup-*`; bitácora.
+- **Notas:** `healthy=false` sigue por VPN Meraki QA (IPsec DOWN, conocido).
+  Propuesta HA queda en backups locales de la sandbox, no destruida del disco.
+
+### 2026-10-25 — QA: restaurar topología HA (vista UNO AFP)
+- **Fase:** 7 — Testing / sandbox QA
+- **Qué:** Tras el alineamiento canónico, el dashboard HA de sandbox no
+  mostraba `isp1`/`fwa`/`acc*`. Se volvió a desplegar `lab.clab.yml.ha2` +
+  configs `propuesta_ha/frr`, y se restauró
+  `/root/respaldo-ha2-20261024-0233/topology_service.py` (el sync de `main`
+  había dejado el servicio canónico sin zona `perimetro`). API: 25 nodos,
+  `fwa`/`fwb` en `perimetro`, `missing=[]`, OSPF Full en r1 hacia fwa/fwb.
+- **Por qué:** la UI `HA_LAYOUT` solo aplica si la API trae nodos
+  `zone=perimetro`; hace falta lab HA + topology_service HA juntos.
+- **Archivos:** EC2 sandbox lab + `topology_service.py` (backup canónico
+  `.canonical-bak-*`); bitácora.
+- **Notas:** `sw1` sigue en el modelo fijo como down (fantasma). Políticas
+  iptables fwa/fwb/fw1 best-effort (apk DNS). Solo QA; lab PRD no tocado.
+
+### 2026-10-25 — QA: SoT del diff desde rama `qa/sot`
+- **Fase:** 7 — Testing / GitOps QA
+- **Qué:** Acordado que el Diff Engine en sandbox usa
+  `04_Source_of_Truth/` de la rama
+  [`qa/sot`](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth).
+  En EC2: `NETENFORCER_GIT_BRANCH=qa/sot` + sync. Corregido
+  `sync-sot-github-ec2.sh` para leer `.env` **antes** de resolver la rama
+  (antes quedaba siempre en `main`). Sync OK: frr r1–r4 con `${OSPF_KEY}`
+  y redes 10.3.x, `fw/fwa.rules`, `fw/fwb.rules`, meraki.
+- **Por qué:** separar SoT canónica PRD (`main`) de la línea base HA de QA.
+- **Archivos:** sandbox `.env` + SoT en disco; `sync-sot-github-ec2.sh`;
+  regla `r2-ambiente-qa-activo.mdc`; bitácora.
+- **Notas:** smoke `diff r1` con drift residual (p. ej. clave OSPF
+  sustituida en running vs marcador en SoT). PRD no tocado.
 
 ### 2026-10-25 — Mensajes al equipo: avances en QA y aviso de la SoT de QA (R4)
 - **Fase:** 7 — Testing (QA; PRD sin cambios)
@@ -1825,6 +1869,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`, `Isidora_R3.md`, bitácora.
 - **Notas:** los mensajes 6, 10 y 8 no cambian respecto de la PR #10; esa PR sigue abierta por el
   commit del motor (`8d1c6d3`).
+
+### 2026-10-25 — R2: review motor Meraki PR #10 + seguimiento msgs 10/11
+- **Fase:** 7 — Integración / Meraki
+- **Qué:** Review del cliente Meraki en PR #10 (OK para merge de esa parte).
+  Respuestas a decisiones 4.1–4.5 en buzón. Msgs 10 y 11 → `leído` con
+  seguimiento. Confirmado uso de `qa/sot` en sandbox.
+- **Por qué:** R4 pidió no fusionar hasta review R2 del motor; desbloquear
+  el fix 429 hacia `main`.
+- **Archivos:** comentario en PR #10; `Cristian_R2.md`; `TAREAS_R2_Cristian.md`;
+  bitácora.
+- **Notas:** PR #10 sigue grande (HA/consola); OK R2 acotado al motor.
 
 ---
 

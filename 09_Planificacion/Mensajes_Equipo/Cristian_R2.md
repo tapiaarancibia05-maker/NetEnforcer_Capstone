@@ -588,7 +588,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-23 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierre del punto 1 del Mensaje 8 y coordinación para actualizar el código de las EC2 |
 
 ### Hola Cristian
@@ -647,6 +647,17 @@ En palabras simples, tres cosas para todos:
 Saludos,
 **Giovanni (R4)**
 
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho (punto 3.1 / T3):** sync SSM 21/21 de `main` en QA (sandbox) y
+  después PRD (lab). Smoke: CLI `sot`/`extract`/`diff`, import
+  `meraki_devices`, API `/api/devices` con 11 equipos (incl. hijos
+  `meraki-<serial>`), sync-sot con `x-access-token`. QA:
+  `NETENFORCER_AMBIENTE=qa`; PRD r1 sin drift en el smoke.
+- **Pendiente (T5 / resto msg):** clave Meraki RO en EC2; respuesta formal
+  a puntos abiertos de msgs 6 y 8 (HTTPS dashboard, IAM propio, etc.).
+- **Pendiente (T8):** primera foto SoT cuando R4 avise topología/auditorías.
+
 ---
 
 *Fin del mensaje 9.*
@@ -657,7 +668,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Bucle infinito del extractor de Meraki (causa de los 429), correcciones de la auditoría a tu cargo y decisiones para PRD |
 
 ### Hola Cristian
@@ -719,6 +730,22 @@ Para que el equipo revise los cambios, el dashboard de QA queda en internet **ha
 
 **Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · HTTPS = HTTP seguro, con cifrado · SHA = Secure Hash Algorithm · SSH = Secure Shell · VPC = Virtual Private Cloud (red privada en AWS)
 
+### Seguimiento R2 (2026-10-25)
+
+- **Motor Meraki (PR #10):** revisado. OK para fusionar la parte
+  `extractor/meraki.py` + settings + tests (comentario en la PR).
+- **Decisiones (punto 4):**
+  1. Sí — llevar el arreglo Meraki a `main` (rebase recomendable post
+     black PR #11).
+  2. Candado `flock` preferible **dentro** de `netenforcer-pipeline-ec2.sh`.
+  3. Key Meraki RO por ambiente en SSM: de acuerdo; lo coordinamos.
+  4. Deploys a PRD pasando antes por QA: de acuerdo (integración R2).
+  5. CI: mantener **`black==24.4.2`** (no 26.x).
+- **Pendiente R2 (auditoría):** RADIUS ejemplo, IAM propio/MFA, secretos en
+  repo — encolar en backlog (T5/T9); detalle WhatsApp cuando lo envíes.
+- **Nota QA:** en sandbox el drift Meraki `organization DuocUC` encaja con
+  no filtrar org; `meraki_org_id` del fix lo resuelve al redesplegar.
+
 ---
 
 *Fin del mensaje 10.*
@@ -729,7 +756,7 @@ Para que el equipo revise los cambios, el dashboard de QA queda en internet **ha
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dónde revisar la SoT de QA y cómo coordinar cambios en QA |
 
 ### Hola Cristian
@@ -762,7 +789,16 @@ Cualquier duda, escríbanme por aquí o por WhatsApp.
 Saludos,
 **Giovanni (R4)**
 
-**Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · PR = Pull Request (solicitud de integración)
+### Seguimiento R2 (2026-10-25)
+
+- **Hecho:** sandbox con `NETENFORCER_GIT_BRANCH=qa/sot`; sync SoT OK
+  (`fw/fwa.rules`, `fw/fwb.rules`, frr HA con `${OSPF_KEY}`).
+- **Acuerdo:** diffs/promotes en QA solo vs `qa/sot`; no redesplegar ni
+  tocar equipos HA sin avisar a R4.
+- **Nota:** r1–r4 vs SoT = drift solo por marcador `${OSPF_KEY}` vs clave
+  aplicada (esperado). fw1 con drift real de iptables. fwa/fwb aún fuera
+  del inventario Nornir (sin extract).
+- **Promote** `qa/sot` → `main`: cuando el equipo lo decida.
 
 ---
 
