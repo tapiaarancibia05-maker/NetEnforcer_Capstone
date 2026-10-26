@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     dashboard_cors_origins: str = "http://localhost:5173"
     meraki_api_key: str = ""
     meraki_base_url: str = "https://api.meraki.com/api/v1"
+    # "qa" = sandbox (topo HA, SoT rama qa/sot); vacío/"prd" = lab canónico.
+    netenforcer_ambiente: str = ""
 
     @property
     def attribution_json_path(self) -> Path:

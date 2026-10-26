@@ -47,3 +47,16 @@ fw1:
     - firewall
   data:
     container: clab-netenforcer-dev-fw1
+# Firewalls perimetrales HA (solo presentes en sandbox QA; SoT en fw/*.rules).
+fwa:
+  hostname: 172.20.20.51
+  groups:
+    - firewall
+  data:
+    container: clab-netenforcer-dev-fwa
+fwb:
+  hostname: 172.20.20.52
+  groups:
+    - firewall
+  data:
+    container: clab-netenforcer-dev-fwb
