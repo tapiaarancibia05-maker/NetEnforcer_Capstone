@@ -22,6 +22,7 @@ _GROUP_LABELS = {
     "srlinux": "Nokia SR Linux",
     "alpine": "Host Linux",
     "firewall": "Firewall Linux",
+    "l2switch": "Switch L2 (bridge Linux)",
     "meraki": "Cisco Meraki MX",
 }
 

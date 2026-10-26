@@ -52,13 +52,15 @@ def normalize_config(text: str, *, kind: str = "frr") -> list[str]:
 
     Args:
         text: Running-config, SoT o iptables-save.
-        kind: ``frr`` (default), ``iptables`` o ``meraki``.
+        kind: ``frr`` (default), ``iptables``, ``l2switch`` o ``meraki``.
 
     Returns:
         Líneas no vacías listas para LCS.
     """
     if kind == "iptables":
         return normalize_iptables(text)
+    if kind == "l2switch":
+        return _normalize_l2switch(text)
     if kind == "meraki":
         return _normalize_meraki(text)
     return _normalize_frr(text)
@@ -98,6 +100,23 @@ def normalize_iptables(text: str) -> list[str]:
         line = _STATE_MODULE.sub(r"-m conntrack --ctstate \1", line)
         line = _TCP_MATCH.sub("-p tcp --dport", line)
         lines.append(line)
+    return lines
+
+
+def _normalize_l2switch(text: str) -> list[str]:
+    """Líneas del switch L2 sin vacíos ni comentarios (la cabecera de la SoT es comentario).
+
+    Args:
+        text: SoT o extract de ``L2SwitchExtractor``.
+
+    Returns:
+        Una línea por dato, sin espacios sobrantes.
+    """
+    lines: list[str] = []
+    for raw in text.lstrip("\ufeff").splitlines():
+        line = " ".join(raw.split())
+        if line and not line.startswith("#"):
+            lines.append(line)
     return lines
 
 

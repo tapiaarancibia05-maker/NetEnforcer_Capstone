@@ -17,6 +17,12 @@ firewall:
     netmiko:
       extras:
         device_type: linux
+l2switch:
+  platform: linux
+  connection_options:
+    netmiko:
+      extras:
+        device_type: linux
 alpine:
   platform: linux
   connection_options:
