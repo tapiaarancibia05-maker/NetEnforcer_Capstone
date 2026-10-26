@@ -60,7 +60,7 @@ Si el motor no responde se muestra un aviso y los contadores quedan en 0; no se 
   configuración de red del par HA, y su estado se ve en la etiqueta del recuadro «Par HA» (clic → detalle).
   Solo los modelos `MX*` entran al par HA; el resto de los nodos `meraki-*` cuelga de los MX.
 - El motor no entrega oficinas, severidades ni historial de eventos. El gráfico de Inicio agrupa por
-  **sitio** (lab AWS / sitio Duoc · Meraki); no hay un gráfico de AP porque no hay APs registrados (queda en 0).
+  **sitio** (lab AWS / AFP UNO · Meraki); no hay un gráfico de AP porque no hay APs registrados (queda en 0).
 - «Marcar como revisada» solo se guarda en el navegador de quien la usa (no se comparte con el equipo).
 - Las horas de los eventos de drift se muestran tal como las entrega el servidor (`lastCheck`).
 - Es de solo lectura: no aplica cambios en los equipos.
