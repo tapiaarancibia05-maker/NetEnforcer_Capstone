@@ -1,0 +1,35 @@
+---
+description: R2 trabaja en ambiente QA (sandbox) hasta nuevo aviso — no tocar PRD
+alwaysApply: true
+---
+
+# Ambiente activo R2 — QA (hasta nuevo aviso)
+
+## Decisión (2026-10-25)
+
+Cristian (R2) indicó: **trabajar en ambiente QA hasta nuevo aviso**.
+
+| Ambiente | Instancia | Instance ID | Rol ahora |
+|----------|-----------|-------------|-----------|
+| **QA (activo)** | `netenforcer-sandbox` | `i-030df5c146b501406` | Default para deploy, pipeline, topología, API, dashboard, SSM |
+| **PRD (no tocar)** | `netenforcer-lab` | `i-074bb42f940068d89` | Solo si Cristian lo pide explícitamente (“lab”, “PRD”, “canónico”) |
+
+## Cómo debe actuar el asistente
+
+1. Asumir **QA/sandbox** para cualquier operación de lab (SSM, clab, FRR, API,
+   nginx/dashboard, extract/diff, sync código).
+2. **No** modificar `netenforcer-lab` salvo orden explícita.
+3. Contexto QA actual: topología **HA** (`lab.clab.yml.ha2`: isp/fwa/fwb/acc),
+   dashboard con `HA_LAYOUT`, `topology_service` HA en sandbox (no el canónico
+   de `main` con `sw1`).
+4. **SoT QA (diff engine):** rama Git
+   [`qa/sot`](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth)
+   → en EC2: `NETENFORCER_GIT_BRANCH=qa/sot` y disco
+   `/opt/netenforcer/app/04_Source_of_Truth/` (vía `sync-sot-github-ec2.sh`).
+   No usar la SoT de `main` para diffs en sandbox.
+5. Perfil AWS `cursor`, región `us-east-1`.
+6. Al cerrar sesión: recordar apagar EC2 encendidas (sobre todo sandbox).
+
+## Caducidad
+
+Vale **hasta nuevo aviso** de Cristian (volver a PRD / lab canónico / ambos).

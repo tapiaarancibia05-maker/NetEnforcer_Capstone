@@ -126,7 +126,7 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
     Compara la línea ``device ... serial X`` contra la SoT agregada. Así un
     switch nuevo (Perimetral 1, etc.) obtiene diff propio sin hosts.yaml.
     """
-    entry = get_entry("meraki")
+    entry = get_entry("meraki", settings)
     if entry is None:
         return []
     sot_path = entry.resolve(settings)

@@ -130,6 +130,14 @@ def test_link_state_nodo_caido_y_vpn() -> None:
     assert topo._link_state(links["meraki-lab"], {}, {}, {"established": True})[0] == "up"
     assert topo._link_state(links["meraki-lab"], {}, {}, {"available": True})[0] == "down"
     assert topo._link_state(links["meraki-lab"], {}, {}, {"available": False})[0] == "unknown"
+    # QA plan C: modo API (sin IPsec) usa apiOk.
+    assert (
+        topo._link_state(links["meraki-lab"], {}, {}, {"mode": "api", "apiOk": True})[1]
+        == "API Meraki OK"
+    )
+    assert (
+        topo._link_state(links["meraki-lab"], {}, {}, {"mode": "api", "apiOk": False})[0] == "down"
+    )
 
 
 def test_parse_ip_br_link() -> None:

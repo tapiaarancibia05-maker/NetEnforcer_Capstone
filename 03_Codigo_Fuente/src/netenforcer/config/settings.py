@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # Ritmo y tope del cliente Meraki: la org admite 10 req/s compartidas por todas las apps.
     meraki_max_rps: float = 5.0
     meraki_max_requests: int = 500
+    # "qa" = sandbox (topo HA, SoT rama qa/sot); vacío/"prd" = lab canónico.
+    netenforcer_ambiente: str = ""
 
     @property
     def attribution_json_path(self) -> Path:

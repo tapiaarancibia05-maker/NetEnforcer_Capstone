@@ -1934,6 +1934,39 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   comentario PR #10.
 - **Notas:** reunión equipo 30-10 19:00 para lo que no cierre antes.
 
+### 2026-10-25 — QA: enlace EC2↔Duoc por API Meraki (plan C)
+- **Fase:** 5 — Alertas + UI / motor topología
+- **Qué:** Con `MERAKI_MODO=api` el enlace `meraki-lab` deja de depender de
+  strongSwan/IPsec y usa frescura de `extracted_configs/meraki/latest.json`
+  (< 15 min). Dashboard muestra «API Meraki OK». Aplicado en sandbox + repo.
+- **Por qué:** en QA el sitio Duoc se audita por Dashboard API; el túnel IPsec
+  queda solo para PRD (plan C acordado con R1/R4).
+- **Archivos:** `topology_service.py`; `test_topology.py`;
+  `NetEnforcer_Dashboard.html`; bitácora. En QA: reinicio `netenforcer-api`.
+- **Notas:** `MERAKI_MODO=api` ya estaba en `.env` de sandbox; faltaba la lógica
+  en el servicio (se había perdido al restaurar topo HA).
+
+### 2026-10-25 — Motor QA: extract+diff de todo el perímetro + MX
+- **Fase:** 3–4 — Motor core / Diff Engine
+- **Qué:** El registry QA ahora incluye `isp1`/`isp2` (FRR/BGP) además de
+  r1–r4, fw1, fwa/fwb y `meraki`. Foto SoT `frr/isp{1,2}.conf`. Filtro
+  `MERAKI_ORG_ID` en `collect_snapshot`. Pipeline en sandbox: 10/10 sync;
+  hijos Meraki (2×MX100 + 2×MS120) sync.
+- **Por qué:** cubrir todos los equipos QA con SoT (incl. MX vía API) contra
+  la SoT de `qa/sot`.
+- **Archivos:** `sot_registry.py`; `hosts.yaml`; `meraki.py`; `pipeline/run.py`;
+  `service.py`; `frr/isp1.conf`; `frr/isp2.conf`; `README` SoT; tests;
+  bitácora. Desplegado en sandbox.
+- **Notas:** `acc*` son Alpine sin config FRR/iptables → fuera de SoT.
+  `isp*.conf` persistidos en Git: commit `fe1ad87` en rama `qa/sot`.
+
+### 2026-10-25 — Mensaje a Giovanni (R4): avance motor QA
+- **Fase:** 7 — Coordinación
+- **Qué:** Mensaje 6 en `Giovanni_R4.md` (estado `nuevo`): resumen de
+  extract/diff QA vs `qa/sot`, modo API Meraki, foto isp, MX/MS sync.
+- **Por qué:** dejar a R4 el estado de sandbox antes del cierre / 30-10.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ---
 
 ## Historial de fases (marcar al completar)
