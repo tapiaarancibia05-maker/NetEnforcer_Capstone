@@ -1846,7 +1846,9 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `deploy-lab-merged-ec2.sh`. Resultado: `ospfAdjUp=6/6`, `sw1` up, enlaces
   r3–sw1 y r4–sw1 en Full.
 - **Por qué:** el dashboard (`topology_service`) modela el core canónico con
-  `sw1`; QA/PRD deben coincidir (convivencia).
+  `sw1`. Nota: QA mantiene su topología propia de alta disponibilidad (HA) y PRD la
+  canónica, según `05_Laboratorio/Convivencia_QA_PRD.md` v1.1; por eso se restauró la
+  HA (entrada siguiente).
 - **Archivos:** EC2 sandbox `/opt/netenforcer/lab/` (yml + sot/frr); backup
   `lab.clab.yml.ha-backup-*`; bitácora.
 - **Notas:** `healthy=false` sigue por VPN Meraki QA (IPsec DOWN, conocido).
@@ -1881,6 +1883,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   regla `r2-ambiente-qa-activo.mdc`; bitácora.
 - **Notas:** smoke `diff r1` con drift residual (p. ej. clave OSPF
   sustituida en running vs marcador en SoT). PRD no tocado.
+
+### 2026-10-25 — SoT de QA documentada: rama `qa/sot` (R4)
+- **Fase:** 7 — Testing (QA; PRD sin cambios)
+- **Qué:** Se deja escrito en un solo criterio que la SoT (Source of Truth) de QA (Quality
+  Assurance, `netenforcer-sandbox`) es la rama `qa/sot` y la de PRD (producción, `netenforcer-lab`)
+  es `main`. Aviso al inicio del `README.md` de la SoT en `qa/sot`; tabla de ambientes en el
+  `README.md` de la SoT en `main`; `Convivencia_QA_PRD.md` v1.1 corrige la fila "SoT" (decía
+  `main` para QA) y agrega que QA tiene topología propia de alta disponibilidad (HA = High
+  Availability).
+- **Por qué:** que todo el equipo revise QA contra la misma SoT; la documentación anterior indicaba
+  `main` para los dos ambientes.
+- **Archivos:** `04_Source_of_Truth/README.md` (en `main` y en `qa/sot`),
+  `05_Laboratorio/Convivencia_QA_PRD.md`, bitácora.
+- **Notas:** cambios en QA se coordinan antes con R4; `qa/sot` → `main` solo con acuerdo del
+  equipo. Pendiente aparte: el registro del motor (`sot_registry.py`) no incluye fwa/fwb y vigila
+  sw1, que no existe en QA.
 
 ### 2026-10-25 — Mensajes al equipo: avances en QA y aviso de la SoT de QA (R4)
 - **Fase:** 7 — Testing (QA; PRD sin cambios)
