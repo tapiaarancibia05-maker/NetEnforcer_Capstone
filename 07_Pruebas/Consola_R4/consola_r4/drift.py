@@ -1,0 +1,412 @@
+"""Opción 9: pruebas controladas de drift con reversión, visibles en el NOC de QA.
+
+Catálogo: `07_Pruebas/Casos_Prueba/drift_qa.yaml`. Cada escenario sigue la Parte E de la guía:
+respaldo → inyección → pipeline → espera del estado en la API del NOC (`/api/devices`) → pausa
+opcional para verlo en pantalla → reversión → pipeline → verificación de `sync`. Mide el tiempo de
+detección (desde la inyección hasta que el NOC lo muestra) y el de restauración.
+
+- Lab (frr, iptables, l2): todo corre en la EC2 de QA por SSM. Antes de inyectar se deja
+  `/root/drift/<id>-<fecha>/revertir.sh`, para revertir aunque la consola se cierre.
+- Meraki: la inyección y la reversión van por la Dashboard API desde el PC (sitio real, sin QA);
+  la espera del NOC, por SSM.
+- Solo QA: la consola no corre drift en PRD.
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from consola_r4.meraki_lb import CAMPOS_L3, Cliente
+from consola_r4.nucleo import RAIZ
+
+CATALOGO = RAIZ / "07_Pruebas" / "Casos_Prueba" / "drift_qa.yaml"
+RESULTADOS = RAIZ / "Local_NoGit" / "R4" / "drift_resultados"
+X = "clab-netenforcer-dev"
+ULTIMA_CORRIDA = "/var/lib/netenforcer/pipeline/last_run.json"
+API_NOC = "http://127.0.0.1:8000/api/devices"
+TIPOS = ("frr", "iptables", "l2", "meraki")
+
+Ssm = Callable[[str, int], tuple[str, str, str]]  # (script, intentos) → (estado, salida, errores)
+
+
+@dataclass
+class Resultado:
+    """Lo que pasó con un escenario (se guarda en JSON y en la tabla de resumen)."""
+
+    id: str
+    equipo: str
+    titulo: str
+    esperado: str
+    obtenido: str = ""
+    deteccion_s: int | None = None
+    restauracion_s: int | None = None
+    restaurado: bool = False
+    linea_encontrada: bool | None = None
+    diff: list[str] = field(default_factory=list)
+    carpeta: str = ""
+    error: str = ""
+
+    @property
+    def veredicto(self) -> str:
+        if self.error and not self.obtenido:
+            return "ERROR"
+        if self.restauracion_s is not None and not self.restaurado:
+            return "NO RESTAURADO"
+        if self.esperado == "drift":
+            if self.obtenido != "drift":
+                return "FALSO NEGATIVO"
+            return "OK" if self.linea_encontrada is not False else "OK (línea distinta)"
+        return "OK" if self.obtenido == "sync" else "FALSO POSITIVO"
+
+
+def cargar(ruta: Path = CATALOGO) -> list[dict[str, Any]]:
+    """Lee el catálogo y valida lo mínimo para no inyectar algo que no se sabe revertir."""
+    escenarios = yaml.safe_load(ruta.read_text(encoding="utf-8"))["escenarios"]
+    ids = [e["id"] for e in escenarios]
+    if len(ids) != len(set(ids)):
+        raise ValueError("IDs repetidos en el catálogo de drift")
+    for e in escenarios:
+        if e["tipo"] not in TIPOS:
+            raise ValueError(f"{e['id']}: tipo desconocido {e['tipo']}")
+        if e["esperado"] not in ("drift", "sync"):
+            raise ValueError(f"{e['id']}: esperado debe ser drift o sync")
+        if e["tipo"] == "l2" and not e.get("revertir"):
+            raise ValueError(f"{e['id']}: un escenario l2 necesita su reversión")
+        if e["tipo"] == "meraki" and e.get("mutacion") not in MUTACIONES:
+            raise ValueError(f"{e['id']}: mutación Meraki desconocida")
+        if e["tipo"] != "meraki" and not e.get("inyectar"):
+            raise ValueError(f"{e['id']}: falta el comando de inyección")
+    return escenarios
+
+
+def _respaldo(e: dict[str, Any]) -> str:
+    if e["tipo"] == "frr":
+        return (
+            "docker exec $C vtysh -c 'show running-config' "
+            "| grep -v -E '^(Building configuration|Current configuration:)' > $D/antes.conf\n"
+            "chmod 600 $D/antes.conf\n"
+        )
+    if e["tipo"] == "iptables":
+        return "docker exec $C iptables-save > $D/antes.rules\nchmod 600 $D/antes.rules\n"
+    return "docker exec $C ip -o link > $D/antes.link\n"
+
+
+def _cuerpo_reversion(e: dict[str, Any]) -> str:
+    """Comandos de revertir.sh: el respaldo completo (frr, iptables) o la reversión declarada."""
+    if e["tipo"] == "frr":
+        return (
+            "docker cp $D/antes.conf $C:/tmp/drift-antes.conf\n"
+            "docker exec $C python3 /usr/lib/frr/frr-reload.py --reload /tmp/drift-antes.conf "
+            "> /dev/null\n"
+            "docker exec $C rm -f /tmp/drift-antes.conf\n"
+        )
+    if e["tipo"] == "iptables":
+        return "docker exec -i $C iptables-restore < $D/antes.rules\n"
+    return f"docker exec $C sh -c {shlex.quote(e['revertir'])}\n"
+
+
+def _espera(dispositivo: str, esperado: str, forzar: bool, limite: int, carpeta: str) -> str:
+    """Corre el pipeline (o espera al cron) y consulta la API del NOC hasta ver el estado.
+
+    Imprime ESTADO=, SEGUNDOS= (desde T0) y una línea DIFF: por cada línea agregada o quitada.
+    """
+    pipeline = (
+        "flock -w 900 /run/netenforcer-pipeline.lock /opt/netenforcer/netenforcer-pipeline-ec2.sh "
+        f"> {carpeta}/pipeline-$$.log 2>&1 || true\n"
+        if forzar
+        else ""
+    )
+    sondeo = f"""
+import json, os, time, urllib.request
+T0 = float(os.environ["T0"]); API = "{API_NOC}"
+def leer(ruta):
+    return json.load(urllib.request.urlopen(ruta, timeout=20))
+def resolver():
+    ids = [d["id"] for d in leer(API)]
+    return "{dispositivo}" if "{dispositivo}" in ids else next(
+        (i for i in ids if i.startswith("{dispositivo}")), "{dispositivo}")
+d = {{"status": "sin-respuesta", "diff": []}}
+while True:
+    corrio = os.path.exists("{ULTIMA_CORRIDA}") and os.path.getmtime("{ULTIMA_CORRIDA}") > T0
+    if corrio:
+        try:
+            d = leer(API + "/" + resolver())
+        except Exception as exc:
+            d = {{"status": "error-api", "diff": [], "detalle": str(exc)}}
+        if d["status"] == "{esperado}" or "{esperado}" == "sync":
+            break
+    if time.time() - T0 > {limite}:
+        break
+    time.sleep(5)
+print("ESTADO=" + d["status"])
+print("SEGUNDOS=%d" % (time.time() - T0))
+for l in d.get("diff", []):
+    if l.get("type") in ("added", "removed"):
+        print("DIFF:" + ("+ " if l["type"] == "added" else "- ") + l["text"])
+"""
+    return pipeline + f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def script_inyectar(e: dict[str, Any], forzar: bool = True, limite: int = 720) -> str:
+    """Respaldo, revertir.sh, inyección y espera del drift en el NOC (escenarios del lab)."""
+    return (
+        "set -eu\n"
+        f"X={X}; C=$X-{e['equipo']}; TS=$(date +%Y%m%d-%H%M%S)\n"
+        f"D=/root/drift/{e['id']}-$TS; mkdir -p $D; chmod 700 $D\n"
+        'echo "CARPETA=$D"\n' + _respaldo(e) + "cat > $D/revertir.sh <<EOR\n"
+        "#!/bin/bash\n"
+        f"# Revierte {e['id']} ({e['titulo']})\n"
+        "set -eu\n"
+        "C=$C; D=$D\n" + _cuerpo_reversion(e).replace("$C", "\\$C").replace("$D", "\\$D") + "EOR\n"
+        "chmod 700 $D/revertir.sh\n"
+        "export T0=$(date +%s)\n"
+        f"docker exec $C sh -c {shlex.quote(e['inyectar'])}\n"
+        'echo "INYECTADO=$T0"\n' + _espera(e["equipo"], e["esperado"], forzar, limite, "$D")
+    )
+
+
+def script_revertir(carpeta: str, dispositivo: str, forzar: bool = True, limite: int = 720) -> str:
+    """Ejecuta revertir.sh y espera que el NOC vuelva a sync."""
+    return (
+        "set -eu\n"
+        f"D={shlex.quote(carpeta)}\n"
+        "export T0=$(date +%s)\n"
+        "bash $D/revertir.sh\n"
+        'echo "REVERTIDO=1"\n' + _espera(dispositivo, "sync", forzar, limite, "$D")
+    )
+
+
+def script_esperar(dispositivo: str, esperado: str, t0: float, forzar: bool, limite: int) -> str:
+    """Solo la espera del NOC (Meraki: la inyección se hizo por API desde el PC)."""
+    return (
+        "set -eu\nD=/root/drift/meraki; mkdir -p $D; chmod 700 $D\n"
+        f"export T0={int(t0)}\n" + _espera(dispositivo, esperado, forzar, limite, "$D")
+    )
+
+
+def leer_salida(salida: str) -> tuple[dict[str, str], list[str]]:
+    """Separa las líneas CLAVE=valor y las líneas DIFF: de la salida del script remoto."""
+    datos: dict[str, str] = {}
+    diff: list[str] = []
+    for linea in salida.splitlines():
+        if linea.startswith("DIFF:"):
+            diff.append(linea[5:])
+        elif "=" in linea and linea.split("=", 1)[0].isupper():
+            clave, valor = linea.split("=", 1)
+            datos[clave] = valor.strip()
+    return datos, diff
+
+
+def anotar_deteccion(r: Resultado, e: dict[str, Any], salida: str, errores: str = "") -> None:
+    datos, diff = leer_salida(salida)
+    r.carpeta = datos.get("CARPETA", r.carpeta)
+    r.obtenido = datos.get("ESTADO", "")
+    r.deteccion_s = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
+    r.diff = diff
+    if e.get("linea") and r.obtenido == "drift":
+        r.linea_encontrada = any(e["linea"] in d for d in diff)
+    if not r.obtenido:
+        r.error = (errores or salida).strip()[-300:]
+
+
+def anotar_restauracion(r: Resultado, salida: str, errores: str = "") -> None:
+    datos, _ = leer_salida(salida)
+    r.restaurado = datos.get("ESTADO") == "sync"
+    r.restauracion_s = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
+    if not r.restaurado:
+        r.error = (r.error + " · reversión: " + (errores or salida).strip()[-200:]).strip(" ·")
+
+
+# --- Meraki: mutaciones (función pura: estado actual → ruta, cuerpo nuevo y cuerpo para revertir)
+
+
+def _reglas_l3(actual: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {**{k: r.get(k) for k in CAMPOS_L3}, "syslogEnabled": False}
+        for r in actual.get("rules", [])
+        if r.get("comment") != "Default rule"
+    ]
+
+
+def l3_permitir_todo(cliente: Cliente, red: str) -> tuple[str, Any, Any]:
+    ruta = f"/networks/{red}/appliance/firewall/l3FirewallRules"
+    antes = _reglas_l3(cliente.get(ruta))
+    regla = {
+        "comment": "DRIFT QA-MRK-01 permitir todo",
+        "policy": "allow",
+        "protocol": "any",
+        "srcPort": "Any",
+        "srcCidr": "Any",
+        "destPort": "Any",
+        "destCidr": "Any",
+        "syslogEnabled": False,
+    }
+    return ruta, {"rules": [regla, *antes]}, {"rules": antes}
+
+
+def puerto_habilitar(cliente: Cliente, red: str, puerto: str = "15") -> tuple[str, Any, Any]:
+    equipos = cliente.get(f"/networks/{red}/devices")
+    serial = next(d["serial"] for d in equipos if str(d.get("model", "")).startswith("MS"))
+    ruta = f"/devices/{serial}/switch/ports/{puerto}"
+    actual = cliente.get(ruta)
+    campos = ("enabled", "type", "vlan", "name")
+    antes = {k: actual.get(k) for k in campos}
+    return ruta, {"enabled": True, "type": "access", "vlan": 10, "name": "DRIFT-PIRATA"}, antes
+
+
+def l7_quitar_primera(cliente: Cliente, red: str) -> tuple[str, Any, Any]:
+    ruta = f"/networks/{red}/appliance/firewall/l7FirewallRules"
+    reglas = [
+        {
+            "policy": r["policy"],
+            "type": r["type"],
+            "value": {"id": r["value"]["id"]} if isinstance(r["value"], dict) else r["value"],
+        }
+        for r in cliente.get(ruta).get("rules", [])
+    ]
+    if not reglas:
+        raise RuntimeError("no hay reglas L7 que quitar: aplica antes la línea base (etapa A)")
+    return ruta, {"rules": reglas[1:]}, {"rules": reglas}
+
+
+def vlan_renombrar(cliente: Cliente, red: str, vlan: int = 40) -> tuple[str, Any, Any]:
+    ruta = f"/networks/{red}/appliance/vlans/{vlan}"
+    nombre = cliente.get(ruta)["name"]
+    return ruta, {"name": f"{nombre}-DRIFT"[:32]}, {"name": nombre}
+
+
+MUTACIONES: dict[str, Callable[[Cliente, str], tuple[str, Any, Any]]] = {
+    "l3_permitir_todo": l3_permitir_todo,
+    "puerto_habilitar": puerto_habilitar,
+    "l7_quitar_primera": l7_quitar_primera,
+    "vlan_renombrar": vlan_renombrar,
+}
+
+
+# --- Orquestación
+
+
+def correr_lab(
+    e: dict[str, Any],
+    ssm: Ssm,
+    pausa: Callable[[Resultado], None] = lambda r: None,
+    forzar: bool = True,
+) -> Resultado:
+    """Un escenario del lab. La reversión corre siempre que exista la carpeta de respaldo."""
+    r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
+    intentos = 60 if forzar else 300
+    try:
+        estado, salida, errores = ssm(script_inyectar(e, forzar), intentos)
+        anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
+        pausa(r)
+    except Exception as exc:  # noqa: BLE001 — se revierte igual
+        r.error = str(exc)
+    finally:
+        if r.carpeta:
+            try:
+                estado, salida, errores = ssm(
+                    script_revertir(r.carpeta, e["equipo"], forzar), intentos
+                )
+                anotar_restauracion(r, salida, errores if estado != "Success" else "")
+            except Exception as exc:  # noqa: BLE001
+                r.error = (r.error + f" · reversión falló: {exc}").strip(" ·")
+    return r
+
+
+def correr_meraki(
+    e: dict[str, Any],
+    cliente: Cliente,
+    red: str,
+    ssm: Ssm,
+    pausa: Callable[[Resultado], None] = lambda r: None,
+    forzar: bool = True,
+    reloj: Callable[[], float] = time.time,
+) -> Resultado:
+    """Un escenario Meraki: PUT por API, espera del NOC por SSM y PUT de reversión."""
+    r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
+    intentos = 60 if forzar else 300
+    ruta, nuevo, antes = MUTACIONES[e["mutacion"]](cliente, red)
+    r.carpeta = f"API {ruta}"
+    try:
+        t0 = reloj()
+        cliente.put(ruta, nuevo)
+        estado, salida, errores = ssm(
+            script_esperar("meraki", e["esperado"], t0, forzar, 720), intentos
+        )
+        anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
+        pausa(r)
+    except Exception as exc:  # noqa: BLE001
+        r.error = str(exc)
+    finally:
+        try:
+            t0 = reloj()
+            cliente.put(ruta, antes)
+            estado, salida, errores = ssm(
+                script_esperar("meraki", "sync", t0, forzar, 720), intentos
+            )
+            anotar_restauracion(r, salida, errores if estado != "Success" else "")
+        except Exception as exc:  # noqa: BLE001
+            r.error = (r.error + f" · reversión falló: {exc}").strip(" ·")
+    return r
+
+
+def metricas(resultados: list[Resultado]) -> dict[str, Any]:
+    """Indicadores del sprint: detección, falsos positivos y tiempos (promedio y máximo)."""
+    positivos = [r for r in resultados if r.esperado == "drift"]
+    negativos = [r for r in resultados if r.esperado == "sync"]
+    det = [r.deteccion_s for r in positivos if r.obtenido == "drift" and r.deteccion_s is not None]
+    res = [r.restauracion_s for r in resultados if r.restaurado and r.restauracion_s is not None]
+    return {
+        "escenarios": len(resultados),
+        "detectados": f"{sum(r.obtenido == 'drift' for r in positivos)}/{len(positivos)}",
+        "falsos_positivos": sum(r.obtenido == "drift" for r in negativos),
+        "linea_correcta": sum(r.linea_encontrada is True for r in positivos),
+        "restaurados": f"{sum(r.restaurado for r in resultados)}/{len(resultados)}",
+        "deteccion_prom_s": round(sum(det) / len(det), 1) if det else None,
+        "deteccion_max_s": max(det) if det else None,
+        "restauracion_prom_s": round(sum(res) / len(res), 1) if res else None,
+    }
+
+
+def guardar(
+    resultados: list[Resultado], modo: str, base: Path = RESULTADOS, ahora: datetime | None = None
+) -> Path:
+    """Deja resultados.json y resumen.md (tabla para el informe y la bitácora) fuera de Git."""
+    ahora = ahora or datetime.now()
+    carpeta = base / f"{ahora:%Y-%m-%d_%H%M%S}_QA"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    m = metricas(resultados)
+    filas = [{**asdict(r), "veredicto": r.veredicto} for r in resultados]
+    (carpeta / "resultados.json").write_text(
+        json.dumps(
+            {"modo": modo, "metricas": m, "escenarios": filas}, indent=2, ensure_ascii=False
+        ),
+        encoding="utf-8",
+    )
+    tabla = [
+        f"# Pruebas de drift en QA — {ahora:%Y-%m-%d %H:%M}",
+        "",
+        f"Modo: {modo}. Detectados {m['detectados']} · falsos positivos {m['falsos_positivos']} · "
+        f"restaurados {m['restaurados']} · detección promedio {m['deteccion_prom_s']} s "
+        f"(máx. {m['deteccion_max_s']} s) · restauración promedio {m['restauracion_prom_s']} s.",
+        "",
+        "| ID | Equipo | Esperado | Obtenido | Detección (s) | Restauración (s) | Veredicto |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in resultados:
+        tabla.append(
+            f"| {r.id} | {r.equipo} | {r.esperado} | {r.obtenido or '—'} | "
+            f"{r.deteccion_s if r.deteccion_s is not None else '—'} | "
+            f"{r.restauracion_s if r.restauracion_s is not None else '—'} | {r.veredicto} |"
+        )
+    (carpeta / "resumen.md").write_text("\n".join(tabla) + "\n", encoding="utf-8")
+    return carpeta

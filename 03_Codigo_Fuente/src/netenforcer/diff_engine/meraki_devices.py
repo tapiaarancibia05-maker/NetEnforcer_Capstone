@@ -63,6 +63,38 @@ def parse_meraki_devices(lines: list[str]) -> list[MerakiDevice]:
     return devices
 
 
+# Configuración de la red que aplica a los MX (firewall y puertos LAN del appliance).
+_MX_PREFIXES = ("firewall ", "firewall-l7 ", "mx-port ")
+
+
+def lines_for_device(lines: list[str], device: MerakiDevice) -> list[str]:
+    """Líneas del snapshot que pertenecen a un equipo, para su diff propio en el NOC.
+
+    Un switch recibe sus puertos y su prioridad STP (``switch-port <nombre> ...``); un MX, el
+    firewall L3/L7 y los puertos del appliance. Así un cambio en un puerto pone en drift al
+    switch que lo tiene, y no solo a la red ``meraki``.
+
+    Args:
+        lines: Snapshot Meraki normalizado (SoT o extract).
+        device: Equipo del snapshot.
+
+    Returns:
+        Líneas del equipo, en el orden del snapshot (sin la línea ``device ...``).
+    """
+    if device.model.upper().startswith("MS"):
+        prefixes: tuple[str, ...] = (
+            f"switch-port {device.name} ",
+            f"switch-stp priority {device.name} ",
+        )
+    elif device.model.upper().startswith("MX"):
+        prefixes = _MX_PREFIXES
+    else:
+        prefixes = ()
+    if not prefixes:
+        return []
+    return [line.strip() for line in lines if line.strip().startswith(prefixes)]
+
+
 def devices_by_serial(lines: list[str]) -> dict[str, MerakiDevice]:
     """Mapa serial(upper) → dispositivo."""
     return {d.serial.upper(): d for d in parse_meraki_devices(lines)}

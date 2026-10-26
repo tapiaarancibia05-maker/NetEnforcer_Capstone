@@ -23,6 +23,9 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
             (
                 "device ",  # alta: equipo nuevo/ausente vs SoT (p. ej. Perimetral)
                 "firewall ",
+                "firewall-l7 ",
+                "mx-port ",  # alta: habilitar o cambiar la VLAN de un puerto abre o corta una red
+                "switch-port ",
                 "vpn ",
                 "static-route ",
                 "subnet ",
@@ -32,7 +35,7 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
             )
         ):
             return "high"
-        if lowered.startswith(("vlan ", "name ", "dhcp ", "dns ")):
+        if lowered.startswith(("vlan ", "name ", "dhcp ", "dns ", "switch-stp ")):
             return "medium"
         return "low"
     if kind == "l2switch":

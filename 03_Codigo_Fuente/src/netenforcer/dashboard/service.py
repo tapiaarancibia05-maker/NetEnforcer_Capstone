@@ -13,6 +13,7 @@ from netenforcer.config.sot_registry import get_entry, iter_entries
 from netenforcer.diff_engine.lcs import line_opcodes
 from netenforcer.diff_engine.meraki_devices import (
     devices_by_serial,
+    lines_for_device,
     parse_meraki_devices,
 )
 from netenforcer.diff_engine.normalize import normalize_config
@@ -145,11 +146,14 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
     children: list[DeviceDetail] = []
     for device in parse_meraki_devices(running_lines):
         sot_dev = approved.get(device.serial.upper())
-        sot_side = [sot_dev.line] if sot_dev is not None else []
-        run_side = [device.line]
+        # Con su línea `device` van sus puertos (MS) o su firewall y puertos (MX).
+        sot_side = (
+            [sot_dev.line, *lines_for_device(sot_lines, sot_dev)] if sot_dev is not None else []
+        )
+        run_side = [device.line, *lines_for_device(running_lines, device)]
         opcodes = line_opcodes(sot_side, run_side)
         diff = [DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line) for op, line in opcodes]
-        has_drift = sot_dev is None or sot_dev.line != device.line
+        has_drift = sot_side != run_side
         role = "MS" if device.model.upper().startswith("MS") else "MX"
         children.append(
             DeviceDetail(

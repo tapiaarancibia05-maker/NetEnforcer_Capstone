@@ -38,12 +38,26 @@ perfil personal; la API key de Meraki se lee de la variable de usuario `MERAKI_A
   `/root/rollback-lb-<grupo>-<fecha>.sh`; después vuelve a medir. Lo manual (AWS, Meraki, MFA, RADIUS)
   queda indicado con su responsable. Siempre genera el **paquete de cambio para PRD**
   (`Local_NoGit/R4/paquetes_prd/`). En PRD no aplica nada.
+- **Línea base Meraki (opción 5 → m):** estado deseado en
+  `Linea_Base_Seguridad/meraki/linea_base_meraki.yaml` (VLAN por función en 10.40.0.0/16, firewall
+  L3/L7, alertas, puertos del MX y de los switches, seguridad L2). Toma una foto (GET), calcula
+  solo las brechas y las aplica por etapa (A, B, C) con `CONFIRMO`, respaldo, `reversion.json`,
+  vigilancia de 4 minutos y reversión automática si un equipo se cae. Nunca toca los puertos
+  protegidos (MX ↔ switches y LACP). Si no hay brechas, ofrece pasar directo a la auditoría.
+  Respaldos en `Local_NoGit/R4/respaldo_meraki/<fecha>_lb_<etapa>/`; `r` revierte la última carga.
 - **Auditoría formal (opción 6):** corre `07_Pruebas/Auditoria_Seguridad/auditoria.py` contra la org
   Meraki nueva, verifica que se auditó la org correcta, compara con la corrida anterior (corregido /
   sigue / nuevo) y deja los borradores de mensaje en la carpeta de la corrida. No publica nada.
 - **Cierre (opción 8):** Git pendiente, apagado de las EC2 (avisa si las encendió otra persona; PRD
   exige escribir `PRD`) y nota de sesión con el estado final. El tablero lo actualiza Claude Code
   (`/cierre`), que es su único escritor.
+- **Pruebas de drift (opción 9, solo QA):** catálogo `07_Pruebas/Casos_Prueba/drift_qa.yaml`
+  (BGP, OSPF, VRRP, rutas, firewalls, L2, Meraki y controles negativos, con su referencia MITRE
+  ATT&CK, MANRS o normativa). Cada escenario: respaldo → inyección → pipeline → espera del estado
+  en la API del NOC → pausa opcional para mirarlo → reversión → verificación de `sync`. Mide la
+  detección y la restauración; modo `f` fuerza el pipeline (demo) y `c` espera al cron (métrica
+  real). En la EC2 queda `/root/drift/<id>-<fecha>/revertir.sh`. Resultados (JSON y tabla) en
+  `Local_NoGit/R4/drift_resultados/`.
 - **Opción 7 (respaldo en Git):** visible pero bloqueada hasta validar las opciones 5, 6 y 8.
 - **Niveles de riesgo:** 🟢 lectura · 🟡 cambio local o en la rama · 🔴 cambio compartido o en un
   equipo real (pide escribir `CONFIRMO`, o `PRD` en producción, y muestra la reversión).
@@ -61,4 +75,6 @@ perfil personal; la API key de Meraki se lee de la variable de usuario `MERAKI_A
 | B1 | Pre-auditoría de infraestructura (matriz de cumplimiento) | ✅ |
 | B2 | Carga de línea base de políticas + paquete para PRD (opción 5) | ✅ |
 | C | Auditoría formal y mensajes de corrección (opción 6) | ✅ |
+| B3 | Línea base Meraki por estado deseado (opción 5 → m) | ✅ |
+| E | Pruebas de drift con reversión, visibles en el NOC (opción 9) | ✅ |
 | D | Preparación de la defensa (preguntas de la comisión) | Pendiente |

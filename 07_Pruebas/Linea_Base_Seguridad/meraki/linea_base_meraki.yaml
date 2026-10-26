@@ -1,0 +1,110 @@
+# Línea base Meraki — sitio AFP UNO (DC Santiago) · v1.0 · 26-10-2026 · R4
+# Estado deseado de la red Meraki. La consola R4 (opción 5 → Meraki) compara esto con el equipo
+# real y aplica solo las brechas, por etapas, con respaldo, vigilancia y reversión.
+# Meraki no tiene QA: es un solo sitio físico, compartido por QA y PRD.
+#
+# Direccionamiento (convención corporativa jerárquica):
+#   - Sitio SCL01 (casa matriz / DC Santiago) = 10.40.0.0/16, resumible en una sola ruta.
+#   - Tercer octeto = número de VLAN (10.40.<VLAN>.0/24): se lee la VLAN a partir de la IP.
+#   - .1 = MX (puerta de enlace); .2–.20 reservadas para infraestructura e IP fijas.
+#   - VLAN por función (usuarios, voz, servidores, Wi-Fi, invitados, IoT y estacionamiento).
+#   - VLAN 1 y 100 se mantienen (heredadas): la gestión de los switches depende de ellas y se
+#     migra en el DC, nunca a distancia.
+# Sin choque con el lab (10.1–10.3/16), la VPN (10.10.1.0/24, 172.20–21.20.0/24) ni la WAN.
+
+sitio: SCL01
+red_id: L_3893924827815216515
+
+# Puertos que la consola nunca toca: enlaces del MX a los switches y LACP entre switches.
+protegidos:
+  mx: [3]
+  switches: ["1", "23", "24"]
+
+etapas:
+  A:
+    titulo: "MX: VLAN, firewall L3 y L7, alertas y puertos sin uso"
+    riesgo: bajo
+    vlans:
+      - {id: 10, name: SCL01-USR-CORP, subnet: 10.40.10.0/24, applianceIp: 10.40.10.1,
+         dhcpHandling: Run a DHCP server, dhcpLeaseTime: 12 hours, dnsNameservers: upstream_dns,
+         reservedIpRanges: [{start: 10.40.10.2, end: 10.40.10.20, comment: Infraestructura}]}
+      - {id: 20, name: SCL01-VOZ, subnet: 10.40.20.0/24, applianceIp: 10.40.20.1,
+         dhcpHandling: Run a DHCP server, dhcpLeaseTime: 1 day, dnsNameservers: upstream_dns,
+         reservedIpRanges: [{start: 10.40.20.2, end: 10.40.20.20, comment: Infraestructura}]}
+      - {id: 30, name: SCL01-SRV, subnet: 10.40.30.0/24, applianceIp: 10.40.30.1,
+         dhcpHandling: Do not respond to DHCP requests}
+      - {id: 40, name: SCL01-WIFI-CORP, subnet: 10.40.40.0/24, applianceIp: 10.40.40.1,
+         dhcpHandling: Run a DHCP server, dhcpLeaseTime: 12 hours, dnsNameservers: upstream_dns,
+         reservedIpRanges: [{start: 10.40.40.2, end: 10.40.40.20, comment: Infraestructura}]}
+      - {id: 50, name: SCL01-WIFI-INV, subnet: 10.40.50.0/24, applianceIp: 10.40.50.1,
+         dhcpHandling: Run a DHCP server, dhcpLeaseTime: 1 hour, dnsNameservers: opendns}
+      - {id: 60, name: SCL01-IOT-SEG, subnet: 10.40.60.0/24, applianceIp: 10.40.60.1,
+         dhcpHandling: Run a DHCP server, dhcpLeaseTime: 1 day, dnsNameservers: upstream_dns,
+         reservedIpRanges: [{start: 10.40.60.2, end: 10.40.60.20, comment: Infraestructura}]}
+    # Subredes nuevas fuera de la VPN al lab: no cambian los selectores del túnel IPsec.
+    vpn_fuera: [10.40.10.0/24, 10.40.20.0/24, 10.40.30.0/24, 10.40.40.0/24, 10.40.50.0/24,
+                10.40.60.0/24]
+    # Firewall L3: se evalúa en orden; la primera regla que calza decide. Meraki agrega al final
+    # su "Default rule" (allow), que la denegación explícita deja sin efecto.
+    l3:
+      - {comment: "LB01 gestión de switches hacia la nube Meraki", policy: allow, protocol: any,
+         srcCidr: 192.168.100.0/24, destCidr: Any, destPort: Any}
+      - {comment: "LB02 nadie más llega a la red de gestión", policy: deny, protocol: any,
+         srcCidr: Any, destCidr: 192.168.100.0/24, destPort: Any}
+      - {comment: "LB03 invitados aislados de toda red privada (RFC 1918)", policy: deny,
+         protocol: any, srcCidr: 10.40.50.0/24,
+         destCidr: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16", destPort: Any}
+      - {comment: "LB04 invitados solo a Internet", policy: allow, protocol: any,
+         srcCidr: 10.40.50.0/24, destCidr: Any, destPort: Any}
+      - {comment: "LB05 usuarios y Wi-Fi corporativo a servidores solo por HTTPS", policy: allow,
+         protocol: tcp, srcCidr: "10.40.10.0/24,10.40.40.0/24", destCidr: 10.40.30.0/24,
+         destPort: "443"}
+      - {comment: "LB06 resto del acceso a servidores denegado", policy: deny, protocol: any,
+         srcCidr: Any, destCidr: 10.40.30.0/24, destPort: Any}
+      - {comment: "LB07 usuarios a impresoras (IPP, RAW y HTTPS)", policy: allow, protocol: tcp,
+         srcCidr: "10.40.10.0/24,10.40.40.0/24", destCidr: 10.40.60.0/24,
+         destPort: "443,631,9100"}
+      - {comment: "LB08 resto del acceso a IoT y seguridad física denegado", policy: deny,
+         protocol: any, srcCidr: Any, destCidr: 10.40.60.0/24, destPort: Any}
+      - {comment: "LB09 IoT sin acceso a redes internas", policy: deny, protocol: any,
+         srcCidr: 10.40.60.0/24, destCidr: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16",
+         destPort: Any}
+      - {comment: "LB10 redes del sitio hacia Internet", policy: allow, protocol: any,
+         srcCidr: "10.40.0.0/16,192.168.128.0/24", destCidr: Any, destPort: Any}
+      - {comment: "LB11 denegación explícita (línea base)", policy: deny, protocol: any,
+         srcCidr: Any, destCidr: Any, destPort: Any}
+    # L7: categorías usadas para fuga de datos o acceso remoto no autorizado (Ley 21.719).
+    l7_bloquear:
+      - meraki:layer7/category/8    # Peer-to-peer (P2P)
+      - meraki:layer7/category/17   # Web file sharing
+      - meraki:layer7/category/20   # Remote monitoring & management
+    alertas:
+      - {type: applianceDown, filters: {timeout: 5}}
+      - {type: failoverEvent}
+      - {type: vpnConnectivityChange}
+      - {type: settingsChanged}
+      - {type: rogueDhcp}
+      - {type: ipConflict}
+      - {type: newDhcpServer}
+      - {type: dhcpNoLeases}
+      - {type: switchDown, filters: {timeout: 5}}
+      - {type: udldError}
+    mx_puertos:
+      - {numeros: "4-11", enabled: false}
+  B:
+    titulo: "Switches: perfiles de puerto (AP, usuarios, servidores y sin uso)"
+    riesgo: medio
+    perfiles:
+      - {puertos: "2-3", name: SCL01-AP, enabled: false, type: trunk, vlan: 100,
+         allowedVlans: "40,50,100", stpGuard: bpdu guard}
+      - {puertos: "4-8", name: SCL01-USR, enabled: true, type: access, vlan: 10, voiceVlan: 20,
+         stpGuard: bpdu guard}
+      - {puertos: "9-10", name: SCL01-SRV, enabled: true, type: access, vlan: 30,
+         stpGuard: bpdu guard}
+      - {puertos: "11-22,25-28", name: SIN_USO, enabled: false, type: access, vlan: 999,
+         stpGuard: bpdu guard}
+  C:
+    titulo: "Seguridad L2: DHCP guard y control de tormentas"
+    riesgo: medio
+    dhcp_guard: {defaultPolicy: block, alertas_correo: true}
+    storm_control: {broadcastThreshold: 30, multicastThreshold: 30, unknownUnicastThreshold: 30}

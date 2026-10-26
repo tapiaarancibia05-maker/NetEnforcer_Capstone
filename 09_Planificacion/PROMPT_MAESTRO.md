@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-10-15 (topología dinámica Meraki: nuevos equipos se integran automáticamente desde latest.txt)
+> **Última actualización:** 2026-10-26 (línea base Meraki, extractor con L7 y puertos, drift por equipo y pruebas de drift en QA)
 
 ---
 
@@ -160,7 +160,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   `04_Source_of_Truth/meraki/netenforcer_duoc.txt`. El dashboard muestra el
   equipo `meraki` en drift: VLAN 1 renombrada y la regla de prueba
   `PRUEBANET_ENFORCER`. No promover esa regla ni el rename a la SoT: son
-  la demo.
+  la demo. Desde el 26-10 (R4) también compara L7, puertos del MX, STP y
+  puertos de los MS120, y cada equipo tiene su propio diff en el NOC. Línea
+  base en `07_Pruebas/Linea_Base_Seguridad/meraki/` (VLAN 10.40.x.0/24 por
+  función); se aplica con la consola R4, opción 5 → m.
 - **Túnel (R1, 2026-09-25):** IPsec IKEv2 en la EC2 (strongSwan). El lab
   inicia hacia el MX. Selectores: `172.20.20.0/24` y `10.10.1.0/24` hacia
   las dos VLAN del MX. Peer `VPN-PRUEBA` en el dashboard; en el formulario
@@ -180,8 +183,9 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   encendida. No tiene login: quien tenga el enlace ve el lab. Script:
   `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`. La CLI web sigue
   en `127.0.0.1:7680`.
-- **Pendiente:** atribución en la UI (R3), alertas Slack/Teams, pruebas del
-  caso Meraki (R4). **Remediación/rollback (Fase 6, R2): al final**, pendiente
+- **Pendiente:** atribución en la UI (R3), alertas Slack/Teams, pruebas de
+  drift: lab de QA hechas (opción 9); faltan las de Meraki y la medición con
+  el cron (R4). **Remediación/rollback (Fase 6, R2): al final**, pendiente
   de decisión del cliente (solo alertas vs alertas + rollback). Documento
   Word de cambios nuevos de Constanza: aún no adjunto.
 
