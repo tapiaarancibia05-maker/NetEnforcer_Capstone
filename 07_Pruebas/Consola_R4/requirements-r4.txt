@@ -1,0 +1,4 @@
+click>=8.1
+rich>=13
+requests>=2.31
+pytest>=8

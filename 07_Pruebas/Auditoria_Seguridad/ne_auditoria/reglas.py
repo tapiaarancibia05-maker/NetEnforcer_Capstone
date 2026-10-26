@@ -399,6 +399,9 @@ def reglas_contenedor(c: dict) -> list[Hallazgo]:
     tipo = c.get("tipo")
     det = c.get("detalle", {})
     if tipo == "frr":
+        if str(c["nodo"]).startswith("isp"):
+            # Proveedores simulados (BGP de borde): fuera de la SoT y de la gestión de la AFP.
+            return []
         return reglas_frr(c["nodo"], det, c.get("puertos", []), c.get("imagen", ""))
     if tipo == "fw":
         return reglas_fw(c["nodo"], det)
@@ -459,9 +462,19 @@ def reglas_frr(nodo: str, det: dict, puertos: list[dict], imagen: str = "") -> l
         for n in re.findall(r"^\s*network (\S+) area", running, re.M)
     ]
     auth_area = bool(re.search(r"^\s*area \S+ authentication", running, re.M))
+    pasivas_router = set(re.findall(r"^\s*passive-interface (\S+)", running, re.M))
+    no_pasivas = set(re.findall(r"^\s*no passive-interface (\S+)", running, re.M))
     sin_auth: list[str] = []
     con_ospf: list[str] = []
     for nombre, lineas in _bloques_interfaz(running).items():
+        # Pasivas y loopback no forman vecinos OSPF: no hay sesión que autenticar.
+        pasiva = (
+            "ip ospf passive" in lineas
+            or nombre in pasivas_router
+            or ("default" in pasivas_router and nombre not in no_pasivas)
+        )
+        if pasiva or nombre == "lo":
+            continue
         ips = []
         for x in lineas:
             if x.startswith("ip address "):
@@ -1359,7 +1372,7 @@ def _dato(m: dict, clave: str) -> Any:
 
 
 def reglas_meraki(m: dict) -> list[Hallazgo]:
-    eq = "Meraki DuocUC"
+    eq = f"Meraki {(m.get('org') or {}).get('nombre') or 'org'}"
     if "no_verificable" in m:
         return [_nv("MRK-00", "meraki", eq, "Organización Meraki", m["no_verificable"])]
     out: list[Hallazgo] = []
@@ -2225,7 +2238,7 @@ def evaluar(datos: dict) -> list[Hallazgo]:
     componentes = (
         ("ec2", "EC2", lambda d: reglas_ec2(d, entorno)),
         ("aws", "Cuenta AWS", reglas_aws),
-        ("meraki", "Meraki DuocUC", reglas_meraki),
+        ("meraki", "Meraki", reglas_meraki),
         ("github", "GitHub", reglas_github),
     )
     for clave, equipo, regla in componentes:

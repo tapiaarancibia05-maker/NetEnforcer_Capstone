@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import ipaddress
+import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -17,6 +20,15 @@ from netenforcer.dashboard.service import list_devices
 logger = logging.getLogger(__name__)
 
 _CLAB_PREFIX = "clab-netenforcer-dev"
+
+# Topología que containerlab escribe en cada deploy: nodos y enlaces reales del lab.
+# Los equipos que no están en el modelo fijo se agregan solos (p. ej. isp1/isp2 del BGP de borde).
+_CLAB_TOPOLOGY_DATA = Path(
+    os.environ.get(
+        "NE_CLAB_TOPOLOGY_DATA",
+        f"/opt/netenforcer/lab/{_CLAB_PREFIX}/topology-data.json",
+    )
+)
 
 # Nodos dibujados en topologia.html (id → metadatos fijos).
 _TOPOLOGY_NODES: list[dict[str, Any]] = [
@@ -321,6 +333,84 @@ def _ospf_neighbors(router: str) -> list[dict[str, str]] | None:
     return parse_ospf_neighbors(out)
 
 
+def parse_bgp_neighbors(output: str) -> dict[str, str]:
+    """Parsea `show bgp neighbors json` de FRR: hostname del vecino → estado BGP.
+
+    Args:
+        output: Salida JSON de vtysh.
+
+    Returns:
+        Mapa hostname (capacidad Hostname de BGP) → ``bgpState`` (p. ej. ``Established``).
+    """
+    try:
+        data = json.loads(output)
+    except ValueError:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        str(peer["hostname"]): str(peer.get("bgpState", ""))
+        for peer in data.values()
+        if isinstance(peer, dict) and peer.get("hostname")
+    }
+
+
+def _bgp_neighbors(router: str) -> dict[str, str] | None:
+    """Vecinos BGP de un router FRR por hostname; None si no se pudo consultar."""
+    docker_bin = shutil.which("docker")
+    if not docker_bin:
+        return None
+    code, out = _run(
+        [docker_bin, "exec", f"{_CLAB_PREFIX}-{router}", "vtysh", "-c", "show bgp neighbors json"],
+        timeout=10,
+    )
+    if code != 0:
+        return None
+    return parse_bgp_neighbors(out)
+
+
+_IP_ADDR_RE = re.compile(
+    r"^\d+:\s+(?P<iface>[^\s@]+)\s+inet\s+(?P<cidr>\d+\.\d+\.\d+\.\d+/\d+)", re.M
+)
+
+# Subredes por interfaz de los equipos descubiertos: cambian poco, se reutilizan 60 s.
+_SUBNET_CACHE: dict[str, tuple[float, dict[str, str]]] = {}
+
+
+def parse_ip_addr_subnets(output: str) -> dict[str, str]:
+    """Parsea `ip -4 -o addr show`: interfaz → subred (la primera de cada interfaz).
+
+    Args:
+        output: Salida cruda dentro del contenedor.
+
+    Returns:
+        Mapa ``ethX`` → subred en notación CIDR (p. ej. ``10.3.1.0/30``).
+    """
+    result: dict[str, str] = {}
+    for m in _IP_ADDR_RE.finditer(output):
+        iface = m.group("iface")
+        if iface not in result:
+            result[iface] = str(ipaddress.ip_interface(m.group("cidr")).network)
+    return result
+
+
+def _iface_subnets(node_id: str) -> dict[str, str]:
+    """Subredes por interfaz de un contenedor del lab ({} si no se pudo leer)."""
+    cached = _SUBNET_CACHE.get(node_id)
+    if cached and time.monotonic() - cached[0] < 60:
+        return cached[1]
+    docker_bin = shutil.which("docker")
+    if not docker_bin:
+        return {}
+    code, out = _run(
+        [docker_bin, "exec", f"{_CLAB_PREFIX}-{node_id}", "ip", "-4", "-o", "addr", "show"],
+        timeout=6,
+    )
+    subnets = parse_ip_addr_subnets(out) if code == 0 else {}
+    _SUBNET_CACHE[node_id] = (time.monotonic(), subnets)
+    return subnets
+
+
 def _ospf_summary() -> dict[str, Any]:
     """Vecinos Full en r1 (indicador de convergencia del core)."""
     neighbors = _ospf_neighbors("r1")
@@ -454,10 +544,11 @@ def _container_ifaces(node_id: str) -> dict[str, bool] | None:
 
 def _collect_iface_map(
     running_map: dict[str, bool | None],
+    links: list[dict[str, str]] | None = None,
 ) -> dict[tuple[str, str], bool | None]:
     """(node, iface) → UP para los extremos de cada enlace dibujado."""
     needed: dict[str, set[str]] = {}
-    for link in _TOPOLOGY_LINKS:
+    for link in _TOPOLOGY_LINKS if links is None else links:
         if link["kind"] == "vpn":
             continue
         for side, key in (("a", "aIf"), ("b", "bIf")):
@@ -490,6 +581,8 @@ def _link_state(
 ) -> tuple[str, str]:
     """Estado de un enlace: ``up`` | ``degraded`` | ``down`` | ``unknown`` + detalle."""
     if link["kind"] == "vpn":
+        if vpn.get("mode") == "api":
+            return ("up", "API Meraki OK") if vpn.get("apiOk") else ("down", "API Meraki sin datos")
         if vpn.get("established"):
             return "up", "IPsec ESTABLISHED"
         return ("down", "IPsec DOWN") if vpn.get("available") else ("unknown", "sin strongSwan")
@@ -512,6 +605,11 @@ def _link_state(
             up = iface_map.get((link[side], iface))
             if up is False:
                 return "down", f"{link[side]}:{iface} down"
+
+    if link["kind"] == "bgp":
+        if link.get("bgpState") == "Established":
+            return "up", "BGP Established"
+        return "degraded", f"contenedores Up, BGP {link.get('bgpState') or 'sin sesión'}"
 
     if link["kind"] != "ospf":
         return "up", "ambos nodos Up"
@@ -576,6 +674,70 @@ def _load_dynamic_meraki_nodes() -> tuple[list[dict], list[dict]]:
     return nodes, links
 
 
+def _load_dynamic_lab_nodes(
+    path: Path | None = None,
+) -> tuple[list[dict], list[dict], set[frozenset[str]] | None, set[str] | None]:
+    """Lee topology-data.json de containerlab y retorna nodos/enlaces fuera del modelo fijo.
+
+    Las etiquetas ``ne-kind``, ``ne-role`` y ``ne-layer`` de lab.clab.yml (si existen)
+    definen tipo, rol y capa del equipo descubierto.
+
+    Args:
+        path: Ruta al JSON (tests); por defecto ``_CLAB_TOPOLOGY_DATA``.
+
+    Returns:
+        Nodos marcados ``discovered``, enlaces de tipo ``lab`` (el tipo final, p. ej.
+        ``bgp`` u ``ospf``, se decide en ``build_topology`` según los vecinos detectados)
+        los pares de nodos cableados y los nombres de los nodos del lab (None si no hay JSON).
+    """
+    try:
+        data = json.loads((path or _CLAB_TOPOLOGY_DATA).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], [], None, None
+    existing_ids = {n["id"] for n in _TOPOLOGY_NODES}
+    known_pairs = {frozenset((link["a"], link["b"])) for link in _TOPOLOGY_LINKS}
+    nodes: list[dict] = []
+    for name, meta in (data.get("nodes") or {}).items():
+        if name in existing_ids or not isinstance(meta, dict):
+            continue
+        image = str(meta.get("image", ""))
+        labels = meta.get("labels") or {}
+        kind = "router" if "frr" in image else "host" if "alpine" in image else "service"
+        nodes.append(
+            {
+                "id": name,
+                "kind": str(labels.get("ne-kind") or kind),
+                "label": name,
+                "role": str(labels.get("ne-role") or f"Descubierto en containerlab · {image}"),
+                "mgmt": str(meta.get("mgmt-ipv4-address", "")),
+                "zone": str(labels.get("ne-layer") or "edge"),
+                "discovered": True,
+            }
+        )
+    links: list[dict] = []
+    present: set[frozenset[str]] = set()
+    for item in data.get("links") or []:
+        ends = (item or {}).get("endpoints") or {}
+        a, z = ends.get("a") or {}, ends.get("z") or {}
+        if not a.get("node") or not z.get("node"):
+            continue
+        present.add(frozenset((a["node"], z["node"])))
+        if frozenset((a["node"], z["node"])) in known_pairs:
+            continue
+        links.append(
+            {
+                "id": f"{a['node']}-{z['node']}",
+                "a": a["node"],
+                "b": z["node"],
+                "kind": "lab",
+                "aIf": str(a.get("interface", "")),
+                "bIf": str(z.get("interface", "")),
+                "subnet": "",
+            }
+        )
+    return nodes, links, present, set((data.get("nodes") or {}).keys())
+
+
 def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> dict[str, Any]:
     """Arma el snapshot de topología para la UI en vivo.
 
@@ -595,8 +757,21 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     _dyn_nodes, _dyn_links = _load_dynamic_meraki_nodes()
-    _all_nodes = _TOPOLOGY_NODES + _dyn_nodes
-    _all_links = _TOPOLOGY_LINKS + _dyn_links
+    _lab_nodes, _lab_links, _wired, _lab_names = _load_dynamic_lab_nodes()
+    # Con topology-data.json, un enlace fijo que ya no está cableado deja de dibujarse.
+    _fixed_links = [
+        {**link}
+        for link in _TOPOLOGY_LINKS
+        if _wired is None or link["kind"] == "vpn" or frozenset((link["a"], link["b"])) in _wired
+    ]
+    # Igual con los equipos fijos: si ya no están en el lab (p. ej. sw1), no se dibujan.
+    _fixed_nodes = [
+        n
+        for n in _TOPOLOGY_NODES
+        if _lab_names is None or n["kind"] == "meraki" or n["id"] in _lab_names
+    ]
+    _all_nodes = _fixed_nodes + _dyn_nodes + _lab_nodes
+    _all_links = _fixed_links + _dyn_links + _lab_links
 
     running_map: dict[str, bool | None] = {}
     for meta in _all_nodes:
@@ -606,10 +781,59 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
         else:
             running_map[node_id] = _docker_running(f"{_CLAB_PREFIX}-{node_id}")
 
+    _frr_kinds = ("router", "firewall")
+    _discovered_frr = tuple(
+        n["id"] for n in _lab_nodes if n["kind"] in _frr_kinds and running_map.get(n["id"])
+    )
     ospf_map: dict[str, list[dict[str, str]] | None] = {
-        r: (_ospf_neighbors(r) if running_map.get(r) else None) for r in _OSPF_ROUTERS
+        r: (_ospf_neighbors(r) if running_map.get(r) else None)
+        for r in _OSPF_ROUTERS + _discovered_frr
     }
-    iface_map = _collect_iface_map(running_map)
+    iface_map = _collect_iface_map(running_map, _all_links)
+
+    # Enlaces descubiertos: BGP si alguno de los extremos ve al otro como vecino BGP;
+    # OSPF si hay adyacencia Full en la interfaz del enlace; si no, acceso.
+    bgp_routers = {
+        end
+        for link in _lab_links
+        for end in (link["a"], link["b"])
+        if running_map.get(end)
+        and any(n["id"] == end and n["kind"] in _frr_kinds for n in _all_nodes)
+    }
+    bgp_map = {r: _bgp_neighbors(r) for r in sorted(bgp_routers)}
+    for link in _lab_links:
+        states = [
+            (bgp_map.get(x) or {}).get(y)
+            for x, y in ((link["a"], link["b"]), (link["b"], link["a"]))
+        ]
+        if any(states):
+            link["kind"] = "bgp"
+            link["bgpState"] = (
+                "Established" if "Established" in states else next(s for s in states if s)
+            )
+        elif _is_full_on(ospf_map.get(link["a"]), link["aIf"]) or _is_full_on(
+            ospf_map.get(link["b"]), link["bIf"]
+        ):
+            link["kind"] = "ospf"
+        else:
+            link["kind"] = "access"
+        # Subred del enlace desde la IP de cualquiera de sus extremos (un switch L2 no tiene IP).
+        for end, iface in ((link["a"], link["aIf"]), (link["b"], link["bIf"])):
+            if running_map.get(end) and iface:
+                subnet = _iface_subnets(end).get(iface)
+                if subnet:
+                    link["subnet"] = subnet
+                    break
+    # Enlaces fijos sin subred declarada (p. ej. fw1–radius): se toma la del lab, si existe.
+    if _wired is not None:
+        for link in _fixed_links:
+            if link["subnet"] or link["kind"] == "vpn":
+                continue
+            for end, iface in ((link["a"], link["aIf"]), (link["b"], link["bIf"])):
+                subnet = _iface_subnets(end).get(iface) if running_map.get(end) and iface else None
+                if subnet:
+                    link["subnet"] = subnet
+                    break
 
     nodes: list[dict[str, Any]] = []
     for meta in _all_nodes:
@@ -656,6 +880,16 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
 
     ospf = _ospf_summary()
     vpn = _vpn_summary()
+    # QA sin túnel (plan C): Meraki se lee por API; el enlace indica si hay lectura reciente.
+    if settings.meraki_modo.lower() == "api":
+        latest = settings.extracted_configs_dir / "meraki" / "latest.json"
+        fresh = latest.is_file() and time.time() - latest.stat().st_mtime < 900
+        vpn = {
+            **vpn,
+            "mode": "api",
+            "apiOk": fresh,
+            "detail": "API Meraki OK (sin túnel)" if fresh else "API Meraki sin datos recientes",
+        }
     e2e = _dataplane_ping_ok()
 
     links: list[dict[str, Any]] = []
@@ -691,7 +925,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
                 up_count >= 11
                 and drift_count == 0
                 and bool(ospf.get("fullNeighbors", 0) >= 2)
-                and bool(vpn.get("established"))
+                and bool(vpn.get("apiOk") if vpn.get("mode") == "api" else vpn.get("established"))
                 and e2e is True
             ),
         },

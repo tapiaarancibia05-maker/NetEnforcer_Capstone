@@ -1,0 +1,56 @@
+# Firewall perimetral fwa — línea base v0.2 (R4, solo QA). Política única fwa/fwb; solo cambia el NAT.
+# Controles F1–F7 de 07_Pruebas/Linea_Base_Seguridad (igual que fw1), adaptados al perímetro:
+#   eth1/eth2 = afuera (r1/r2, borde BGP) · eth3/eth4 = adentro (r3/r4, núcleo) · eth5 = enlace HA · eth0 = gestión
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+-A POSTROUTING -s 10.1.0.0/16 -o eth1 -j SNAT --to-source 198.51.100.10
+-A POSTROUTING -s 10.1.0.0/16 -o eth2 -j SNAT --to-source 198.51.100.10
+COMMIT
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+:LOG_DROP - [0:0]
+# --- Registro con límite de tasa antes de descartar (F3) ---
+-A LOG_DROP -m limit --limit 10/min --limit-burst 20 -j LOG --log-prefix "FWA-DROP " --log-level 4
+-A LOG_DROP -j DROP
+# --- INPUT: OSPF con borde y núcleo, enlace HA y administración solo desde gestión (F2) ---
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -m conntrack --ctstate INVALID -j LOG_DROP
+-A INPUT -p ospf -j ACCEPT
+-A INPUT -i eth5 -j ACCEPT
+-A INPUT -i eth0 -s 172.20.20.0/24 -p tcp --dport 22 -j ACCEPT
+-A INPUT -i eth0 -s 172.20.20.0/24 -p icmp --icmp-type echo-request -j ACCEPT
+-A INPUT -j LOG_DROP
+# --- FORWARD: adentro sale; afuera solo responde; nada inicia desde afuera (F1) ---
+-A FORWARD -m conntrack --ctstate INVALID -j LOG_DROP
+-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+# Excepción mínima: los routers de borde (r1/r2, fuera del perímetro) envían registros y autentican
+-A FORWARD -i eth1 -s 10.3.1.0/28 -d 10.2.40.10 -p udp --dport 514 -j ACCEPT
+-A FORWARD -i eth2 -s 10.3.1.0/28 -d 10.2.40.10 -p udp --dport 514 -j ACCEPT
+-A FORWARD -i eth1 -s 10.3.1.0/28 -d 10.2.30.10 -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A FORWARD -i eth2 -s 10.3.1.0/28 -d 10.2.30.10 -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A FORWARD -i eth3 -o eth1 -j ACCEPT
+-A FORWARD -i eth3 -o eth2 -j ACCEPT
+-A FORWARD -i eth4 -o eth1 -j ACCEPT
+-A FORWARD -i eth4 -o eth2 -j ACCEPT
+-A FORWARD -i eth3 -o eth4 -j ACCEPT
+-A FORWARD -i eth4 -o eth3 -j ACCEPT
+-A FORWARD -j LOG_DROP
+# --- OUTPUT: solo lo necesario (F7): OSPF, enlace HA, syslog central, DNS/HTTP para instalar paquetes ---
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A OUTPUT -p ospf -j ACCEPT
+-A OUTPUT -o eth5 -j ACCEPT
+-A OUTPUT -p udp -d 10.2.40.10 --dport 514 -j ACCEPT
+-A OUTPUT -p udp --dport 53 -j ACCEPT
+-A OUTPUT -p tcp --dport 53 -j ACCEPT
+-A OUTPUT -p icmp --icmp-type echo-request -j ACCEPT
+# Excepción documentada: el arranque instala iptables con apk (HTTP/HTTPS por gestión).
+-A OUTPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+-A OUTPUT -j LOG_DROP
+COMMIT
