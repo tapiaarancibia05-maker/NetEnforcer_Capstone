@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     dashboard_cors_origins: str = "http://localhost:5173"
     meraki_api_key: str = ""
     meraki_base_url: str = "https://api.meraki.com/api/v1"
+    # Si se define (MERAKI_ORG_ID), el extractor solo lee esa organización (evita mezclar orgs).
+    meraki_org_id: str = ""
+    # "api" sin túnel (QA, plan C): el dashboard muestra el estado de la lectura por API.
+    meraki_modo: str = ""
+    # Ritmo y tope del cliente Meraki: la org admite 10 req/s compartidas por todas las apps.
+    meraki_max_rps: float = 5.0
+    meraki_max_requests: int = 500
 
     @property
     def attribution_json_path(self) -> Path:
