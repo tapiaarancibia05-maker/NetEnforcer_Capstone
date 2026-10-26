@@ -74,6 +74,19 @@ Módulo: `03_Codigo_Fuente/src/netenforcer/sot/`
 |------|---------|---------|
 | fw1 | `fw1/fw1.rules` | `iptables-save` tabla *filter* (normalizado en diff) |
 
+## Switches de acceso L2 (solo QA, topología HA)
+
+| Host | Archivo | Formato |
+|------|---------|---------|
+| acc1 | `l2/acc1.conf` | Bridge Linux `br0`: puertos miembro y estado de cada puerto (LAN A) |
+| acc2 | `l2/acc2.conf` | Ídem (LAN B) |
+| acc3 | `l2/acc3.conf` | Ídem (LAN C, servidores) |
+| sw-transito-aaa | `l2/sw-transito-aaa.conf` | Ídem (tránsito núcleo ↔ fw1 del módulo AAA) |
+
+Una línea por dato (`bridge br0 member eth1`, `interface eth1 admin up`), extraída de
+`/sys/class/net` por `L2SwitchExtractor`. RADIUS y syslog son servidores, no equipos de red:
+quedan fuera de la supervisión de drift.
+
 ## Meraki (Dashboard API)
 
 | Host | Archivo | Formato |
