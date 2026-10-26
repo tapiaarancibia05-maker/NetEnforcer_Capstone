@@ -12,7 +12,7 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
 
     Args:
         line: Línea de config (ya normalizada).
-        kind: Tipo de config (`frr` o `iptables`).
+        kind: Tipo de config (`frr`, `iptables`, `l2switch` o `meraki`).
 
     Returns:
         Severidad según impacto en red.
@@ -33,6 +33,13 @@ def classify_line(line: str, *, kind: str = "frr") -> Severity:
         ):
             return "high"
         if lowered.startswith(("vlan ", "name ", "dhcp ", "dns ")):
+            return "medium"
+        return "low"
+    if kind == "l2switch":
+        # Sacar un puerto del bridge, apagarlo o cambiar su IP corta la LAN que cuelga del switch.
+        if any(k in lowered for k in (" member ", " admin ", " master ", " ip address ")):
+            return "high"
+        if lowered.startswith(("bridge ", "hostname ")) or " mtu " in lowered:
             return "medium"
         return "low"
     if kind == "iptables":
