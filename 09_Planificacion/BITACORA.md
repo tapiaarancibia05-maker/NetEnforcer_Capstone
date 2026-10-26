@@ -2006,6 +2006,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** pendientes antes del Informe Final: correcciones menores del TeamWork y de la carta
   Gantt. Documentos revisados sin datos sensibles (sin IP públicas ni secretos).
 
+### 2026-10-26 — CI: umbral de cobertura obligatorio y núcleo del motor al 100 % (R4)
+- **Fase:** 7 — Testing (endurecimiento de la CI)
+- **Qué:** La integración continua (CI = Continuous Integration) falla si la cobertura total de
+  pruebas baja del 80 % (`--cov-fail-under=80` en `pyproject.toml`, aplica igual en local). El
+  núcleo del motor (`diff_engine/classify.py` y `normalize.py`) queda con cobertura del 100 %: 19
+  pruebas nuevas para todas las ramas de severidad por tipo de equipo y los casos borde de la
+  normalización. Total: 160 pruebas, cobertura del 82 %. Nuevo `06_CI_CD/README.md` con la
+  estrategia de pruebas: qué verifica la CI, metas de cobertura y qué se valida en QA.
+- **Por qué:** antes la cobertura solo se informaba; un cambio sin pruebas podía bajarla sin que
+  la CI lo detectara. El preinforme compromete una cobertura mínima como tarea de R4. El 100 % se
+  exige donde se decide la desviación y su severidad; la extracción contra equipos reales no se
+  prueba en la CI (sin datos reales por regla) y se valida con las pruebas de drift en QA.
+- **Archivos:** `03_Codigo_Fuente/pyproject.toml`,
+  `03_Codigo_Fuente/tests/diff_engine/test_nucleo_severidad_normalizacion.py`,
+  `06_CI_CD/README.md`, bitácora.
+- **Notas:** probado en local que el umbral falla con cobertura insuficiente (exit 1).
+
 ---
 
 ## Historial de fases (marcar al completar)
