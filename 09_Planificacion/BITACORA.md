@@ -2023,6 +2023,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `06_CI_CD/README.md`, bitácora.
 - **Notas:** probado en local que el umbral falla con cobertura insuficiente (exit 1).
 
+### 2026-10-26 — Borrador v4 del Informe Completo Etapa 2, para revisión del equipo (R4)
+- **Fase:** 7 — Documentación
+- **Qué:** Se publica en `01_Documentacion/Informe_Final/` el borrador v4 del Informe Completo
+  de la Etapa 2, armado sobre el Preinforme v3 aprobado y con el formato oficial. Agrega la
+  implementación (topología, plan de direccionamiento IP (Internet Protocol), requerimientos,
+  desarrollo y resultados), los recursos y costos, la conclusión, la bibliografía y los anexos.
+- **Por qué:** que todo el equipo lo revise y aporte antes de la entrega del 18–19/11.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`;
+  `Mensajes_Equipo/` (Constanza, Cristian e Isidora); bitácora.
+- **Notas:** es un borrador y se seguirá ajustando. Pendientes marcados en el texto: fichas
+  técnicas (datasheets), capturas del dashboard NOC (Network Operations Center) y horas por
+  integrante; además, el catálogo de drift y las métricas (hito M4, 20/11). Sin datos sensibles.
+
 ---
 
 ## Historial de fases (marcar al completar)
