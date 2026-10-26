@@ -1,0 +1,247 @@
+"""Pruebas del ejecutor de drift (opción 9), sin AWS ni Meraki."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from consola_r4 import drift  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def catalogo() -> list[dict[str, Any]]:
+    return drift.cargar()
+
+
+def test_catalogo_valido_con_positivos_y_controles_negativos(catalogo) -> None:
+    tipos = {e["tipo"] for e in catalogo}
+    assert tipos == {"frr", "iptables", "l2", "meraki"}
+    assert sum(e["esperado"] == "sync" for e in catalogo) >= 3
+    assert all(e.get("referencia") for e in catalogo)
+
+
+def test_catalogo_rechaza_l2_sin_reversion(tmp_path: Path) -> None:
+    datos = {
+        "escenarios": [
+            {
+                "id": "X",
+                "equipo": "acc1",
+                "tipo": "l2",
+                "titulo": "t",
+                "inyectar": "ip link set eth1 down",
+                "esperado": "drift",
+            }
+        ]
+    }
+    ruta = tmp_path / "c.yaml"
+    ruta.write_text(yaml.safe_dump(datos), encoding="utf-8")
+    with pytest.raises(ValueError, match="reversión"):
+        drift.cargar(ruta)
+
+
+def test_catalogo_rechaza_ids_repetidos(tmp_path: Path) -> None:
+    e = {
+        "id": "X",
+        "equipo": "r1",
+        "tipo": "frr",
+        "titulo": "t",
+        "inyectar": "true",
+        "esperado": "sync",
+    }
+    ruta = tmp_path / "c.yaml"
+    ruta.write_text(yaml.safe_dump({"escenarios": [e, e]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="repetidos"):
+        drift.cargar(ruta)
+
+
+def _por_id(catalogo: list[dict[str, Any]], id_: str) -> dict[str, Any]:
+    return next(e for e in catalogo if e["id"] == id_)
+
+
+def test_script_frr_respalda_antes_de_inyectar_y_revierte_con_el_respaldo(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-BGP-01"))
+    assert s.index("antes.conf") < s.index("export T0") < s.index("no neighbor 203.0.113.1")
+    assert "frr-reload.py --reload /tmp/drift-antes.conf" in s
+    assert "flock -w 900 /run/netenforcer-pipeline.lock" in s
+
+
+def test_script_iptables_restaura_iptables_save(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"))
+    assert "iptables-save > $D/antes.rules" in s
+    assert "iptables-restore < \\$D/antes.rules" in s
+
+
+def test_script_l2_usa_la_reversion_declarada(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-L2-02"))
+    assert "ip link set eth2 master br0" in s
+
+
+def test_modo_cron_no_fuerza_el_pipeline(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"), forzar=False)
+    assert "netenforcer-pipeline-ec2.sh" not in s and "last_run.json" in s
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="sin bash")
+def test_scripts_generados_tienen_sintaxis_bash_valida(catalogo) -> None:
+    scripts = [drift.script_inyectar(e) for e in catalogo if e["tipo"] != "meraki"]
+    scripts.append(drift.script_revertir("/root/drift/X-1", "r1"))
+    scripts.append(drift.script_esperar("meraki", "drift", 1.0, True, 60))
+    for s in scripts:
+        r = subprocess.run(["bash", "-n"], input=s, text=True, capture_output=True)
+        assert r.returncode == 0, r.stderr
+
+
+def test_leer_salida_separa_claves_y_diff() -> None:
+    datos, diff = drift.leer_salida(
+        "CARPETA=/root/drift/X\nruido\nESTADO=drift\nSEGUNDOS=12\nDIFF:+ -A FORWARD -j ACCEPT\n"
+    )
+    assert datos == {"CARPETA": "/root/drift/X", "ESTADO": "drift", "SEGUNDOS": "12"}
+    assert diff == ["+ -A FORWARD -j ACCEPT"]
+
+
+def test_veredictos() -> None:
+    r = drift.Resultado("A", "r1", "t", "drift", obtenido="drift", linea_encontrada=True)
+    assert r.veredicto == "OK"
+    assert drift.Resultado("A", "r1", "t", "drift", obtenido="sync").veredicto == "FALSO NEGATIVO"
+    assert drift.Resultado("N", "r1", "t", "sync", obtenido="drift").veredicto == "FALSO POSITIVO"
+    assert drift.Resultado("N", "r1", "t", "sync", obtenido="sync").veredicto == "OK"
+    assert drift.Resultado("E", "r1", "t", "drift", error="x").veredicto == "ERROR"
+    sin_volver = drift.Resultado(
+        "L", "sw", "t", "drift", obtenido="drift", restauracion_s=6, restaurado=False
+    )
+    assert sin_volver.veredicto == "NO RESTAURADO"
+
+
+def _ssm_falso(salidas: list[str], llamados: list[str]):
+    def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+        llamados.append(script)
+        return "Success", salidas.pop(0), ""
+
+    return ssm
+
+
+def test_correr_lab_detecta_y_restaura(catalogo) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        [
+            "CARPETA=/root/drift/QA-FW-01-1\nESTADO=drift\nSEGUNDOS=9\n"
+            "DIFF:+ -A FORWARD -j ACCEPT\n",
+            "REVERTIDO=1\nESTADO=sync\nSEGUNDOS=8\n",
+        ],
+        llamados,
+    )
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    assert (r.veredicto, r.deteccion_s, r.restaurado, r.restauracion_s) == ("OK", 9, True, 8)
+    assert "bash $D/revertir.sh" in llamados[1] and "/root/drift/QA-FW-01-1" in llamados[1]
+
+
+def test_correr_lab_revierte_aunque_la_pausa_falle(catalogo) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        ["CARPETA=/root/drift/X\nESTADO=drift\nSEGUNDOS=5\n", "ESTADO=sync\nSEGUNDOS=4\n"], llamados
+    )
+
+    def pausa(r: drift.Resultado) -> None:
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, pausa)
+    assert len(llamados) == 2  # la reversión corrió igual
+
+
+def test_correr_lab_sin_carpeta_no_intenta_revertir(catalogo) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(["error antes del respaldo"], llamados)
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    assert r.veredicto == "ERROR" and len(llamados) == 1
+
+
+class ClienteFalso:
+    def __init__(self) -> None:
+        self.puts: list[tuple[str, Any]] = []
+
+    def get(self, ruta: str) -> Any:
+        if ruta.endswith("l3FirewallRules"):
+            return {
+                "rules": [
+                    {
+                        "comment": "LB11",
+                        "policy": "deny",
+                        "protocol": "any",
+                        "srcPort": "Any",
+                        "srcCidr": "Any",
+                        "destPort": "Any",
+                        "destCidr": "Any",
+                    },
+                    {"comment": "Default rule", "policy": "allow", "protocol": "any"},
+                ]
+            }
+        if ruta.endswith("/devices"):
+            return [{"serial": "MX-1", "model": "MX100"}, {"serial": "MS-1", "model": "MS120-24"}]
+        if "/switch/ports/" in ruta:
+            return {"enabled": False, "type": "access", "vlan": 999, "name": "SIN_USO"}
+        if ruta.endswith("l7FirewallRules"):
+            return {
+                "rules": [
+                    {
+                        "policy": "deny",
+                        "type": "applicationCategory",
+                        "value": {"id": "c8", "name": "P2P"},
+                    }
+                ]
+            }
+        return {"name": "SCL01-WIFI-CORP"}
+
+    def put(self, ruta: str, cuerpo: Any) -> Any:
+        self.puts.append((ruta, cuerpo))
+
+
+@pytest.mark.parametrize("mutacion", sorted(drift.MUTACIONES))
+def test_mutaciones_meraki_tienen_reversion_distinta_del_cambio(mutacion: str) -> None:
+    ruta, nuevo, antes = drift.MUTACIONES[mutacion](ClienteFalso(), "L_1")  # type: ignore[arg-type]
+    assert ruta.startswith(("/networks/L_1/", "/devices/MS-1/")) and nuevo != antes
+
+
+def test_l3_permitir_todo_no_reenvia_la_default_rule() -> None:
+    _, nuevo, antes = drift.l3_permitir_todo(ClienteFalso(), "L_1")  # type: ignore[arg-type]
+    assert nuevo["rules"][0]["policy"] == "allow" and nuevo["rules"][1:] == antes["rules"]
+    assert all(r["comment"] != "Default rule" for r in nuevo["rules"])
+
+
+def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo) -> None:
+    cliente = ClienteFalso()
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        [
+            "ESTADO=drift\nSEGUNDOS=11\nDIFF:+ switch-port Perimetral 1 15 enabled\n",
+            "ESTADO=sync\nSEGUNDOS=10\n",
+        ],
+        llamados,
+    )
+    e = _por_id(catalogo, "QA-MRK-02")
+    r = drift.correr_meraki(e, cliente, "L_1", ssm, reloj=lambda: 1000.0)  # type: ignore[arg-type]
+    assert r.veredicto == "OK" and r.restaurado
+    assert cliente.puts[0][1]["enabled"] is True and cliente.puts[1][1]["enabled"] is False
+    assert "export T0=1000" in llamados[0]
+
+
+def test_metricas_y_resumen(tmp_path: Path) -> None:
+    rs = [
+        drift.Resultado("A", "r1", "t", "drift", "drift", 10, 8, True, True),
+        drift.Resultado("B", "fwa", "t", "drift", "drift", 20, 6, True, True),
+        drift.Resultado("N", "r1", "t", "sync", "sync", 5, 5, True),
+    ]
+    m = drift.metricas(rs)
+    assert m["detectados"] == "2/2" and m["falsos_positivos"] == 0
+    assert m["deteccion_prom_s"] == 15.0 and m["deteccion_max_s"] == 20
+    carpeta = drift.guardar(rs, "pipeline forzado", base=tmp_path)
+    texto = (carpeta / "resumen.md").read_text(encoding="utf-8")
+    assert "| A | r1 | drift | drift | 10 | 8 | OK |" in texto

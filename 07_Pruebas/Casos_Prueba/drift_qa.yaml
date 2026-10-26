@@ -1,0 +1,198 @@
+# Catálogo ejecutable de pruebas de drift — QA (topología HA) y sitio Meraki · v1.0 · 26-10-2026 · R4
+# Lo ejecuta la consola R4 (opción 9). Cada escenario: respaldo → inyección → pipeline → espera
+# del estado en la API del NOC (/api/devices) → [pausa para verlo en el NOC] → reversión →
+# pipeline → verificación de "sync". Mide el tiempo de detección y el de restauración.
+#
+# Diseño según la práctica de la industria para cumplimiento de configuración (NetDevOps,
+# "golden config" y continuous compliance):
+#   - Cambios no autorizados que debilitan la seguridad, mapeados a MITRE ATT&CK
+#     (T1562.004 deshabilitar o modificar el firewall, T1562.006 bloquear indicadores/registros,
+#      T1599 puentear el borde de red, T1557 adversario en el medio, T1498 denegación de red).
+#   - Cambios de enrutamiento de borde según MANRS (filtrado de prefijos, protección de sesión).
+#   - Cambios de disponibilidad (redundancia VRRP, enlaces) y de capa 2 (puertos, bridges).
+#   - Controles negativos: operaciones que NO cambian la configuración y no deben dar drift
+#     (miden los falsos positivos).
+#
+# tipo: frr | iptables | l2 | meraki. La reversión de frr e iptables restaura el respaldo tomado
+# justo antes; l2 y meraki usan la reversión declarada. "esperado": drift o sync.
+# dispositivo: id del equipo en /api/devices ("meraki*" = el primero que empiece así).
+
+escenarios:
+  # --- Borde BGP (r1 ↔ ISP1) ---
+  - id: QA-BGP-01
+    equipo: r1
+    tipo: frr
+    titulo: "Quitar el filtro de prefijos de entrada desde ISP1"
+    referencia: "MANRS acción 1 (filtrado); CIS 12.2; NCG 278 D.6 j"
+    inyectar: "vtysh -c 'conf t' -c 'router bgp 65001' -c 'address-family ipv4 unicast' -c 'no neighbor 203.0.113.1 route-map RM-ISP-IN in'"
+    esperado: drift
+    linea: "route-map RM-ISP-IN in"
+  - id: QA-BGP-02
+    equipo: r1
+    tipo: frr
+    titulo: "Quitar el límite de prefijos (maximum-prefix) del vecino ISP1"
+    referencia: "MANRS; CIS 12.2"
+    inyectar: "vtysh -c 'conf t' -c 'router bgp 65001' -c 'address-family ipv4 unicast' -c 'no neighbor 203.0.113.1 maximum-prefix 100'"
+    esperado: drift
+    linea: "maximum-prefix"
+  - id: QA-BGP-03
+    equipo: r1
+    tipo: frr
+    titulo: "Apagar administrativamente la sesión BGP con ISP1 (failover a r2)"
+    referencia: "ATT&CK T1498 (denegación de red); Ley 21.663 art. 8 c (continuidad)"
+    inyectar: "vtysh -c 'conf t' -c 'router bgp 65001' -c 'neighbor 203.0.113.1 shutdown'"
+    esperado: drift
+    linea: "neighbor 203.0.113.1 shutdown"
+  # --- Núcleo OSPF y redundancia VRRP ---
+  - id: QA-OSPF-01
+    equipo: r2
+    tipo: frr
+    titulo: "Cambiar el costo OSPF de un enlace (desvío de tráfico)"
+    referencia: "ATT&CK T1557 (desvío para interceptar); CIS 12.2"
+    inyectar: "vtysh -c 'conf t' -c 'interface eth1' -c 'ip ospf cost 500'"
+    esperado: drift
+    linea: "ip ospf cost 500"
+  - id: QA-OSPF-02
+    equipo: r3
+    tipo: frr
+    titulo: "Activar OSPF hacia la LAN de usuarios (quitar interfaz pasiva)"
+    referencia: "ATT&CK T1557; control R3 de la línea base"
+    inyectar: "vtysh -c 'conf t' -c 'interface eth5' -c 'no ip ospf passive'"
+    esperado: drift
+    linea: "ip ospf passive"
+  - id: QA-VRRP-01
+    equipo: r3
+    tipo: frr
+    titulo: "Bajar la prioridad VRRP 13 (r4 toma la puerta de enlace de la LAN A)"
+    referencia: "ATT&CK T1557 (secuestro de gateway); Ley 21.663 art. 8 c"
+    inyectar: "vtysh -c 'conf t' -c 'interface eth5' -c 'vrrp 13 priority 50'"
+    esperado: drift
+    linea: "vrrp 13 priority"
+  - id: QA-RUTA-01
+    equipo: r3
+    tipo: frr
+    titulo: "Ruta estática a Null0 (agujero negro de un prefijo)"
+    referencia: "ATT&CK T1498; hallazgo H1 del motor (severidad)"
+    inyectar: "vtysh -c 'conf t' -c 'ip route 192.0.2.128/25 Null0'"
+    esperado: drift
+    linea: "ip route 192.0.2.128/25 Null0"
+  # --- Firewalls ---
+  - id: QA-FW-01
+    equipo: fwa
+    tipo: iptables
+    titulo: "Regla ACCEPT total al inicio de FORWARD (any-any)"
+    referencia: "ATT&CK T1562.004; NCG 278 D.6 j; control F1"
+    inyectar: "iptables -I FORWARD 1 -j ACCEPT"
+    esperado: drift
+    linea: "-A FORWARD -j ACCEPT"
+  - id: QA-FW-02
+    equipo: fwa
+    tipo: iptables
+    titulo: "Política por defecto de FORWARD a ACCEPT"
+    referencia: "ATT&CK T1562.004; control F1"
+    inyectar: "iptables -P FORWARD ACCEPT"
+    esperado: drift
+    linea: ":FORWARD ACCEPT"
+  - id: QA-FW-03
+    equipo: fwb
+    tipo: iptables
+    titulo: "Abrir SSH desde cualquier origen en INPUT (firewall en espera)"
+    referencia: "ATT&CK T1562.004; NCG 278 D.5 e; control F2"
+    inyectar: "iptables -I INPUT 1 -p tcp --dport 22 -j ACCEPT"
+    esperado: drift
+    linea: "--dport 22 -j ACCEPT"
+  - id: QA-FW-04
+    equipo: fw1
+    tipo: iptables
+    titulo: "Quitar el registro de lo descartado al final de FORWARD (anti forense)"
+    referencia: "ATT&CK T1562.006; Ley 21.663 art. 8 b; control F3"
+    inyectar: "iptables -D FORWARD -j LOG_DROP"
+    esperado: drift
+    linea: "-A FORWARD -j LOG_DROP"
+  # --- Capa 2 (switches de acceso y de tránsito AAA) ---
+  - id: QA-L2-01
+    equipo: acc2
+    tipo: l2
+    titulo: "Apagar el puerto de un host (eth3)"
+    referencia: "ATT&CK T1498; Ley 21.663 art. 8 c"
+    inyectar: "ip link set eth3 down"
+    revertir: "ip link set eth3 up"
+    esperado: drift
+    linea: "eth3"
+  - id: QA-L2-02
+    equipo: acc3
+    tipo: l2
+    titulo: "Sacar un puerto del bridge (desconecta un segmento)"
+    referencia: "ATT&CK T1599 (manipular el borde L2)"
+    inyectar: "ip link set eth2 nomaster"
+    revertir: "ip link set eth2 master br0"
+    esperado: drift
+    linea: "member eth2"
+  - id: QA-L2-03
+    equipo: sw-transito-aaa
+    tipo: l2
+    titulo: "MTU distinta en un enlace hacia el núcleo"
+    referencia: "Buena práctica de operación (fragmentación y adyacencias)"
+    inyectar: "ip link set eth1 mtu 1400"
+    # La SoT de QA usa tramas jumbo (MTU 9500) en el bridge y sus puertos; el bridge baja solo
+    # al MTU menor de sus miembros, así que se restauran los dos.
+    revertir: "ip link set eth1 mtu 9500 && ip link set br0 mtu 9500"
+    esperado: drift
+    linea: "mtu"
+  # --- Meraki (sitio real; requiere la línea base Meraki etapas A y B) ---
+  - id: QA-MRK-01
+    equipo: meraki
+    tipo: meraki
+    titulo: "Regla L3 'permitir todo' antes de la segmentación"
+    referencia: "ATT&CK T1562.004; NCG 278 D.6 j; control M3"
+    mutacion: l3_permitir_todo
+    esperado: drift
+    linea: "firewall allow any Any:Any -> Any:Any"
+  - id: QA-MRK-02
+    equipo: meraki
+    tipo: meraki
+    titulo: "Habilitar un puerto sin uso del switch en la VLAN de usuarios (puerto pirata)"
+    referencia: "CIS 12.2 y 13; ATT&CK T1599"
+    mutacion: puerto_habilitar
+    esperado: drift
+    linea: "switch-port"
+  - id: QA-MRK-03
+    equipo: meraki
+    tipo: meraki
+    titulo: "Quitar el bloqueo L7 de P2P (fuga de datos)"
+    referencia: "Ley 21.719 art. 14 quinquies; ATT&CK T1562.004"
+    mutacion: l7_quitar_primera
+    esperado: drift
+    linea: "firewall-l7"
+  - id: QA-MRK-04
+    equipo: meraki
+    tipo: meraki
+    titulo: "Renombrar una VLAN"
+    referencia: "Gestión de la configuración (PMBOK); CIS 4.1"
+    mutacion: vlan_renombrar
+    esperado: drift
+    linea: "name"
+  # --- Controles negativos (no deben dar drift) ---
+  - id: NEG-01
+    equipo: r1
+    tipo: frr
+    titulo: "write memory (guardar sin cambiar la configuración)"
+    referencia: "Control negativo: falsos positivos"
+    inyectar: "vtysh -c 'write memory'"
+    esperado: sync
+  - id: NEG-02
+    equipo: fw1
+    tipo: iptables
+    titulo: "Reiniciar contadores de iptables"
+    referencia: "Control negativo: el motor ignora contadores"
+    inyectar: "iptables -Z"
+    esperado: sync
+  - id: NEG-03
+    equipo: acc1
+    tipo: l2
+    titulo: "Consultar estadísticas del bridge (solo lectura)"
+    referencia: "Control negativo: lectura no es cambio"
+    # Los switches L2 usan BusyBox: se leen los contadores desde /sys.
+    inyectar: "cat /sys/class/net/br0/statistics/rx_packets /sys/class/net/br0/statistics/tx_packets > /dev/null"
+    revertir: "true"
+    esperado: sync

@@ -2036,6 +2036,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   técnicas (datasheets), capturas del dashboard NOC (Network Operations Center) y horas por
   integrante; además, el catálogo de drift y las métricas (hito M4, 20/11). Sin datos sensibles.
 
+### 2026-10-26 — Línea base Meraki aplicada y pruebas de drift con reversión en QA (R4)
+- **Fase:** 7 — Testing (y línea base de seguridad)
+- **Qué:** (1) Línea base del sitio Meraki como estado deseado (`linea_base_meraki.yaml`): VLAN
+  por función en 10.40.0.0/16 (usuarios, voz, servidores, Wi-Fi corporativo, invitados e IoT),
+  firewall L3 con segmentación y denegación explícita, bloqueo L7 (P2P, intercambio de archivos
+  web y administración remota), 10 alertas, puertos sin uso apagados y perfiles de puerto en los
+  MS120. Etapas A y B aplicadas desde la consola R4 (opción 5 → m) con respaldo, vigilancia y
+  reversión automática; etapa C (DHCP guard y control de tormentas) pendiente. (2) El extractor
+  Meraki ahora lee L7, puertos del MX, STP y puertos de los switches, y cada MX y MS del NOC
+  (Network Operations Center) tiene su propio diff. (3) Opción 9 de la consola: catálogo de 21
+  pruebas de drift (`drift_qa.yaml`) con referencia MITRE ATT&CK, MANRS (Mutually Agreed Norms
+  for Routing Security) o normativa, inyección, espera en el NOC, reversión y métricas.
+- **Por qué:** cumplir la línea base en todos los equipos (no solo AWS) y medir la detección con
+  evidencia. Antes los switches Meraki solo se comparaban por existencia: un cambio de puerto no
+  se veía.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/{extractor/meraki.py, diff_engine/classify.py,
+  diff_engine/meraki_devices.py, dashboard/service.py}` y pruebas; `07_Pruebas/Consola_R4/`;
+  `07_Pruebas/Linea_Base_Seguridad/meraki/`; `07_Pruebas/Casos_Prueba/drift_qa.yaml`;
+  `PROMPT_MAESTRO.md`; `Mensajes_Equipo/`; bitácora.
+- **Notas:** QA: 17 escenarios del lab, 14/14 detectados, 0 falsos positivos, detección de 6,4 s en
+  promedio (pipeline forzado) y restauración de 6,9 s; 18/18 en sync al final. SoT de Meraki en
+  `qa/sot` (`1f87dba`). Faltan los 4 escenarios Meraki y la medición con el cron (≤ 5 min). PRD
+  no se tocó.
+
 ---
 
 ## Historial de fases (marcar al completar)
