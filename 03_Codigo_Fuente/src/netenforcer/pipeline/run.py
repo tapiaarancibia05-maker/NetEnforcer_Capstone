@@ -26,7 +26,7 @@ def _run_diff(settings: Settings) -> dict[str, object]:
         "any_drift": False,
     }
     hosts_out: list[dict] = []
-    for entry in iter_entries():
+    for entry in iter_entries(settings):
         sot_path = entry.resolve(settings)
         extract_path = latest_extract(settings.extracted_configs_dir, entry.host_id)
         if not sot_path.is_file():
@@ -113,7 +113,7 @@ def run_pipeline(settings: Settings | None = None) -> dict[str, object]:
     settings = settings or get_settings()
     settings.state_dir.mkdir(parents=True, exist_ok=True)
 
-    monitored = [e.host_id for e in iter_entries() if e.kind != "meraki"]
+    monitored = [e.host_id for e in iter_entries(settings) if e.kind != "meraki"]
     logger.info("=== Pipeline: extract (%s) ===", ", ".join(monitored))
     extracted = extract_hosts(monitored, settings)
     if _extract_meraki(settings):

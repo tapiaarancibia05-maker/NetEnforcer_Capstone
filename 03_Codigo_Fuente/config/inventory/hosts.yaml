@@ -60,3 +60,16 @@ fwb:
     - firewall
   data:
     container: clab-netenforcer-dev-fwb
+# ISP simulados (topo HA QA; SoT FRR/BGP en frr/isp*.conf).
+isp1:
+  hostname: 172.20.20.61
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-isp1
+isp2:
+  hostname: 172.20.20.62
+  groups:
+    - frr
+  data:
+    container: clab-netenforcer-dev-isp2

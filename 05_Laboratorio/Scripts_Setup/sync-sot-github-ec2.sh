@@ -11,12 +11,15 @@ APP_ROOT="${APP_ROOT:-/opt/netenforcer/app}"
 ENV_FILE="${APP_ROOT}/.env"
 LOG_TAG="[sync-sot-github]"
 REPO_URL="${NETENFORCER_REPO_URL:-https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone.git}"
-GIT_BRANCH="${NETENFORCER_GIT_BRANCH:-main}"
 
+# Leer .env antes de resolver la rama: en QA usamos NETENFORCER_GIT_BRANCH=qa/sot.
 set -a
 # shellcheck disable=SC1090
 [ -f "${ENV_FILE}" ] && source "${ENV_FILE}"
 set +a
+
+GIT_BRANCH="${NETENFORCER_GIT_BRANCH:-main}"
+REPO_URL="${NETENFORCER_REPO_URL:-$REPO_URL}"
 
 SOT_DIR="${APP_ROOT}/04_Source_of_Truth"
 mkdir -p "${SOT_DIR}"

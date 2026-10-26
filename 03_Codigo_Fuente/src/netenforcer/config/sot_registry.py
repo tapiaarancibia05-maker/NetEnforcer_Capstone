@@ -3,8 +3,8 @@
 El inventario SoT depende del ambiente (`NETENFORCER_AMBIENTE`):
 
 - **prd / vacío:** lab canónico — r1–r4, sw1, fw1, meraki.
-- **qa:** sandbox HA — r1–r4, fw1, fwa, fwb, meraki (sin sw1; fwa/fwb
-  tienen SoT iptables en ``fw/``).
+- **qa:** sandbox HA — r1–r4, isp1/isp2, fw1, fwa, fwb, meraki (sin sw1;
+  fwa/fwb iptables en ``fw/``; isp FRR/BGP; MX/MS vía extract Meraki).
 """
 
 from __future__ import annotations
@@ -42,12 +42,14 @@ _SOT_PRD: tuple[SotEntry, ...] = (
     SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
 )
 
-# Sandbox QA (topo HA): sin sw1; firewalls perimetrales fwa/fwb.
+# Sandbox QA (topo HA): sin sw1; ISP + firewalls perimetrales + Meraki (MX/MS).
 _SOT_QA: tuple[SotEntry, ...] = (
     SotEntry("r1", "frr", "frr/r1.conf"),
     SotEntry("r2", "frr", "frr/r2.conf"),
     SotEntry("r3", "frr", "frr/r3.conf"),
     SotEntry("r4", "frr", "frr/r4.conf"),
+    SotEntry("isp1", "frr", "frr/isp1.conf"),
+    SotEntry("isp2", "frr", "frr/isp2.conf"),
     SotEntry("fw1", "iptables", "fw1/fw1.rules"),
     SotEntry("fwa", "iptables", "fw/fwa.rules"),
     SotEntry("fwb", "iptables", "fw/fwb.rules"),
