@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     dashboard_cors_origins: str = "http://localhost:5173"
     meraki_api_key: str = ""
     meraki_base_url: str = "https://api.meraki.com/api/v1"
+    # Si se define, el extractor solo lee esa organización Meraki.
+    meraki_org_id: str = ""
+    # "api" = dashboard muestra estado de lectura API (QA sin túnel IPsec).
+    meraki_modo: str = ""
+    meraki_max_rps: float = 5.0
+    meraki_max_requests: int = 500
     # "qa" = sandbox (topo HA, SoT rama qa/sot); vacío/"prd" = lab canónico.
     netenforcer_ambiente: str = ""
 

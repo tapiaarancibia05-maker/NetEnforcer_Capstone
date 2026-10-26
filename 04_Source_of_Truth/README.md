@@ -3,21 +3,15 @@
 Configs aprobadas versionadas en Git. El Diff Engine compara el estado
 extraído del lab contra estos archivos.
 
-**Fuente de verdad:** rama `main` en GitHub
-(`04_Source_of_Truth/`). En la EC2 el pipeline hace `git fetch` de esta
-carpeta antes de cada diff (`sync-sot-github-ec2.sh`).
+**Fuente de verdad:**
 
-| Ambiente | EC2 | Rama de la SoT |
-|----------|-----|----------------|
-| PRD (producción) | `netenforcer-lab` | `main` (esta) |
-| QA (Quality Assurance, pruebas) | `netenforcer-sandbox` | **`qa/sot`** (`NETENFORCER_GIT_BRANCH=qa/sot` en su `.env`) |
+| Ambiente | Rama Git | Nota |
+|----------|----------|------|
+| **PRD** (lab canónico) | `main` | r1–r4, sw1, fw1, meraki |
+| **QA** (sandbox HA) | `qa/sot` | r1–r4, isp1/isp2, fw1, fwa/fwb, meraki (MX/MS) |
 
-**QA no se revisa contra esta rama.** QA tiene una topología propia de alta disponibilidad
-(HA = High Availability: isp1/isp2, fwa/fwb, r1–r4, acc1–acc3) y su SoT está en
-[`qa/sot`](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth).
-No se "corrige" con la SoT ni con la topología de `main`. Los cambios en QA se coordinan antes con
-R4 (Giovanni); pasar algo de QA a PRD (`qa/sot` → `main`) requiere acuerdo del equipo. Detalle en
-`05_Laboratorio/Convivencia_QA_PRD.md`.
+En la EC2 el pipeline hace `git fetch` de esta carpeta antes de cada diff
+(`sync-sot-github-ec2.sh`); en QA usa `NETENFORCER_GIT_BRANCH=qa/sot`.
 
 Registro canónico en código: `03_Codigo_Fuente/src/netenforcer/config/sot_registry.py`
 
@@ -60,13 +54,17 @@ Módulo: `03_Codigo_Fuente/src/netenforcer/sot/`
 | r2 | `frr/r2.conf` | RID 2.2.2.2, core |
 | r3 | `frr/r3.conf` | RID 3.3.3.3, distribución |
 | r4 | `frr/r4.conf` | RID 4.4.4.4, distribución |
-| sw1 | `frr/sw1.conf` | RID 5.5.5.5, L3 switch (FRR) |
+| sw1 | `frr/sw1.conf` | RID 5.5.5.5, L3 switch (FRR) — solo PRD |
+| isp1 | `frr/isp1.conf` | BGP AS 65100 — solo QA |
+| isp2 | `frr/isp2.conf` | BGP AS 65200 — solo QA |
 
 ## Firewall (iptables)
 
 | Host | Archivo | Formato |
 |------|---------|---------|
 | fw1 | `fw1/fw1.rules` | `iptables-save` tabla *filter* (normalizado en diff) |
+| fwa | `fw/fwa.rules` | Perímetro HA — solo QA |
+| fwb | `fw/fwb.rules` | Perímetro HA — solo QA |
 
 ## Meraki (Dashboard API)
 

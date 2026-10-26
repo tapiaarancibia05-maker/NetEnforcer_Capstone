@@ -182,3 +182,69 @@ Saludos,
 ---
 
 *Fin del mensaje 5.*
+
+---
+
+## Mensaje 6 — Motor QA: extract/diff completo + SoT isp + MX por API
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-25 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Avance en sandbox: motor lee todo el perímetro QA (incl. MX) vs `qa/sot` |
+
+### Hola Giovanni
+
+Te dejo el resumen de lo hecho hoy en **QA** (`netenforcer-sandbox`). PRD
+(`netenforcer-lab`) no se tocó.
+
+### Qué quedó operativo
+
+1. **SoT de QA** sigue en la rama
+   [`qa/sot`](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth)
+   (`NETENFORCER_GIT_BRANCH=qa/sot` en la EC2).
+2. **Enlace EC2 ↔ sitio Duoc** en el dashboard: modo **API Meraki**
+   (`MERAKI_MODO=api`), sin depender del túnel IPsec (plan C). El enlace
+   `meraki-lab` muestra «API Meraki OK» si hay `latest.json` fresco.
+3. **Motor extract + diff** contra esa SoT, hosts monitoreados en QA:
+
+| Host | Kind | Resultado pipeline |
+|------|------|--------------------|
+| r1–r4 | FRR | sync |
+| isp1, isp2 | FRR/BGP (foto nueva) | sync |
+| fw1, fwa, fwb | iptables | sync |
+| meraki (red) | Dashboard API | sync |
+| 2× MX100 + 2× MS120 | hijos por serial | sync |
+
+4. **Foto SoT ISP** subida a Git: commit `fe1ad87` en `qa/sot`
+   (`frr/isp1.conf`, `frr/isp2.conf`). Sync en sandbox verificado.
+5. **Registry por ambiente** (`NETENFORCER_AMBIENTE=qa`): sin `sw1`; con
+   fwa/fwb/isp/meraki. Filtro `MERAKI_ORG_ID` en el extract Meraki.
+
+### Fuera de alcance (sin SoT)
+
+`acc1–acc3`, hosts Alpine, radius, syslog: no tienen config FRR/iptables
+versionable; el motor no los mete al diff.
+
+### Código local (aún no mergeado a `main`)
+
+Cambios en working tree / ramas de feature (registry, inventory, pipeline,
+Meraki org filter, UI modo API). Lo crítico de SoT ISP **sí** está en
+`origin/qa/sot`.
+
+### Para ti (si aplica)
+
+- Puedes re-correr pre-auditoría / línea base en QA con el perímetro + MX
+  ya en sync.
+- Si el sync SoT en EC2 se corre otra vez, `isp*.conf` ya no se pierden
+  (están en la rama).
+- PR #10 (motor Meraki + HA): mis OKs a los 3 commits del motor siguen;
+  el resto del PR lo vemos el 30-10.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 6.*
