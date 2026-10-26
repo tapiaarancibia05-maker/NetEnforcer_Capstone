@@ -1822,6 +1822,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** EC2 lab www; `Cristian_R2.md`; `TAREAS_R2_Cristian.md`; bitácora.
 - **Notas:** backup `index.html.bak-20261025`. Siguiente: T3 deploy `main` QA→PRD.
 
+### 2026-10-25 — SoT de QA documentada: rama `qa/sot` (R4)
+- **Fase:** 7 — Testing (QA; PRD sin cambios)
+- **Qué:** Se deja escrito en un solo criterio que la SoT (Source of Truth) de QA (Quality
+  Assurance, `netenforcer-sandbox`) es la rama `qa/sot` y la de PRD (producción, `netenforcer-lab`)
+  es `main`. Aviso al inicio del `README.md` de la SoT en `qa/sot`; tabla de ambientes en el
+  `README.md` de la SoT en `main`; `Convivencia_QA_PRD.md` v1.1 corrige la fila "SoT" (decía
+  `main` para QA) y agrega que QA tiene topología propia de alta disponibilidad (HA = High
+  Availability).
+- **Por qué:** que todo el equipo revise QA contra la misma SoT; la documentación anterior indicaba
+  `main` para los dos ambientes.
+- **Archivos:** `04_Source_of_Truth/README.md` (en `main` y en `qa/sot`),
+  `05_Laboratorio/Convivencia_QA_PRD.md`, bitácora.
+- **Notas:** cambios en QA se coordinan antes con R4; `qa/sot` → `main` solo con acuerdo del
+  equipo. Pendiente aparte: el registro del motor (`sot_registry.py`) no incluye fwa/fwb y vigila
+  sw1, que no existe en QA.
+
 ---
 
 ## Historial de fases (marcar al completar)
