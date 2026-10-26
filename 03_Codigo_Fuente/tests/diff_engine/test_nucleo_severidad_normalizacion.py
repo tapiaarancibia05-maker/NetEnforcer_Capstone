@@ -16,6 +16,10 @@ from netenforcer.diff_engine.normalize import normalize_config
         ("firewall rule 3 deny any", "meraki", "high"),
         ("vlan 100 Gestion_Switches", "meraki", "medium"),
         ("dhcp vlan 1 lease 1800", "meraki", "medium"),
+        ("firewall-l7 deny applicationCategory meraki:layer7/category/8", "meraki", "high"),
+        ("mx-port 4 enabled trunk vlan 1 allowed all", "meraki", "high"),
+        ("switch-port Perimetral 1 11 enabled access vlan 1 voice None", "meraki", "high"),
+        ("switch-stp priority Perimetral 1 4096", "meraki", "medium"),
         ("syslog server 10.2.40.10", "meraki", "low"),
         # Switches L2: líneas sin impacto en puertos ni en el bridge.
         ("comentario libre del switch", "l2switch", "low"),
