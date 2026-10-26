@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from netenforcer.config.settings import Settings
@@ -50,11 +51,12 @@ def test_build_topology_with_mocks(monkeypatch, tmp_path: Path) -> None:
         nornir_inventory_dir=inv,
     )
 
+    monkeypatch.setattr(topo, "_CLAB_TOPOLOGY_DATA", tmp_path / "sin-topology-data.json")
     monkeypatch.setattr(topo, "_docker_running", lambda _c: True)
     monkeypatch.setattr(
         topo,
         "_collect_iface_map",
-        lambda _running: {
+        lambda _running, _links=None: {
             (link[side], link[key]): True
             for link in topo._TOPOLOGY_LINKS
             if link["kind"] != "vpn"
@@ -134,8 +136,7 @@ def test_link_state_nodo_caido_y_vpn() -> None:
         == "API Meraki OK"
     )
     assert (
-        topo._link_state(links["meraki-lab"], {}, {}, {"mode": "api", "apiOk": False})[0]
-        == "down"
+        topo._link_state(links["meraki-lab"], {}, {}, {"mode": "api", "apiOk": False})[0] == "down"
     )
 
 
@@ -181,3 +182,108 @@ def test_links_tienen_interfaces_y_subred() -> None:
     for link in topo._TOPOLOGY_LINKS:
         if link["kind"] != "vpn":
             assert link["aIf"].startswith("eth") and link["bIf"].startswith("eth")
+
+
+_CLAB_TOPOLOGY_DATA_BGP = {
+    "name": "netenforcer-dev",
+    "nodes": {
+        "r1": {"image": "quay.io/frrouting/frr:10.0.0", "mgmt-ipv4-address": "172.20.20.21"},
+        "isp1": {"image": "quay.io/frrouting/frr:10.0.0", "mgmt-ipv4-address": "172.20.20.61"},
+    },
+    "links": [
+        {
+            "endpoints": {
+                "a": {"node": "r1", "interface": "eth1"},
+                "z": {"node": "r2", "interface": "eth1"},
+            }
+        },
+        {
+            "endpoints": {
+                "a": {"node": "r1", "interface": "eth5"},
+                "z": {"node": "isp1", "interface": "eth1"},
+            }
+        },
+    ],
+}
+
+
+def test_load_dynamic_lab_nodes(tmp_path: Path) -> None:
+    """Solo agrega lo que no está en el modelo fijo (isp1 y su enlace)."""
+    data = tmp_path / "topology-data.json"
+    data.write_text(json.dumps(_CLAB_TOPOLOGY_DATA_BGP), encoding="utf-8")
+    nodes, links, wired, names = topo._load_dynamic_lab_nodes(data)
+    assert [n["id"] for n in nodes] == ["isp1"]
+    assert nodes[0]["kind"] == "router" and nodes[0]["discovered"] is True
+    assert [(lk["a"], lk["b"], lk["aIf"], lk["bIf"]) for lk in links] == [
+        ("r1", "isp1", "eth5", "eth1")
+    ]
+    assert wired == {frozenset(("r1", "r2")), frozenset(("r1", "isp1"))}
+    assert names == {"r1", "isp1"}
+    assert topo._load_dynamic_lab_nodes(tmp_path / "no-existe.json") == ([], [], None, None)
+
+
+def test_etiquetas_ne_definen_tipo_y_capa(tmp_path: Path) -> None:
+    """Las etiquetas ne-* de lab.clab.yml mandan sobre la imagen (firewall en imagen FRR)."""
+    data = tmp_path / "topology-data.json"
+    data.write_text(
+        json.dumps(
+            {
+                "nodes": {
+                    "fwa": {
+                        "image": "quay.io/frrouting/frr:10.0.0",
+                        "labels": {
+                            "ne-kind": "firewall",
+                            "ne-role": "Firewall perimetral A",
+                            "ne-layer": "perimetro",
+                        },
+                    }
+                },
+                "links": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    nodes, _, _, _ = topo._load_dynamic_lab_nodes(data)
+    assert (nodes[0]["kind"], nodes[0]["role"], nodes[0]["zone"]) == (
+        "firewall",
+        "Firewall perimetral A",
+        "perimetro",
+    )
+
+
+def test_parse_bgp_neighbors_y_estado_enlace() -> None:
+    """El hostname del vecino BGP define el estado del enlace descubierto."""
+    raw = json.dumps(
+        {
+            "203.0.113.1": {"hostname": "isp1", "bgpState": "Established"},
+            "10.1.12.2": {"hostname": "r2", "bgpState": "Active"},
+        }
+    )
+    assert topo.parse_bgp_neighbors(raw) == {"isp1": "Established", "r2": "Active"}
+    assert topo.parse_bgp_neighbors("no es json") == {}
+    link = {"id": "r1-isp1", "a": "r1", "b": "isp1", "kind": "bgp", "aIf": "", "bIf": ""}
+    running = {"r1": True, "isp1": True}
+    assert topo._link_state({**link, "bgpState": "Established"}, running, {}, {})[0] == "up"
+    assert topo._link_state({**link, "bgpState": "Active"}, running, {}, {})[0] == "degraded"
+
+
+def test_parse_ip_addr_subnets() -> None:
+    """`ip -4 -o addr` → subred por interfaz (la subred del enlace se dibuja en el NOC)."""
+    raw = (
+        "1: lo    inet 127.0.0.1/8 scope host lo\n"
+        "2: eth1    inet 10.3.1.1/30 brd 10.3.1.3 scope global eth1\n"
+        "9: eth5    inet 10.1.13.2/24 brd 10.1.13.255 scope global eth5\n"
+        "9: eth5    inet 10.1.13.9/24 scope global secondary eth5\n"
+    )
+    assert topo.parse_ip_addr_subnets(raw) == {
+        "lo": "127.0.0.0/8",
+        "eth1": "10.3.1.0/30",
+        "eth5": "10.1.13.0/24",
+    }
+
+
+def test_link_state_vpn_en_modo_api() -> None:
+    """En QA sin túnel, el enlace hacia Meraki depende de la lectura por API."""
+    vpn_link = next(link for link in topo._TOPOLOGY_LINKS if link["kind"] == "vpn")
+    assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": True})[0] == "up"
+    assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": False})[0] == "down"

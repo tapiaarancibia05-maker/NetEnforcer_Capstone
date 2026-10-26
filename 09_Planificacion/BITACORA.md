@@ -1770,6 +1770,31 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   de madrugada. Discos antiguos y AMI guardados para revertir. El código de las EC2 sigue siendo el
   del 15-10 (actualización a `main` por coordinar con Cristian).
 
+### 2026-10-25 — Consola R4, línea base en QA, causa de los 429 de Meraki y dashboard de QA publicado (R4)
+- **Fase:** 7 — Testing / seguridad (QA; PRD sin cambios)
+- **Qué:** Consola R4 con inicio de sesión completo, reconexión de la sesión AWS (Amazon Web
+  Services), pre-auditoría, carga de línea base con respaldo y reversión, auditoría formal y cierre
+  (la opción 7 queda bloqueada). Línea base de QA: 27/28 controles (17/18 normativos), con el nuevo
+  control M7 sobre el consumo de la API (Application Programming Interface) de Meraki. Causa de los
+  errores 429: el extractor seguía sin fin una paginación repetida de `configurationChanges`
+  (≈ 25 700 solicitudes por hora); se corrigió el cliente (ritmo de 5/s, corte de paginación,
+  reintento con `Retry-After`, tope por corrida) y se agregó un candado para un solo pipeline a la
+  vez. Auditoría: la org se elige por nombre exacto y se eliminaron falsos positivos (OSPF en
+  interfaces pasivas, ISP simulados, comparación entre corridas). HTTPS del dashboard persistente
+  tras cada reinicio. Dashboard de QA publicado hasta el 29-10 (usuario de demo, fail2ban y cierre
+  automático). Semana anterior (7 commits): BGP (Border Gateway Protocol) y alta disponibilidad en
+  QA, topología automática, autenticación OSPF (Open Shortest Path First), marco normativo y
+  consola etapa A.
+- **Por qué:** dejar QA conforme a la línea base antes de la SoT (Source of Truth) y de las pruebas
+  de drift; los 429 dejaban sin datos al motor, al NOC y a la consola.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`, `config/settings.py`,
+  `tests/test_meraki.py`, `07_Pruebas/Auditoria_Seguridad/`, `07_Pruebas/Consola_R4/`,
+  `07_Pruebas/Linea_Base_Seguridad/` (`controles.yaml`, `MERAKI_API.md`, `qa_ec2/`),
+  `Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`, `Isidora_R3.md`, bitácora.
+- **Notas:** el commit del motor espera la revisión de Cristian antes de fusionar. La CI sigue en rojo
+  por el formato de 3 archivos ajenos a este cambio (pendiente del Mensaje 7 a Cristian). El acceso
+  público a QA se cierra el 30-10.
+
 ### 2026-10-25 — Backlog R2 desde mensajes 5–9
 - **Fase:** 5/7 — Automatización + testing
 - **Qué:** Actualizado `TAREAS_R2_Cristian.md` con backlog priorizado T1–T9
@@ -1821,7 +1846,9 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `deploy-lab-merged-ec2.sh`. Resultado: `ospfAdjUp=6/6`, `sw1` up, enlaces
   r3–sw1 y r4–sw1 en Full.
 - **Por qué:** el dashboard (`topology_service`) modela el core canónico con
-  `sw1`; QA/PRD deben coincidir (convivencia).
+  `sw1`. Nota: QA mantiene su topología propia de alta disponibilidad (HA) y PRD la
+  canónica, según `05_Laboratorio/Convivencia_QA_PRD.md` v1.1; por eso se restauró la
+  HA (entrada siguiente).
 - **Archivos:** EC2 sandbox `/opt/netenforcer/lab/` (yml + sot/frr); backup
   `lab.clab.yml.ha-backup-*`; bitácora.
 - **Notas:** `healthy=false` sigue por VPN Meraki QA (IPsec DOWN, conocido).
@@ -1856,6 +1883,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   regla `r2-ambiente-qa-activo.mdc`; bitácora.
 - **Notas:** smoke `diff r1` con drift residual (p. ej. clave OSPF
   sustituida en running vs marcador en SoT). PRD no tocado.
+
+### 2026-10-25 — SoT de QA documentada: rama `qa/sot` (R4)
+- **Fase:** 7 — Testing (QA; PRD sin cambios)
+- **Qué:** Se deja escrito en un solo criterio que la SoT (Source of Truth) de QA (Quality
+  Assurance, `netenforcer-sandbox`) es la rama `qa/sot` y la de PRD (producción, `netenforcer-lab`)
+  es `main`. Aviso al inicio del `README.md` de la SoT en `qa/sot`; tabla de ambientes en el
+  `README.md` de la SoT en `main`; `Convivencia_QA_PRD.md` v1.1 corrige la fila "SoT" (decía
+  `main` para QA) y agrega que QA tiene topología propia de alta disponibilidad (HA = High
+  Availability).
+- **Por qué:** que todo el equipo revise QA contra la misma SoT; la documentación anterior indicaba
+  `main` para los dos ambientes.
+- **Archivos:** `04_Source_of_Truth/README.md` (en `main` y en `qa/sot`),
+  `05_Laboratorio/Convivencia_QA_PRD.md`, bitácora.
+- **Notas:** cambios en QA se coordinan antes con R4; `qa/sot` → `main` solo con acuerdo del
+  equipo. Pendiente aparte: el registro del motor (`sot_registry.py`) no incluye fwa/fwb y vigila
+  sw1, que no existe en QA.
 
 ### 2026-10-25 — Mensajes al equipo: avances en QA y aviso de la SoT de QA (R4)
 - **Fase:** 7 — Testing (QA; PRD sin cambios)
