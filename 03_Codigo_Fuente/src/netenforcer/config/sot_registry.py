@@ -3,8 +3,9 @@
 El inventario SoT depende del ambiente (`NETENFORCER_AMBIENTE`):
 
 - **prd / vacío:** lab canónico — r1–r4, sw1, fw1, meraki.
-- **qa:** sandbox HA — r1–r4, isp1/isp2, fw1, fwa, fwb, meraki (sin sw1;
-  fwa/fwb iptables en ``fw/``; isp FRR/BGP; MX/MS vía extract Meraki).
+- **qa:** sandbox HA — r1–r4, isp1/isp2, fw1, fwa, fwb, acc1–acc3, sw-transito-aaa, meraki
+  (sin sw1; fwa/fwb iptables en ``fw/``; isp FRR/BGP; switches de acceso L2 en ``l2/``;
+  MX/MS vía extract Meraki). RADIUS y syslog son servidores, no equipos de red: fuera del drift.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from netenforcer.config.settings import Settings, get_settings
 
-ConfigKind = str  # "frr" | "iptables" | "meraki"
+ConfigKind = str  # "frr" | "iptables" | "l2switch" | "meraki"
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ _SOT_PRD: tuple[SotEntry, ...] = (
     SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
 )
 
-# Sandbox QA (topo HA): sin sw1; ISP + firewalls perimetrales + Meraki (MX/MS).
+# Sandbox QA (topo HA): sin sw1; ISP + firewalls perimetrales + acceso L2 + Meraki (MX/MS).
 _SOT_QA: tuple[SotEntry, ...] = (
     SotEntry("r1", "frr", "frr/r1.conf"),
     SotEntry("r2", "frr", "frr/r2.conf"),
@@ -53,6 +54,10 @@ _SOT_QA: tuple[SotEntry, ...] = (
     SotEntry("fw1", "iptables", "fw1/fw1.rules"),
     SotEntry("fwa", "iptables", "fw/fwa.rules"),
     SotEntry("fwb", "iptables", "fw/fwb.rules"),
+    SotEntry("acc1", "l2switch", "l2/acc1.conf"),
+    SotEntry("acc2", "l2switch", "l2/acc2.conf"),
+    SotEntry("acc3", "l2switch", "l2/acc3.conf"),
+    SotEntry("sw-transito-aaa", "l2switch", "l2/sw-transito-aaa.conf"),
     SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
 )
 

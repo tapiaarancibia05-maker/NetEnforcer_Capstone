@@ -12,6 +12,7 @@ from netenforcer.config.settings import Settings
 from netenforcer.diff_engine.normalize import ocultar_secretos
 from netenforcer.extractor.frr import FrrExtractor
 from netenforcer.extractor.iptables import IptablesExtractor
+from netenforcer.extractor.l2switch import L2SwitchExtractor
 from netenforcer.extractor.srlinux import SrlinuxExtractor
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ _EXTRACTORS = {
     "srlinux": SrlinuxExtractor,
     "frr": FrrExtractor,
     "firewall": IptablesExtractor,
+    "l2switch": L2SwitchExtractor,
 }
 
 

@@ -16,7 +16,7 @@ def test_prd_incluye_sw1_y_no_fwa() -> None:
 
 
 def test_qa_incluye_isp_fwa_fwb_meraki_sin_sw1() -> None:
-    """Ambiente qa = topo HA: core + ISP + fwa/fwb + Meraki (MX/MS)."""
+    """Ambiente qa = topo HA: core + ISP + fwa/fwb + acceso L2 + Meraki (MX/MS)."""
     s = Settings(netenforcer_ambiente="qa")
     ids = [e.host_id for e in iter_entries(s)]
     assert ids == [
@@ -29,6 +29,10 @@ def test_qa_incluye_isp_fwa_fwb_meraki_sin_sw1() -> None:
         "fw1",
         "fwa",
         "fwb",
+        "acc1",
+        "acc2",
+        "acc3",
+        "sw-transito-aaa",
         "meraki",
     ]
     assert get_entry("sw1", s) is None
@@ -38,3 +42,16 @@ def test_qa_incluye_isp_fwa_fwb_meraki_sin_sw1() -> None:
     isp1 = get_entry("isp1", s)
     assert isp1 is not None and isp1.kind == "frr"
     assert isp1.relative_path == "frr/isp1.conf"
+
+
+def test_qa_switches_de_acceso_l2_sin_radius_ni_syslog() -> None:
+    """Los switches de acceso son equipos de red (L2); RADIUS y syslog son servidores."""
+    s = Settings(netenforcer_ambiente="qa")
+    acc1 = get_entry("acc1", s)
+    assert acc1 is not None and acc1.kind == "l2switch"
+    assert acc1.relative_path == "l2/acc1.conf"
+    transito = get_entry("sw-transito-aaa", s)
+    assert transito is not None and transito.relative_path == "l2/sw-transito-aaa.conf"
+    assert get_entry("radius", s) is None
+    assert get_entry("syslog", s) is None
+    assert get_entry("acc1", Settings(netenforcer_ambiente="")) is None

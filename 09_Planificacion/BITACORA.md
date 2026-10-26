@@ -1967,6 +1967,45 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** dejar a R4 el estado de sandbox antes del cierre / 30-10.
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-26 — Motor: switches de acceso L2 en QA y nombre "AFP UNO" en el dashboard (R4)
+- **Fase:** 7 — Testing (QA; PRD sin cambios)
+- **Qué:** El motor supervisa los switches de acceso de la topología de alta disponibilidad (HA =
+  High Availability) de QA (Quality Assurance, `netenforcer-sandbox`): acc1–acc3 y
+  `sw-transito-aaa`. Tipo nuevo `l2switch` (L2 = capa 2, enlace): `L2SwitchExtractor` lee
+  `/sys/class/net` del bridge Linux por `docker exec` y deja una línea por dato (`bridge br0 member
+  eth1`, `interface eth1 admin up`). Severidad alta si un puerto sale del bridge, se apaga o cambia
+  su IP; media para parámetros del bridge, MTU (Maximum Transmission Unit) y hostname. Grupo de
+  inventario `l2switch`, registro de QA con los 4 switches y 15 pruebas nuevas. La SoT (Source of
+  Truth) de los switches va en `l2/` de la rama `qa/sot`. En el dashboard, "Sitio Duoc" pasa a
+  "AFP UNO" (NOC, topología y README). Mensaje 6 de Cristian marcado `leído`.
+- **Por qué:** el alcance del proyecto son los equipos de la infraestructura de red (routers,
+  switches y firewalls; Guía del Estudiante Fase 1, objetivo específico 2). RADIUS y syslog son
+  servidores de apoyo y quedan fuera del drift; del módulo AAA (Authentication, Authorization and
+  Accounting) se supervisan fw1 y `sw-transito-aaa`. El sitio Meraki está en AFP UNO, no en Duoc.
+- **Archivos:** `extractor/l2switch.py`, `extractor/runner.py`, `config/sot_registry.py`,
+  `diff_engine/normalize.py`, `diff_engine/classify.py`, `sot/promote.py`, `dashboard/service.py`,
+  `config/inventory/hosts.yaml` y `groups.yaml`, `tests/diff_engine/test_l2switch.py`,
+  `tests/test_sot_registry.py`, `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` y `README.md`,
+  `dashboard-frontend/public/topologia.html`, `Mensajes_Equipo/Giovanni_R4.md`, bitácora.
+- **Notas:** probado en QA con los equipos reales (extract de los 4 switches y SoT generada con
+  el mismo código). En QA también se instaló el código de `main` (PR #10 y #17) y el
+  `deploy-lab-merged-ec2.sh` de `main` como script de arranque: el arranque del 26-10 había
+  fallado porque el script instalado era el canónico (r1–r4 + sw1) y no cargaba FRR en la
+  topología HA. Tras el arranque: 0 drift en los 10 equipos, OSPF y BGP arriba. `NetEnforcer_Duoc`
+  se mantiene: es el nombre real de la red en Meraki.
+
+### 2026-10-26 — Informes de etapas validados por el docente, en el repositorio (R4)
+- **Fase:** 7 — Documentación
+- **Qué:** Se publican en `01_Documentacion/Informes_Etapas/` los entregables de cada etapa ya
+  validados por el docente: Guía del Estudiante Fase 1 (V6, PDF), presentación Etapa 1 (V3, PPTX
+  y PDF), Preinforme Fase 2 (v3, DOCX y PDF), el formato oficial `Formato Informe Proyecto
+  Capstone 2026.docx` y el formato de la presentación final (Etapa 3).
+- **Por qué:** que todo el equipo los tenga al actualizar su repositorio. El Informe Final se
+  arma sobre el Preinforme v3 (sin cambiar lo ya aprobado) y respeta el formato oficial.
+- **Archivos:** `01_Documentacion/Informes_Etapas/` (7 archivos); bitácora.
+- **Notas:** pendientes antes del Informe Final: correcciones menores del TeamWork y de la carta
+  Gantt. Documentos revisados sin datos sensibles (sin IP públicas ni secretos).
+
 ---
 
 ## Historial de fases (marcar al completar)

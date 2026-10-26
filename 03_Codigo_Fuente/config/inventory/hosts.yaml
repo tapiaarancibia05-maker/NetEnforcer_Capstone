@@ -73,3 +73,28 @@ isp2:
     - frr
   data:
     container: clab-netenforcer-dev-isp2
+# Switches de acceso L2 (topo HA, solo sandbox QA; SoT en l2/*.conf).
+acc1:
+  hostname: 172.20.20.71
+  groups:
+    - l2switch
+  data:
+    container: clab-netenforcer-dev-acc1
+acc2:
+  hostname: 172.20.20.72
+  groups:
+    - l2switch
+  data:
+    container: clab-netenforcer-dev-acc2
+acc3:
+  hostname: 172.20.20.73
+  groups:
+    - l2switch
+  data:
+    container: clab-netenforcer-dev-acc3
+sw-transito-aaa:
+  hostname: 172.20.20.74
+  groups:
+    - l2switch
+  data:
+    container: clab-netenforcer-dev-sw-transito-aaa

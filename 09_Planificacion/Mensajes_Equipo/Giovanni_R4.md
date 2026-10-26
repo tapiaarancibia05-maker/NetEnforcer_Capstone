@@ -191,7 +191,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-25 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Avance en sandbox: motor lee todo el perímetro QA (incl. MX) vs `qa/sot` |
 
 ### Hola Giovanni

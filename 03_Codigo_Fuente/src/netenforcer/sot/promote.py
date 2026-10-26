@@ -70,6 +70,14 @@ def _build_sot_body(entry: SotEntry, extract_text: str, ticket: str) -> str:
             "",
         ]
         return "\n".join(header + lines) + "\n"
+    if entry.kind == "l2switch":
+        header = [
+            f"# Source of Truth — {entry.host_id} (switch de acceso L2)",
+            f"# Promovido ticket={ticket} at={stamp}",
+            "# Comparar con: extract de L2SwitchExtractor (bridge, puertos y estado)",
+            "",
+        ]
+        return "\n".join(header + lines) + "\n"
     if entry.kind == "meraki":
         header = [
             "# Source of Truth — Meraki (promovido)",

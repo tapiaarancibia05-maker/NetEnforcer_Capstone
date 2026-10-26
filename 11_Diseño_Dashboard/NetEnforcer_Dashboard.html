@@ -1006,7 +1006,7 @@
   // (rojo/verde quedan reservados para drift/conforme).
   const SITES = [
     { id:'aws', label:'Lab AWS (Containerlab)', color:'var(--brand)', match:d => d.kind !== 'meraki' && d.kind !== 'meraki-switch' && d.id !== 'meraki' && !d.id.startsWith('meraki-') },
-    { id:'duoc', label:'Sitio Duoc · Meraki', color:'var(--blue)', match:d => d.kind === 'meraki' || d.kind === 'meraki-switch' || d.id === 'meraki' || d.id.startsWith('meraki-') },
+    { id:'duoc', label:'AFP UNO · Meraki', color:'var(--blue)', match:d => d.kind === 'meraki' || d.kind === 'meraki-switch' || d.id === 'meraki' || d.id.startsWith('meraki-') },
   ];
   const DEVICE_TYPES = [
     { id:'switch', label:'Switch', match:d => d.kind === 'switch' || d.kind === 'meraki-switch' },
@@ -1373,7 +1373,7 @@
       : (v.established ? 'Túnel activo' : v.available ? 'Túnel caído' : 'Sin datos del túnel');
     return el('div', {}, [
       el('div', {class:'page-head'}, [el('div', {}, [
-        el('h2', {}, [apiMode ? 'Enlace sitio Duoc · API' : 'VPN Site-to-Site', pillVar(ok ? '--sev-sync' : v.available || apiMode ? '--sev-critico' : '--text-faint', st, true)]),
+        el('h2', {}, [apiMode ? 'Enlace AFP UNO · API' : 'VPN Site-to-Site', pillVar(ok ? '--sev-sync' : v.available || apiMode ? '--sev-critico' : '--text-faint', st, true)]),
         el('div', {class:'sub'}, [el('span', {}, [apiMode ? 'QA: lectura por Dashboard API (sin túnel IPsec)' : 'IPsec IKEv2 entre el lab (strongSwan) y Meraki MX'])]),
       ])]),
       el('section', {class:'panel'}, [
@@ -1402,7 +1402,7 @@
     { id:'core', x:460, y:110, w:450, h:650, t:'Core OSPF · Área 0', s:'FRR 10 · r1–r4 + sw1' },
     { id:'lana', x:925, y:120, w:130, h:200, t:'LAN A', s:'10.1.13.0/24' },
     { id:'lanb', x:170, y:580, w:230, h:200, t:'LAN B', s:'10.1.23.0/24' },
-    { id:'site', cls:'site', x:1100, y:230, w:420, h:590, t:'Sitio Duoc · Meraki', s:'Router ISP → MX100 HA → MS120 · VLAN 1/10/30' },
+    { id:'site', cls:'site', x:1100, y:230, w:420, h:590, t:'AFP UNO · Meraki', s:'Router ISP → MX100 HA → MS120 · VLAN 1/10/30' },
   ];
   const TNODES = {
     'host-aaa': { x:135,  y:175, kind:'host',      role:'Host Alpine · LAN AAA', shell:'sh' },
@@ -1884,7 +1884,7 @@
     const apiMode = t && t.vpn && t.vpn.mode === 'api';
     const kvRows = sel === 'gw'
       ? (apiMode
-          ? [['Rol','Host EC2 · enlace API a Duoc'], ['Modo','API Meraki (QA, sin IPsec)'], ['Estado', (t && t.vpn && t.vpn.detail) || '—']]
+          ? [['Rol','Host EC2 · enlace API a AFP UNO'], ['Modo','API Meraki (QA, sin IPsec)'], ['Estado', (t && t.vpn && t.vpn.detail) || '—']]
           : [['Rol','Extremo IPsec del lab'], ['Túnel', (t && t.vpn && t.vpn.detail) || '—'], ['VLAN 30', t && t.vpn && t.vpn.includesVlan30 ? 'incluida' : 'no incluida'], ['Selectores','172.20.20.0/24 · 10.10.1.0/24']])
       : [['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'], ['SoT', stTxt], ['Último check', n.lastCheck || '—']];
 
