@@ -1838,6 +1838,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   equipo. Pendiente aparte: el registro del motor (`sot_registry.py`) no incluye fwa/fwb y vigila
   sw1, que no existe en QA.
 
+### 2026-10-25 — Mensajes al equipo: avances en QA y aviso de la SoT de QA (R4)
+- **Fase:** 7 — Testing (QA; PRD sin cambios)
+- **Qué:** Llegan a `main` los mensajes del 25-10 que esperaban en la PR #10 (Constanza 6,
+  Cristian 10, Isidora 8: avances en QA, correcciones de la auditoría y decisiones para PRD) y un
+  aviso igual para los tres (Constanza 7, Cristian 11, Isidora 9): la SoT (Source of Truth) de QA
+  (Quality Assurance) es la rama `qa/sot`, QA tiene topología propia de alta disponibilidad (HA =
+  High Availability) y los cambios en QA se coordinan antes con R4.
+- **Por qué:** que el equipo lea los mensajes sin esperar la revisión del código de la PR #10 y
+  revise QA con el mismo criterio.
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`, `Isidora_R3.md`, bitácora.
+- **Notas:** los mensajes 6, 10 y 8 no cambian respecto de la PR #10; esa PR sigue abierta por el
+  commit del motor (`8d1c6d3`).
+
 ---
 
 ## Historial de fases (marcar al completar)

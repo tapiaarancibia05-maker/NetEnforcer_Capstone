@@ -722,3 +722,48 @@ Para que el equipo revise los cambios, el dashboard de QA queda en internet **ha
 ---
 
 *Fin del mensaje 10.*
+
+## Mensaje 11 — La SoT de QA es la rama `qa/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-25 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Dónde revisar la SoT de QA y cómo coordinar cambios en QA |
+
+### Hola Cristian
+
+Este mensaje va igual a todo el equipo, para que revisemos QA (Quality Assurance, `netenforcer-sandbox`) con el mismo criterio.
+
+### 1. Cada ambiente tiene su SoT
+
+| Ambiente | EC2 | SoT (Source of Truth, configuración aprobada) |
+|----------|-----|----------------------------------------------|
+| PRD (producción) | `netenforcer-lab` | Rama `main` |
+| QA (pruebas) | `netenforcer-sandbox` | Rama **`qa/sot`** |
+
+Enlace a la SoT de QA: <https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/tree/qa/sot/04_Source_of_Truth>
+
+La EC2 de QA ya la sigue sola (`NETENFORCER_GIT_BRANCH=qa/sot` en su `.env`). Quedó escrito en la PR #14, ya fusionada: `05_Laboratorio/Convivencia_QA_PRD.md` (v1.1) y el `README.md` de `04_Source_of_Truth/`.
+
+### 2. QA tiene una topología propia
+
+Desde el 24-10, QA prueba la propuesta de alta disponibilidad (HA = High Availability): isp1/isp2, fwa/fwb, r1–r4 y acc1–acc3. Por eso **QA no es igual al lab**, y es a propósito: no se corrige con la topología ni con la SoT de `main`.
+
+### 3. Cómo trabajamos en QA
+
+1. **Para revisar QA**, se compara contra `qa/sot`.
+2. **Para cambiar algo en QA** (redesplegar, actualizar código o tocar equipos), avísenme antes y lo coordinamos.
+3. **Pasar algo de QA a PRD** (`qa/sot` → `main`) se decide en equipo.
+
+Cualquier duda, escríbanme por aquí o por WhatsApp.
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** EC2 = Elastic Compute Cloud (servidor de AWS) · PR = Pull Request (solicitud de integración)
+
+---
+
+*Fin del mensaje 11.*
