@@ -11,12 +11,14 @@ SWANCTL_CONF="/etc/swanctl/conf.d/meraki-mx.conf"
 PROXY_SVC="/etc/systemd/system/ike-nfq-proxy.service"
 STATE_DIR="/var/lib/netenforcer"
 STATE_FILE="${STATE_DIR}/meraki-remote-ip"
-ORG_ID="${MERAKI_ORG_ID:-1799265}"
-NET_ID="${MERAKI_NETWORK_ID:-L_3893924827815216515}"
-FALLBACK_IP="186.106.64.154"
 LOG_TAG="[netenforcer-peer-ip]"
 
 set -a; [ -f "${ENV_FILE}" ] && . "${ENV_FILE}"; set +a
+
+# Org/red Net_EnforcerDuoc_2; se leen después del .env para que sus valores manden.
+ORG_ID="${MERAKI_ORG_ID:-1799265}"
+export NET_ID="${MERAKI_NETWORK_ID:-L_3893924827815216515}"
+FALLBACK_IP="${MERAKI_PEER_FALLBACK_IP:-$(grep 'remote_addrs' "${SWANCTL_CONF}" | awk '{print $3}' | head -1)}"
 
 if [ -z "${MERAKI_API_KEY:-}" ]; then
   echo "${LOG_TAG} ERROR: falta MERAKI_API_KEY en ${ENV_FILE}" >&2
@@ -24,17 +26,18 @@ if [ -z "${MERAKI_API_KEY:-}" ]; then
 fi
 
 # Obtener publicIp del uplink activo (descarta IPs privadas RFC1918)
-NEW_IP=$(curl -sf --max-time 15 \
+# El JSON va por variable de entorno: el heredoc de python3 ocupa su stdin.
+export UPLINKS_JSON="$(curl -sf --max-time 15 \
   -H "X-Cisco-Meraki-API-Key: ${MERAKI_API_KEY}" \
-  "https://api.meraki.com/api/v1/organizations/${ORG_ID}/appliance/uplink/statuses" | \
-  python3 << 'PYEOF'
+  "https://api.meraki.com/api/v1/organizations/${ORG_ID}/appliance/uplink/statuses" || true)"
+NEW_IP=$(python3 << 'PYEOF'
 import sys, json, os
 PRIVATE = ('10.','192.168.','172.16.','172.17.','172.18.','172.19.',
            '172.20.','172.21.','172.22.','172.23.','172.24.','172.25.',
            '172.26.','172.27.','172.28.','172.29.','172.30.','172.31.')
 NET_ID = os.environ.get('NET_ID', '')
 try:
-    data = json.load(sys.stdin)
+    data = json.loads(os.environ.get('UPLINKS_JSON', ''))
     for dev in data:
         if dev.get('networkId') == NET_ID:
             for up in dev.get('uplinks', []):
