@@ -2142,7 +2142,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   N archivos; VLAN marca a todos, puerto solo al dueño.
 - **Archivos:** `diff_engine/meraki_devices.py`, `dashboard/{service,api}.py`,
   `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, tests dashboard/diff_engine; bitácora.
-- **Notas:** 14 pruebas OK en local. Pendiente desplegar API + HTML en sandbox QA.
+- **Notas:** 14 pruebas OK. Commit `05f8060` en `main`; desplegado en sandbox QA
+  (API + `/noc/index.html`). Smoke: hijo MS con `sotLines` propias y sin serial del otro MS.
 
 ---
 
