@@ -33,6 +33,7 @@ def escribir_csv(hallazgos: list[Hallazgo], ruta: Path) -> None:
         "iso",
         "legal",
         "estado_correccion",
+        "aceptacion",
     ]
     with ruta.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=campos, delimiter=";")
@@ -40,7 +41,9 @@ def escribir_csv(hallazgos: list[Hallazgo], ruta: Path) -> None:
         for h in sorted(hallazgos, key=orden_severidad):
             fila = h.a_dict()
             fila["legal"] = " | ".join(h.legal)
-            fila["estado_correccion"] = "pendiente" if h.estado == "falla" else ""
+            fila["estado_correccion"] = {"falla": "pendiente", "riesgo_aceptado": "aceptado"}.get(
+                h.estado, ""
+            )
             w.writerow({k: fila.get(k, "") for k in campos})
 
 
@@ -125,6 +128,7 @@ tr.fila{cursor:pointer}tr.det td{background:var(--bg);font-size:13px}
 white-space:nowrap}.Crítica{background:var(--crit)}.Alta{background:var(--alta)}
 .Media{background:var(--media)}.Baja{background:var(--baja)}.Info{background:var(--nv)}
 .est-cumple{color:var(--ok)}.est-falla{color:var(--crit)}.est-no_verificable{color:var(--nv)}
+.est-riesgo_aceptado{color:var(--media)}
 .ref{color:var(--mut)}code{font-size:12px}
 """
 
@@ -148,6 +152,7 @@ $('#cuerpo').innerHTML=filas.map((h,i)=>`<tr class="fila" data-i="${i}">
 <td>${esc(h.responsable)}</td></tr>
 <tr class="det" hidden><td colspan="6"><p><b>Evidencia:</b> ${esc(h.evidencia)}</p>
 ${h.recomendacion?`<p><b>Recomendación:</b> ${esc(h.recomendacion)}</p>`:''}
+${h.aceptacion?`<p><b>Riesgo aceptado:</b> ${esc(h.aceptacion)}</p>`:''}
 <p class="ref">CIS v8.1: ${esc(h.cis||'—')} · NIST CSF 2.0: ${esc(h.nist||'—')} ·
 ISO/IEC 27002: ${esc(h.iso||'—')}
 ${h.legal.length?'<br>Normativa: '+h.legal.map(esc).join(' · '):''}</p>
@@ -170,6 +175,8 @@ def escribir_html(hallazgos: list[Hallazgo], ruta: Path, titulo: str, meta: dict
         "<span>Cumple</span></div>"
         f'<div class="card"><b>{sum(h.estado == "no_verificable" for h in ordenados)}</b>'
         "<span>No verificable</span></div>"
+        f'<div class="card"><b>{sum(h.estado == "riesgo_aceptado" for h in ordenados)}</b>'
+        "<span>Riesgo aceptado</span></div>"
     )
     por_resp = Counter(h.responsable for h in fallas)
     resp = " · ".join(f"{html.escape(r)}: {n}" for r, n in sorted(por_resp.items()))

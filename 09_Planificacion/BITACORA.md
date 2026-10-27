@@ -2115,6 +2115,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   aviso esperado (MX100 limitado a MX 18.1; fin de soporte 01/02/2027). Cristian actualiza la SoT
   (Source of Truth) de QA con la foto de Meraki cuando esto esté en `main`.
 
+### 2026-10-27 — Auditoría: riesgos aceptados, firmware real de los MX y fin de soporte
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) estado nuevo `riesgo_aceptado` con `riesgos_aceptados.yaml` (justificación,
+  compensación, aprobación y fecha de revisión; al vencer vuelve a ser falla). Aceptados: MRK-01
+  licencia en gracia, MRK-08 y MRK-22 (MX100 limitado a MX 18.1) y MRK-23 de MX100 y MR42.
+  (2) MRK-08 ahora compara la versión que corre cada MX, no solo la configurada en la red.
+  (3) Control nuevo MRK-23: fin de soporte por modelo (MX100, MR42 y MS120-24). (4) MRK-09 da
+  "cumple" con una regla "deny any → any" antes de la regla por defecto de Meraki.
+- **Por qué:** el hardware del laboratorio no se puede cambiar y sus fallas no deben ocultarse ni
+  generar mensajes de corrección imposibles; MRK-08 daba un "OK" falso (la red en MX 26.1, los
+  equipos en 18.1) y MRK-09 un falso positivo (la línea base ya tiene denegación explícita).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/{auditoria.py, riesgos_aceptados.yaml, README.md}`,
+  `ne_auditoria/{modelo.py, riesgos.py, reglas.py, informe.py}`, `tests/test_riesgos.py`;
+  bitácora.
+- **Notas:** 54 pruebas OK. Corrida real de Meraki (solo lectura): 5 riesgos aceptados, MRK-09
+  cumple; quedan 3 fallas (MRK-13 sin syslog en los MX, MRK-07 y MRK-12). Informe fuera de Git.
+
 ---
 
 ## Historial de fases (marcar al completar)
