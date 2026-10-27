@@ -920,3 +920,135 @@ PRD = producción · QA = ambiente de pruebas
 ---
 
 *Fin del mensaje 13.*
+
+## Mensaje 14 — Cómo implementar Rollback, Actualizar SoT y el registro de acciones del NOC
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-26 |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Pasos para conectar el backend a los botones nuevos del NOC sin abrir un riesgo en PRD |
+
+### Hola Cristian
+
+Dejé en la rama `r3/isidora-dashboard-acciones` (PR a `main`) la parte de frontend de dos
+botones nuevos del NOC: **Rollback** y **Actualizar SoT**. Están en la cabecera de cada equipo.
+El motor todavía no tiene sus endpoints; mientras no existan, los botones solo muestran el error
+de la API y no cambian nada. Te dejo cómo implementarlos de forma segura.
+
+### 0. Antes que nada: no exponer estas acciones en PRD sin inicio de sesión
+
+Hoy el NOC del lab se publica en el puerto 80, abierto a internet y sin usuario, y nginx reenvía
+todo `/api/` al motor. Si agregamos los endpoints así, **cualquiera podría ejecutar un rollback
+desde internet**. Hasta que PRD tenga HTTPS e inicio de sesión (lo que Giovanni ya probó en QA),
+en el `location /api/` de PRD deja pasar solo lecturas:
+
+```nginx
+location /api/ {
+  limit_except GET { deny all; }   # POST (rollback / actualizar SoT) bloqueado en PRD
+  proxy_pass http://127.0.0.1:8000;
+  # ... resto igual
+}
+```
+
+### 1. Orden de trabajo
+
+1. Revisar y fusionar el PR de `r3/isidora-dashboard-acciones` (solo frontend, documentación y
+   el registro de ejemplo; no toca `03_Codigo_Fuente/`).
+2. Implementar los endpoints en una rama tuya y probarlos **primero en QA**, avisándole a Giovanni
+   antes (QA usa la SoT de la rama `qa/sot`).
+3. Pasar a PRD solo cuando estén el HTTPS y el inicio de sesión, y quitar entonces el
+   `limit_except`.
+
+### 2. Endpoints que espera el NOC
+
+El contrato completo, con ejemplos de petición y respuesta, está en
+`11_Diseño_Dashboard/README.md` → «Botones Rollback y Actualizar SoT».
+
+| Endpoint | Qué hace |
+|----------|----------|
+| `POST /api/devices/{id}/rollback` | Vuelve el equipo a la configuración de su SoT. |
+| `POST /api/devices/{id}/sot/refresh` | Lleva la SoT del equipo a la última versión de Git y vuelve a comparar. No toca el equipo. |
+| `GET /api/sot` | Última versión de la SoT en Git: `{ commit, branch, author, committedAt, message }`. |
+| `GET /api/devices/{id}` | Agregar el campo `sot` con la versión de la SoT de ese equipo. |
+
+Los dos POST reciben `trigger`, `confirm`, `operator` (campo Usuario), `reason` (campo Nota) y
+`expectedLastCheck`. El rollback agrega `reviewed` con las líneas que el usuario vio. Los errores
+van como `{ "detail": "texto para el usuario" }`, porque el NOC muestra ese texto tal cual.
+
+### 3. Validaciones (en el backend, no solo en el NOC)
+
+El NOC ya las pide, pero el frontend no es una barrera de seguridad. En **los dos** POST:
+
+1. `trigger == "manual"` → si no, 400. Ningún proceso automático (pipeline, cron) debe llamarlos.
+2. `confirm == id` del equipo → si no, 400.
+3. `operator` no vacío y `reason` con 10 caracteres o más → si no, 400.
+4. `expectedLastCheck` igual al último extract del equipo → si no, **409** (el equipo cambió
+   después de que el usuario lo revisó).
+5. Solo rollback: el equipo tiene que seguir en drift → si no, 409.
+6. Una sola acción a la vez por equipo (un lock por `id`): si ya hay una en curso, 409.
+7. `Content-Type: application/json`. Si viene un `Origin`, que sea el del dashboard (CORS ya usa
+   `DASHBOARD_CORS_ORIGINS`). Esto evita que otra página dispare la acción en segundo plano.
+8. Meraki (`meraki` y `meraki-*`): sugiero dejar el rollback bloqueado con 409 al principio, igual
+   que `sot promote`, hasta probarlo en QA.
+
+### 4. Qué hace cada acción
+
+- **Rollback:** tomar la SoT del equipo (`sot_registry`), aplicarla con el mismo mecanismo de
+  acceso que ya usa el extractor (FRR por `vtysh`, fw1 con `iptables-restore`), volver a extraer
+  y a comparar, y responder con `verification.status`. El módulo `netenforcer/remediacion/` está
+  vacío y es el lugar natural para esto (Fase 6).
+- **Actualizar SoT:** traer la SoT desde Git como hace `sync-sot-github-ec2.sh`, solo para ese
+  equipo, y volver a comparar. Responder `status: "applied"` si cambió el commit y `"no_change"`
+  si ya estaba al día.
+  **Ojo:** si como equipo preferimos que «Actualizar SoT» signifique *aceptar la configuración
+  actual del equipo como nueva SoT*, eso ya existe como `sot promote`, con la Nota como ticket.
+  El NOC sirve igual para las dos opciones; decidámoslo antes de que lo programes.
+
+### 5. Registro histórico (obligatorio)
+
+Cada intento, **aplicado o rechazado**, deja una línea JSON en un log que solo crece. Escríbela
+antes de responder al NOC. El formato, el esquema SQLite (que no permite modificar ni borrar
+filas), un log de prueba y un ejemplo real están en `11_Diseño_Dashboard/registro_acciones/`.
+
+- Ruta sugerida en la EC2: `/opt/netenforcer/data/registro_acciones.jsonl` (configurable por `.env`).
+- Ids: `RB-0001…` para rollback y `SOT-0001…` para actualizar SoT. La numeración sigue desde el
+  último id del log aunque el motor se reinicie. El `auditId` de la respuesta es ese id.
+- `client_ip`: tomarla de `X-Forwarded-For`, que pone nginx.
+- Para cargarlo en la base: `python cargar_registro.py /opt/netenforcer/data/registro_acciones.jsonl --db acciones.db`.
+- Cuando haya inicio de sesión, el `user` del registro debe salir de la sesión (`$remote_user` de
+  nginx) y no del campo Usuario del formulario.
+
+### 6. Publicar el NOC nuevo
+
+El lab sirve el HTML con nginx en `/var/www/netenforcer-dashboard/index.html`, como lo publicaste
+el 25-10. Basta con respaldar el actual y copiar el nuevo `NetEnforcer_Dashboard.html` como
+`index.html`. En la EC2 **no** se usa `servir.py`: ese archivo es solo para correrlo en el PC con
+HTTPS local, y ahora exige los certificados de mkcert (`05_Laboratorio/TLS_Dashboard_Local.md`).
+
+### 7. Cómo verificarlo en QA
+
+```bash
+# Rechazos esperados (no deben cambiar el equipo y sí quedar en el registro)
+curl -s -X POST -H 'Content-Type: application/json' -d '{"trigger":"cron","confirm":"r1"}' http://127.0.0.1:8000/api/devices/r1/rollback   # 400
+curl -s -X POST -H 'Content-Type: text/plain' -d '{}' http://127.0.0.1:8000/api/devices/r1/rollback                                       # 415 o 400
+# Desde el NOC: drift en r1 → Rollback → Usuario, Nota y escribir r1 → el equipo queda Conforme
+tail -n 3 /opt/netenforcer/data/registro_acciones.jsonl
+```
+
+Y tests en `03_Codigo_Fuente/tests/` para cada validación (la CI pide un 80 % de cobertura) y
+`black` + `flake8` como siempre.
+
+Cualquier duda me escribes por aquí o por WhatsApp. Puedo revisar contigo el contrato antes de
+que empieces.
+
+Saludos,
+**Isidora (R3)**
+
+**Siglas:** CORS = Cross-Origin Resource Sharing · NOC = Network Operations Center ·
+PRD = producción · QA = ambiente de pruebas · SoT = Source of Truth
+
+---
+
+*Fin del mensaje 14.*

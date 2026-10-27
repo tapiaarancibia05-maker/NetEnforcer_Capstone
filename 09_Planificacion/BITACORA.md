@@ -2153,6 +2153,9 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Ajuste (mismo día):** en la topología se elimina la capa «Mgmt OOB» (bus 172.20.20.0/24 y sus
   líneas) y en su lugar va el botón «IP»: muestra la IP de cada equipo mientras está presionado y la
   oculta al soltarlo. Arranca apagado y recuerda la elección en el navegador.
+- **Mensaje 14 a Cristian (R2):** cómo implementar los endpoints de Rollback, Actualizar SoT y el
+  registro en el motor: validaciones en el backend, QA primero, y POST bloqueados en el nginx de PRD
+  (`limit_except GET`) hasta tener HTTPS e inicio de sesión.
 
 ---
 
