@@ -1,4 +1,7 @@
-# Línea base Meraki — sitio AFP UNO (DC Santiago) · v1.0 · 26-10-2026 · R4
+# Línea base Meraki — sitio AFP UNO (DC Santiago) · v1.1 · 27-10-2026 · R4
+# v1.1: puerto 2 de cada switch con AP de laboratorio (NE-LAB-AP1/AP2); VLAN 40 solo entrega
+# DHCP a los equipos autorizados para la prueba Wi-Fi (sus IP fijas se configuran en el panel,
+# no aquí: son datos de personas). WAN de los MX por DHCP y WAN2 sin uso (un solo ISP).
 # Estado deseado de la red Meraki. La consola R4 (opción 5 → Meraki) compara esto con el equipo
 # real y aplica solo las brechas, por etapas, con respaldo, vigilancia y reversión.
 # Meraki no tiene QA: es un solo sitio físico, compartido por QA y PRD.
@@ -35,7 +38,11 @@ etapas:
          dhcpHandling: Do not respond to DHCP requests}
       - {id: 40, name: SCL01-WIFI-CORP, subnet: 10.40.40.0/24, applianceIp: 10.40.40.1,
          dhcpHandling: Run a DHCP server, dhcpLeaseTime: 12 hours, dnsNameservers: upstream_dns,
-         reservedIpRanges: [{start: 10.40.40.2, end: 10.40.40.20, comment: Infraestructura}]}
+         reservedIpRanges: [{start: 10.40.40.2, end: 10.40.40.20, comment: Infraestructura},
+                            {start: 10.40.40.21, end: 10.40.40.49,
+                             comment: NE-LAB solo equipos autorizados},
+                            {start: 10.40.40.52, end: 10.40.40.254,
+                             comment: NE-LAB solo equipos autorizados}]}
       - {id: 50, name: SCL01-WIFI-INV, subnet: 10.40.50.0/24, applianceIp: 10.40.50.1,
          dhcpHandling: Run a DHCP server, dhcpLeaseTime: 1 hour, dnsNameservers: opendns}
       - {id: 60, name: SCL01-IOT-SEG, subnet: 10.40.60.0/24, applianceIp: 10.40.60.1,
@@ -95,7 +102,9 @@ etapas:
     titulo: "Switches: perfiles de puerto (AP, usuarios, servidores y sin uso)"
     riesgo: medio
     perfiles:
-      - {puertos: "2-3", name: SCL01-AP, enabled: false, type: trunk, vlan: 100,
+      - {puertos: "2", name: SCL01-AP, enabled: true, type: trunk, vlan: 100,
+         allowedVlans: "40,50,100", stpGuard: bpdu guard}
+      - {puertos: "3", name: SCL01-AP, enabled: false, type: trunk, vlan: 100,
          allowedVlans: "40,50,100", stpGuard: bpdu guard}
       - {puertos: "4-8", name: SCL01-USR, enabled: true, type: access, vlan: 10, voiceVlan: 20,
          stpGuard: bpdu guard}
