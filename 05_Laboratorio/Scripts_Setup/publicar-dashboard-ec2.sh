@@ -27,10 +27,17 @@ tar -xzf "$TARBALL" -C "$WEB_ROOT"
 cat > "$BIND_SCRIPT" <<'EOS'
 #!/bin/bash
 # Escribe el sitio nginx del dashboard: HTTPS si hay certificado, HTTP si no.
+# Inicio de sesión (auth_basic) si existe el archivo de usuarios, como en QA (R4).
+# Sin inicio de sesión, la API queda de solo lectura: los POST (Rollback,
+# Actualizar SoT) se rechazan en nginx, para que nadie los dispare sin identificarse.
 set -euo pipefail
 SITE=/etc/nginx/sites-available/ne-dashboard
+HTPASSWD=/etc/nginx/.htpasswd-netenforcer   # solo en la EC2, nunca en Git
 DOMINIO="$(cat /etc/netenforcer/dashboard-dominio 2>/dev/null || true)"
 install -d -m 0755 /var/www/acme
+# Límite de solicitudes por IP y control de acceso (mismos nombres que en QA).
+echo 'limit_req_zone $binary_remote_addr zone=ne_por_ip:10m rate=10r/s;' > /etc/nginx/conf.d/ne-limites.conf
+[ -f /etc/nginx/ne-acceso.conf ] || echo "# acceso según el SG" > /etc/nginx/ne-acceso.conf
 
 if [[ -n "$DOMINIO" && -f "/etc/letsencrypt/live/$DOMINIO/fullchain.pem" ]]; then
   cat > "$SITE" <<'EOF'
@@ -66,15 +73,22 @@ server {
   add_header X-Frame-Options "DENY" always;
   add_header Referrer-Policy "no-referrer" always;
 
+  include /etc/nginx/ne-acceso.conf;
+  limit_req zone=ne_por_ip burst=40 nodelay;
+  #LOGIN auth_basic "NetEnforcer";
+  #LOGIN auth_basic_user_file /etc/nginx/.htpasswd-netenforcer;
+
   root /var/www/netenforcer-dashboard;
   index index.html;
 
   location /api/ {
+    #SIN_LOGIN limit_except GET { deny all; }
     proxy_pass http://127.0.0.1:8000;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Remote-User $remote_user;   # usuario de la sesión, para el registro de acciones
   }
 
   location / {
@@ -83,7 +97,13 @@ server {
 }
 EOF
   sed -i "s/__DOMINIO__/$DOMINIO/g" "$SITE"
-  MODO="https://$DOMINIO/"
+  if [[ -f "$HTPASSWD" ]]; then
+    sed -i 's/#LOGIN //; /#SIN_LOGIN /d' "$SITE"
+    MODO="https://$DOMINIO/ (con inicio de sesión)"
+  else
+    sed -i '/#LOGIN /d; s/#SIN_LOGIN //' "$SITE"
+    MODO="https://$DOMINIO/ (SIN inicio de sesión: API de solo lectura; crear $HTPASSWD)"
+  fi
 else
   cat > "$SITE" <<'EOF'
 server {
@@ -98,6 +118,7 @@ server {
   }
 
   location /api/ {
+    limit_except GET { deny all; }   # en HTTP no se aceptan acciones (POST)
     proxy_pass http://127.0.0.1:8000;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -109,7 +130,7 @@ server {
   }
 }
 EOF
-  MODO="HTTP en el puerto 80 (sin certificado; correr habilitar-https-ec2.sh)"
+  MODO="HTTP en el puerto 80, API de solo lectura (sin certificado; correr habilitar-https-ec2.sh)"
 fi
 
 ln -sfn "$SITE" /etc/nginx/sites-enabled/ne-dashboard

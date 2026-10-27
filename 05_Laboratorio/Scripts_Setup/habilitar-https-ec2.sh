@@ -11,6 +11,12 @@
 #   sudo bash habilitar-https-ec2.sh                     # dominio <ip-con-guiones>.sslip.io
 #   sudo DOMINIO=dashboard.midominio.cl bash habilitar-https-ec2.sh
 #   sudo NE_ACME_EMAIL=correo@duocuc.cl bash habilitar-https-ec2.sh   # opcional
+#   sudo NE_DASH_USER=isidora bash habilitar-https-ec2.sh   # crea o actualiza un usuario del dashboard
+#
+# Inicio de sesión (acuerdo del 22-10, igual que QA): el archivo de usuarios es
+# /etc/nginx/.htpasswd-netenforcer y vive solo en la EC2. Con NE_DASH_USER, htpasswd pide
+# la contraseña por teclado (correr en una sesión SSM interactiva). Sin ese archivo,
+# el dashboard abre sin usuario pero la API queda de solo lectura (sin Rollback ni Actualizar SoT).
 
 set -euo pipefail
 
@@ -30,9 +36,16 @@ if [[ -z "${DOMINIO:-}" ]]; then
 fi
 echo "Dominio: $DOMINIO"
 
-if ! command -v certbot >/dev/null 2>&1; then
+if ! command -v certbot >/dev/null 2>&1 || ! command -v htpasswd >/dev/null 2>&1; then
   apt-get update -y
-  apt-get install -y certbot
+  apt-get install -y certbot apache2-utils
+fi
+
+HTPASSWD=/etc/nginx/.htpasswd-netenforcer
+if [[ -n "${NE_DASH_USER:-}" ]]; then
+  CREAR=(); [[ -f "$HTPASSWD" ]] || CREAR=(-c)
+  htpasswd "${CREAR[@]}" -B "$HTPASSWD" "$NE_DASH_USER"   # pide la contraseña por teclado
+  chown root:www-data "$HTPASSWD"; chmod 640 "$HTPASSWD"
 fi
 
 # Deja el 80 sirviendo el desafío ACME (sitio HTTP si aún no hay certificado)
@@ -60,4 +73,5 @@ certbot renew --dry-run
 
 echo
 echo "Listo: https://$DOMINIO/"
+[[ -f "$HTPASSWD" ]] || echo "AVISO: sin usuarios; la API queda de solo lectura. Crear uno con: sudo NE_DASH_USER=<usuario> bash $0"
 curl -fsS -o /dev/null -w "Prueba HTTPS: %{http_code}\n" "https://$DOMINIO/" || true

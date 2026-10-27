@@ -942,7 +942,7 @@ de la API y no cambian nada. Te dejo cómo implementarlos de forma segura.
 Hoy el NOC del lab se publica en el puerto 80, abierto a internet y sin usuario, y nginx reenvía
 todo `/api/` al motor. Si agregamos los endpoints así, **cualquiera podría ejecutar un rollback
 desde internet**. Hasta que PRD tenga HTTPS e inicio de sesión (lo que Giovanni ya probó en QA),
-en el `location /api/` de PRD deja pasar solo lecturas:
+el `location /api/` de PRD debe dejar pasar solo lecturas:
 
 ```nginx
 location /api/ {
@@ -952,14 +952,19 @@ location /api/ {
 }
 ```
 
+Ya lo dejé incluido en `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`: si publicas el NOC
+con ese script, nginx bloquea los POST mientras no haya HTTPS **y** archivo de usuarios
+(`/etc/nginx/.htpasswd-netenforcer`, el mismo de QA). Con los dos, se habilitan solos.
+Si publicas a mano, agrega el bloque de arriba.
+
 ### 1. Orden de trabajo
 
 1. Revisar y fusionar el PR de `r3/isidora-dashboard-acciones` (solo frontend, documentación y
    el registro de ejemplo; no toca `03_Codigo_Fuente/`).
 2. Implementar los endpoints en una rama tuya y probarlos **primero en QA**, avisándole a Giovanni
    antes (QA usa la SoT de la rama `qa/sot`).
-3. Pasar a PRD solo cuando estén el HTTPS y el inicio de sesión, y quitar entonces el
-   `limit_except`.
+3. Pasar a PRD solo cuando estén el HTTPS y el inicio de sesión (los pasos están en
+   `05_Laboratorio/TLS_Dashboard_Local.md`). El script quita el `limit_except` por sí solo.
 
 ### 2. Endpoints que espera el NOC
 
@@ -1017,8 +1022,9 @@ filas), un log de prueba y un ejemplo real están en `11_Diseño_Dashboard/regis
   último id del log aunque el motor se reinicie. El `auditId` de la respuesta es ese id.
 - `client_ip`: tomarla de `X-Forwarded-For`, que pone nginx.
 - Para cargarlo en la base: `python cargar_registro.py /opt/netenforcer/data/registro_acciones.jsonl --db acciones.db`.
-- Cuando haya inicio de sesión, el `user` del registro debe salir de la sesión (`$remote_user` de
-  nginx) y no del campo Usuario del formulario.
+- Cuando haya inicio de sesión, el `user` del registro debe salir de la sesión y no del campo
+  Usuario del formulario. nginx ya lo envía en la cabecera `X-Remote-User` (confiar en ella solo
+  porque el motor escucha en `127.0.0.1`). Si no coincide con `operator`, registrar los dos.
 
 ### 6. Publicar el NOC nuevo
 

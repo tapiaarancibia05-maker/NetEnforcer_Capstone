@@ -65,7 +65,15 @@ Let's Encrypt necesita un nombre de dominio, así que se usa **sslip.io**
    Instala certbot, obtiene el certificado (ECDSA P-256), deja nginx en HTTPS y
    activa `certbot.timer` para renovar. Para usar un dominio propio:
    `sudo DOMINIO=dashboard.ejemplo.cl bash ...`.
-3. Desde ahí, `publicar-dashboard-ec2.sh` conserva el HTTPS al volver a publicar.
+3. **Inicio de sesión** (acuerdo del 22-10, igual que QA): crear un usuario por persona en una
+   sesión SSM interactiva. `htpasswd` pide la contraseña por teclado; nunca va en un script ni en Git.
+   ```bash
+   sudo NE_DASH_USER=isidora bash 05_Laboratorio/Scripts_Setup/habilitar-https-ec2.sh
+   ```
+   El archivo de usuarios es `/etc/nginx/.htpasswd-netenforcer`, como en QA. **Sin ese archivo, la
+   API queda de solo lectura:** nginx rechaza los POST, así que Rollback y Actualizar SoT no se
+   pueden usar sin identificarse.
+4. Desde ahí, `publicar-dashboard-ec2.sh` conserva el HTTPS y el inicio de sesión al volver a publicar.
 
 | Parámetro (nginx EC2) | Valor |
 |---|---|
@@ -74,7 +82,10 @@ Let's Encrypt necesita un nombre de dominio, así que se usa **sslip.io**
 | Puerto 80 | solo `/.well-known/acme-challenge/` y redirección 301 a `https://` |
 | HSTS | `max-age=31536000` |
 | Cabeceras | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `server_tokens off` |
-| API | `127.0.0.1:8000`, nunca expuesta; nginx le pasa `X-Forwarded-Proto: https` |
+| Inicio de sesión | `auth_basic` con `/etc/nginx/.htpasswd-netenforcer` (solo en la EC2) |
+| Límite por IP | 10 solicitudes/s con ráfaga de 40 (`ne_por_ip`, igual que QA); acceso extra en `/etc/nginx/ne-acceso.conf` |
+| API | `127.0.0.1:8000`, nunca expuesta; nginx le pasa `X-Forwarded-Proto: https` y el usuario de la sesión en `X-Remote-User` |
+| Sin inicio de sesión o en HTTP | `limit_except GET`: la API solo acepta lecturas |
 
 Si alguien entra por `https://54.166.12.174/` (la IP pelada), el navegador muestra
 una advertencia, porque el certificado es para el nombre. Hay que compartir siempre

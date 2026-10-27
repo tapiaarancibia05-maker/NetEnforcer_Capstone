@@ -2157,6 +2157,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   registro en el motor: validaciones en el backend, QA primero, y POST bloqueados en el nginx de PRD
   (`limit_except GET`) hasta tener HTTPS e inicio de sesión.
 
+### 2026-10-26 — Isidora: buzón R3 al día (mensajes 3–11) e inicio de sesión del dashboard en PRD
+- **Fase:** 5 / 7 — UI + seguridad
+- **Qué:** Isidora leyó los mensajes 3 a 11 de su buzón y los marcó `leído`. Lo que tocaba hacer en el
+  repo: `publicar-dashboard-ec2.sh` deja el NOC con inicio de sesión (`auth_basic`, archivo
+  `/etc/nginx/.htpasswd-netenforcer` como en QA), límite por IP (`ne_por_ip`) y control de acceso
+  (`ne-acceso.conf`); sin usuarios o en HTTP, la API queda de solo lectura (`limit_except GET`).
+  nginx envía el usuario de la sesión al motor en `X-Remote-User`. `habilitar-https-ec2.sh` crea
+  usuarios con `NE_DASH_USER` (contraseña por teclado). Guía TLS y Mensaje 14 a Cristian actualizados.
+- **Por qué:** Mensajes 7 y 8 de Giovanni (HTTPS + inicio de sesión en PRD, tarea R3).
+- **Archivos:** `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`, `habilitar-https-ec2.sh`,
+  `05_Laboratorio/TLS_Dashboard_Local.md`, `Mensajes_Equipo/Isidora_R3.md`, `Cristian_R2.md`, bitácora.
+- **Notas:** ya resueltos en el repo: «Sitio Duoc» → «AFP UNO» (R4, `b2fddda`), quitar
+  `--profile cursor` del NOC y bloque de atribución en el detalle del equipo. Pendientes que no son de
+  código (de Isidora): 2FA de Meraki y MFA de AWS (mensajes 5 y 8), licencia de Meraki con ventas
+  (mensajes 7 y 8), tareas en el DC (WAN de los MX y failover; puertos en el mensaje 11), revisión del
+  Informe v4, horas y capturas antes del 30-10 (mensaje 10). Propuesta de topología por capas (mensaje 8):
+  fase 3. Nada desplegado en la EC2.
+
 ---
 
 ## Historial de fases (marcar al completar)
