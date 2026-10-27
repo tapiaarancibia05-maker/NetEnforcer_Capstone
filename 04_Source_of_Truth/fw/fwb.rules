@@ -1,5 +1,5 @@
 # Source of Truth — fwb (iptables filter)
-# Promovido ticket=QA-SOT-HA-003 at=2026-10-24T05:47:53Z
+# Promovido ticket=QA-BASELINE-20261027 at=2026-10-27T23:12:18Z
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
 
 *filter
