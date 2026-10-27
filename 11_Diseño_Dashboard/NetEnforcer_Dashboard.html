@@ -422,7 +422,7 @@
   .tlink .hit{fill:none; stroke:transparent; stroke-width:16; cursor:help;}
   .tlink .flow{fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 22; stroke:#fff; opacity:0.85;}
   .tlink.up .wire{stroke:#1F7BFF;}
-  .tlink.to-drift .wire{stroke:var(--sev-critico) !important; stroke-width:4;}
+  /* Drift NO pinta cables: el rojo de enlace es solo state down/degraded (iface real). */
   .tlink.up .flow{animation:tflow 1.4s linear infinite;}
   .tlink.degraded .wire{stroke:var(--sev-alto); stroke-dasharray:10 7;}
   .tlink.down .wire{stroke:var(--sev-critico); stroke-dasharray:4 7;}
@@ -1678,8 +1678,8 @@
       const up = b.portDown && ay > b.y + b.portDown;
       const ex = up ? b.x : b.x - cux * ca, ey = up ? b.y + b.portDown : b.y - cuy * ca;
       const d = `M${(ax + cux * cs).toFixed(1)} ${(ay + cuy * cs).toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      const toDrift = [l.a, l.id === 'meraki-lab' ? 'gw' : l.b].some(i => tStatusClass(tNode(i)) === 'drift');
-      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}${toDrift ? ' to-drift' : ''}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
+      // Color del cable = solo estado L2/L3 del enlace (up/down/degraded), no drift del nodo.
+      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
       grp.addEventListener('mousemove', e => showTopoTip(e, linkTip(l)));
       grp.addEventListener('mouseleave', hideTopoTip);
       gl.appendChild(grp);

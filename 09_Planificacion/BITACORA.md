@@ -2157,6 +2157,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `fw/*.rules`, `fw1`, `l2/*`, `meraki/netenforcer_duoc.txt` en rama `qa/sot`.
 - **Notas:** FRR ya estaba alineado (sin diff). Disco QA + GitHub `qa/sot` sincronizados.
 
+### 2026-10-27 — Topología: cables ya no se pintan rojos por drift del nodo
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Se eliminó la clase `to-drift` del mockup NOC. Un cable solo queda rojo/ámbar
+  por `state` real del enlace (`down`/`degraded` vía iface/OSPF/BGP); el drift sigue
+  solo en el nodo (glow + tag DRIFT).
+- **Por qué:** un `shutdown` de FRR en una sola iface (p. ej. r2 eth1) marcaba en rojo
+  todos los cables del equipo y confundía caída L2 con desviación de config.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; HTML servido en
+  sandbox QA (`/var/www/netenforcer-dashboard/`).
+- **Notas:** Verificado en lab: solo eth1 DOWN; API ya reportaba el resto `up`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
