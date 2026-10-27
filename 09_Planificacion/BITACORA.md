@@ -1,4 +1,4 @@
-# Bitácora — NetEnforcer Capstone
+﻿# Bitácora — NetEnforcer Capstone
 
 Registro cronológico de cambios **desde el inicio del proyecto hasta el cierre**.
 Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocados.
@@ -1536,6 +1536,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 ---
 
+
+### 2026-10-26 — Dashboard diseño (11_) en rama `qa/sot`
+- **Fase:** 5 (Alertas + UI) / QA
+- **Qué:** Commit y push de `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (colores unificados añadido/eliminado en rojo, leyenda «Cambio vs SoT») a `origin/qa/sot` (`b458f84`).
+- **Por qué:** Mantener el mockup de diseño alineado con la UI del lab QA en la rama de SoT/QA.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (solo en `qa/sot`).
+- **Notas:** Working tree local en `main` sigue con el mismo cambio sin commitear; resto de fixes dashboard (service/App/tests) aún locales.
+
 ## Plantilla para copiar
 
 ### YYYY-MM-DD — Título corto
@@ -2059,6 +2067,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   promedio (pipeline forzado) y restauración de 6,9 s; 18/18 en sync al final. SoT de Meraki en
   `qa/sot` (`1f87dba`). Faltan los 4 escenarios Meraki y la medición con el cron (≤ 5 min). PRD
   no se tocó.
+
+### 2026-10-26 — Dashboard: MX/Perimetral heredan drift de red; cambios en rojo
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Hijos Meraki (`meraki-<serial>`) heredan drift de red compartida (VLAN, etc.)
+  sin mezclar puertos de otros equipos. Diff UI: altas y bajas en el mismo rojo.
+  Mockup `11_Diseño_Dashboard` también en `qa/sot` (`b458f84`).
+- **Por qué:** la VLAN 66 de prueba no se veía en MX/MS; solo en host `meraki`.
+- **Archivos:** `dashboard/service.py`; `NetEnforcer_Dashboard.html`; `App.jsx`; tests.
+- **Notas:** commit en `main` local tras sync con `origin/main` (`20c04d8`).
 
 ---
 

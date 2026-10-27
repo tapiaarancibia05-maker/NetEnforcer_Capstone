@@ -38,7 +38,8 @@
     --sev-alto: #F78D3F;
     --sev-medio: #EDC24E;
     --sev-sync: #41C96E;
-    --add: #41C96E;
+    /* Cualquier drift (alta o baja) se pinta en rojo: no hay "verde = agregado OK". */
+    --add: #F0625E;
     --rem: #F0625E;
 
     --edge-ok: #4CC775;
@@ -58,7 +59,7 @@
       --brand: #00857D; --brand-strong: #006D66; --on-brand: #FFFFFF;
       --cyan: #1398AD; --purple: #A23DC4; --blue: #206BC4;
       --sev-critico: #D63939; --sev-alto: #E2620B; --sev-medio: #B58100; --sev-sync: #2A9F3E;
-      --add: #2A9F3E; --rem: #D63939;
+      --add: #D63939; --rem: #D63939;
       --edge-ok: #3BAA55; --edge-mgmt: #B5C0CB; --focus: #00857D;
       --shadow: 0 14px 34px -14px rgba(20,40,60,0.28);
     }
@@ -71,7 +72,7 @@
     --brand: #00857D; --brand-strong: #006D66; --on-brand: #FFFFFF;
     --cyan: #1398AD; --purple: #A23DC4; --blue: #206BC4;
     --sev-critico: #D63939; --sev-alto: #E2620B; --sev-medio: #B58100; --sev-sync: #2A9F3E;
-    --add: #2A9F3E; --rem: #D63939;
+    --add: #D63939; --rem: #D63939;
     --edge-ok: #3BAA55; --edge-mgmt: #B5C0CB; --focus: #00857D;
     --shadow: 0 14px 34px -14px rgba(20,40,60,0.28);
   }
@@ -492,7 +493,7 @@
   .np-side-head p{font-size:11.5px; color:var(--text-muted); margin-top:3px;}
   .np-chg{display:flex; gap:8px; align-items:flex-start; padding:5px 8px; margin-top:4px; border-radius:6px; font-size:11.5px;}
   .np-chg code{font-family:var(--font-mono); word-break:break-all; white-space:pre-wrap;}
-  .np-chg.a{background:color-mix(in srgb, var(--sev-sync) 14%, transparent); color:var(--sev-sync);}
+  .np-chg.a,.np-chg.r{background:color-mix(in srgb, var(--sev-critico) 14%, transparent); color:var(--sev-critico);}
   .np-chg.r{background:color-mix(in srgb, var(--sev-critico) 14%, transparent); color:var(--sev-critico);}
   .np-chg .sg{font-weight:700; flex:none;}
   .np-side-head .x{border:none; background:none; color:var(--text-faint); cursor:pointer; padding:2px; display:flex;}
@@ -1169,8 +1170,7 @@
       el('div', {class:'panel-head'}, [
         el('span', {class:'title'}, [ICONS.arrows(), 'Comparación: Source of Truth vs estado real']),
         el('div', {class:'legend'}, [
-          el('span', {}, [el('span', {class:'sw', style:'background:var(--rem)'}), 'Eliminado de la SoT']),
-          el('span', {}, [el('span', {class:'sw', style:'background:var(--add)'}), 'Agregado manualmente']),
+          el('span', {}, [el('span', {class:'sw', style:'background:var(--sev-critico)'}), 'Cambio vs SoT (alta o baja)']),
         ]),
       ]),
       d.status === 'drift' && c ? el('div', {class:'diff-meta'}, [

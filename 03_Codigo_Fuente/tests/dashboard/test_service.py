@@ -136,6 +136,7 @@ def test_meraki_nuevo_dispositivo_tiene_diff_propio(tmp_path: Path) -> None:
     assert child.role == "MS"
     assert any(line.type == "added" and "Perimetral 1" in line.text for line in child.diff)
 
+    # Alta de otro equipo: el MX no hereda líneas ``device`` (solo red compartida).
     known = get_device("meraki-q2jn-aaaa-aaaa", settings)
     assert known is not None
     assert known.status == "sync"
@@ -174,3 +175,39 @@ def test_puerto_de_switch_cambiado_pone_en_drift_solo_a_ese_switch(tmp_path: Pat
     mx = get_device("meraki-q2jn-aaaa-aaaa", settings)
     assert p2 is not None and p2.status == "sync"
     assert mx is not None and mx.status == "sync"
+
+
+def test_meraki_hijos_heredan_drift_de_vlan(tmp_path: Path) -> None:
+    """VLAN nueva en la red marca MX y Perimetral en drift (iconos del front)."""
+    settings = _build_settings(tmp_path)
+    meraki_sot = settings.sot_root / "meraki"
+    meraki_sot.mkdir()
+    (meraki_sot / "netenforcer_duoc.txt").write_text(
+        "organization Demo\n"
+        "device MX100_Primario model MX100 serial Q2JN-STXX-JB35\n"
+        "device Perimetral 1 model MS120-24 serial Q2DX-XLMJ-7GGD\n"
+        "network Lab\n"
+        "vlan 1\n"
+        " name Default\n",
+        encoding="utf-8",
+    )
+    extracted = settings.extracted_configs_dir / "meraki"
+    extracted.mkdir()
+    (extracted / "latest.txt").write_text(
+        "organization Demo\n"
+        "device MX100_Primario model MX100 serial Q2JN-STXX-JB35\n"
+        "device Perimetral 1 model MS120-24 serial Q2DX-XLMJ-7GGD\n"
+        "network Lab\n"
+        "vlan 1\n"
+        " name Default\n"
+        "vlan 66\n"
+        " name Default_Prueba\n"
+        " subnet 10.10.66.0/24\n",
+        encoding="utf-8",
+    )
+
+    mx = get_device("meraki-q2jn-stxx-jb35", settings)
+    ms = get_device("meraki-q2dx-xlmj-7ggd", settings)
+    assert mx is not None and mx.status == "drift"
+    assert ms is not None and ms.status == "drift"
+    assert any(line.type == "added" and "vlan 66" in line.text for line in mx.diff)

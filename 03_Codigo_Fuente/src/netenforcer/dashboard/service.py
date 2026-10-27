@@ -122,11 +122,33 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
     )
 
 
+# Líneas del snapshot que ya van al diff propio de un MX/MS (no se reinyectan
+# como “drift de red” a todos los hijos).
+_MERAKI_DEVICE_OWNED_PREFIXES = (
+    "device ",
+    "switch-port ",
+    "switch-stp ",
+    "firewall ",
+    "firewall-l7 ",
+    "mx-port ",
+)
+
+
+def _is_shared_meraki_network_change(text: str) -> bool:
+    """True si el cambio es de red compartida (VLAN, org, etc.), no de un equipo."""
+    lowered = text.strip().lower()
+    if not lowered:
+        return False
+    return not any(lowered.startswith(prefix) for prefix in _MERAKI_DEVICE_OWNED_PREFIXES)
+
+
 def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
     """Un DeviceDetail por serial visto en el extract Meraki.
 
-    Compara la línea ``device ... serial X`` contra la SoT agregada. Así un
-    switch nuevo (Perimetral 1, etc.) obtiene diff propio sin hosts.yaml.
+    Cada MX/MS tiene su diff propio (puertos, firewall del appliance) y además
+    **hereda** el drift de red compartida (VLAN, organization, network…). Así el
+    icono de Perimetral/MX refleja VLAN nuevas sin marcar a todos por el puerto
+    de otro switch.
     """
     entry = get_entry("meraki", settings)
     if entry is None:
@@ -142,6 +164,12 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
     last_check = datetime.fromtimestamp(extract_path.stat().st_mtime, tz=timezone.utc).strftime(
         "%Y-%m-%d %H:%M:%S"
     )
+    network_opcodes = line_opcodes(sot_lines, running_lines)
+    shared_network_changes = [
+        DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line)
+        for op, line in network_opcodes
+        if op != "equal" and _is_shared_meraki_network_change(line)
+    ]
 
     children: list[DeviceDetail] = []
     for device in parse_meraki_devices(running_lines):
@@ -152,9 +180,15 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
         )
         run_side = [device.line, *lines_for_device(running_lines, device)]
         opcodes = line_opcodes(sot_side, run_side)
-        diff = [DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line) for op, line in opcodes]
-        has_drift = sot_side != run_side
+        device_diff = [
+            DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line)
+            for op, line in opcodes
+            if op != "equal"
+        ]
         role = "MS" if device.model.upper().startswith("MS") else "MX"
+        device_texts = {d.text for d in device_diff}
+        merged = device_diff + [c for c in shared_network_changes if c.text not in device_texts]
+        has_drift = bool(merged) or sot_dev is None
         children.append(
             DeviceDetail(
                 id=device.device_id,
@@ -163,7 +197,11 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
                 role=role,
                 status="drift" if has_drift else "sync",
                 last_check=last_check,
-                diff=diff,
+                diff=merged
+                if has_drift
+                else [
+                    DiffLine(type=_OP_TO_DIFF_TYPE[op], text=line) for op, line in opcodes
+                ],
             )
         )
     return children
