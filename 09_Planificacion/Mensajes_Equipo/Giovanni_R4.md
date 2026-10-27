@@ -248,3 +248,86 @@ Saludos,
 ---
 
 *Fin del mensaje 6.*
+
+---
+
+## Mensaje 7 — HTTPS en el dashboard de la EC2 (Let's Encrypt)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-26 |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Pasos en la EC2 para cifrar el dashboard con TLS |
+
+### Hola Giovanni
+
+Hoy el dashboard de la EC2 viaja en texto plano (nginx en el 80). Es el
+hallazgo "nginx escucha en el puerto 80 sin certificado TLS" de tu
+auditoría. Dejé listos los scripts para cerrarlo. Falta aplicarlos en la
+EC2, que hoy no responde (sin ping ni puertos abiertos; parece apagada).
+
+### Qué se implementa
+
+- Certificado gratuito de **Let's Encrypt** (ECDSA P-256), de confianza en
+  cualquier navegador. Se renueva solo con `certbot.timer`.
+- Let's Encrypt necesita un nombre, no una IP. Se usa **sslip.io** (gratis,
+  sin cuenta): `54-166-12-174.sslip.io` ya resuelve a la IP elástica.
+- nginx con **TLS 1.3**, HSTS, `nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` y `server_tokens off`.
+- Puerto 80 solo para la validación de Let's Encrypt y para redirigir
+  (301) a `https://`. La API sigue en `127.0.0.1:8000`, sin exponerse.
+
+### Qué te pido
+
+1. **Encender** `netenforcer-lab` (`i-074bb42f940068d89`) y confirmar que
+   responde.
+2. **Abrir TCP 443** en `security-netenforcer` (`sg-075ba623ce876bced`,
+   us-east-1). El 80 debe seguir abierto, porque Let's Encrypt valida por
+   ahí y nginx redirige desde ahí.
+   ```bash
+   aws ec2 authorize-security-group-ingress --group-id sg-075ba623ce876bced \
+     --protocol tcp --port 443 --cidr 0.0.0.0/0 --region us-east-1
+   ```
+3. **En la EC2, por SSM** (sin SSH), con el repo actualizado (`git pull`):
+   ```bash
+   sudo bash 05_Laboratorio/Scripts_Setup/habilitar-https-ec2.sh
+   ```
+   El script instala certbot, saca el certificado, cambia nginx a HTTPS,
+   activa la renovación y hace un `certbot renew --dry-run`. Si se cae,
+   copia la salida completa y avísame.
+4. Si se vuelve a publicar un build, usa el
+   `publicar-dashboard-ec2.sh` nuevo. Detecta el certificado y mantiene el
+   HTTPS. El script viejo dejaba el sitio en HTTP.
+
+### Cómo verificar
+
+```bash
+curl -sI http://54.166.12.174/ | head -3            # 301 → https://54-166-12-174.sslip.io/
+curl -sI https://54-166-12-174.sslip.io/ | grep -i strict-transport
+openssl s_client -connect 54-166-12-174.sslip.io:443 -tls1_2 </dev/null   # debe fallar
+openssl s_client -connect 54-166-12-174.sslip.io:443 -tls1_3 </dev/null   # debe conectar
+systemctl list-timers certbot.timer
+```
+
+Después, re-corre la auditoría en el lab. La regla de nginx debería pasar
+a "Dashboard con TLS".
+
+### Ojo
+
+- La URL para compartir pasa a ser **`https://54-166-12-174.sslip.io/`**
+  (reemplaza la del Mensaje 1). Si alguien abre `https://54.166.12.174/`
+  (la IP sin el nombre), el navegador muestra una advertencia, porque el
+  certificado es para el nombre.
+- Si algún test o script apunta a `http://54.166.12.174/`, va a recibir
+  301. Hay que cambiarlo a la URL nueva o seguir la redirección.
+- No hace falta ningún secreto: el script no pide ni guarda credenciales.
+
+Detalle completo en `05_Laboratorio/TLS_Dashboard_Local.md`.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 7.*
