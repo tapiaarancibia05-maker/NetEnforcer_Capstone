@@ -1,0 +1,182 @@
+"""Riesgos aceptados y controles de firmware y fin de soporte de Meraki (datos simulados)."""
+
+from datetime import date
+
+import pytest
+from ne_auditoria import riesgos
+from ne_auditoria.informe import borradores_mensajes, escribir_csv
+from ne_auditoria.modelo import Hallazgo
+from ne_auditoria.reglas import reglas_meraki
+
+ACEPTA_MRK08 = {
+    "id": "MRK-08",
+    "justificacion": "Límite de hardware.",
+    "compensacion": "Laboratorio aislado.",
+    "aprobado_por": "Giovanni (R4)",
+    "fecha": "2026-10-27",
+    "revisar_antes": "2026-12-03",
+}
+
+
+def _por_id(hallazgos):
+    return {h.id: h for h in hallazgos}
+
+
+def _falla(id_="MRK-08", equipo="Meraki org"):
+    return Hallazgo(id_, "meraki", equipo, "t", "falla", "Alta", "e", "r")
+
+
+def _mx_en_18_con_red_en_26(m):
+    m["firmware"] = {
+        "ok": True,
+        "datos": {
+            "products": {
+                "appliance": {
+                    "currentVersion": {"shortName": "MX 26.1.7.1", "releaseType": "stable"},
+                    "availableVersions": [],
+                }
+            }
+        },
+    }
+    for d in m["dispositivos"]["datos"]:
+        d["firmware"] = "wired-18-1-07"
+
+
+def test_riesgo_aceptado_conserva_severidad_y_justificacion():
+    h = riesgos.aplicar([_falla()], [ACEPTA_MRK08], hoy=date(2026, 11, 1))[0]
+    assert h.estado == "riesgo_aceptado" and h.severidad == "Alta"
+    assert "Límite de hardware" in h.aceptacion and "2026-12-03" in h.aceptacion
+
+
+def test_riesgo_aceptado_vencido_vuelve_a_ser_falla():
+    h = riesgos.aplicar([_falla()], [ACEPTA_MRK08], hoy=date(2026, 12, 4))[0]
+    assert h.estado == "falla" and h.aceptacion.startswith("Aceptación VENCIDA")
+
+
+def test_riesgo_aceptado_cubre_sufijo_de_equipo_y_no_otros_ids():
+    lista = [_falla("MRK-23-MR42"), _falla("MRK-230"), _falla("MRK-09")]
+    riesgo = {**ACEPTA_MRK08, "id": "MRK-23"}
+    estados = [h.estado for h in riesgos.aplicar(lista, [riesgo], hoy=date(2026, 11, 1))]
+    assert estados == ["riesgo_aceptado", "falla", "falla"]
+
+
+def test_riesgo_aceptado_limitado_a_un_equipo():
+    riesgo = {**ACEPTA_MRK08, "equipo": "Meraki org"}
+    lista = [_falla(), _falla(equipo="Meraki otra")]
+    estados = [h.estado for h in riesgos.aplicar(lista, [riesgo], hoy=date(2026, 11, 1))]
+    assert estados == ["riesgo_aceptado", "falla"]
+
+
+def test_cumple_no_se_vuelve_riesgo_aceptado():
+    ok = Hallazgo("MRK-08", "meraki", "Meraki org", "t", "cumple", "Info", "e")
+    assert riesgos.aplicar([ok], [ACEPTA_MRK08])[0].estado == "cumple"
+
+
+def test_cargar_exige_todos_los_campos(tmp_path):
+    ruta = tmp_path / "r.yaml"
+    ruta.write_text("riesgos:\n  - id: MRK-08\n    justificacion: x\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="compensacion"):
+        riesgos.cargar(ruta)
+
+
+def test_archivo_del_repositorio_es_valido():
+    lista = riesgos.cargar()
+    assert {r["id"] for r in lista} >= {"MRK-08", "MRK-23-MR42"}
+
+
+def test_riesgo_aceptado_no_genera_mensaje_y_va_al_csv(tmp_path):
+    hs = riesgos.aplicar([_falla()], [ACEPTA_MRK08], hoy=date(2026, 11, 1))
+    assert borradores_mensajes(hs, "2026-10-27", "QA") == {}
+    escribir_csv(hs, tmp_path / "c.csv")
+    texto = (tmp_path / "c.csv").read_text(encoding="utf-8-sig")
+    assert "riesgo_aceptado" in texto and "aceptado" in texto and "Límite de hardware" in texto
+
+
+def test_mrk08_falla_si_los_mx_no_corren_la_version_de_la_red(datos_lab):
+    m = datos_lab["meraki"]
+    _mx_en_18_con_red_en_26(m)
+    h = _por_id(reglas_meraki(m))["MRK-08"]
+    assert h.estado == "falla" and h.severidad == "Alta"
+    assert "wired-18-1-07" in h.evidencia and "MX100 admite hasta MX 18.1" in h.evidencia
+
+
+def test_mrk08_cumple_si_los_mx_corren_la_version_de_la_red(datos_lab):
+    m = datos_lab["meraki"]
+    _mx_en_18_con_red_en_26(m)
+    for d in m["dispositivos"]["datos"]:
+        d["firmware"] = "wired-26-1-7-1"
+    h = _por_id(reglas_meraki(m))["MRK-08"]
+    assert h.estado == "cumple" and "corren los equipos" in h.evidencia
+
+
+def _l3(*reglas):
+    return {
+        "ok": True,
+        "datos": {
+            "rules": [
+                *reglas,
+                {
+                    "policy": "allow",
+                    "comment": "Default rule",
+                    "protocol": "Any",
+                    "srcCidr": "Any",
+                    "destCidr": "Any",
+                    "destPort": "Any",
+                },
+            ]
+        },
+    }
+
+
+def test_mrk09_cumple_con_deny_any_antes_de_la_regla_por_defecto(datos_lab):
+    m = datos_lab["meraki"]
+    m["firewall_l3"] = _l3(
+        {
+            "policy": "deny",
+            "protocol": "any",
+            "srcCidr": "Any",
+            "destCidr": "10.40.30.0/24",
+            "destPort": "Any",
+        },
+        {
+            "policy": "deny",
+            "protocol": "any",
+            "srcCidr": "Any",
+            "destCidr": "Any",
+            "destPort": "Any",
+        },
+    )
+    assert _por_id(reglas_meraki(m))["MRK-09"].estado == "cumple"
+
+
+def test_mrk09_lista_negra_sigue_siendo_falla(datos_lab):
+    m = datos_lab["meraki"]
+    m["firewall_l3"] = _l3(
+        {
+            "policy": "deny",
+            "protocol": "any",
+            "srcCidr": "Any",
+            "destCidr": "10.40.30.0/24",
+            "destPort": "Any",
+        }
+    )
+    h = _por_id(reglas_meraki(m))["MRK-09"]
+    assert h.estado == "falla" and h.severidad == "Media"
+
+
+def test_mrk23_fin_de_soporte(datos_lab):
+    m = datos_lab["meraki"]
+    m["dispositivos"]["datos"] += [
+        {"name": "NE-LAB-AP1-P1", "model": "MR42", "networkId": "N_1"},
+        {"name": "Perimetral 1", "model": "MS120-24", "networkId": "N_1"},
+    ]
+    h = _por_id(reglas_meraki(m))
+    assert h["MRK-23-MR42"].estado == "falla" and h["MRK-23-MR42"].severidad == "Alta"
+    assert "NE-LAB-AP1-P1" in h["MRK-23-MR42"].evidencia
+
+    def esperada(fin):
+        dias = (fin - date.today()).days
+        return "Alta" if dias < 0 else "Media" if dias <= 365 else "Info"
+
+    assert h["MRK-23-MX100"].severidad == esperada(date(2027, 2, 1))
+    assert h["MRK-23-MS120-24"].severidad == esperada(date(2030, 3, 28))

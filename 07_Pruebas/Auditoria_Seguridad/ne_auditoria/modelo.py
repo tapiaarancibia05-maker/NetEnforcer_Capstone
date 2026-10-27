@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 
 SEVERIDADES = ("Crítica", "Alta", "Media", "Baja", "Info")
-ESTADOS = ("falla", "cumple", "no_verificable", "info")
+ESTADOS = ("falla", "riesgo_aceptado", "cumple", "no_verificable", "info")
+# Estados que conservan la severidad: un riesgo aceptado sigue siendo un riesgo, con su nivel.
+CON_SEVERIDAD = ("falla", "riesgo_aceptado")
 
 # Quién corrige cada componente (acuerdo del equipo, 2026-10-13).
 RESPONSABLES = {
@@ -45,13 +47,15 @@ class Hallazgo:
     iso: str = ""
     legal: list[str] = field(default_factory=list)
     responsable: str = ""
+    # Justificación, compensación, aprobación y fecha de revisión (solo en riesgo aceptado).
+    aceptacion: str = ""
 
     def __post_init__(self) -> None:
         if self.estado not in ESTADOS:
             raise ValueError(f"estado inválido: {self.estado}")
         if self.severidad not in SEVERIDADES:
             raise ValueError(f"severidad inválida: {self.severidad}")
-        if self.estado != "falla":
+        if self.estado not in CON_SEVERIDAD:
             self.severidad = "Info"
         if not self.responsable:
             self.responsable = RESPONSABLES.get(self.componente, "R1 (Constanza)")
@@ -61,6 +65,6 @@ class Hallazgo:
 
 
 def orden_severidad(h: Hallazgo) -> tuple[int, int, str]:
-    """Clave de orden: fallas primero, luego por severidad y por id."""
-    estado = 0 if h.estado == "falla" else 1
+    """Clave de orden: fallas, luego riesgos aceptados y el resto; dentro, severidad e id."""
+    estado = CON_SEVERIDAD.index(h.estado) if h.estado in CON_SEVERIDAD else len(CON_SEVERIDAD)
     return (estado, SEVERIDADES.index(h.severidad), h.id)

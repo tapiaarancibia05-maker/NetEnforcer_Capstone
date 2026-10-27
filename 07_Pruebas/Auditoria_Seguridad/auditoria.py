@@ -30,6 +30,7 @@ from ne_auditoria import aws as col_aws  # noqa: E402
 from ne_auditoria import github as col_github  # noqa: E402
 from ne_auditoria import meraki as col_meraki  # noqa: E402
 from ne_auditoria.informe import borradores_mensajes, escribir_csv, escribir_html  # noqa: E402
+from ne_auditoria import riesgos  # noqa: E402
 from ne_auditoria.modelo import SEVERIDADES  # noqa: E402
 from ne_auditoria.reglas import evaluar  # noqa: E402
 
@@ -124,7 +125,9 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8"
         )
 
-    hallazgos = evaluar(datos)
+    # Las fallas del hardware del laboratorio que no se pueden corregir quedan como riesgo
+    # aceptado (riesgos_aceptados.yaml): siguen en el informe, pero no van a los mensajes.
+    hallazgos = riesgos.aplicar(evaluar(datos), riesgos.cargar())
     fecha = datetime.now().strftime("%Y-%m-%d")
     meta = {
         "Entorno": datos.get("entorno"),
@@ -145,6 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         + (", ".join(f"{s} {fallas[s]}" for s in SEVERIDADES if fallas[s]) or "ninguna")
     )
     print(f"No verificables: {sum(h.estado == 'no_verificable' for h in hallazgos)}")
+    print(f"Riesgos aceptados: {sum(h.estado == 'riesgo_aceptado' for h in hallazgos)}")
     print(f"Informe: {carpeta / 'informe.html'}")
     return 0
 
