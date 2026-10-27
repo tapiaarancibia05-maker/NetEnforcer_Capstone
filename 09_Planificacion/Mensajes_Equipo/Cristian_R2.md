@@ -920,3 +920,53 @@ PRD = producción · QA = ambiente de pruebas
 ---
 
 *Fin del mensaje 13.*
+
+## Mensaje 14 — Eliminación de la org antigua de Meraki: cambiar los ID por defecto
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-27 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Eliminación de la org antigua de Meraki: cambiar los ID por defecto |
+
+Hola Cristian:
+
+1. **Se eliminará la org antigua de Meraki `DuocUC` (1795736).** Ya no tiene redes, equipos ni
+   licencias, y genera confusión: el panel a veces abre en ella en vez de `Net_EnforcerDuoc_2`.
+   Isidora la elimina; le aviso por WhatsApp.
+2. **Te pido cambiar los valores por defecto que aún apuntan a la org antigua**, idealmente antes
+   de que Isidora la borre. Al desaparecer, cualquier comando que use el valor por defecto fallará:
+   - `03_Codigo_Fuente/src/netenforcer/main.py`, comando `meraki-remote-ip` (líneas 337–343):
+     `--org-id` `1795736` → `1799265`, `--network-id` `N_3893924827815219885` →
+     `L_3893924827815216515`, y el texto de ayuda "(DuocUC)" → "(Net_EnforcerDuoc_2)".
+   - `05_Laboratorio/Scripts_Setup/actualizar-ip-peer-meraki-ec2.sh`, líneas 14–15:
+     `MERAKI_ORG_ID:-1795736` → `1799265` y `MERAKI_NETWORK_ID:-N_3893924827815219885` →
+     `L_3893924827815216515`.
+
+   También citan la org o la red antigua `07_Pruebas/Consultas_Meraki/meraki_crear_vlan.py` (ejemplo
+   antiguo) y las pruebas de la CI (`tests/test_meraki.py`, `Consola_R4/tests/test_etapas.py`),
+   pero estas usan datos simulados: tú decides si los actualizas.
+   **Cómo verificarlo:** `git grep -e 1795736 -e N_3893924827815219885 -- '*.py' '*.sh'` solo
+   devuelve las pruebas o ejemplos que decidas dejar, y `netenforcer meraki-remote-ip`
+   responde sin pasarle `--org-id` ni `--network-id`.
+3. **Decisión sobre la sesión del panel Meraki:** el cierre por inactividad se mantiene en
+   30 minutos (cumple la guía NIST AAL2, que pide máximo 1 hora). No hay que cambiar nada.
+4. **La CI de `main` está en rojo desde tu commit `ed442c5`** (26/10): `black` pide reformatear
+   `03_Codigo_Fuente/src/netenforcer/dashboard/service.py` (dos expresiones del diff por equipo
+   Meraki). Las pruebas pasan (169). **Cómo corregirlo:** en `03_Codigo_Fuente/`,
+   `black --line-length 100 src/netenforcer/dashboard/service.py`, y verificar con
+   `black --check --line-length 100 src tests`. Ese commit entró directo a `main`; la próxima vez,
+   mejor por PR, así la CI lo detecta antes.
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** CI = Continuous Integration (Integración Continua) · ID = identificador · NIST =
+National Institute of Standards and Technology (instituto de estándares de EE. UU.) · AAL =
+Authenticator Assurance Level (nivel de garantía del autenticador) · org = organización del panel
+de Meraki · PR = Pull Request (solicitud de integración)
+
+---
+
+*Fin del mensaje 14.*
