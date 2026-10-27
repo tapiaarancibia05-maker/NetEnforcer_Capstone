@@ -2167,6 +2167,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; HTML servido en
   sandbox QA (`/var/www/netenforcer-dashboard/`).
 - **Notas:** Verificado en lab: solo eth1 DOWN; API ya reportaba el resto `up`.
+  Commit `d4ee21c` en `main`; desplegado en sandbox QA (`index.html` + `/noc/`).
 
 ## Historial de fases (marcar al completar)
 
