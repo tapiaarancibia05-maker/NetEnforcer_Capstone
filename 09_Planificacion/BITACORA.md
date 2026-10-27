@@ -2077,6 +2077,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `dashboard/service.py`; `NetEnforcer_Dashboard.html`; `App.jsx`; tests.
 - **Notas:** commit en `main` local tras sync con `origin/main` (`20c04d8`).
 
+### 2026-10-27 — Mensaje 14 a Cristian: ID de Meraki por defecto antes de eliminar la org antigua
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 14 en `Cristian_R2.md`. Isidora eliminará la org antigua de Meraki `DuocUC`
+  (1795736), que ya no tiene redes, equipos ni licencias. Se pide a Cristian cambiar los valores
+  por defecto de la org y la red antigua (`N_3893924827815219885`) por los de `Net_EnforcerDuoc_2`
+  (1799265, `L_3893924827815216515`) en `main.py` (`meraki-remote-ip`) y en
+  `actualizar-ip-peer-meraki-ec2.sh`. Se informa que el cierre por inactividad del panel Meraki
+  se mantiene en 30 minutos. Se pide además corregir el formato `black` de
+  `dashboard/service.py`, que dejó en rojo la CI (Continuous Integration) de `main` desde `ed442c5`.
+- **Por qué:** al desaparecer la org antigua, los comandos que usen el valor por defecto fallarán;
+  además, el panel abría a veces en la org antigua y generaba confusión. Los 30 minutos cumplen
+  NIST (National Institute of Standards and Technology) SP 800-63B, nivel AAL2 (Authenticator
+  Assurance Level 2), que pide un máximo de 1 hora.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`; bitácora.
+- **Notas:** la org antigua tiene 4 administradores (2 sin 2FA = Two-Factor Authentication); el
+  aviso a Isidora va por WhatsApp.
+
 ---
 
 ## Historial de fases (marcar al completar)
