@@ -2147,6 +2147,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 ---
 
+
+### 2026-10-27 — SoT QA: promote baseline extracts (ticket QA-BASELINE-20261027)
+- **Fase:** 4/5 — Diff + UI / QA
+- **Qué:** Promote de extracts actuales (lab HA + Meraki) a `04_Source_of_Truth` y push
+  a `origin/qa/sot` (`3e7d3dc`). Meraki incorpora VLAN 66, APs, renombres MX y puertos.
+- **Por qué:** alinear SoT con el estado real del lab para dejar el NOC en sync y seguir
+  midiendo solo drift nuevo.
+- **Archivos:** `fw/*.rules`, `fw1`, `l2/*`, `meraki/netenforcer_duoc.txt` en rama `qa/sot`.
+- **Notas:** FRR ya estaba alineado (sin diff). Disco QA + GitHub `qa/sot` sincronizados.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
