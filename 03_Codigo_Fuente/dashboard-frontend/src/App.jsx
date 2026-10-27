@@ -324,8 +324,9 @@ export default function App() {
                             let lineClass = 'text-slate-300 px-2 rounded';
                             let prefix = '  ';
 
+                            // Toda desviación vs SoT (alta o baja) se marca en rojo.
                             if (line.type === 'added') {
-                              lineClass = 'bg-emerald-900/30 text-emerald-300 border-l-2 border-emerald-500 px-2 w-full inline-block';
+                              lineClass = 'bg-rose-900/30 text-rose-300 border-l-2 border-rose-500 px-2 w-full inline-block';
                               prefix = '+ ';
                             } else if (line.type === 'removed') {
                               lineClass = 'bg-rose-900/30 text-rose-300 border-l-2 border-rose-500 px-2 w-full inline-block line-through opacity-80';
