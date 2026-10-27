@@ -33,6 +33,8 @@ inventory/hosts.yaml
 !03_Codigo_Fuente/config/inventory/hosts.yaml
 *.pem
 *.key
+certs/
+11_Diseño_Dashboard/registro_acciones/*.db
 
 # AAA lab: valores reales solo en la EC2 / copia local (plantillas .example sí van a Git)
 05_Laboratorio/dev/aaa/radius/authorize.lab

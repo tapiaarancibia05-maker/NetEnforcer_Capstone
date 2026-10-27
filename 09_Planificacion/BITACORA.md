@@ -2060,6 +2060,100 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `qa/sot` (`1f87dba`). Faltan los 4 escenarios Meraki y la medición con el cron (≤ 5 min). PRD
   no se tocó.
 
+### 2026-10-26 — Isidora: HTTPS (TLS 1.3) en los dashboards locales
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora agregó TLS a los dos dashboards locales. Vite (React) y `servir.py` (NOC) ahora
+  sirven solo por HTTPS con TLS 1.3, con un certificado ECDSA de una CA local mkcert (`certs/`, fuera
+  de Git), escuchando en 127.0.0.1 y con cabeceras `nosniff`, `X-Frame-Options: DENY` y
+  `Referrer-Policy: no-referrer`. Sin certificados, los servidores no arrancan (no hay vuelta a HTTP).
+- **Por qué:** el dashboard viajaba en texto plano.
+- **Archivos:** `03_Codigo_Fuente/dashboard-frontend/vite.config.js`, `11_Diseño_Dashboard/servir.py`,
+  `05_Laboratorio/TLS_Dashboard_Local.md`, `.gitignore`, `11_Diseño_Dashboard/README.md`,
+  `src/netenforcer/config/settings.py` (CORS por defecto a https),
+  `05_Laboratorio/Scripts_Setup/levantar-sandbox-completo.ps1` (URLs del dashboard a https), bitácora.
+- **Notas:** verificado en local: TLS 1.3 OK, TLS 1.2 rechazado, HTTP plano rechazado, certificado
+  validado contra el almacén de Windows y cabeceras presentes. La API sigue en HTTP por loopback.
+  La EC2 estaba caída (sin respuesta en 22/80/443), así que nginx + 443 queda pendiente.
+
+### 2026-10-26 — Isidora: HTTPS público del dashboard en la EC2 (Let's Encrypt)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora agregó `habilitar-https-ec2.sh`, que obtiene un certificado gratuito de Let's
+  Encrypt (ECDSA, renovación automática con `certbot.timer`) para `54-166-12-174.sslip.io`.
+  `publicar-dashboard-ec2.sh` ahora genera nginx en HTTPS cuando hay certificado (TLS 1.3, HSTS,
+  80 → 301 a https) y en HTTP si no lo hay, así que volver a publicar no quita el TLS.
+- **Por qué:** cualquier persona que abra el dashboard debe verlo cifrado y con certificado de
+  confianza (mkcert solo sirve en local). Cierra el hallazgo "nginx en el 80 sin TLS" de la auditoría.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/habilitar-https-ec2.sh`,
+  `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`, `05_Laboratorio/TLS_Dashboard_Local.md`,
+  `03_Codigo_Fuente/.env.ec2.example`, `Mensajes_Equipo/Giovanni_R4.md` (Mensaje 6, pasos para
+  aplicarlo en la EC2), bitácora.
+- **Notas:** **No está desplegado**: la EC2 no responde. Pendiente: abrir TCP 443 en
+  `sg-075ba623ce876bced` y correr el script por SSM. Probado solo en local (sintaxis bash, LF,
+  plantilla nginx simulada en los dos modos, DNS sslip.io → 54.166.12.174); `nginx -t` real
+  pendiente en la EC2.
+
+### 2026-10-26 — Isidora: botones Rollback y Actualizar SoT en el dashboard NOC (frontend)
+- **Fase:** 5 / 6 — UI + Remediación
+- **Qué:** Isidora agregó al dashboard NOC el botón **Actualizar SoT** (barra superior: trae la
+  última SoT y vuelve a comparar, sin tocar equipos) y el botón **Rollback** (cabecera del equipo,
+  solo con drift). El Rollback se habilita después de marcar la alerta como revisada, y su modal
+  muestra el cambio inverso y exige operador, motivo y escribir el id del equipo. Envía
+  `trigger: "manual"` y `expectedLastCheck`. `servir.py` ahora reenvía POST a `/api/` (solo JSON y
+  del mismo origen). Mock local (fuera de Git) con `GET /api/sot`, `POST /api/sot/refresh` y
+  `POST /api/devices/{id}/rollback`.
+- **Por qué:** el operador debe poder revertir un cambio no autorizado tras investigarlo
+  (nunca de forma automática) y traer la SoT más reciente para comparar.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `11_Diseño_Dashboard/servir.py`,
+  `11_Diseño_Dashboard/README.md` (contrato propuesto), bitácora.
+- **Notas:** solo frontend. Backend pendiente (R2/backend): los endpoints no existen en el motor y
+  deben revalidar todo lo que pide el modal. Probado contra el mock: rechazo sin `trigger` manual,
+  con confirmación incorrecta, con estado desactualizado (409) y sin drift (409); CSRF bloqueado
+  (415 text/plain, 403 otro origen); rollback válido deja r1 en sync; Actualizar SoT 4f92580 →
+  c186e03 deja r3 en drift.
+- **Ajustes (mismo día, pedido de Isidora):** se quita el botón «Actualizar» de la barra superior
+  (queda «Actualizar SoT»; el refresco automático cada 8 s sigue). Leyenda del diff: «Anterior» (rojo)
+  y «Actual» (verde); la fecha del diff pasa a «Registro: <fecha de detección>». Modal de Rollback:
+  alerta corta en vez del párrafo, sección «Cambio», campos «Usuario» y «Nota», se mantiene
+  «Para confirmar, escribe <id>». Aplica a todos los equipos.
+
+### 2026-10-26 — Isidora: modo claro del dashboard NOC y colores de gráficos unificados
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora implementó el nuevo modo claro (`:root[data-theme="light"]`: fondo #E7EBF0, superficies
+  #F4F6F9/#EDF1F5, panel lateral #EEF2F6, sin fondos blancos puros). Barra superior negra con línea
+  degradada de 4 px en ambos temas (logo, KPI, EN VIVO y botones con colores propios). Gráficos con
+  tokens `--chart-*` iguales en claro y oscuro (verde único #60E005, celeste #4DB6EC para Meraki,
+  #F0625E drift, #4A586B sin datos), leídos con `getComputedStyle` y redibujados al cambiar de tema.
+  Todos los colores de componentes pasan por variables CSS (`--on-accent`, `--scrim`, `--topo-*`).
+  El tema sigue al sistema si no hay preferencia guardada (también si cambia con la página abierta).
+- **Por qué:** pedido de diseño: modo claro legible y gráficos con los mismos colores en ambos temas.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, bitácora.
+- **Notas:** el modo oscuro no cambia salvo la barra superior y los gráficos. Quedan con hex propio solo
+  los símbolos SVG de equipos (`NE_COLORS`, arte de la topología). Contraste bajo AA para texto chico en
+  claro: `--text-faint` 2,97:1, `--brand` 4,17:1, píldora Drift 3,63:1, píldora Revisada 4,17:1
+  (valores de la especificación, pendiente de decisión). No desplegado en PRD.
+
+### 2026-10-26 — Isidora: Actualizar SoT por equipo, orden de alertas y registro histórico de acciones
+- **Fase:** 5 / 6 — UI + Remediación
+- **Qué:** Isidora movió **Actualizar SoT** de la barra superior a la cabecera de cada equipo con SoT,
+  con las mismas validaciones que Rollback (modal común: Usuario, Nota ≥ 10, escribir el id). Rollback
+  ya no exige marcar la alerta antes: si la acción se aplica, la alerta queda revisada; si se cancela,
+  no cambia. «EN VIVO» sin conteo de segundos y fuera de la topología. Nuevo
+  `registro_acciones/` (esquema SQLite solo-agregar, log de prueba JSONL y `cargar_registro.py`).
+  El mock registra cada intento (aplicado o rechazado) y `servir.py` envía la IP de origen.
+- **Por qué:** Actualizar SoT cambia la fuente de verdad, así que necesita los mismos controles que un
+  rollback; cancelar un rollback no debía dejar la alerta como revisada; trazabilidad de las acciones.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `servir.py`, `README.md`,
+  `registro_acciones/` (nuevo), `.gitignore`, bitácora.
+- **Notas:** contrato: `POST /api/sot/refresh` (global) pasa a `POST /api/devices/{id}/sot/refresh`.
+  Probado contra el mock: validaciones, SoT de r3 4f92580 → c186e03 (sync → drift), segunda vez
+  `no_change`, rollback de r1, log con 4 intentos y carga en SQLite; la base rechaza UPDATE/DELETE.
+- **Ajuste (mismo día):** botones de la cabecera del equipo solo con ícono y nombre al pasar el mouse
+  (tooltip, también con el teclado): Actualizar SoT, Rollback, Marcar como revisada y, al extremo
+  derecho, Exportar evidencia.
+- **Ajuste (mismo día):** en la topología se elimina la capa «Mgmt OOB» (bus 172.20.20.0/24 y sus
+  líneas) y en su lugar va el botón «IP»: muestra la IP de cada equipo mientras está presionado y la
+  oculta al soltarlo. Arranca apagado y recuerda la elección en el navegador.
+
 ---
 
 ## Historial de fases (marcar al completar)

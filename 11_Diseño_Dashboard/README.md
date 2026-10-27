@@ -17,7 +17,7 @@ python servir.py                                  # API local en http://127.0.0.
 python servir.py --port 5180                      # puerto del dashboard (por defecto 5180)
 ```
 
-3. Abrir http://localhost:5180/. Enlaces directos: `#topologia`, `#inventario`, `#eventos`,
+3. Abrir https://localhost:5180/ (requiere certificados TLS, ver `05_Laboratorio/TLS_Dashboard_Local.md`). Enlaces directos: `#topologia`, `#inventario`, `#eventos`,
    `#conectividad`, `#vpn` y `#equipo/r2`.
 
 También sirve abrir el HTML con `?api=http://HOST` (requiere que la API permita CORS desde ese origen).
@@ -63,4 +63,66 @@ Si el motor no responde se muestra un aviso y los contadores quedan en 0; no se 
   **sitio** (lab AWS / AFP UNO · Meraki); no hay un gráfico de AP porque no hay APs registrados (queda en 0).
 - «Marcar como revisada» solo se guarda en el navegador de quien la usa (no se comparte con el equipo).
 - Las horas de los eventos de drift se muestran tal como las entrega el servidor (`lastCheck`).
-- Es de solo lectura: no aplica cambios en los equipos.
+- Solo dos acciones cambian algo, y solo las dispara un usuario: **Rollback** (cambia el equipo) y
+  **Actualizar SoT** (cambia su fuente de verdad). Ver abajo.
+
+## Botones Rollback y Actualizar SoT (contrato propuesto para el backend)
+
+El frontend ya los tiene. El motor todavía no expone estos endpoints: mientras no existan,
+los botones muestran el error que devuelva la API, sin inventar datos. Para conectarlo, basta con
+que el motor implemente los endpoints de abajo y levantar `python servir.py --api http://<motor>`
+(el dashboard llama siempre a `/api/...` en su mismo origen; `servir.py` reenvía al motor).
+El frontend se probó contra una API simulada local que cumple este contrato; un ejemplo real de lo
+que dejan un rollback y una actualización de SoT está en `registro_acciones/ejemplo_registro_dashboard.jsonl`.
+
+| Botón | Dónde | Endpoint |
+|---|---|---|
+| **Actualizar SoT** | cabecera del equipo, si tiene SoT (conforme o con drift) | `POST /api/devices/{id}/sot/refresh` |
+| **Rollback** | cabecera del equipo, solo con drift | `POST /api/devices/{id}/rollback` |
+
+Los dos son **solo por acción humana** y usan el mismo modal: alerta, lo que va a cambiar, y los
+campos Usuario, Nota (≥ 10 caracteres) y «Para confirmar, escribe <id>». En la API, Usuario y Nota
+llegan como `operator` y `reason`. No hace falta marcar la alerta antes: **si la acción se aplica,
+el dashboard deja la alerta como revisada**; si el usuario cancela o el motor la rechaza, la alerta
+queda como estaba.
+
+Cuerpo común (Rollback agrega `reviewed`; Actualizar SoT agrega `fromCommit` / `toCommit`):
+
+```json
+{ "trigger": "manual", "confirm": "r1", "operator": "isidora", "reason": "CHG-051 · cambio no autorizado",
+  "expectedLastCheck": "2026-10-26 23:01:12",
+  "reviewed": { "remove": [" description CAMBIO-OPERADOR1-PRUEBA"], "restore": [" description LINK-R1-R2"] } }
+```
+
+El backend **debe volver a validar todo** (el frontend no es una barrera de seguridad), igual en los
+dos endpoints: `trigger == "manual"`, `confirm == id`, usuario y nota presentes, y que
+`expectedLastCheck` coincida con el último extract (si no, 409: el equipo cambió desde que se revisó).
+El rollback además exige que el equipo siga en drift (si no, 409). Ningún proceso automático debe
+llamar a estos endpoints. **Cada intento, aplicado o rechazado, se guarda en el registro histórico**
+(formato y base de datos en [`registro_acciones/`](registro_acciones/README.md)); el `auditId` de la
+respuesta es el `id` de esa fila.
+
+Rollback responde:
+
+```json
+{ "status": "applied", "deviceId": "r1", "auditId": "RB-0001", "sotCommit": "4f92580",
+  "appliedAt": "2026-10-26 23:44:03", "operator": "isidora",
+  "removedLines": ["..."], "restoredLines": ["..."], "verification": { "status": "sync", "lastCheck": "..." } }
+```
+
+Actualizar SoT lleva la SoT del equipo a la última versión de Git y lo vuelve a comparar. No toca el
+equipo. `GET /api/sot` → última versión `{ commit, branch, author, committedAt, message }`;
+`GET /api/devices/{id}` incluye `sot` con la versión del equipo. Responde:
+
+```json
+{ "status": "applied", "deviceId": "r3", "auditId": "SOT-0002", "operator": "isidora",
+  "previous": { "commit": "4f92580", "...": "..." }, "current": { "commit": "c186e03", "...": "..." },
+  "comparedAt": "2026-10-27 01:02:30", "before": "sync", "after": "drift" }
+```
+
+`status` es `no_change` si la SoT del equipo ya estaba en la última versión. Los errores van como
+`{ "detail": "texto para el usuario" }`.
+
+`servir.py` reenvía los POST a `/api/` solo con `Content-Type: application/json` y desde el mismo
+origen (evita que otra página dispare una acción en segundo plano), y le pasa al motor la IP de
+origen en `X-Forwarded-For` para el registro.
