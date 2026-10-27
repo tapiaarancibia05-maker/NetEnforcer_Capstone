@@ -15,7 +15,7 @@ NetEnforcer y la compara con una línea base construida a partir de:
 |------------|---------|-------------------------|
 | `ec2` | Servidor EC2 (QA o PRD) y contenedores del lab: r1–r4, sw1, fw1, RADIUS, syslog, hosts | Según el equipo (ver abajo) |
 | `aws` | Cuenta AWS: grupos de seguridad, IMDSv2, cifrado EBS, Flow Logs, CloudTrail, GuardDuty, IAM, presupuestos | R2 |
-| `meraki` | 2 × MX100: licencia, administradores y 2FA, firmware, firewall, IDS/IPS, syslog, SNMP, alertas, alta disponibilidad, VPN | R4 |
+| `meraki` | 2 × MX100, 2 × MS120 y 2 × MR42: licencia, administradores y 2FA, firmware que corre cada MX, fin de soporte de cada modelo, firewall, IDS/IPS, syslog, SNMP, alertas, alta disponibilidad, VPN | R4 |
 | `github` | Protección de `main`, escaneo de secretos, Dependabot, colaboradores, `detect-secrets` | R2 |
 
 Responsables acordados: firewalls (fw1 y MX) = **R4**; routers, switch, hosts y EC2 =
@@ -55,6 +55,17 @@ En `Local_NoGit/auditoria_resultados/<fecha>_<entorno>/` (fuera de Git):
 
 Los resultados describen debilidades: **no se suben a Git**. Se comparten solo con el equipo.
 
+## Riesgos aceptados
+
+Algunas fallas no se pueden corregir en el laboratorio porque dependen del hardware o de los
+servicios que AFP UNO facilita (por ejemplo, MX100 limitado a MX 18.1 y con fin de soporte el
+01-02-2027, o AP MR42 sin soporte). Esas fallas **no se ocultan**: se declaran en
+[`riesgos_aceptados.yaml`](riesgos_aceptados.yaml) con justificación, compensación, quién lo
+aprobó, fecha y `revisar_antes`. El informe las muestra con el estado `riesgo_aceptado` y su
+severidad original, el CSV las marca como `aceptado` y no generan mensajes de corrección. Al
+pasar la fecha de revisión vuelven a ser falla, con la nota "Aceptación VENCIDA".
+En la implementación real en AFP UNO ninguna de estas aceptaciones aplica.
+
 ## Salvaguardas
 
 - Solo comandos de consulta (`show`, `iptables-save`, `docker inspect`, `describe`, `get`, `list`).
@@ -82,12 +93,14 @@ cd 07_Pruebas\Auditoria_Seguridad
 
 ```
 auditoria.py              orquestador (línea de comandos)
+riesgos_aceptados.yaml    fallas del laboratorio aceptadas, con justificación y fecha de revisión
 ne_auditoria/
   recolector_ec2.py       se ejecuta en la EC2 vía SSM (Python 3.6+, solo biblioteca estándar)
   aws.py                  transporte SSM y lectura de la cuenta AWS
   meraki.py               Dashboard API, solo GET
   github.py               gh api y detect-secrets
   reglas.py               línea base: datos → hallazgos con severidad y referencias
+  riesgos.py              aplica riesgos_aceptados.yaml a los hallazgos
   informe.py              HTML, CSV y borradores de mensajes
   modelo.py               hallazgo, severidades, responsables, normativa
 tests/                    pruebas con datos simulados

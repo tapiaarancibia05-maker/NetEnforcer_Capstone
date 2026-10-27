@@ -1,0 +1,62 @@
+# Riesgos aceptados de la auditoría de seguridad · v1.0 · 27-10-2026 · R4
+# Fallas que el piloto no puede corregir porque dependen del hardware o de los servicios que
+# AFP UNO facilita al laboratorio. No se ocultan: el informe las muestra como "riesgo_aceptado",
+# con su severidad, y no generan mensajes de corrección. Al pasar "revisar_antes" vuelven a ser
+# falla. En la implementación real en AFP UNO ninguna de estas aceptaciones aplica.
+#
+# Campos: id (cubre también id-<equipo>), equipo (opcional), justificacion, compensacion,
+# aprobado_por, fecha y revisar_antes (AAAA-MM-DD).
+# Nota: el laboratorio tiene un solo ISP (WAN2 sin uso); hoy ningún control lo marca como falla.
+riesgos:
+  - id: MRK-01
+    justificacion: >-
+      La organización Meraki del laboratorio no tiene licencia asignada; está en período de
+      gracia hasta el 12-02-2027, después del cierre del proyecto (03-12-2026).
+    compensacion: >-
+      Configuración respaldada en la SoT de QA; el video de la demostración se graba antes del
+      14-11; queda pendiente pedir a Cisco una licencia de prueba.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-10-27
+    revisar_antes: 2026-12-03
+
+  - id: MRK-08
+    justificacion: >-
+      Los MX100 solo admiten hasta MX 18.1 (restricción de hardware de Meraki); la red está en la
+      versión estable vigente y los equipos corren la mejor 18.1 disponible.
+    compensacion: >-
+      Laboratorio aislado de la red de AFP UNO (un solo ISP hogar), firewall L3 con denegación
+      explícita y acceso administrativo con 2FA. Para AFP UNO se recomienda el MX95.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-10-27
+    revisar_antes: 2026-12-03
+
+  - id: MRK-22
+    justificacion: >-
+      Misma causa que MRK-08: el aviso "Device firmware mismatch" es esperado mientras la red pida
+      una versión que el MX100 no admite.
+    compensacion: Igual que MRK-08.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-10-27
+    revisar_antes: 2026-12-03
+
+  - id: MRK-23-MX100
+    justificacion: >-
+      Los MX100 del laboratorio pierden el soporte de Cisco el 01-02-2027; son el hardware que AFP
+      UNO facilita para el piloto.
+    compensacion: >-
+      El proyecto termina antes del fin de soporte; el informe recomienda reemplazarlos por MX95
+      en la implementación real.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-10-27
+    revisar_antes: 2026-12-03
+
+  - id: MRK-23-MR42
+    justificacion: >-
+      Los MR42 no tienen soporte de Cisco desde el 21-07-2026; son los únicos AP disponibles para
+      las pruebas Wi-Fi del laboratorio.
+    compensacion: >-
+      SSID de prueba oculto, solo 5 GHz, en la VLAN 40 aislada de la red de gestión, con DHCP solo
+      para los equipos autorizados y apagado fuera de las pruebas.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-10-27
+    revisar_antes: 2026-12-03

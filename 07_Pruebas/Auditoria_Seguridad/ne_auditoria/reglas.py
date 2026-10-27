@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from .modelo import L21459, L21663, L21719, NCG278, Hallazgo
@@ -16,6 +16,10 @@ from .modelo import L21459, L21663, L21719, NCG278, Hallazgo
 PUERTOS_ADMIN = {22, 23, 2375, 2376, 3306, 3389, 5432, 6379, 8000, 9200}
 USUARIOS_COMPARTIDOS = {"cursor"}
 DEBILES_IPSEC = re.compile(r"\b(des|3des|md5|sha1|group1|group2|group5)\b", re.IGNORECASE)
+# Máximo de firmware por modelo (Meraki, "Product Firmware Version Restrictions").
+MAX_FIRMWARE_MX = {"MX100": "MX 18.1"}
+# Fin de soporte por modelo (Meraki, "End-of-Life Products and Dates"), revisado el 2026-10-27.
+FIN_SOPORTE = {"MX100": "2027-02-01", "MR42": "2026-07-21", "MS120-24": "2030-03-28"}
 
 
 def _nv(id_: str, comp: str, equipo: str, titulo: str, motivo: Any) -> Hallazgo:
@@ -1371,6 +1375,59 @@ def _dato(m: dict, clave: str) -> Any:
     return b.get("datos") if b.get("ok") else None
 
 
+def _fin_de_soporte(disp: list[dict], eq: str, hoy: date) -> list[Hallazgo]:
+    """MRK-23: equipos sin soporte del fabricante (sin parches de seguridad) o a menos de un año."""
+    ref = dict(cis="2.2", nist="ID.AM-08", iso="8.8", legal=[NCG278])
+    out = []
+    for modelo in sorted({str(d.get("model")) for d in disp if d.get("model") in FIN_SOPORTE}):
+        fin = date.fromisoformat(FIN_SOPORTE[modelo])
+        nombres = ", ".join(
+            sorted(str(d.get("name") or d.get("serial")) for d in disp if d.get("model") == modelo)
+        )
+        dias = (fin - hoy).days
+        hid = f"MRK-23-{modelo}"
+        evidencia = f"{modelo} ({nombres}): fin de soporte {fin.isoformat()}"
+        if dias < 0:
+            out.append(
+                _falla(
+                    hid,
+                    "meraki",
+                    eq,
+                    f"{modelo} sin soporte del fabricante",
+                    "Alta",
+                    f"{evidencia}, vencido hace {-dias} días.",
+                    "Reemplazar por un modelo con soporte vigente; mientras tanto, aislarlo "
+                    "de la red productiva.",
+                    **ref,
+                )
+            )
+        elif dias <= 365:
+            out.append(
+                _falla(
+                    hid,
+                    "meraki",
+                    eq,
+                    f"{modelo} pierde el soporte en menos de un año",
+                    "Media",
+                    f"{evidencia} (faltan {dias} días).",
+                    "Planificar el reemplazo antes del fin de soporte.",
+                    **ref,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    hid,
+                    "meraki",
+                    eq,
+                    f"Soporte del {modelo}",
+                    f"{evidencia} (faltan {dias} días).",
+                    **ref,
+                )
+            )
+    return out
+
+
 def reglas_meraki(m: dict) -> list[Hallazgo]:
     eq = f"Meraki {(m.get('org') or {}).get('nombre') or 'org'}"
     if "no_verificable" in m:
@@ -1573,6 +1630,15 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
             and v.get("releaseDate", "") > actual.get("releaseDate", "")
         ]
         ref = dict(cis="7.4", nist="PR.PS-02", iso="8.8", legal=[NCG278])
+        # La versión de la red es la que se pide; lo que protege es la que corre cada MX. Un MX
+        # antiguo se queda en su máximo (p. ej. MX100 → MX 18.1) aunque la red esté al día.
+        mx_eq = [
+            d
+            for d in (_dato(m, "dispositivos") or [])
+            if str(d.get("model", "")).startswith("MX") and d.get("firmware")
+        ]
+        num_red = re.findall(r"\d+", str(actual.get("shortName", "")))
+        atrasados = [d for d in mx_eq if re.findall(r"\d+", str(d["firmware"])) != num_red]
         if nuevas or actual.get("releaseType") not in (None, "stable"):
             out.append(
                 _falla(
@@ -1589,6 +1655,29 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                     **ref,
                 )
             )
+        elif num_red and atrasados:
+            limites = sorted(
+                {
+                    f"{d.get('model')} admite hasta {MAX_FIRMWARE_MX[d.get('model')]}"
+                    for d in atrasados
+                    if d.get("model") in MAX_FIRMWARE_MX
+                }
+            )
+            out.append(
+                _falla(
+                    "MRK-08",
+                    "meraki",
+                    eq,
+                    "Los MX no corren la versión estable configurada en la red",
+                    "Alta",
+                    f"La red pide {actual.get('shortName')} (estable); los equipos corren: "
+                    + ", ".join(f"{d.get('name')} {d.get('firmware')}" for d in atrasados)
+                    + (f". Límite de hardware: {'; '.join(limites)}." if limites else "."),
+                    "Si es límite de hardware, reemplazar el equipo por un modelo con soporte "
+                    "(MX100 → MX95); si no, revisar por qué no se actualiza (licencia, conexión).",
+                    **ref,
+                )
+            )
         else:
             out.append(
                 _ok(
@@ -1596,7 +1685,8 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                     "meraki",
                     eq,
                     "Firmware del MX",
-                    f"{actual.get('shortName')} (estable, al día).",
+                    f"{actual.get('shortName')} (estable, al día)"
+                    + (" y es la que corren los equipos." if mx_eq else "."),
                     **ref,
                 )
             )
@@ -1617,6 +1707,24 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                     f"{len(reglas)} reglas, todas 'allow' (incluida la regla por defecto).",
                     "Segmentar: bloquear entre VLAN por defecto y permitir solo los flujos "
                     "necesarios.",
+                    **ref,
+                )
+            )
+        elif any(
+            all(str(r.get(k, "any")).lower() == "any" for k in ("protocol", "srcCidr", "destCidr"))
+            and str(r.get("destPort", "Any")).lower() == "any"
+            for r in deny
+        ):
+            # Una regla "deny any → any" antes de la "Default rule" de Meraki deja la política
+            # por defecto en denegar (lista blanca), aunque la regla por defecto diga allow.
+            out.append(
+                _ok(
+                    "MRK-09",
+                    "meraki",
+                    eq,
+                    "Firewall L3 con denegación explícita",
+                    f"{len(deny)} reglas deny, incluida una 'deny any → any' antes de la regla "
+                    "por defecto.",
                     **ref,
                 )
             )
@@ -1949,6 +2057,7 @@ def reglas_meraki(m: dict) -> list[Hallazgo]:
                     iso="8.8",
                 )
             )
+        out += _fin_de_soporte(disp, eq, ahora.date())
         if sin_red:
             out.append(
                 _falla(

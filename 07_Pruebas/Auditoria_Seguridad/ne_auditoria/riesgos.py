@@ -1,0 +1,63 @@
+"""Riesgos aceptados: fallas que no se pueden corregir en el laboratorio y quedan documentadas.
+
+Una falla aceptada no desaparece del informe: pasa a "riesgo_aceptado", conserva su severidad y
+muestra la justificación, la compensación, quién la aprobó y hasta cuándo vale. Al vencer la fecha
+de revisión vuelve a ser falla, para que nadie la olvide.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .modelo import Hallazgo
+
+RIESGOS = Path(__file__).resolve().parents[1] / "riesgos_aceptados.yaml"
+CAMPOS = ("id", "justificacion", "compensacion", "aprobado_por", "fecha", "revisar_antes")
+
+
+def cargar(ruta: Path = RIESGOS) -> list[dict[str, Any]]:
+    """Lee la lista de riesgos aceptados y verifica que cada uno tenga todos sus campos."""
+    if not ruta.is_file():
+        return []
+    riesgos = (yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}).get("riesgos") or []
+    for r in riesgos:
+        faltan = [c for c in CAMPOS if not r.get(c)]
+        if faltan:
+            raise ValueError(f"Riesgo aceptado {r.get('id', '?')} sin: {', '.join(faltan)}")
+    return riesgos
+
+
+def _calza(riesgo: dict[str, Any], h: Hallazgo) -> bool:
+    # "MRK-23" cubre también "MRK-23-<equipo>"; "equipo" (opcional) lo limita a uno.
+    rid = str(riesgo["id"])
+    mismo_id = h.id == rid or h.id.startswith(f"{rid}-")
+    return mismo_id and (not riesgo.get("equipo") or riesgo["equipo"] == h.equipo)
+
+
+def aplicar(
+    hallazgos: list[Hallazgo], riesgos: list[dict[str, Any]], hoy: date | None = None
+) -> list[Hallazgo]:
+    """Marca como riesgo aceptado las fallas cubiertas por una aceptación vigente."""
+    hoy = hoy or date.today()
+    salida = []
+    for h in hallazgos:
+        riesgo = next((r for r in riesgos if h.estado == "falla" and _calza(r, h)), None)
+        if riesgo is None:
+            salida.append(h)
+            continue
+        revisar = date.fromisoformat(str(riesgo["revisar_antes"]))
+        texto = (
+            f"{riesgo['justificacion']} Compensación: {riesgo['compensacion']} "
+            f"Aprobado por {riesgo['aprobado_por']} el {riesgo['fecha']}; "
+            f"revisar antes del {revisar.isoformat()}."
+        )
+        if revisar < hoy:
+            salida.append(replace(h, aceptacion=f"Aceptación VENCIDA: {texto}"))
+        else:
+            salida.append(replace(h, estado="riesgo_aceptado", aceptacion=texto))
+    return salida
