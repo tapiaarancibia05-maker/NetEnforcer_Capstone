@@ -970,3 +970,65 @@ de Meraki · PR = Pull Request (solicitud de integración)
 ---
 
 *Fin del mensaje 14.*
+
+## Mensaje 15 — Meraki 27/10: WAN por DHCP, AP de laboratorio y Wi-Fi de prueba aislado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-27 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Meraki 27/10: WAN por DHCP, AP de laboratorio y Wi-Fi de prueba aislado |
+
+Hola:
+
+Les cuento los cambios de hoy en Meraki (todos con respaldo y reversión; PRD no se tocó):
+
+1. **Org antigua eliminada:** Isidora eliminó la org `DuocUC`. Solo queda `Net_EnforcerDuoc_2`.
+2. **Nombres de los MX corregidos:** el primario real se llama `MX100_PRIMARIO` y el de respaldo
+   `MX100_RESPALDO`.
+3. **WAN de los MX por DHCP (Dynamic Host Configuration Protocol):** la nube tenía una IP fija
+   antigua y los MX salían por DHCP del router Movistar; eso causaba la alerta "Bad IPv4
+   assignment", que ya desapareció. WAN2 quedó desactivada: el laboratorio tiene un solo ISP
+   (Internet Service Provider). El cambio se hizo con Isidora en el DC (Data Center); no hubo
+   pérdida de conexión con la nube.
+4. **Aviso de firmware esperado:** "Device firmware mismatch" se mantiene. El MX100 solo admite
+   hasta MX 18.1 y la red está en MX 26.1; el equipo usa solo su mejor versión. No se corrige.
+   El MX100 deja de tener soporte el 01/02/2027 (para AFP UNO se recomienda el MX95).
+5. **Conflictos de IP del 26/10:** fueron entre los dos MX al crear VLAN (VRRP, Virtual Router
+   Redundancy Protocol); se normalizó solo. No hay que corregir nada.
+6. **2 AP (Access Point) MR42 de laboratorio:** `NE-LAB-AP1-P1` en el puerto 2 de Perimetral 1 y
+   `NE-LAB-AP2-P2` en el puerto 2 de Perimetral 2, con fuente de 12 V (los MS120-24 no dan PoE,
+   Power over Ethernet). Están en línea y con firmware al día. Ojo: el MR42 ya no tiene soporte
+   de Cisco; es lo único disponible para el laboratorio.
+7. **Wi-Fi de prueba `NE-LAB-PRUEBA`:** oculto, solo 5 GHz, VLAN 40 y con DHCP solo para el
+   notebook y el iPhone de Isidora. **Queda apagado**; se enciende solo para pruebas (avísenme).
+   Prueba de Isidora: conexión OK, Internet OK (~279/130 Mbps), sin acceso a la red de gestión
+   (bloqueado en el AP) y alcance hasta su puesto de trabajo.
+8. **Línea base Meraki v1.1** (`07_Pruebas/Linea_Base_Seguridad/meraki/linea_base_meraki.yaml`):
+   puerto 2 de cada switch encendido para los AP y reservas de la VLAN 40. Así la consola R4 no
+   revierte estos cambios; verificado contra el Meraki real: 0 brechas.
+9. **NOC (Network Operations Center) de QA:** muestra 7 equipos Meraki en drift por estos cambios.
+   Es esperado: **Cristian actualizará la SoT (Source of Truth) de QA** con la foto de Meraki
+   apenas este cambio esté en `main`, y el drift vuelve a 0.
+
+**Para Cristian:** primero, la actualización de la SoT de QA del punto 9. Además, tres mejoras del
+motor que propongo conversar el 30/10:
+(a) que el extractor lea los vecinos LLDP (Link Layer Discovery Protocol) de Meraki para dibujar
+el cableado real: hoy el NOC reparte los equipos entre los MX por orden alfabético y los AP
+aparecen colgando del MX equivocado; (b) que el rol de un MR sea "AP" y no "MX"
+(`dashboard/service.py`); (c) que el extractor lea los SSID para vigilar el Wi-Fi como drift.
+**Para Isidora (NOC):** con (a), el dibujo de Meraki usaría esos enlaces reales.
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** DC = Data Center (centro de datos) · ISP = Internet Service Provider (proveedor de
+Internet) · AP = Access Point (punto de acceso Wi-Fi) · SSID = Service Set Identifier (nombre de
+la red Wi-Fi) · VLAN = Virtual LAN (red local virtual) · PoE = Power over Ethernet (energía por el
+cable de red) · NOC = Network Operations Center · SoT = Source of Truth (configuración aprobada) ·
+LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = producción
+
+---
+
+*Fin del mensaje 15.*

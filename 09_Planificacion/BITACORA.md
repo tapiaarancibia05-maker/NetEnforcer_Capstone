@@ -2094,6 +2094,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** la org antigua tiene 4 administradores (2 sin 2FA = Two-Factor Authentication); el
   aviso a Isidora va por WhatsApp.
 
+### 2026-10-27 — Meraki: WAN por DHCP, AP de laboratorio, Wi-Fi de prueba aislado y línea base v1.1
+- **Fase:** 7 — Testing + cierre
+- **Qué:** cambios en Meraki con respaldo y reversión (PRD no se tocó): org antigua `DuocUC`
+  eliminada (Isidora); nombres de los MX corregidos (`MX100_PRIMARIO` / `MX100_RESPALDO`); WAN1
+  de los dos MX a DHCP (Dynamic Host Configuration Protocol) y WAN2 desactivada (un solo ISP =
+  Internet Service Provider); 2 AP (Access Point) MR42 `NE-LAB-AP1-P1` y `NE-LAB-AP2-P2` en el
+  puerto 2 de cada switch; Wi-Fi de prueba `NE-LAB-PRUEBA` (SSID = Service Set Identifier)
+  oculto, solo 5 GHz, VLAN 40, DHCP solo para los equipos autorizados y apagado fuera de las
+  pruebas. Línea base Meraki v1.1 (`linea_base_meraki.yaml`) con el puerto 2 encendido y las
+  reservas de la VLAN 40; mensaje al equipo en los tres buzones.
+- **Por qué:** la alerta "Bad IPv4 assignment" venía de una IP fija antigua en la nube; el piloto
+  necesita probar Wi-Fi sin interferir con las redes de AFP UNO. La línea base v1.1 evita que la
+  consola R4 revierta estos cambios.
+- **Archivos:** `07_Pruebas/Linea_Base_Seguridad/meraki/linea_base_meraki.yaml`;
+  `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2}.md`; bitácora.
+- **Notas:** pruebas de Isidora: conexión de notebook y iPhone con IP fija, Internet ~279/130 Mbps,
+  sin acceso a la red de gestión (bloqueado en el AP) y alcance hasta su puesto. Línea base v1.1
+  contra el Meraki real: 0 brechas en las etapas A y B. "Device firmware mismatch" queda como
+  aviso esperado (MX100 limitado a MX 18.1; fin de soporte 01/02/2027). Cristian actualiza la SoT
+  (Source of Truth) de QA con la foto de Meraki cuando esto esté en `main`.
+
 ---
 
 ## Historial de fases (marcar al completar)
