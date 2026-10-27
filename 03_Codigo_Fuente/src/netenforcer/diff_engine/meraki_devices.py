@@ -66,6 +66,31 @@ def parse_meraki_devices(lines: list[str]) -> list[MerakiDevice]:
 # Configuración de la red que aplica a los MX (firewall y puertos LAN del appliance).
 _MX_PREFIXES = ("firewall ", "firewall-l7 ", "mx-port ")
 
+# Prefijos que pertenecen a un equipo concreto (no se proyectan a todos los hijos).
+_DEVICE_OWNED_PREFIXES = (
+    "device ",
+    "switch-port ",
+    "switch-stp ",
+    "firewall ",
+    "firewall-l7 ",
+    "mx-port ",
+)
+
+
+def is_shared_meraki_network_line(text: str) -> bool:
+    """True si la línea es de red compartida (VLAN, org, network, DHCP…), no de un equipo.
+
+    Args:
+        text: Línea ya normalizada del snapshot Meraki.
+
+    Returns:
+        False para ``device`` / puertos / firewall / mx-port; True para el resto con texto.
+    """
+    lowered = text.strip().lower()
+    if not lowered:
+        return False
+    return not any(lowered.startswith(prefix) for prefix in _DEVICE_OWNED_PREFIXES)
+
 
 def lines_for_device(lines: list[str], device: MerakiDevice) -> list[str]:
     """Líneas del snapshot que pertenecen a un equipo, para su diff propio en el NOC.
@@ -93,6 +118,61 @@ def lines_for_device(lines: list[str], device: MerakiDevice) -> list[str]:
     if not prefixes:
         return []
     return [line.strip() for line in lines if line.strip().startswith(prefixes)]
+
+
+def project_meraki_for_device(lines: list[str], device: MerakiDevice) -> list[str]:
+    """Proyecta el snapshot de red a la baseline visible de un solo equipo.
+
+    Conserva el orden del archivo: líneas de red compartida + ``device`` de este
+    serial + puertos/firewall propios. Sirve como SoT (o running) por hijo en el
+    dashboard sin partir el archivo Git en N SoT.
+
+    Args:
+        lines: Snapshot Meraki normalizado (SoT o extract).
+        device: Equipo cuya proyección se arma (nombre/serial de ese snapshot).
+
+    Returns:
+        Subconjunto ordenado de ``lines`` atribuible a ese equipo + red compartida.
+    """
+    owned = set(lines_for_device(lines, device))
+    serial_u = device.serial.upper()
+    projected: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if is_shared_meraki_network_line(line):
+            projected.append(line)
+            continue
+        match = _DEVICE_RE.match(stripped)
+        if match is not None and match.group("serial").strip().upper() == serial_u:
+            projected.append(line)
+            continue
+        if stripped in owned:
+            projected.append(line)
+    return projected
+
+
+def project_meraki_shared_network(lines: list[str]) -> list[str]:
+    """Solo líneas de red compartida (equipo aún no aprobado en la SoT).
+
+    Args:
+        lines: Snapshot Meraki normalizado.
+
+    Returns:
+        VLAN/org/network/… en orden de aparición.
+    """
+    return [line for line in lines if is_shared_meraki_network_line(line)]
+
+
+def meraki_role_for_model(model: str) -> str:
+    """Rol corto para UI: MS / MX / MR / otro prefijo del modelo."""
+    upper = (model or "").strip().upper()
+    if upper.startswith("MS"):
+        return "MS"
+    if upper.startswith("MX"):
+        return "MX"
+    if upper.startswith("MR"):
+        return "MR"
+    return upper[:4] if upper else "MERAKI"
 
 
 def devices_by_serial(lines: list[str]) -> dict[str, MerakiDevice]:

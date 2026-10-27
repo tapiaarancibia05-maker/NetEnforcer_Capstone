@@ -211,3 +211,21 @@ def test_meraki_hijos_heredan_drift_de_vlan(tmp_path: Path) -> None:
     assert mx is not None and mx.status == "drift"
     assert ms is not None and ms.status == "drift"
     assert any(line.type == "added" and "vlan 66" in line.text for line in mx.diff)
+
+    # Pestaña SoT: proyección aprobada (sin VLAN 66) por serial.
+    assert any("vlan 1" in line for line in mx.sot_lines)
+    assert not any("vlan 66" in line for line in mx.sot_lines)
+    assert any("Q2JN-STXX-JB35" in line.upper() for line in mx.sot_lines)
+    assert any("Q2DX-XLMJ-7GGD" in line.upper() for line in ms.sot_lines)
+    # Un MS no arrastra la línea device del MX en su SoT proyectada.
+    assert not any("Q2JN-STXX-JB35" in line.upper() for line in ms.sot_lines)
+
+
+def test_host_frr_expone_sot_lines_aunque_no_haya_extract(tmp_path: Path) -> None:
+    """Sin extract sigue habiendo baseline SoT para la pestaña Source of Truth."""
+    settings = _build_settings(tmp_path)
+    device = get_device("r1", settings)
+    assert device is not None
+    assert device.status == "no-data"
+    assert any("hostname r1" in line for line in device.sot_lines)
+    assert device.running_lines == []

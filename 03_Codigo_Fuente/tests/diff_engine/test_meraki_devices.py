@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from netenforcer.diff_engine.classify import classify_line
 from netenforcer.diff_engine.meraki_devices import (
+    is_shared_meraki_network_line,
     lines_for_device,
+    meraki_role_for_model,
     new_devices_vs_sot,
     parse_meraki_devices,
+    project_meraki_for_device,
 )
 from netenforcer.diff_engine.normalize import normalize_config
 
@@ -70,3 +73,31 @@ def test_lineas_propias_de_cada_equipo() -> None:
         "mx-port",
     ]
     assert lines_for_device(lines, cam) == []
+
+
+def test_proyeccion_por_equipo_incluye_red_y_excluye_puertos_ajenos() -> None:
+    """La baseline de un MS trae VLAN/org y sus puertos, no los del otro switch."""
+    lines = normalize_config(
+        "organization Demo\n"
+        "device Perimetral 1 model MS120-24 serial Q2DX-1111-1111\n"
+        "device Perimetral 2 model MS120-24 serial Q2DX-2222-2222\n"
+        "network Lab\n"
+        "vlan 10\n"
+        " name USR\n"
+        "switch-port Perimetral 1 2 enabled access vlan 10\n"
+        "switch-port Perimetral 2 2 disabled access vlan 20\n",
+        kind="meraki",
+    )
+    p1, p2 = parse_meraki_devices(lines)
+    proj = project_meraki_for_device(lines, p1)
+    text = "\n".join(proj)
+    assert "organization Demo" in text
+    assert "vlan 10" in text
+    assert "Q2DX-1111-1111" in text
+    assert "switch-port Perimetral 1 2" in text
+    assert "Q2DX-2222-2222" not in text
+    assert "Perimetral 2 2" not in text
+    assert is_shared_meraki_network_line("vlan 10")
+    assert not is_shared_meraki_network_line("switch-port Perimetral 1 2 enabled")
+    assert meraki_role_for_model("MR42") == "MR"
+    assert meraki_role_for_model("MS120-24") == "MS"

@@ -636,7 +636,7 @@
 
      TODOS los datos salen de la API (no hay datos de ejemplo):
        GET /api/devices            equipos con Source of Truth + estado de drift
-       GET /api/devices/{id}       detalle + diff contra la SoT
+       GET /api/devices/{id}       detalle + diff + sotLines/runningLines (proyección)
        GET /api/attribution        quién hizo el cambio (syslog + RADIUS)
        GET /api/topology           topología viva (docker, OSPF, IPsec Meraki)
      Para apuntar a otra API: ?api=http://host  (o servir.py --api ...).
@@ -1203,14 +1203,21 @@
   }
 
   function renderSot(d){
-    const lines = diffLinesOf(d.id);
+    // Baseline real desde la API (sotLines): archivo SoT completo o proyección
+    // por serial Meraki (red compartida + device + puertos/firewall propios).
+    const det = live.details[d.id];
     let content;
     if (d.status === 'unmonitored') content = noteBlock('Sin Source of Truth.', 'Este equipo no está registrado como monitoreado en el motor.');
-    else if (d.status === 'no-data') content = noteBlock('Sin extract en disco.', 'No hay configuración para reconstruir la línea base.');
-    else if (!lines) content = noteBlock('Cargando…', '');
-    else content = diffLines(lines.filter(l => l.t !== 'a'), 'baseline');
+    else if (!det) content = noteBlock('Cargando…', '');
+    else if (det.error) content = noteBlock('No se pudo leer la SoT.', det.error);
+    else if (!Array.isArray(det.sotLines)) content = noteBlock('Cargando…', 'Esperando sotLines del motor…');
+    else if (det.sotLines.length === 0) content = noteBlock('SoT vacía para este equipo.', 'No hay líneas aprobadas en la proyección (p. ej. serial aún no incorporado a la SoT de red).');
+    else content = diffLines(det.sotLines.map(x => ({ t:'u', x:String(x) })), 'baseline');
+    const hint = d.id && String(d.id).startsWith('meraki-')
+      ? 'Proyección por equipo (VLAN/org + config propia del serial)'
+      : 'Líneas normalizadas del archivo SoT en Git';
     return el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.git(), 'Source of Truth aprobado']), el('span', {class:'muted'}, ['Líneas de la SoT (sin lo agregado manualmente)'])]),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.git(), 'Source of Truth aprobado']), el('span', {class:'muted'}, [hint])]),
       content,
     ]);
   }

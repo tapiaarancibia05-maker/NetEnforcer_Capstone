@@ -2132,6 +2132,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** 54 pruebas OK. Corrida real de Meraki (solo lectura): 5 riesgos aceptados, MRK-09
   cumple; quedan 3 fallas (MRK-13 sin syslog en los MX, MRK-07 y MRK-12). Informe fuera de Git.
 
+### 2026-10-27 — Dashboard: proyección SoT por equipo Meraki (híbrido escalable)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Un solo archivo SoT de red Meraki en Git; cada hijo `meraki-<serial>` expone
+  `sotLines` / `runningLines` (red compartida + config propia) y diff LCS entre esas
+  proyecciones. Pestaña Source of Truth del mockup NOC lee `sotLines` (ya no reconstruye
+  quitando `added` del diff). Roles MR/MS/MX por modelo.
+- **Por qué:** ver la baseline aprobada por MX/MS al escalar equipos sin partir la SoT en
+  N archivos; VLAN marca a todos, puerto solo al dueño.
+- **Archivos:** `diff_engine/meraki_devices.py`, `dashboard/{service,api}.py`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, tests dashboard/diff_engine; bitácora.
+- **Notas:** 14 pruebas OK en local. Pendiente desplegar API + HTML en sandbox QA.
+
 ---
 
 ## Historial de fases (marcar al completar)

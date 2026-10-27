@@ -291,12 +291,26 @@ export default function App() {
               </div>
 
               {selectedDevice.status === 'no-data' ? (
-                <div className="bg-slate-950 rounded-xl border border-slate-700 p-12 text-center text-slate-500">
-                  <Clock size={48} className="mx-auto mb-4 text-slate-600" />
-                  <p>Sin extract reciente para este equipo.</p>
-                  <p className="text-xs mt-2">
-                    Ejecuta <code className="bg-slate-900 px-1 rounded">netenforcer extract --host {selectedDevice.id}</code> y refresca.
-                  </p>
+                <div className="space-y-6">
+                  <div className="bg-slate-950 rounded-xl border border-slate-700 p-12 text-center text-slate-500">
+                    <Clock size={48} className="mx-auto mb-4 text-slate-600" />
+                    <p>Sin extract reciente para este equipo.</p>
+                    <p className="text-xs mt-2">
+                      Ejecuta <code className="bg-slate-900 px-1 rounded">netenforcer extract --host {selectedDevice.id}</code> y refresca.
+                    </p>
+                  </div>
+                  {Array.isArray(selectedDevice.sotLines) && selectedDevice.sotLines.length > 0 && (
+                    <div className="bg-slate-950 rounded-xl border border-slate-700 overflow-hidden">
+                      <div className="bg-slate-800 px-4 py-3 border-b border-slate-700 text-sm font-medium text-slate-300">
+                        Source of Truth aprobado (Git) — aún sin extract para contrastar
+                      </div>
+                      <div className="p-4 font-mono text-xs leading-relaxed text-slate-300 max-h-80 overflow-auto space-y-0.5">
+                        {selectedDevice.sotLines.map((line, index) => (
+                          <div key={index} className="whitespace-pre-wrap">{line}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -355,6 +369,23 @@ export default function App() {
                         Se detectaron {selectedDevice.diff.filter((l) => l.type !== 'unchanged').length} línea(s)
                         fuera del Source of Truth. Revisa el visor de arriba para el detalle línea por línea.
                       </p>
+                    </div>
+                  )}
+
+                  {/* Baseline SoT (archivo completo o proyección meraki-&lt;serial&gt;) */}
+                  {Array.isArray(selectedDevice.sotLines) && selectedDevice.sotLines.length > 0 && (
+                    <div className="mt-6 bg-slate-950 rounded-xl border border-slate-700 overflow-hidden">
+                      <div className="bg-slate-800 px-4 py-3 border-b border-slate-700 text-sm font-medium text-slate-300">
+                        Source of Truth aprobado
+                        {String(selectedDevice.id).startsWith('meraki-')
+                          ? ' (proyección por equipo)'
+                          : ' (Git)'}
+                      </div>
+                      <div className="p-4 font-mono text-xs leading-relaxed text-slate-300 max-h-80 overflow-auto space-y-0.5">
+                        {selectedDevice.sotLines.map((line, index) => (
+                          <div key={index} className="whitespace-pre-wrap">{line}</div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </>

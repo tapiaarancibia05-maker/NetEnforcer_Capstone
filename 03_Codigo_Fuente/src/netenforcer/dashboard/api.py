@@ -36,9 +36,12 @@ def _summary(device: DeviceDetail) -> dict:
 
 
 def _detail(device: DeviceDetail) -> dict:
+    """Detalle con diff unificado + proyección SoT/running (pestaña Source of Truth)."""
     return {
         **_summary(device),
         "diff": [{"type": line.type, "text": line.text} for line in device.diff],
+        "sotLines": list(device.sot_lines),
+        "runningLines": list(device.running_lines),
     }
 
 
@@ -50,7 +53,11 @@ def api_list_devices() -> list[dict]:
 
 @app.get("/api/devices/{device_id}")
 def api_get_device(device_id: str) -> dict:
-    """Detalle de un equipo, incluido el diff completo."""
+    """Detalle: diff LCS, ``sotLines`` (baseline) y ``runningLines`` (extract proyectado).
+
+    En hijos Meraki (``meraki-<serial>``) las líneas SoT/running son la proyección
+    por equipo (red compartida + config propia), no el snapshot completo de red.
+    """
     device = get_device(device_id)
     if device is None:
         raise HTTPException(status_code=404, detail="Equipo no encontrado")
