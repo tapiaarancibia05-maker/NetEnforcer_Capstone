@@ -248,3 +248,87 @@ Saludos,
 ---
 
 *Fin del mensaje 6.*
+
+---
+
+## Mensaje 7 — Respuesta a tus Mensajes 3 a 6: túnel del lab, scripts y failover del MX
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-26 |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Qué corregí en el lab (PRD), un error mío que revertí y por qué se cayó el túnel |
+
+### Hola Giovanni
+
+Gracias por los mensajes y por reconstruir QA. En QA solo leí estado (versión del código y SoT), sin
+cambiar nada: vi que tienes cambios más nuevos que `main` en 5 archivos del motor, así que no la
+actualicé. En el lab (PRD) hice esto:
+
+### 1. `close_action = start` repuesto en el lab
+
+El 23-10, para levantar el túnel del lab, restauré `meraki-mx.conf.antes-close-action` sin saber que
+era tu respaldo, y eso **quitó tu `close_action = start`**. Hoy lo volví a agregar y recargué la
+configuración. Respaldo previo: `/etc/swanctl/conf.d/meraki-mx.conf.antes-close-action-<fecha>`.
+Perdón por eso.
+
+### 2. Scripts del túnel (tus puntos del Mensaje 5): PR #22
+
+| Script | Qué tenía | Qué hice |
+|--------|-----------|----------|
+| `actualizar-ip-peer-meraki-ec2.sh` | Además de lo de `NET_ID`, el heredoc de `python3` ocupaba su stdin: el JSON de `curl` nunca llegaba, por eso **siempre** usaba el respaldo. Org antigua por defecto. | JSON por variable de entorno, `export NET_ID`, org/red leídas después del `.env`, respaldo = `remote_addrs` vigente (sin IP WAN en el repo). |
+| `netenforcer-vpn-routes.sh` | `192.168.10.0/24` y `ens5` fijo. Solo estaba en la EC2. | `192.168.100.0/24`, interfaz detectada, quita la ruta vieja. Ahora versionado. |
+| `swanctl-meraki-lab.conf` | `local { auth = psk; id = ... }` en una línea: strongSwan 5.9 lo rechaza (*invalid value for: auth*), así falló el 23-10. Sin `keyingtries`. | Bloques multilínea y `keyingtries = 0`. Desplegado en el lab desde el repo, con la PSK que ya estaba en la EC2 (no pasa por Git). |
+
+Los tres quedaron **instalados en el lab** con respaldo (`.bak-20261027` y `meraki-mx.conf.bak-202610270226`). **Cómo verificarlo:**
+`ip route | grep ipsec0` muestra `192.168.100.0/24`, y `journalctl -u netenforcer-peer-ip -n 5` ya no
+dice "usando fallback". Con esto Cristian puede seguir con la opción 1 (SG UDP 500/4500).
+
+### 3. El túnel del lab se cayó con el cambio de MX de respaldo del 26-10
+
+Sé que en QA trabajas solo por API. Igual el túnel del lab se cayó, y el registro de cambios de
+Meraki lo explica:
+
+- **27-10 00:59:41 UTC** (21:59 del 26-10, Chile), tu usuario cambió *Warm spare serial*
+  `Q2JN-NVG5-GC56` → `Q2JN-STXX-JB35`. Desde ahí el activo es el MX de `192.168.1.43` y el de
+  `192.168.1.45` quedó de respaldo.
+- Todos los túneles del lab (21 al 25-10) se armaron contra `192.168.1.45`: el reenvío UDP 500/4500
+  del router apunta ahí. Con el cambio, el IKE del lab llegaba a un MX de respaldo, sin respuesta, y la
+  API marcaba los dos peers `unreachable`.
+
+**Lo que hice (27-10, ~02:09 UTC):** como el túnel es mi parte, intercambié el par HA
+(`warmSpare/swap`) para dejar de nuevo como principal a `Q2JN-STXX-JB35` (`.45`), y agregué
+`keyingtries = 0` al swanctl del lab (antes se rendía tras 5 reintentos). El túnel quedó
+**ESTABLISHED** a las 02:14 UTC. Si necesitas el otro MX como principal para tus pruebas,
+coordinemos: hay que mover el reenvío del router o, mejor, pasar a *uplink mode* `virtual`.
+
+**Dos cosas que vi y te pido revisar conmigo:**
+
+1. **El túnel nunca ha pasado datos.** En los eventos del MX, cada túnel del lab desde el 21-10 cierra
+   con `(0 bytes)` de entrada y salida, y hoy un ping del lab a `192.168.128.1` y `192.168.100.1` no
+   vuelve. Negocia bien, pero el ESP no llega. Lo investigo yo (proxy IKE / reenvío 4500).
+2. **Señales de "dos maestros" en el par HA:** el 27-10 a las 01:00 y 02:13 UTC hubo eventos
+   `ip_conflict` (las IP de gateway `.1` de todas las VLAN) y VRRP alternando *master* entre los dos MX,
+   más `bad_gateway_mode`. Puede ser el enlace entre los MX o los puertos LACP de los switches.
+
+### 4. Dos cambios míos en Meraki, para tu línea base
+
+- Creé desde el Dashboard la VLAN **66 `Default_Prueba` (`10.10.66.0/24`) con VPN activada**. No
+  sigue tu esquema `10.40.x.0/24` y está dentro del rango de la VPC: dime si la paso a `10.40.66.0/24`,
+  la dejo sin VPN o la borro.
+- En el Perimetral 1 hay una interfaz `Conny` (VLAN 23, `192.168.23.0`) de una prueba mía anterior.
+  Intenté renombrarla a `Administracion` con `.14`, **pero no se aplicó** (el MS120 es solo capa 2).
+  Queda como estaba; la borro si no te sirve para la línea base.
+
+### Pendiente de mi lado
+
+Hallazgos de la auditoría en EC2 y routers (Mensaje 6, punto 2): los preparo primero en QA contigo.
+Las decisiones del punto 3 y 4 de tu Mensaje 6 las vemos el viernes 30-10.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 7.*
