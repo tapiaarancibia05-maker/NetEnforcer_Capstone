@@ -1,0 +1,8 @@
+#!/bin/sh
+# Quita atribución automática de Cursor del mensaje de commit.
+MSG_FILE="$1"
+if [ -f "$MSG_FILE" ]; then
+  tmp=$(mktemp 2>/dev/null || echo "$MSG_FILE.tmp")
+  grep -v -E 'Co-authored-by:[[:space:]]*Cursor[[:space:]]*<cursoragent@cursor.com>|Made with Cursor|cursoragent@cursor.com' "$MSG_FILE" > "$tmp" || true
+  mv "$tmp" "$MSG_FILE"
+fi

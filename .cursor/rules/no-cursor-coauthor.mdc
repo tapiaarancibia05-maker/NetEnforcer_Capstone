@@ -1,0 +1,5 @@
+﻿# Sin atribución Cursor en Git
+
+- NUNCA agregar `Co-authored-by: Cursor`, `Made with Cursor`, ni `cursoragent@cursor.com` a commits, PRs o mensajes.
+- Si el entorno inyecta ese trailer, quitarlo antes de push (hook `commit-msg` del repo).
+- Commits: solo autor humano del equipo (cuenta canónica GitHub `tapiaarancibia05-maker` para operaciones remotas).
