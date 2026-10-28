@@ -331,6 +331,41 @@ def sot_promote_cmd(host_name: str, ticket: str, dry_run: bool, force: bool) -> 
         click.echo("  git push origin main")
 
 
+@sot_group.command("history")
+@click.option("--limit", default=20, show_default=True, type=int, help="Filas a mostrar (1–200).")
+@click.option("--host", "host_filter", default=None, help="Filtrar por host_id (ej. r2).")
+def sot_history_cmd(limit: int, host_filter: str | None) -> None:
+    """Lista el historial auxiliar de promotes (Postgres db-sot detrás de fw1).
+
+    Requiere ``SOT_HISTORY_DSN`` en el entorno. La SoT canónica sigue en Git.
+    """
+    from netenforcer.sot import list_promote_events
+
+    try:
+        rows = list_promote_events(limit=limit, host_id=host_filter)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if not rows:
+        click.echo(
+            "Sin eventos (DSN vacío, BD caída o tabla sin filas). "
+            "Ver 05_Laboratorio/dev/propuesta_ha/db-sot/README.md"
+        )
+        return
+
+    for row in rows:
+        flags = []
+        if row.dry_run:
+            flags.append("dry-run")
+        if row.wrote:
+            flags.append("wrote")
+        flag_s = ",".join(flags) or "-"
+        click.echo(
+            f"{row.created_at}  {row.host_id:12}  ticket={row.ticket}  "
+            f"changes={row.change_count}  [{flag_s}]  amb={row.ambiente or '-'}"
+        )
+
+
 @cli.command("meraki-remote-ip")
 @click.option(
     "--org-id",

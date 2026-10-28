@@ -2181,6 +2181,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** WhatsApp al grupo lo envía Cristian. No se hace un segundo rewrite
   de los trailers Claude sin acuerdo del equipo.
 
+### 2026-10-27 — db-sot: Postgres historial de promotes detrás de fw1 (QA HA)
+- **Fase:** 4/5 — SoT + lab QA
+- **Qué:** Nodo Containerlab `db-sot` (Postgres 16) enlazado a `fw1:eth5`
+  (`10.2.50.10`, mgmt `172.20.20.42`). Tabla `sot_promote_events`. El motor
+  registra cada `sot promote` si `SOT_HISTORY_DSN` está en `.env` (best-effort;
+  no tumba el promote). CLI `netenforcer sot history`. Git sigue siendo la SoT.
+- **Por qué:** auditoría/versionado operativo de promotes sin sustituir GitOps.
+- **Archivos:** `propuesta_ha/{lab.clab.yml,netns-addr.conf,fw/fw1.rules,db-sot/}`;
+  `sot/history_db.py`, `promote.py`, `settings.py`, `main.py`, `requirements.txt`,
+  `.env.example`, tests `tests/sot/test_history_db.py`; bitácora.
+- **Notas:** Despliegue en sandbox = redeploy HA + mkdir data + DSN en `.env`.
+  Password de imagen lab-only; cambiar en EC2.
+
 ### 2026-10-27 — Mensaje 16 a Cristian: regla de Git para Cursor y protección de main
 - **Fase:** 7 — Testing + cierre
 - **Qué:** Mensaje 16 en `Cristian_R2.md` con la regla propuesta `.cursor/rules/git-flujo-equipo.mdc`

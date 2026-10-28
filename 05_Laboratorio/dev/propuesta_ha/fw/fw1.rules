@@ -6,6 +6,7 @@
 #   eth0 = gestión 172.20.20.0/24        eth1 = LAN no confiable 10.2.10.0/24 (host-aaa)
 #   eth2 = hacia sw-aaa → r3/r4 (VIP 10.2.20.254) 10.2.20.0/24
 #   eth3 = radius 10.2.30.0/24 (10.2.30.10)   eth4 = syslog 10.2.40.0/24 (10.2.40.10)
+#   eth5 = db-sot (Postgres historial SoT) 10.2.50.0/24 (10.2.50.10:5432)
 #
 # Cierra los hallazgos de la auditoría: FW-01 (FORWARD en DROP), FW-02 (INPUT protegido),
 # FW-03 (registro del tráfico bloqueado), FW-07 (control de salida). FW-04, FW-05 y FW-06
@@ -38,6 +39,9 @@
 # --- Equipos de red (núcleo 10.2.20.0/24 y perímetro 10.3.0.0/16) → RADIUS y syslog; las LAN de usuarios no ---
 -A FORWARD -i eth2 -o eth3 -s 10.2.20.0/24,10.3.0.0/16 -d 10.2.30.10 -p udp -m multiport --dports 1812,1813 -j ACCEPT
 -A FORWARD -i eth2 -o eth4 -s 10.2.20.0/24,10.3.0.0/16 -d 10.2.40.10 -p udp --dport 514 -j ACCEPT
+# Historial promote SoT (auxiliar): núcleo/perímetro → Postgres detrás de fw1 (TCP 5432)
+-A FORWARD -i eth2 -o eth5 -s 10.2.20.0/24,10.3.0.0/16 -d 10.2.50.10 -p tcp --dport 5432 -j ACCEPT
+-A FORWARD -i eth5 -o eth2 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 -A FORWARD -j LOG_DROP
 # --- OUTPUT: salida del propio firewall limitada a lo necesario (FW-07) ---
 -A OUTPUT -o lo -j ACCEPT

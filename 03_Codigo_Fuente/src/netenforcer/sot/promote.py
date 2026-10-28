@@ -160,7 +160,7 @@ def promote_host(
             len(diff_before.changes),
         )
 
-    return PromoteResult(
+    result = PromoteResult(
         host_id=host_id,
         kind=entry.kind,
         ticket=ticket,
@@ -172,3 +172,8 @@ def promote_host(
         new_body=new_body,
         commit_hint=commit_hint,
     )
+    # Best-effort: historial en db-sot (Postgres detrás de fw1). No tumba el promote.
+    from netenforcer.sot.history_db import record_promote_event
+
+    record_promote_event(result, settings=settings)
+    return result
