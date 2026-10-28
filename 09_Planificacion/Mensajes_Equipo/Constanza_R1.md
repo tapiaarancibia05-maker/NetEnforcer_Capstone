@@ -797,3 +797,110 @@ Saludos,
 ---
 
 *Fin del mensaje 14.*
+
+---
+
+## Mensaje 15 — Auditoría QA 28/10: tus correcciones con opciones, MFA y tu rama del túnel
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Reglas obligatorias, detalle de tus fallas con opciones para corregirlas, MFA y rama `r1/constanza-fix-peer-ip` |
+
+### Hola Constanza
+
+Hoy corrí la auditoría formal sobre QA (ambiente de pruebas, `netenforcer-sandbox`). El informe
+completo (PDF, con los detalles técnicos) lo envié por WhatsApp; aquí no van IP, contraseñas ni
+detalles explotables. Te dejo cada falla de tu parte con **opciones** para corregirla: tú eliges
+la que te acomode, y si quieres la vemos juntos en una llamada o en la reunión del 30/10.
+
+### 1. Reglas obligatorias para todo el equipo (desde hoy)
+
+1. **Primero QA, después PRD.** Todo cambio o mejora se prueba en QA, con los equipos Meraki
+   reales del sitio por la Dashboard API (interfaz de programación de Meraki). Recién con el cambio
+   aprobado por el equipo se aplica en PRD (producción, `netenforcer-lab`).
+2. **Nada directo ni forzado a `main`.** Todo entra por PR (Pull Request, solicitud de
+   integración). Sin `git push` directo ni `git push --force` a `main`.
+3. **Ninguna PR se fusiona con la CI (Integración Continua) en rojo** ni con cobertura de pruebas
+   bajo el **80 %** acordado.
+
+### 2. Activa tu MFA en AWS (5 minutos, lo más urgente)
+
+Tu usuario IAM (gestión de identidades y accesos de AWS) `Constanza` es **administrador completo
+de la cuenta y no tiene MFA** (verificación en dos pasos). Si alguien obtiene tu contraseña,
+controla toda la cuenta del proyecto.
+
+1. Entra a la consola de AWS con tu usuario.
+2. Arriba a la derecha, clic en tu nombre → **Security credentials**.
+3. **Assign MFA device** → nombre (por ejemplo `constanza-celular`) → **Authenticator app**.
+4. Escanea el código QR con una app de autenticación (Google Authenticator, Microsoft
+   Authenticator o similar) e ingresa **dos códigos seguidos**.
+5. **Cómo verificarlo:** al volver a entrar, AWS te pide el código; y en la próxima auditoría tu
+   nombre ya no aparece en AWS-09.
+
+### 3. Tus fallas en la auditoría (R1: EC2 y routers FRR), con opciones
+
+Son 23 hallazgos de 8 tipos (los de FRR se repiten en fwa, fwb y r1–r4). Ninguna es alta.
+**Importante:** todo cambio en la configuración de los routers (FRR) genera **drift** (diferencia
+con la SoT, Source of Truth o fuente de verdad) en el dashboard. Por eso los cambios en FRR van
+**primero en QA y después se acuerdan con Cristian para incorporarlos a la SoT de QA** (`qa/sot`).
+
+| ID | Qué pasa | Opciones para corregirlo | Cómo verificarlo |
+|----|----------|--------------------------|------------------|
+| **EC2-05** (media) | Hay servicios del lab que escuchan en **todas las interfaces** de la EC2, no solo en la interna (detalle en el PDF) | **A)** Detener o desinstalar los que no se usen. **B)** Ligar a `127.0.0.1` los que solo deben verse desde la misma máquina. **C)** Como mínimo, que el grupo de seguridad los bloquee (es la segunda barrera, no la única) | `ss -tulpn` ya no los muestra en `0.0.0.0`; la auditoría deja de marcar EC2-05 |
+| **EC2-08** (media) | No hay **auditd** (registro de auditoría del sistema): no queda constancia de quién ejecutó qué como administrador | **A)** Instalar auditd con reglas para `sudo`, `docker` y cambios en `/etc`. **B)** Más liviano: reenviar al syslog central los registros de `sudo` | `systemctl is-active auditd` responde `active` |
+| **EC2-09** (media) | La EC2 no tiene **firewall propio** (todo depende del grupo de seguridad de AWS) | **A)** `ufw` permitiendo solo lo necesario. **B)** Reglas `iptables` con política de entrada en DROP y excepciones. ⚠️ Antes, anota lo que hay que dejar abierto: el túnel IPsec (UDP 500/4500), el dashboard (443) y la salida hacia SSM. Pruébalo primero en QA y deja a mano cómo deshacerlo (`ufw disable`) | `ufw status` = `active`, el lab y el dashboard siguen funcionando |
+| **EC2-10** (media) | 21 contenedores corren como **privilegiados** (acceso total al servidor) | **A)** Quitar `privileged` donde no hace falta (hosts de prueba, syslog, radius, db-sot) y dar solo `cap_add: [NET_ADMIN]` donde se necesite red. **B)** Si algún nodo sí lo necesita (FRR, firewalls), documentar por qué en `lab.clab.yml` | `docker inspect` muestra `Privileged: false` en los ajustados; el lab sigue arrancando |
+| **EC2-12** (media) | 3 imágenes usan la etiqueta **`latest`** (syslog-ng, freeradius y gns3): el lab no es reproducible | Fijar una versión concreta en `lab.clab.yml` (la que hoy funciona: se ve con `docker images`) | La auditoría deja de marcar EC2-12 |
+| **FRR-03** (media, 6 equipos) | `vtysh` (consola de FRR) **no pide contraseña** | **A)** `password` y `enable password` con `service password-encryption`. **B)** Autenticar con el RADIUS del lab (AAA). **C)** Como mínimo, restringir quién puede hacer `docker exec` en la EC2. Las A y B cambian `frr.conf`: se acuerdan con Cristian para la SoT | La auditoría deja de marcar FRR-03; `show running-config` muestra la contraseña cifrada |
+| **FRR-04** (baja, 6 equipos) | Sin **aviso legal** al entrar | Agregar `banner motd line Acceso solo para personal autorizado. Actividad registrada.` (apoya la persecución bajo la Ley 21.459 de delitos informáticos). También va a la SoT | La auditoría deja de marcar FRR-04 |
+| **FRR-05** (baja, 6 equipos) | FRR **10.0.0**: hay que revisarla contra los avisos de seguridad (CVE) | **A)** Revisar los CVE de esa versión y dejar escrita la conclusión. **B)** Planificar la actualización a la última 10.x estable, probando primero en QA | Queda la revisión escrita o la versión actualizada en QA |
+
+Si prefieres, preparo contigo un plan por orden de impacto: primero EC2-09 y EC2-05 (exposición),
+luego FRR-03 y FRR-04 (junto con Cristian por la SoT) y al final el resto.
+
+### 4. Tu rama del túnel tiene trabajo que no está en `main`
+
+Tu rama `r1/constanza-fix-peer-ip` (26/10) tiene **5 commits que no están en `main`**, entre ellos
+arreglos del túnel IPsec: la sincronización de la IP del peer Meraki por la API, las rutas hacia la
+VLAN de gestión, los reintentos sin límite y los bloques de `swanctl-meraki-lab.conf`. Esa rama
+quedó con la historia antigua de `main` (antes del reescrito del 27/10), así que **no se puede
+fusionar tal cual**.
+
+- **Qué hacer:** llevar esos commits a una rama nueva creada desde el `main` actual, revisar que
+  apliquen bien y abrir una PR. Después de fusionada, borrar la rama vieja.
+- **No la borres antes:** perderías esos arreglos.
+
+### 5. Paso a paso con Claude
+
+**Si usas Claude Code** (terminal o VS Code), abre el repo y pega esto:
+
+```
+Contexto: repo NetEnforcer_Capstone. Reglas del equipo: nada directo ni forzado a main, todo por
+PR, CI en verde y cobertura >= 80 %, primero QA y después PRD. Sin "Co-authored-by" de IA.
+Usa mi propio perfil de AWS, nunca el perfil "cursor".
+Tareas (muéstrame cada comando antes de ejecutarlo y espera mi OK):
+1) git fetch --prune; git checkout main; git pull --ff-only.
+2) git cherry origin/main origin/r1/constanza-fix-peer-ip: lista los commits con "+" y dime
+   qué cambia cada uno.
+3) Crea una rama nueva desde main (git checkout -b r1/tunel-rescate), aplica esos commits con
+   git cherry-pick uno por uno, resuelve conflictos conmigo y corre las revisiones de la CI en
+   03_Codigo_Fuente (black, flake8 y pytest). Luego abre una PR hacia main.
+4) No borres la rama vieja hasta que la PR esté fusionada.
+5) Para la auditoría: ayúdame a planificar EC2-09 (firewall de la EC2 de QA) sin cortar el
+   túnel, el dashboard ni SSM, con su forma de deshacerlo. Nada en PRD.
+```
+
+**Si usas Claude Desktop**, pega lo mismo y agrega al inicio: *"Guíame comando por comando; yo los
+ejecuto en la terminal y te pego el resultado."*
+
+Cualquier duda me escribes por aquí o por WhatsApp; con gusto lo vemos juntos.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 15.*

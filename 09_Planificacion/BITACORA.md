@@ -2476,6 +2476,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** el expediente ya se escribe en db-sot y no se consume en el NOC.
 - **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `Cristian_R2.md`; bitácora.
 
+### 2026-10-28 — Mensajes al equipo tras la auditoría QA (reglas obligatorias y correcciones)
+- **Fase:** coordinación / planificación (Scrum Master, R4)
+- **Qué:** Mensaje 19 a Cristian (PR #30, GitHub Pro gratis con el Student Developer Pack y
+  protección de `main`, altas GH-05, RAD-01 y SYS-02, MFA de «Cursor», reenvío de syslog en el
+  arranque, etapa C en `qa/sot`, punto ciego del motor y su rama vieja); Mensaje 15 a Constanza
+  (MFA, sus 23 fallas con opciones de corrección y su rama del túnel con 5 commits fuera de
+  `main`); Mensaje 18 a Isidora (MFA, topología "fantasma" corregida en QA y sus ramas antiguas).
+  Los tres incluyen las reglas obligatorias y un paso a paso para su herramienta (Cursor o
+  Claude). Mensajes 8, 9 y 10 de Cristian marcados `leído`.
+- **Por qué:** auditoría formal QA del 28/10 (3 altas, 21 medias, 17 bajas; informe completo por
+  WhatsApp) y reglas del equipo: primero QA con Meraki real y después PRD; nada directo ni forzado
+  a `main`; ninguna PR (Pull Request, solicitud de integración) con la CI (Integración Continua)
+  en rojo o con cobertura bajo el 80 %.
+- **Archivos:** `Mensajes_Equipo/{Cristian_R2,Constanza_R1,Isidora_R3,Giovanni_R4}.md`;
+  bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
