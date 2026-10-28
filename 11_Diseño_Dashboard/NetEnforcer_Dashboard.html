@@ -1416,6 +1416,7 @@
     'fw1':      { x:335,  y:250, kind:'firewall',  role:'Firewall iptables', shell:'sh' },
     'radius':   { x:135,  y:420, kind:'server',    role:'FreeRADIUS', shell:'sh' },
     'syslog':   { x:335,  y:450, kind:'server',    role:'syslog-ng', shell:'sh' },
+    'db-sot':   { x:355,  y:300, kind:'server',    role:'Postgres · historial SoT', shell:null },
     'r1':       { x:675,  y:205, kind:'router',    role:'Router FRR · RID 1.1.1.1', shell:'vtysh' },
     'r2':       { x:545,  y:420, kind:'router',    role:'Router FRR · RID 2.2.2.2', shell:'vtysh' },
     'r3':       { x:805,  y:420, kind:'router',    role:'Router FRR · RID 3.3.3.3', shell:'vtysh' },
@@ -1453,7 +1454,7 @@
   };
   // Tipo de equipo del lab → símbolo de netenforcer-symbols.js. ap/printer/phone/pc se dibujan
   // tal cual cuando la topología entregue equipos de esos tipos.
-  const TSYMBOL = { router:'router', l3switch:'switch', switch:'switch', firewall:'firewall', appliance:'firewall', server:'server', vpngw:'server', host:'pc', pc:'pc', ap:'ap', printer:'printer', phone:'phone' };
+  const TSYMBOL = { router:'router', l3switch:'switch', switch:'switch', firewall:'firewall', appliance:'firewall', server:'server', service:'server', database:'server', vpngw:'server', host:'pc', pc:'pc', ap:'ap', printer:'printer', phone:'phone' };
   const T_SYM_W = 84, T_SYM_H = 56;    // símbolo (3:2), sin recuadro
 
   const tNode = id => (live.topo && live.topo.nodes || []).find(n => n.id === id);
@@ -1517,9 +1518,11 @@
     // Equipos fijos que ya no están en el lab (p. ej. sw1 reconvertido en acc3) no se dibujan.
     Object.keys(TNODES).forEach(id => { const m = TNODES[id];
       if (!m.virtual && !m.outside && id !== 'meraki' && !id.startsWith('meraki-') && !nodes.some(n => n.id === id)) m.hidden = true; });
+    const HA_KIND = { 'db-sot':'server', radius:'server', syslog:'server', 'host-aaa':'host', fw1:'firewall', 'sw-transito-aaa':'switch' };
     Object.entries(HA_LAYOUT).forEach(([id, [x, y]]) => {
       if (!TNODES[id] && !nodes.some(n => n.id === id)) return;
-      if (!TNODES[id]) TNODES[id] = { kind:'router', role:'', shell:null, label:id };
+      if (!TNODES[id]) TNODES[id] = { kind:HA_KIND[id] || 'router', role:'', shell:null, label:id };
+      else if (HA_KIND[id]) TNODES[id].kind = HA_KIND[id];
       TPOS_DEFAULT[id] = { x, y };
       const sv = saved[id]; Object.assign(TNODES[id], sv && isFinite(sv.x) && isFinite(sv.y) ? { x:sv.x, y:sv.y } : { x, y });
       if (y < 900 && id !== 'gw') TNODES[id].portDown = 84;   // los cables verticales salen/llegan bajo la ficha
@@ -1530,7 +1533,10 @@
     applyHaLayout(nodes, saved);
     // Datos de los equipos que el diseño por capas ubicó antes de conocerlos (tipo, rol, nombre).
     nodes.filter(n => n.discovered && TNODES[n.id] && HA_LAYOUT[n.id]).forEach(n =>
-      Object.assign(TNODES[n.id], { kind:n.kind || 'router', role:n.role || '', label:n.label || n.id }));
+      Object.assign(TNODES[n.id], {
+        kind: HA_KIND[n.id] || TSYMBOL[n.kind] && n.kind || n.kind || 'router',
+        role:n.role || '', label:n.label || n.id,
+      }));
     // Un vecino ya dibujado: encima de él. Varios: al centro de ellos (p. ej. firewall entre borde y
     // núcleo). Si choca con otro equipo, se corre en espiral. Se repite hasta ubicar a todos.
     const SPIRAL = [[0,0],[130,0],[-130,0],[0,115],[0,-115],[130,115],[-130,115],[130,-115],[-130,-115],[260,0],[-260,0]];

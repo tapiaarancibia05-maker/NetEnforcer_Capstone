@@ -122,7 +122,7 @@ _TOPOLOGY_NODES: list[dict[str, Any]] = [
     },
     {
         "id": "db-sot",
-        "kind": "service",
+        "kind": "server",
         "label": "db-sot",
         "role": "Postgres historial SoT",
         "mgmt": "172.20.20.42",
