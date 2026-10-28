@@ -1052,3 +1052,112 @@ Saludos,
 ---
 
 *Fin del mensaje 17.*
+
+---
+
+## Mensaje 18 — Auditoría QA 28/10: MFA, topología "fantasma" corregida en QA y tus ramas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Reglas obligatorias, activar MFA, corrección del NOC al recargar y ramas `r3/isidora-*` |
+
+### Hola Isidora
+
+Hoy corrí la auditoría formal sobre QA (ambiente de pruebas, `netenforcer-sandbox`). El informe
+completo (PDF) lo envié por WhatsApp; aquí no van IP, contraseñas ni detalles explotables. Para ti
+hay tres cosas: activar tu MFA, una corrección en tu dashboard que ya probé en QA y revisar tus
+ramas antiguas.
+
+### 1. Reglas obligatorias para todo el equipo (desde hoy)
+
+1. **Primero QA, después PRD.** Todo cambio o mejora se prueba en QA, con los equipos Meraki
+   reales del sitio por la Dashboard API (interfaz de programación de Meraki). Recién con el cambio
+   aprobado por el equipo se aplica en PRD (producción, `netenforcer-lab`).
+2. **Nada directo ni forzado a `main`.** Todo entra por PR (Pull Request, solicitud de
+   integración). Sin `git push` directo ni `git push --force` a `main`.
+3. **Ninguna PR se fusiona con la CI (Integración Continua) en rojo** ni con cobertura de pruebas
+   bajo el **80 %** acordado.
+
+### 2. Activa tu MFA en AWS (5 minutos, lo más urgente)
+
+Tu usuario IAM (gestión de identidades y accesos de AWS) `Isidora` es **administrador completo de
+la cuenta y no tiene MFA** (verificación en dos pasos). Si alguien obtiene tu contraseña, controla
+toda la cuenta del proyecto.
+
+1. Entra a la consola de AWS con tu usuario.
+2. Arriba a la derecha, clic en tu nombre → **Security credentials**.
+3. **Assign MFA device** → nombre (por ejemplo `isidora-celular`) → **Authenticator app**.
+4. Escanea el código QR con una app de autenticación (Google Authenticator, Microsoft
+   Authenticator o similar) e ingresa **dos códigos seguidos**.
+5. **Cómo verificarlo:** al volver a entrar, AWS te pide el código; y en la próxima auditoría tu
+   nombre ya no aparece en AWS-09.
+
+### 3. Corrección en el NOC: la topología "fantasma" al recargar
+
+**Qué pasaba:** al recargar el dashboard, mientras decía "CONECTANDO…", se dibujaba el diseño fijo
+antiguo de PRD (r1–r4 en cuadro, sw1, todo "SIN SoT") que viene escrito en
+`11_Diseño_Dashboard/NetEnforcer_Dashboard.html` (`TNODES`, líneas ~1704–1741). Al llegar la
+respuesta de `/api/topology` se corregía, pero en ese momento se veía una topología que no existe;
+una captura en ese instante sería evidencia falsa.
+
+**Qué cambié** (solo en `renderTopologia()`): si todavía no hay datos de `/api/topology`, ya no se
+dibuja nada; se muestra **"Cargando la topología..."**, y si la API no responde,
+**"Sin conexión: no hay datos que mostrar"**. Nunca un dibujo inventado.
+
+- Ya está aplicado y probado en QA (`/var/www/netenforcer-dashboard/index.html`), con respaldo del
+  archivo anterior en la sandbox.
+- Llega a `main` en una PR mía; cuando esté fusionada, haz `git pull` para que tu copia lo tenga.
+- **Cómo verificarlo:** recarga el NOC de QA con F5: debe aparecer un instante "Cargando la
+  topología..." y luego la topología real; **sw1 no debe aparecer nunca**.
+
+Si prefieres otra forma de mostrar la carga (por ejemplo, un indicador animado), es tu módulo:
+ajústalo como quieras, manteniendo la regla de no dibujar nada sin datos reales.
+
+### 4. Tus ramas antiguas tienen trabajo que no está en `main`
+
+Tus ramas quedaron con la historia antigua de `main` (antes del reescrito del 27/10), así que no se
+pueden fusionar tal cual:
+
+- `r3/isidora-dashboard-acciones` (26/10): **3 commits** que no están en `main`: Rollback y
+  Actualizar SoT por equipo, modo claro, HTTPS local y registro de acciones; el mensaje 14 a
+  Cristian; e inicio de sesión del NOC en PRD.
+- `r3/isidora-mensaje-giovanni` (26/10): **1 commit**, el mensaje 7 a Giovanni con los pasos de
+  HTTPS.
+
+Parte de eso Cristian lo implementó después por su lado (las acciones del dashboard ya están en
+`main`). **Qué hacer:** revisa qué falta todavía; lo que sirva, llévalo a una rama nueva desde el
+`main` actual y abre una PR. Recién después borra las ramas viejas. **No las borres antes.**
+
+### 5. Paso a paso con Claude
+
+**Si usas Claude Code** (terminal o VS Code), abre el repo y pega esto:
+
+```
+Contexto: repo NetEnforcer_Capstone. Reglas del equipo: nada directo ni forzado a main, todo por
+PR, CI en verde y cobertura >= 80 %, primero QA y después PRD. Sin "Co-authored-by" de IA.
+Usa mi propio perfil de AWS, nunca el perfil "cursor".
+Tareas (muéstrame cada comando antes de ejecutarlo y espera mi OK):
+1) git fetch --prune; git checkout main; git pull --ff-only.
+2) Para cada rama, git cherry origin/main origin/r3/isidora-dashboard-acciones y
+   git cherry origin/main origin/r3/isidora-mensaje-giovanni: por cada commit con "+", compara su
+   contenido con el main actual y dime qué falta de verdad (Cristian implementó parte por su lado).
+3) Si falta algo útil, crea una rama nueva desde main (git checkout -b r3/rescate-dashboard),
+   aplica solo eso, y abre una PR hacia main. No borres las ramas viejas hasta que esté fusionada.
+4) Revisa en 11_Diseño_Dashboard/NetEnforcer_Dashboard.html la función renderTopologia() cuando
+   llegue mi PR, y explícame el cambio de "Cargando la topología...".
+```
+
+**Si usas Claude Desktop**, pega lo mismo y agrega al inicio: *"Guíame comando por comando; yo los
+ejecuto en la terminal y te pego el resultado."*
+
+Cualquier duda me escribes por aquí o por WhatsApp.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 18.*

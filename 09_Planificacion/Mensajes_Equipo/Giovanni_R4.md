@@ -312,7 +312,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Resumen para R4 — PMBOK/db-sot, pruebas y nota sobre push a main |
 
 ### Hola Giovanni
@@ -373,7 +373,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (noche) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Complemento Msg 8 — tests remediación Meraki y verificación global |
 
 ### Hola Giovanni
@@ -421,7 +421,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (tarde) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ambiente QA provisionado — luz verde para auditorías |
 
 ### Hola Giovanni
