@@ -14,12 +14,21 @@ for n in r1 r2 r3 r4 sw1; do
   docker exec "${C}" chown frr:frr /etc/frr/frr.conf /etc/frr/daemons /etc/frr/vtysh.conf
 done
 
-# No matar ospfd si ya corre (pid-lock / crash en boot). Solo arrancar faltantes.
+# No matar ospfd si ya corre (pid-lock). Detectar por pidfile; start fallido no aborta.
+frr_up() {
+  docker exec "$1" sh -c \
+    "test -f /var/run/frr/$2.pid && kill -0 \"\$(cat /var/run/frr/$2.pid)\" 2>/dev/null" \
+    >/dev/null 2>&1
+}
 for n in r1 r2 r3 r4 sw1; do
   C="${PREFIX}-${n}"
   docker inspect "${C}" >/dev/null 2>&1 || continue
-  docker exec "${C}" sh -c 'pgrep -x zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
-  docker exec "${C}" sh -c 'pgrep -x ospfd >/dev/null || /usr/lib/frr/ospfd -d -A 127.0.0.1'
+  if ! frr_up "${C}" zebra; then
+    docker exec "${C}" /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000 || true
+  fi
+  if ! frr_up "${C}" ospfd; then
+    docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1 || true
+  fi
 done
 sleep 3
 for n in r1 r2 r3 r4 sw1; do
