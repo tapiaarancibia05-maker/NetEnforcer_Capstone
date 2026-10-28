@@ -521,12 +521,14 @@ def aplicar(
     espera: float = 30,
     dormir: Callable[[float], None] = time.sleep,
     reconsultar: Callable[[], list[Cambio]] | None = None,
+    avance: Callable[[int, int, dict[str, str], float], None] | None = None,
 ) -> Resultado:
     """Aplica los cambios con reversión registrada antes de cada escritura y vigilancia final.
 
     `reconsultar` se llama una vez al terminar la lista: devuelve lo que la propia escritura dejó
     fuera de la línea base (p. ej., Meraki agrega las VLAN nuevas a la VPN) y se aplica también.
     Si una escritura falla o un equipo que estaba en línea se cae, revierte todo lo aplicado.
+    `avance(ronda, rondas, estados, espera)` informa la vigilancia (ronda 0 = antes de empezar).
     """
     res = Resultado()
     ops: list[dict[str, Any]] = []
@@ -557,6 +559,8 @@ def aplicar(
             pendientes = reconsultar()
             reconsultar = None
     if not res.error:
+        if avance:
+            avance(0, rondas, inicial, espera)
         for ronda in range(1, rondas + 1):
             dormir(espera)
             ahora = estados(cliente, org)
@@ -567,6 +571,8 @@ def aplicar(
                 f"  Vigilancia {ronda}/{rondas}: "
                 f"{sum(s == 'online' for s in ahora.values())}/{len(ahora)} en línea"
             )
+            if avance:
+                avance(ronda, rondas, ahora, espera)
             if res.caidos:
                 break
     if res.error or res.caidos:

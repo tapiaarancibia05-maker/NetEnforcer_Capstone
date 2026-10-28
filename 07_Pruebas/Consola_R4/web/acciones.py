@@ -1,0 +1,1717 @@
+"""Acciones de la consola web: las 9 opciones de la consola R4, con pasos visibles y planes.
+
+Reutiliza los módulos de `consola_r4` (los mismos de la terminal). Cada acción de lectura corre
+como tarea con pasos; cada acción que cambia algo se arma primero como `Plan` (solo lectura) y se
+ejecuta solo tras la confirmación escrita (ver `seguridad.py`). Las reglas del equipo se mantienen:
+nunca trabajar en main, QA primero, PRD sin encender, apagar ni inyectar desde la consola, Meraki
+con respaldo y reversión, y Git solo después de revisar los mensajes del equipo.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from consola_r4 import (
+    auditoria_formal,
+    cierre,
+    drift,
+    inicio,
+    linea_base,
+    meraki_lb,
+    preauditoria,
+)
+from consola_r4.nucleo import (
+    RAIZ,
+    Contexto,
+    GuardaError,
+    Riesgo,
+    SesionAwsVencida,
+    cargar_config,
+    ejecutar,
+    meraki_key,
+    registrar,
+    verificar_identidad_aws,
+)
+
+from . import historial
+from .seguridad import Plan
+from .tareas import Tarea
+
+PYTHON = Path(sys.executable)
+CODIGO = RAIZ / "03_Codigo_Fuente"
+CONSOLA = RAIZ / "07_Pruebas" / "Consola_R4"
+AUDITORIA_DIR = RAIZ / "07_Pruebas" / "Auditoria_Seguridad"
+_CONVENCIONAL = re.compile(
+    r"^(feat|fix|test|docs|chore|ci|refactor|style|perf|build)(\([\w./-]+\))?!?: \S"
+)
+_ATRIBUCION_IA = re.compile(
+    r"co-authored-by:.*(cursor|claude|anthropic|copilot|openai|chatgpt|gemini|kiro|codeium|"
+    r"windsurf)|generated with|generado con (claude|ia|chatgpt|copilot)",
+    re.I,
+)
+
+
+class Sesion:
+    """Estado de la consola web: entorno activo, identidad AWS y fotos de trabajo."""
+
+    def __init__(self, config: dict[str, Any] | None = None) -> None:
+        self.config = config if config is not None else cargar_config()
+        self.entorno = "QA"
+        self.arn: str | None = None
+        self.foto_meraki: dict[str, Any] | None = None
+        self.medicion_lab: dict[str, Any] | None = None
+
+    @property
+    def ctx(self) -> Contexto:
+        return Contexto(self.entorno, self.config, self.arn)
+
+    def verificar_aws(self) -> dict[str, Any]:
+        try:
+            self.arn = verificar_identidad_aws(self.config)
+            return {"ok": True, "arn": self.arn}
+        except SesionAwsVencida as exc:
+            self.arn = None
+            return {"ok": False, "vencida": True, "mensaje": str(exc)}
+        except GuardaError as exc:
+            self.arn = None
+            return {"ok": False, "vencida": False, "mensaje": str(exc)}
+
+    def requiere_aws(self) -> None:
+        if not self.arn and not self.verificar_aws()["ok"]:
+            raise GuardaError(
+                f"Sin sesión AWS: ejecuta aws login --profile {self.config['perfil_aws']} "
+                "(botón «Iniciar sesión AWS» arriba)."
+            )
+
+
+def _git(*args: str, timeout: int = 120) -> tuple[int, str]:
+    return ejecutar(["git", "-C", str(RAIZ), "--no-optional-locks", *args], timeout=timeout)
+
+
+def _git_escribe(*args: str, timeout: int = 180) -> tuple[int, str]:
+    """Git que escribe (commit, merge, push): sin --no-optional-locks."""
+    return ejecutar(["git", "-C", str(RAIZ), *args], timeout=timeout)
+
+
+def _rama(sesion: Sesion) -> str:
+    _, rama = _git("branch", "--show-current")
+    return rama.strip()
+
+
+def _exigir_rama_personal(sesion: Sesion) -> str:
+    rama = _rama(sesion)
+    if rama == "main":
+        raise GuardaError("Estás en main: cambia a tu rama antes de trabajar.")
+    if rama != sesion.config["rama"]:
+        raise GuardaError(
+            f"Rama actual '{rama}': la consola trabaja solo en {sesion.config['rama']}."
+        )
+    return rama
+
+
+# ============================================================== estado (solo lectura, sin tarea)
+
+
+def estado_sesion(sesion: Sesion) -> dict[str, Any]:
+    cfg = sesion.config
+    return {
+        "entorno": sesion.entorno,
+        "aws": {"perfil": cfg["perfil_aws"], "arn": sesion.arn},
+        "rama": _rama(sesion),
+        "rama_esperada": cfg["rama"],
+        "meraki_key": bool(meraki_key()),
+        "ec2": cfg["ec2"],
+        "meraki": {k: v for k, v in cfg["meraki"].items()},
+    }
+
+
+def estado_ec2(sesion: Sesion) -> list[dict[str, Any]]:
+    sesion.requiere_aws()
+    cfg = sesion.config
+    # Una consulta por instancia, en paralelo (cada una son 2 llamadas a la CLI de AWS).
+    with ThreadPoolExecutor(max_workers=len(cfg["ec2"])) as grupo:
+        partes = grupo.map(
+            lambda e: inicio.ec2_estado({**cfg, "ec2": {e: cfg["ec2"][e]}}), list(cfg["ec2"])
+        )
+    filas = [f for parte in partes for f in parte]
+    for f in filas:
+        f["quien"] = cierre.quien_encendio(f.get("ultimo_evento", "")) or ""
+        f["id"] = sesion.config["ec2"][f["entorno"]]["id"]
+    return filas
+
+
+def _cliente_meraki() -> meraki_lb.Cliente:
+    key = meraki_key()
+    if not key:
+        raise GuardaError("No existe la variable de usuario MERAKI_API_KEY.")
+    return meraki_lb.Cliente(key)
+
+
+def estado_meraki(sesion: Sesion) -> dict[str, Any]:
+    """Licencia, los 6 equipos, WAN, warm spare, SSID y consumo de la API (solo GET)."""
+    mk = sesion.config["meraki"]
+    c = _cliente_meraki()
+    org, red = f"/organizations/{mk['org_id']}", f"/networks/{mk['red_id']}"
+    lic = c.get(f"{org}/licenses/overview")
+    equipos = {d["serial"]: d for d in c.get(f"{red}/devices")}
+    estados = {d["serial"]: d for d in c.get(f"{org}/devices/statuses")}
+    uplinks = c.get(f"{org}/appliance/uplink/statuses")
+    ws = c.get(f"{red}/appliance/warmSpare")
+    ssids = c.get(f"{red}/wireless/ssids")
+    api = c.get(f"{org}/apiRequests/overview?timespan=3600")
+    codigos = {str(k): int(v) for k, v in (api.get("responseCodeCounts") or {}).items()}
+    filas = []
+    for serial, d in sorted(
+        equipos.items(), key=lambda x: (x[1].get("model", ""), x[1].get("name", ""))
+    ):
+        e = estados.get(serial, {})
+        filas.append(
+            {
+                "nombre": d.get("name") or serial,
+                "modelo": d.get("model"),
+                "serial": serial,
+                "estado": e.get("status", "desconocido"),
+                "ip_gestion": d.get("lanIp") or e.get("lanIp") or "",
+                "firmware": d.get("firmware", ""),
+                "ultimo_reporte": e.get("lastReportedAt", ""),
+            }
+        )
+    wan = []
+    for u in uplinks:
+        for x in u.get("uplinks", []):
+            wan.append(
+                {
+                    "serial": u.get("serial"),
+                    "rol": (u.get("highAvailability") or {}).get("role", ""),
+                    "interfaz": x.get("interface"),
+                    "estado": x.get("status"),
+                    "asignacion": x.get("ipAssignedBy") or "",
+                }
+            )
+    return {
+        "licencia": {"estado": lic.get("status"), "vence": lic.get("expirationDate")},
+        "equipos": filas,
+        "wan": wan,
+        "warm_spare": {
+            "activo": ws.get("enabled"),
+            "primario": ws.get("primarySerial"),
+            "respaldo": ws.get("spareSerial"),
+        },
+        "ssids": [
+            {
+                "numero": s["number"],
+                "nombre": s["name"],
+                "activo": s["enabled"],
+                "oculto": not s.get("visible", True),
+                "banda": s.get("bandSelection"),
+                "vlan": s.get("defaultVlanId") if s.get("useVlanTagging") else None,
+                "auth": s.get("authMode"),
+            }
+            for s in ssids
+            if s["enabled"] or not s["name"].startswith("Unconfigured")
+        ],
+        "api_1h": {"total": sum(codigos.values()), "429": codigos.get("429", 0)},
+        "solicitudes": c.solicitudes,
+    }
+
+
+def estado_git(sesion: Sesion) -> dict[str, Any]:
+    """Rama, cambios, distancia con main, mensajes nuevos, PR abiertas y CI de main."""
+    cfg = sesion.config
+    g = inicio.git_estado(cfg, traer=False)
+    _, porcelana = _git("status", "--porcelain=v1", "--untracked-files=all")
+    cambios = []
+    for linea in porcelana.splitlines():
+        if len(linea) > 3:
+            ruta = linea[3:].strip().strip('"')
+            if " -> " in ruta:
+                ruta = ruta.split(" -> ", 1)[1]
+            cambios.append({"codigo": linea[:2], "ruta": ruta})
+    _, stat = _git("diff", "--stat", "HEAD")
+    _, sin_subir = _git("rev-list", "--count", f"origin/{cfg['rama']}..{cfg['rama']}")
+    code, prs = ejecutar(
+        ["gh", "pr", "list", "--state", "open", "--json", "number,title,author,headRefName,url"],
+        timeout=40,
+    )
+    code_ci, ci = ejecutar(
+        [
+            "gh",
+            "run",
+            "list",
+            "--branch",
+            "main",
+            "--limit",
+            "1",
+            "--json",
+            "conclusion,status,headSha,displayTitle,createdAt",
+        ],
+        timeout=40,
+    )
+    return {
+        **g,
+        "cambios": cambios,
+        "diff_stat": stat.strip(),
+        "sin_subir": sin_subir.strip() or "?",
+        "buzon_nuevos": inicio.mensajes_nuevos(RAIZ / cfg["buzon"]),
+        "prs": json.loads(prs) if code == 0 and prs.strip().startswith("[") else [],
+        "ci_main": (
+            (json.loads(ci) or [{}])[0] if code_ci == 0 and ci.strip().startswith("[") else {}
+        ),
+    }
+
+
+def diff_archivo(ruta: str) -> str:
+    """Diff de un archivo de la lista de cambios (o su contenido si es nuevo)."""
+    destino = (RAIZ / ruta).resolve()
+    if RAIZ.resolve() not in destino.parents:
+        raise GuardaError("Ruta fuera del repositorio.")
+    _, conocido = _git("ls-files", "--error-unmatch", ruta)
+    if "error" in conocido.lower() and destino.is_file():
+        texto = destino.read_text(encoding="utf-8", errors="replace")
+        return "".join(f"+{x}\n" for x in texto.splitlines())[:200_000]
+    _, d = _git("diff", "HEAD", "--", ruta)
+    return d[:200_000]
+
+
+# ================================================================= 1 · inicio de sesión
+
+
+def tarea_inicio(t: Tarea, sesion: Sesion, traer: bool = True) -> dict[str, Any]:
+    cfg = sesion.config
+    t.paso("aws", "Sesión AWS")
+    aws = sesion.verificar_aws()
+    t.paso("aws", "Sesión AWS", "ok" if aws["ok"] else "aviso", aws.get("arn") or aws["mensaje"])
+    t.paso("git", "Git: traer cambios de GitHub y revisar main")
+    git = inicio.git_estado(cfg, traer)
+    alertas = [c for c in git["commits_nuevos_main"] if c["alertas"]]
+    t.paso(
+        "git",
+        "Git: traer cambios de GitHub y revisar main",
+        "aviso" if alertas or git["rama_atras_de_main"] not in ("0", "?") else "ok",
+        f"{len(git['commits_nuevos_main'])} commits nuevos en main ({len(alertas)} con alerta) · "
+        f"{git['rama_actual']}: {git['rama_atras_de_main']} atrás, "
+        f"{git['rama_adelante_de_main']} adelante · {len(git['cambios_sin_commit'])} sin commit",
+    )
+    t.paso("mensajes", "Mensajes del equipo")
+    buzon = inicio.mensajes_nuevos(RAIZ / cfg["buzon"])
+    en_main = git["mensajes_en_commits_nuevos"]
+    t.paso(
+        "mensajes",
+        "Mensajes del equipo",
+        "aviso" if buzon or en_main else "ok",
+        f"{len(buzon)} nuevos en tu buzón · {len(en_main)} en los commits nuevos de main",
+    )
+    ec2: list[dict[str, Any]] = []
+    t.paso("ec2", "EC2 (QA y PRD)")
+    if sesion.arn:
+        ec2 = estado_ec2(sesion)
+        t.paso(
+            "ec2", "EC2 (QA y PRD)", "ok", " · ".join(f"{e['entorno']} {e['estado']}" for e in ec2)
+        )
+    else:
+        t.paso("ec2", "EC2 (QA y PRD)", "aviso", "sin sesión AWS")
+    t.paso("meraki", "Meraki")
+    try:
+        mk = estado_meraki(sesion)
+        en_linea = sum(e["estado"] == "online" for e in mk["equipos"])
+        t.paso(
+            "meraki",
+            "Meraki",
+            "ok" if en_linea == len(mk["equipos"]) else "aviso",
+            f"licencia {mk['licencia']['estado']} · {en_linea}/{len(mk['equipos'])} en línea",
+        )
+    except (GuardaError, RuntimeError) as exc:
+        mk = {"error": str(exc)}
+        t.paso("meraki", "Meraki", "falla", str(exc))
+    t.paso("tablero", "Tablero y notas de claude.ai")
+    tablero = inicio.tablero_resumen(inicio.SYNC / "TABLERO.md")
+    notas = inicio.notas_claudeai_pendientes(inicio.SYNC / "sesiones", inicio.SYNC / "TABLERO.md")
+    t.paso(
+        "tablero",
+        "Tablero y notas de claude.ai",
+        "aviso" if notas else "ok",
+        tablero.get("ultima_actualizacion", "")
+        + (f" · {len(notas)} notas por incorporar" if notas else ""),
+    )
+    datos = {
+        "entorno": sesion.entorno,
+        "git": git,
+        "mensajes_nuevos": buzon,
+        "ec2": [{k: e[k] for k in ("entorno", "nombre", "estado", "ultimo_evento")} for e in ec2],
+        "aws": sesion.arn or "sin sesión AWS",
+        "meraki": _meraki_para_nota(mk),
+        "notas_claudeai": notas,
+        "tablero": tablero,
+    }
+    t.paso("nota", "Nota de sesión")
+    ruta, nueva = inicio.crear_nota(datos)
+    t.paso("nota", "Nota de sesión", "ok", f"{'creada' if nueva else 'actualizada'}: {ruta.name}")
+    registrar("inicio de sesión (web)", sesion.ctx, str(ruta))
+    return {**datos, "meraki_detalle": mk, "ec2_detalle": ec2}
+
+
+def _meraki_para_nota(mk: dict[str, Any]) -> dict[str, Any]:
+    if "error" in mk:
+        return mk
+    return {
+        "licencia": mk["licencia"]["estado"],
+        "equipos": [{"estado": e["estado"]} for e in mk["equipos"]],
+        "api_1h": mk["api_1h"],
+    }
+
+
+def plan_poner_al_dia(sesion: Sesion, revisados: bool) -> Plan:
+    cfg = sesion.config
+    g = inicio.git_estado(cfg, traer=True)
+    if g["cambios_sin_commit"]:
+        raise GuardaError("Hay cambios sin commit: haz commit (opción 7) antes de poner al día.")
+    if g["rama_actual"] != cfg["rama"]:
+        raise GuardaError(f"Estás en '{g['rama_actual']}': no se toca tu rama.")
+    if g["mensajes_en_commits_nuevos"] and not revisados:
+        raise GuardaError("Main trae mensajes del equipo: revísalos y marca «Ya los revisé».")
+    _, antes = _git("rev-parse", "--short", "HEAD")
+    pasos = []
+    if g["commits_nuevos_main"]:
+        pasos.append(f"git fetch origin main:main ({len(g['commits_nuevos_main'])} commits nuevos)")
+    if g["rama_atras_de_main"] not in ("0", "?") or g["commits_nuevos_main"]:
+        pasos.append(f"git merge --ff-only main en {cfg['rama']}")
+    if not pasos:
+        raise GuardaError("Tu rama ya está al día con main: no hay nada que hacer.")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("main", "Poner al día main local")
+        code, out = _git_escribe("fetch", "origin", "main:main")
+        t.paso(
+            "main", "Poner al día main local", "ok" if code == 0 else "falla", out.strip()[-300:]
+        )
+        if code != 0:
+            raise GuardaError(out.strip())
+        t.paso("rama", f"Avance directo de {cfg['rama']}")
+        code, out = _git_escribe("merge", "--ff-only", "main")
+        if code != 0:
+            t.paso(
+                "rama",
+                f"Avance directo de {cfg['rama']}",
+                "falla",
+                "Tu rama y main divergieron: hazlo con Claude Code (git merge main).",
+            )
+            raise GuardaError("no se pudo por avance directo")
+        t.paso("rama", f"Avance directo de {cfg['rama']}", "ok", out.strip()[-300:])
+        registrar("rama al día con main (web)", sesion.ctx, "ok")
+        return {"ok": True}
+
+    return Plan(
+        "poner_al_dia",
+        f"Poner al día {cfg['rama']} con main",
+        Riesgo.LOCAL,
+        sesion.entorno,
+        pasos,
+        f"git reset --hard {antes.strip()}",
+        ejecutar_plan,
+    )
+
+
+# ================================================================= 2 · EC2
+
+
+def plan_ec2(sesion: Sesion, entorno: str, accion: str) -> Plan:
+    sesion.requiere_aws()
+    cfg = sesion.config
+    if entorno not in cfg["ec2"] or accion not in ("encender", "apagar"):
+        raise GuardaError("Pedido inválido.")
+    if entorno == "PRD":
+        raise GuardaError(
+            "PRD (el lab) no se enciende ni se apaga desde la consola: se acuerda con el equipo."
+        )
+    datos = cfg["ec2"][entorno]
+    fila = next(e for e in estado_ec2(sesion) if e["entorno"] == entorno)
+    if accion == "encender" and fila["estado"] != "stopped":
+        raise GuardaError(f"{datos['nombre']} está {fila['estado']}: no se puede encender ahora.")
+    if accion == "apagar" and fila["estado"] != "running":
+        raise GuardaError(f"{datos['nombre']} está {fila['estado']}: no se puede apagar ahora.")
+    resumen = [f"{accion} {datos['nombre']} ({datos['id']}) en {entorno}"]
+    if accion == "apagar" and fila["quien"] and fila["quien"] != cfg["usuario_iam"]:
+        resumen.append(
+            f"⚠️ La encendió {fila['quien']}: puede estar trabajando. Pregúntale antes de apagarla."
+        )
+    if accion == "encender":
+        resumen.append("Consume créditos de AWS: apágala al terminar (opción 8).")
+    base = ["--profile", cfg["perfil_aws"], "--region", cfg["region"]]
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        ctx = Contexto(entorno, cfg, sesion.arn)
+        if accion == "encender":
+            t.paso("encender", f"Encender {datos['nombre']} y esperar a SSM")
+            ok = preauditoria.encender_y_esperar(ctx)
+            t.paso(
+                "encender", f"Encender {datos['nombre']} y esperar a SSM", "ok" if ok else "falla"
+            )
+            registrar(f"encendida {datos['nombre']} (web)", ctx, "ok" if ok else "falla")
+            return {"ok": ok}
+        t.paso("apagar", f"Apagar {datos['nombre']}")
+        code, out = ejecutar(
+            [
+                "aws",
+                "ec2",
+                "stop-instances",
+                *base,
+                "--instance-ids",
+                datos["id"],
+                "--query",
+                "StoppingInstances[0].CurrentState.Name",
+                "--output",
+                "text",
+            ]
+        )
+        t.paso("apagar", f"Apagar {datos['nombre']}", "ok" if code == 0 else "falla", out.strip())
+        registrar(f"apagada {datos['nombre']} (web)", ctx, out.strip())
+        return {"ok": code == 0, "estado": out.strip()}
+
+    return Plan(
+        "ec2",
+        f"{accion.capitalize()} {datos['nombre']}",
+        Riesgo.COMPARTIDO,
+        entorno,
+        resumen,
+        f"aws ec2 {'stop' if accion == 'encender' else 'start'}-instances "
+        f"--instance-ids {datos['id']}",
+        ejecutar_plan,
+    )
+
+
+# ================================================================= 3 · Meraki: SSID
+
+
+def plan_ssid(sesion: Sesion, numero: int, activar: bool) -> Plan:
+    mk = sesion.config["meraki"]
+    c = _cliente_meraki()
+    ruta = f"/networks/{mk['red_id']}/wireless/ssids/{int(numero)}"
+    actual = c.get(ruta)
+    if bool(actual["enabled"]) == activar:
+        raise GuardaError(
+            f"El SSID '{actual['name']}' ya está {'encendido' if activar else 'apagado'}."
+        )
+    resumen = [
+        f"{'Encender' if activar else 'Apagar'} el SSID {numero} '{actual['name']}' "
+        f"({'oculto' if not actual.get('visible', True) else 'visible'}, "
+        f"{actual.get('bandSelection')}, "
+        f"VLAN {actual.get('defaultVlanId') if actual.get('useVlanTagging') else 'sin etiqueta'})",
+        "Meraki no tiene QA: el cambio se aplica al instante en el sitio real.",
+    ]
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("ssid", resumen[0])
+        r = c.put(ruta, {"enabled": activar})
+        ok = bool(r.get("enabled")) == activar
+        t.paso("ssid", resumen[0], "ok" if ok else "falla", f"enabled={r.get('enabled')}")
+        registrar(
+            f"SSID {numero} {'encendido' if activar else 'apagado'} (web)", sesion.ctx, str(ok)
+        )
+        return {"ok": ok}
+
+    return Plan(
+        "ssid",
+        f"{'Encender' if activar else 'Apagar'} SSID {actual['name']}",
+        Riesgo.COMPARTIDO,
+        "MERAKI",
+        resumen,
+        f'PUT {ruta} {{"enabled": {str(not activar).lower()}}}',
+        ejecutar_plan,
+    )
+
+
+# ================================================================= 4 · pre-auditoría
+
+
+def _ec2_lista(sesion: Sesion, con_ec2: bool) -> bool:
+    if not con_ec2:
+        return False
+    sesion.requiere_aws()
+    estado = preauditoria.estado_ec2(sesion.ctx)
+    if estado != "running":
+        raise GuardaError(
+            f"La EC2 de {sesion.entorno} está {estado}: enciéndela (opción 2) o corre en modo "
+            "parcial (sin el lab)."
+        )
+    return True
+
+
+def _filas_vista(filas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": f["id"],
+            "area": f["area"],
+            "control": f["control"],
+            "nivel": f["nivel"],
+            "normas": f.get("normas", []),
+            "equipos": f.get("equipos", []),
+            "cumple": f["cumple"],
+            "evidencia": f["evidencia"],
+        }
+        for f in filas
+    ]
+
+
+def tarea_preauditoria(t: Tarea, sesion: Sesion, con_ec2: bool) -> dict[str, Any]:
+    sesion.requiere_aws()
+    con = _ec2_lista(sesion, con_ec2)
+    t.paso("medir", "Recolectar hechos y evaluar el catálogo de controles")
+    filas = preauditoria.ejecutar_preauditoria(sesion.ctx, con_ec2=con)
+    t.paso(
+        "medir",
+        "Recolectar hechos y evaluar el catálogo de controles",
+        "ok",
+        preauditoria.totales(filas),
+    )
+    t.paso("guardar", "Guardar la matriz (Local_NoGit)")
+    ruta = preauditoria.mostrar_y_guardar(filas, sesion.ctx)
+    preauditoria.guardar_completa(filas, sesion.entorno)
+    t.paso("guardar", "Guardar la matriz (Local_NoGit)", "ok", ruta.name)
+    registrar(f"pre-auditoría web ({preauditoria.totales(filas)})", sesion.ctx, str(ruta))
+    return {
+        "filas": _filas_vista(filas),
+        "totales": preauditoria.totales(filas),
+        "ruta": str(ruta.relative_to(RAIZ)),
+        "leyenda": preauditoria.LEYENDA,
+        "parcial": not con,
+    }
+
+
+# ================================================================= 5 · línea base
+
+
+def tarea_lb_meraki_foto(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    mk = sesion.config["meraki"]
+    lb = meraki_lb.cargar()
+    t.paso("foto", "Foto de Meraki (solo lectura)")
+    c = _cliente_meraki()
+    foto = meraki_lb.foto(c, mk["red_id"], mk["org_id"])
+    sesion.foto_meraki = foto
+    t.paso("foto", "Foto de Meraki (solo lectura)", "ok", f"{c.solicitudes} solicitudes GET")
+    t.paso("brechas", "Comparar con linea_base_meraki.yaml")
+    pendientes = meraki_lb.brechas(foto, lb)
+    t.paso(
+        "brechas",
+        "Comparar con linea_base_meraki.yaml",
+        "ok" if not pendientes else "aviso",
+        f"{len(pendientes)} brechas" if pendientes else "cumple la línea base",
+    )
+    previa = meraki_lb.ultima_reversion()
+    return {
+        "etapas": {
+            e: {"titulo": d["titulo"], "riesgo": d["riesgo"]} for e, d in lb["etapas"].items()
+        },
+        "brechas": [
+            {
+                "etapa": x.etapa,
+                "recurso": x.recurso,
+                "detalle": x.detalle,
+                "metodo": x.metodo,
+                "ruta": x.ruta,
+                "clave": _clave(x),
+            }
+            for x in pendientes
+        ],
+        "ultima_reversion": previa.parent.name if previa else "",
+        "version": _version_lb(),
+    }
+
+
+def _version_lb() -> str:
+    primera = meraki_lb.LINEA_BASE.read_text(encoding="utf-8").splitlines()[0]
+    m = re.search(r"v\d+\.\d+", primera)
+    return m.group(0) if m else ""
+
+
+def _clave(c: meraki_lb.Cambio) -> str:
+    """Identifica una brecha dentro de su etapa (para elegirlas una por una en la página)."""
+    return f"{c.recurso}|{c.ruta}"
+
+
+def plan_lb_meraki(sesion: Sesion, etapa: str, claves: list[str] | None = None) -> Plan:
+    mk = sesion.config["meraki"]
+    lb = meraki_lb.cargar()
+    if etapa not in lb["etapas"]:
+        raise GuardaError(f"Etapa desconocida: {etapa}")
+    c = _cliente_meraki()
+    foto = meraki_lb.foto(c, mk["red_id"], mk["org_id"])
+    elegida = set(claves or [])
+    cambios = [
+        x
+        for x in meraki_lb.brechas(foto, lb)
+        if x.etapa == etapa and (not elegida or _clave(x) in elegida)
+    ]
+    if not cambios:
+        raise GuardaError(f"La etapa {etapa} no tiene brechas: no hay nada que aplicar.")
+    resumen = [f"{x.recurso}: {x.detalle} ({x.metodo} {x.ruta})" for x in cambios]
+    resumen.append("Justo antes de escribir se toma otra foto: lo que ya esté aplicado se omite.")
+    resumen.append("Meraki no tiene QA: cada cambio se aplica al instante en el sitio real.")
+    resumen.append("Vigilancia de 4 minutos: si un equipo en línea se cae, se revierte todo solo.")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        # La foto del plan puede estar vieja (otra carga en fila, cambios en el panel): se repite.
+        t.paso("foto", "Foto de Meraki justo antes de aplicar (solo lectura)")
+        actual = meraki_lb.foto(c, mk["red_id"], mk["org_id"])
+        vigentes = [
+            x
+            for x in meraki_lb.brechas(actual, lb)
+            if x.etapa == etapa and (not elegida or _clave(x) in elegida)
+        ]
+        if not vigentes:
+            t.paso("foto", "Foto de Meraki justo antes de aplicar", "ok", "ya estaba aplicada")
+            t.etiqueta = "sin cambios"
+            registrar(f"línea base Meraki {etapa}: sin cambios (web)", sesion.ctx, "ya aplicada")
+            return {"ok": True, "sin_cambios": True, "aplicados": 0}
+        omitidos = len(cambios) - len(vigentes)
+        t.paso(
+            "foto",
+            "Foto de Meraki justo antes de aplicar",
+            "ok",
+            f"{len(vigentes)} por aplicar" + (f" · {omitidos} ya aplicados" if omitidos else ""),
+        )
+        carpeta = meraki_lb.carpeta_nueva(etapa, meraki_lb.RESPALDOS)
+        meraki_lb.guardar(carpeta, "foto_antes.json", actual)
+        t.paso("aplicar", f"Aplicar la etapa {etapa} ({len(vigentes)} cambios)")
+
+        def reconsultar() -> list[meraki_lb.Cambio]:
+            return meraki_lb.brechas(meraki_lb.foto(c, mk["red_id"], mk["org_id"]), lb, [etapa])
+
+        def avance(ronda: int, rondas: int, estados: dict[str, str], espera: float) -> None:
+            if ronda == 0:
+                t.paso("aplicar", f"Aplicar la etapa {etapa}", "ok", "escrituras hechas")
+            quedan = int((rondas - ronda) * espera)
+            en_linea = sum(s == "online" for s in estados.values())
+            t.paso(
+                "vigilar",
+                "Vigilando los equipos (si uno se cae, se revierte todo solo)",
+                "corriendo",
+                f"ronda {ronda}/{rondas} · {en_linea}/{len(estados)} en línea · "
+                f"quedan {quedan // 60}:{quedan % 60:02d}",
+                cancelable=False,
+            )
+
+        res = meraki_lb.aplicar(
+            c,
+            vigentes,
+            carpeta,
+            mk["org_id"],
+            reconsultar=None if elegida else reconsultar,
+            avance=avance,
+        )
+        if res.error or res.caidos:
+            motivo = res.error or f"equipos fuera de línea: {', '.join(res.caidos)}"
+            estado = "revertido" if res.revertido else "REVERSIÓN INCOMPLETA"
+            clave_paso = "vigilar" if res.caidos else "aplicar"
+            t.paso(clave_paso, f"Aplicar la etapa {etapa}", "falla", f"{motivo} · {estado}")
+            t.etiqueta = "revertida por caída" if res.revertido else "falla"
+            historial.registrar_cambio(
+                "meraki",
+                f"Línea base Meraki, etapa {etapa}",
+                carpeta.name,
+                f"{motivo} · {estado}",
+                estado="revertido" if res.revertido else "aplicado",
+            )
+            registrar(f"línea base Meraki {etapa} FALLÓ (web)", sesion.ctx, f"{motivo} · {estado}")
+            return {"ok": False, "motivo": motivo, "estado": estado, "carpeta": carpeta.name}
+        t.paso("vigilar", "Vigilancia de los equipos", "ok", "sin caídas en 4 minutos")
+        t.paso("verificar", "Foto después y brechas restantes")
+        despues = meraki_lb.foto(c, mk["red_id"], mk["org_id"])
+        meraki_lb.guardar(carpeta, "foto_despues.json", despues)
+        quedan = meraki_lb.brechas(despues, lb)
+        de_la_etapa = [x for x in quedan if x.etapa == etapa]
+        t.paso(
+            "verificar",
+            "Foto después y brechas restantes",
+            "ok" if not de_la_etapa else "aviso",
+            f"etapa {etapa}: {len(de_la_etapa)} brechas · total: {len(quedan)} · "
+            f"respaldo {carpeta.name}",
+        )
+        t.etiqueta = "aplicada"
+        cid = historial.registrar_cambio(
+            "meraki",
+            f"Línea base Meraki, etapa {etapa}",
+            carpeta.name,
+            f"{len(res.aplicados)} cambios",
+        )
+        borrador = historial.borrador_bitacora(
+            f"Línea base Meraki: etapa {etapa} aplicada",
+            "; ".join(f"{x.recurso}: {x.detalle}" for x in res.aplicados)
+            + ". Vigilancia de 4 min sin caídas; brechas restantes de la etapa: "
+            + f"{len(de_la_etapa)}.",
+            "Línea base de seguridad de Meraki (NCG 278 y buenas prácticas); "
+            "reversión guardada antes de cada escritura.",
+            f"Local_NoGit/R4/respaldo_meraki/{carpeta.name} (fuera de Git)",
+        )
+        registrar(
+            f"línea base Meraki {etapa} ({len(res.aplicados)} cambios, web)",
+            sesion.ctx,
+            str(carpeta),
+        )
+        return {
+            "ok": True,
+            "aplicados": len(res.aplicados),
+            "quedan": len(quedan),
+            "carpeta": carpeta.name,
+            "cambio": cid,
+            "borrador": borrador.name,
+            "siguiente": "Actualizar la SoT de QA (qa/sot) con el nuevo estado de Meraki, con "
+            "acuerdo del equipo (el motor solo vigila lo que está en la SoT).",
+        }
+
+    return Plan(
+        "lb_meraki",
+        f"Aplicar la etapa {etapa} de la línea base Meraki",
+        Riesgo.COMPARTIDO,
+        "MERAKI",
+        resumen,
+        "Automática si un equipo se cae; manual con «Revertir» en el historial de cambios "
+        "(reversion.json en Local_NoGit/R4/respaldo_meraki).",
+        ejecutar_plan,
+        datos={"cambios": len(cambios)},
+    )
+
+
+def _revertir_meraki(t: Tarea, sesion: Sesion, carpeta: str) -> dict[str, Any]:
+    """Revierte una carga Meraki y verifica que las brechas de su etapa vuelvan a estar."""
+    ruta = meraki_lb.RESPALDOS / carpeta
+    ops = json.loads((ruta / "reversion.json").read_text(encoding="utf-8"))
+    t.paso("previo", "Comprobar que nada cambió después de la carga (solo lectura)")
+    cambiadas = _cambios_posteriores(sesion, carpeta, ops)
+    if cambiadas:
+        t.paso(
+            "previo", "Comprobar que nada cambió después de la carga", "falla", ", ".join(cambiadas)
+        )
+        t.etiqueta = "falla"
+        return {"ok": False, "cambiadas": cambiadas, "carpeta": carpeta}
+    t.paso(
+        "previo", "Comprobar que nada cambió después de la carga", "ok", "sin cambios posteriores"
+    )
+    t.paso("revertir", f"Revertir {carpeta}")
+    errores = meraki_lb.revertir_cambios(_cliente_meraki(), ops)
+    t.paso(
+        "revertir",
+        f"Revertir {carpeta}",
+        "falla" if errores else "ok",
+        "; ".join(errores) or f"{len(ops)} operaciones",
+    )
+    mk = sesion.config["meraki"]
+    etapa = carpeta.rsplit("_lb_", 1)[-1]
+    t.paso("verificar", "Foto después de revertir")
+    despues = meraki_lb.foto(_cliente_meraki(), mk["red_id"], mk["org_id"])
+    meraki_lb.guardar(ruta, "foto_revertida.json", despues)
+    vueltas = [x for x in meraki_lb.brechas(despues, meraki_lb.cargar()) if x.etapa == etapa]
+    plan = ruta / "plan.json"
+    corregidas = len(json.loads(plan.read_text(encoding="utf-8"))) if plan.exists() else None
+    completo = not errores and (corregidas is None or len(vueltas) >= corregidas)
+    t.paso(
+        "verificar",
+        "Foto después de revertir",
+        "ok" if completo else "aviso",
+        f"brechas de la etapa {etapa} de vuelta: {len(vueltas)}"
+        + (f" (la carga había corregido {corregidas})" if corregidas is not None else ""),
+    )
+    t.etiqueta = "revertida" if not errores else "falla"
+    previo = historial.buscar_por_ref("meraki", carpeta)
+    if previo and not errores:
+        historial.marcar(previo["id"], "revertido", f"{len(ops)} operaciones")
+    borrador = historial.borrador_bitacora(
+        f"Línea base Meraki: etapa {etapa} revertida",
+        f"Se revirtió la carga {carpeta} ({len(ops)} operaciones); brechas de la etapa de "
+        f"vuelta: {len(vueltas)}.",
+        "Reversión pedida desde la consola R4 (cambio no acordado o prueba terminada).",
+        f"Local_NoGit/R4/respaldo_meraki/{carpeta} (fuera de Git)",
+    )
+    registrar(f"línea base Meraki revertida ({carpeta}, web)", sesion.ctx, str(errores))
+    return {"ok": not errores, "errores": errores, "carpeta": carpeta, "borrador": borrador.name}
+
+
+def plan_lb_meraki_revertir(sesion: Sesion) -> Plan:
+    """La carga Meraki más reciente que sigue aplicada (según el historial)."""
+    ultima = next(
+        (c for c in historial.cambios() if c["tipo"] == "meraki" and c.get("revertible")), None
+    )
+    if ultima is None:
+        raise GuardaError("No hay una carga Meraki aplicada que revertir.")
+    return _plan_revertir_meraki(sesion, ultima["ref"])
+
+
+# Qué parte de la foto de Meraki toca cada ruta de una reversión.
+_SECCIONES = (
+    ("/appliance/vlans", "vlans"),
+    ("/siteToSiteVpn", "vpn"),
+    ("/l3FirewallRules", "l3"),
+    ("/l7FirewallRules", "l7"),
+    ("/alerts/settings", "alertas"),
+    ("/appliance/ports", "mx_puertos"),
+    ("/switch/ports", "ms_puertos"),
+    ("/dhcpServerPolicy", "dhcp_guard"),
+    ("/stormControl", "storm"),
+)
+
+
+def _cambios_posteriores(sesion: Sesion, carpeta: str, ops: list[dict[str, Any]]) -> list[str]:
+    """Partes de Meraki que cambiaron después de la carga (por la consola o por fuera).
+
+    La reversión vuelve a la foto previa a la carga: si después alguien cambió esas mismas
+    partes, revertir también borraría ese trabajo (p. ej., la VLAN 40 del Wi-Fi de prueba).
+    """
+    despues = meraki_lb.RESPALDOS / carpeta / "foto_despues.json"
+    if not despues.exists():
+        return ["sin foto posterior a la carga para comparar"]
+    guardada = json.loads(despues.read_text(encoding="utf-8"))
+    mk = sesion.config["meraki"]
+    actual = meraki_lb.foto(_cliente_meraki(), mk["red_id"], mk["org_id"])
+    tocadas = {s for o in ops for patron, s in _SECCIONES if patron in o["ruta"]}
+
+    def igual(a: Any, b: Any) -> bool:
+        return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+    return sorted(s for s in tocadas if not igual(guardada.get(s), actual.get(s)))
+
+
+def _plan_revertir_meraki(sesion: Sesion, carpeta: str) -> Plan:
+    rev = meraki_lb.RESPALDOS / carpeta / "reversion.json"
+    if not rev.exists():
+        raise GuardaError(f"No hay reversion.json en {carpeta}.")
+    ops = json.loads(rev.read_text(encoding="utf-8"))
+    cambiadas = _cambios_posteriores(sesion, carpeta, ops)
+    if cambiadas:
+        raise GuardaError(
+            f"No se revierte {carpeta}: Meraki cambió después de esa carga en "
+            f"{', '.join(cambiadas)}. La reversión borraría ese trabajo; revísalo con "
+            "Claude Code y el equipo antes."
+        )
+    resumen = [f"{o['metodo']} {o['ruta']}" for o in reversed(ops)] or ["(sin operaciones)"]
+    resumen.append("Después se toma otra foto y se verifica que la etapa quedó como antes.")
+    return Plan(
+        "lb_meraki_revertir",
+        f"Revertir la carga {carpeta}",
+        Riesgo.COMPARTIDO,
+        "MERAKI",
+        resumen,
+        "Volver a aplicar la etapa (el plan queda en la misma carpeta).",
+        lambda t: _revertir_meraki(t, sesion, carpeta),
+    )
+
+
+def plan_revertir_cambio(sesion: Sesion, cid: str) -> Plan:
+    """Revierte un cambio del historial (Meraki o lab de QA), con verificación posterior."""
+    cambio = historial.buscar(cid)
+    if cambio is None:
+        raise GuardaError("Ese cambio no está en el historial.")
+    if cambio["estado"] != "aplicado":
+        raise GuardaError(f"El cambio ya está {cambio['estado']}.")
+    if not cambio.get("revertible"):
+        raise GuardaError(
+            "Revierte primero los cambios más nuevos sobre lo mismo: cada reversión vuelve a la "
+            "foto previa a su carga y borraría lo que se hizo después."
+        )
+    if cambio["tipo"] == "meraki":
+        return _plan_revertir_meraki(sesion, cambio["ref"])
+    if sesion.ctx.es_prd:
+        raise GuardaError("PRD: la consola no revierte cambios del lab canónico.")
+    script = cambio["ref"]
+    if not historial.reversion_lab_valida(script):
+        raise GuardaError("La reversión del lab no tiene el formato esperado.")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        sesion.requiere_aws()
+        t.paso("revertir", f"Ejecutar {script} en la EC2 de QA")
+        estado, salida, errores = preauditoria.ssm_ejecutar(
+            sesion.ctx, f"bash {script}", comentario="R4 revertir linea base QA"
+        )
+        for linea in salida.splitlines():
+            t.log(linea)
+        ok = estado == "Success" and "revertido" in salida
+        t.paso(
+            "revertir",
+            f"Ejecutar {script}",
+            "ok" if ok else "falla",
+            "revertido" if ok else errores.strip()[-300:] or estado,
+        )
+        if not ok:
+            t.etiqueta = "falla"
+            return {"ok": False}
+        t.paso("verificar", "Medir de nuevo los controles del lab")
+        filas = preauditoria.ejecutar_preauditoria(sesion.ctx, con_ec2=True)
+        sesion.medicion_lab = {"filas": filas, "con_ec2": True, "fecha": datetime.now().isoformat()}
+        totales = preauditoria.totales(filas)
+        t.paso("verificar", "Medir de nuevo los controles del lab", "ok", totales)
+        historial.marcar(cid, "revertido", totales)
+        t.etiqueta = "revertida"
+        borrador = historial.borrador_bitacora(
+            f"{cambio['titulo']}: revertida en QA",
+            f"Se ejecutó {script} en netenforcer-sandbox; medición posterior: {totales}.",
+            "Reversión pedida desde la consola R4.",
+            "EC2 de QA (fuera de Git)",
+        )
+        registrar(f"línea base del lab revertida ({script}, web)", sesion.ctx, "ok")
+        return {"ok": True, "totales": totales, "borrador": borrador.name}
+
+    return Plan(
+        "revertir_cambio",
+        f"Revertir: {cambio['titulo']}",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        [f"bash {script} en la EC2 de QA", "Después se miden de nuevo los controles del lab."],
+        "Volver a cargar la línea base desde «Medir».",
+        ejecutar_plan,
+    )
+
+
+def estado_historial() -> dict[str, Any]:
+    return {"cambios": historial.cambios(), "tareas": historial.tareas_recientes()}
+
+
+def _items_vista(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": i["id"],
+            "control": i["control"],
+            "equipos": i["equipos_fallan"],
+            "grupo": i["remediacion"].grupo,
+            "automatica": i["remediacion"].automatica,
+            "como": i["remediacion"].como,
+            "responsable": i["remediacion"].responsable,
+        }
+        for i in items
+    ]
+
+
+def tarea_lb_lab_medir(t: Tarea, sesion: Sesion, con_ec2: bool) -> dict[str, Any]:
+    sesion.requiere_aws()
+    con = _ec2_lista(sesion, con_ec2)
+    t.paso("medir", "Medir los controles del lab")
+    filas = preauditoria.ejecutar_preauditoria(sesion.ctx, con_ec2=con)
+    t.paso("medir", "Medir los controles del lab", "ok", preauditoria.totales(filas))
+    items = linea_base.plan(filas)
+    scripts = linea_base.scripts_para(items, sesion.config["meraki"]["red_id"]) if items else {}
+    sesion.medicion_lab = {"filas": filas, "con_ec2": con, "fecha": datetime.now().isoformat()}
+    preauditoria.guardar_completa(filas, sesion.entorno)
+    return {
+        "totales": preauditoria.totales(filas),
+        "items": _items_vista(items),
+        "grupos": {g: linea_base.TITULOS[g] for g in scripts},
+        "aplicable": bool(scripts) and con and not sesion.ctx.es_prd,
+        "parcial": not con,
+    }
+
+
+def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
+    if sesion.ctx.es_prd:
+        raise GuardaError("PRD: la consola no aplica cambios en el lab; usa el paquete de cambio.")
+    if not sesion.medicion_lab or not sesion.medicion_lab["con_ec2"]:
+        raise GuardaError("Primero mide el lab con la EC2 de QA encendida.")
+    items = linea_base.plan(sesion.medicion_lab["filas"])
+    scripts = linea_base.scripts_para(items, sesion.config["meraki"]["red_id"])
+    if grupos:  # solo las brechas que se eligieron en la página
+        scripts = {g: s for g, s in scripts.items() if g in grupos}
+    if not scripts:
+        raise GuardaError("No hay correcciones automáticas pendientes (o no elegiste ninguna).")
+    resumen = [f"{linea_base.TITULOS[g]} en QA" for g in scripts]
+    resumen.append("Cada carga deja /root/rollback-lb-<grupo>-<fecha>.sh en la EC2 de QA.")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        ctx = sesion.ctx
+        aplicado: dict[str, dict[str, str]] = {}
+        for grupo, script in scripts.items():
+            t.paso(grupo, linea_base.TITULOS[grupo])
+            estado, salida, errores = preauditoria.ssm_ejecutar(
+                ctx, script, comentario=f"R4 carga linea base QA ({grupo})"
+            )
+            res = linea_base.leer_resultado(salida)
+            for linea in salida.splitlines():
+                t.log(linea)
+            if estado == "Success":
+                aplicado[grupo] = res
+                t.paso(
+                    grupo,
+                    linea_base.TITULOS[grupo],
+                    "ok",
+                    f"reversión: {res.get('REVERSION', '—')}",
+                )
+                registrar(f"línea base {grupo} (web)", ctx, res.get("REVERSION", ""))
+                if historial.reversion_lab_valida(res.get("REVERSION", "")):
+                    historial.registrar_cambio(
+                        "lab",
+                        f"Línea base del lab: {linea_base.TITULOS[grupo]}",
+                        res["REVERSION"],
+                        "QA",
+                    )
+            else:
+                falta = f" (falta {res['FALTA']})" if "FALTA" in res else ""
+                t.paso(
+                    grupo, linea_base.TITULOS[grupo], "falla", f"{falta} {errores.strip()[-300:]}"
+                )
+                registrar(f"línea base {grupo} FALLÓ (web)", ctx, errores.strip()[-200:])
+        filas = sesion.medicion_lab["filas"]
+        if aplicado:
+            t.paso("verificar", "Medir de nuevo después de la carga")
+            filas = preauditoria.ejecutar_preauditoria(ctx, con_ec2=True)
+            sesion.medicion_lab = {
+                "filas": filas,
+                "con_ec2": True,
+                "fecha": datetime.now().isoformat(),
+            }
+            t.paso(
+                "verificar", "Medir de nuevo después de la carga", "ok", preauditoria.totales(filas)
+            )
+        t.paso("paquete", "Paquete de cambio para PRD y borradores")
+        ruta = linea_base.paquete_prd(filas, ctx, aplicado)
+        borr = linea_base.borradores_por_rol(filas)
+        t.paso("paquete", "Paquete de cambio para PRD y borradores", "ok", ruta.name)
+        registrar("carga de línea base (web)", ctx, str(ruta))
+        t.etiqueta = (
+            "aplicada" if len(aplicado) == len(scripts) else "falla" if not aplicado else ""
+        )
+        resultado: dict[str, Any] = {
+            "aplicado": list(aplicado),
+            "totales": preauditoria.totales(filas),
+            "paquete": ruta.name,
+            "borradores": [b.name for b in borr],
+        }
+        if aplicado:
+            titulos = ", ".join(linea_base.TITULOS[g] for g in aplicado)
+            resultado["borrador"] = historial.borrador_bitacora(
+                f"Línea base en QA: {titulos}",
+                f"Carga en netenforcer-sandbox: {titulos}. Medición posterior: "
+                f"{preauditoria.totales(filas)}. Reversión: "
+                + ", ".join(r.get("REVERSION", "—") for r in aplicado.values())
+                + ".",
+                "Cerrar brechas de la línea base de seguridad en QA antes de proponerlas a PRD.",
+                f"EC2 de QA; paquete Local_NoGit/R4/paquetes_prd/{ruta.name} (fuera de Git)",
+            ).name
+            resultado["siguiente"] = (
+                "Que el arreglo sea permanente: llevarlo al script de arranque o a la SoT de QA "
+                "(si no, se pierde en el próximo redespliegue)."
+            )
+        return resultado
+
+    return Plan(
+        "lb_lab",
+        "Cargar la línea base en el lab de QA",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        resumen,
+        "«Revertir» en el historial de cambios (scripts /root/rollback-lb-*.sh en la EC2 de QA).",
+        ejecutar_plan,
+    )
+
+
+def tarea_lb_paquete(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    t.paso("paquete", "Paquete de cambio para PRD (última medición completa)")
+    previa = preauditoria.ultima_completa(sesion.entorno)
+    if previa is None:
+        raise GuardaError("No hay una medición completa (con el lab) guardada todavía.")
+    filas, fecha = previa
+    ruta = linea_base.paquete_prd(filas, sesion.ctx)
+    borr = linea_base.borradores_por_rol(filas)
+    t.paso("paquete", "Paquete de cambio para PRD", "ok", f"{ruta.name} (medición {fecha})")
+    return {"paquete": ruta.name, "borradores": [b.name for b in borr], "medicion": fecha}
+
+
+# ================================================================= 6 · auditoría formal
+
+
+def _filas_auditoria(carpeta: Path) -> list[dict[str, str]]:
+    with (carpeta / "correcciones.csv").open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f, delimiter=";"))
+
+
+def _correr_auditoria(t: Tarea, sesion: Sesion, con_ec2: bool) -> dict[str, Any]:
+    ctx = sesion.ctx
+    con = _ec2_lista(sesion, con_ec2)
+    if con:
+        t.paso("lab", "Esperar a que el lab esté listo")
+        listo = preauditoria.esperar_lab(ctx)
+        t.paso("lab", "Esperar a que el lab esté listo", "ok" if listo else "aviso")
+    t.paso("correr", "Correr la auditoría (solo lectura)")
+    carpeta = auditoria_formal.correr(ctx, con)
+    if carpeta is None:
+        t.paso("correr", "Correr la auditoría (solo lectura)", "falla")
+        raise GuardaError("La auditoría no terminó bien: revisa el registro.")
+    t.paso("correr", "Correr la auditoría (solo lectura)", "ok", carpeta.name)
+    t.paso("org", "Verificar la organización Meraki auditada")
+    problema = auditoria_formal.verificar_org(carpeta, sesion.config["meraki"]["org_id"])
+    t.paso(
+        "org",
+        "Verificar la organización Meraki auditada",
+        "falla" if problema else "ok",
+        problema or "org correcta",
+    )
+    t.paso("comparar", "Comparar con la corrida anterior")
+    ahora = auditoria_formal.leer_fallas(carpeta)
+    anterior = auditoria_formal.corrida_anterior(carpeta, ctx.entorno)
+    comunes = auditoria_formal.componentes_auditados(carpeta) & (
+        auditoria_formal.componentes_auditados(anterior) if anterior else set()
+    )
+    comp = auditoria_formal.comparar(
+        auditoria_formal.solo(auditoria_formal.leer_fallas(anterior), comunes) if anterior else {},
+        auditoria_formal.solo(ahora, comunes),
+        auditoria_formal.solo(auditoria_formal.leer_mitigados(carpeta), comunes),
+    )
+    auditoria_formal.resumen_md(carpeta, anterior, comp, ahora)
+    t.paso(
+        "comparar",
+        "Comparar con la corrida anterior",
+        "ok",
+        f"corregidas {len(comp['corregido'])} · compensadas {len(comp['compensado'])} · "
+        f"aceptadas {len(comp['aceptado'])} · siguen {len(comp['sigue'])} · "
+        f"nuevas {len(comp['nuevo'])} (anterior: {anterior.name if anterior else 'ninguna'})",
+    )
+    registrar(f"auditoría formal web ({auditoria_formal.resumen_corto(ahora)})", ctx, str(carpeta))
+    return {
+        "carpeta": carpeta.name,
+        "filas": _filas_auditoria(carpeta),
+        "comparacion": {
+            k: [
+                {
+                    "id": r["id"],
+                    "equipo": r["equipo"],
+                    "titulo": r["titulo"],
+                    "severidad": r["severidad"],
+                }
+                for r in v
+            ]
+            for k, v in comp.items()
+        },
+        "anterior": anterior.name if anterior else "",
+        "componentes_comparados": sorted(comunes),
+        "borradores": [b.name for b in auditoria_formal.borradores(carpeta)],
+        "org_problema": problema or "",
+        "parcial": not con,
+    }
+
+
+def tarea_auditoria(t: Tarea, sesion: Sesion, con_ec2: bool) -> dict[str, Any]:
+    if sesion.ctx.es_prd:
+        raise GuardaError("En PRD la auditoría se confirma escribiendo PRD (usa el plan).")
+    sesion.requiere_aws()
+    return _correr_auditoria(t, sesion, con_ec2)
+
+
+def plan_auditoria_prd(sesion: Sesion, con_ec2: bool) -> Plan:
+    if not sesion.ctx.es_prd:
+        raise GuardaError("Este plan es solo para PRD.")
+    sesion.requiere_aws()
+    return Plan(
+        "auditoria_prd",
+        "Auditar PRD (solo lectura)",
+        Riesgo.LECTURA,
+        "PRD",
+        [
+            "Auditoría de solo lectura del lab canónico (PRD), con --permitir-prd.",
+            "No cambia nada, pero PRD lo usa todo el equipo: se confirma escribiendo PRD.",
+        ],
+        "No aplica (solo lectura).",
+        lambda t: _correr_auditoria(t, sesion, con_ec2),
+        palabra_fija="PRD",
+    )
+
+
+def ultima_auditoria(sesion: Sesion) -> dict[str, Any] | None:
+    """La corrida más reciente del entorno, para verla sin volver a correrla."""
+    patron = re.compile(rf"^\d{{4}}-\d{{2}}-\d{{2}}_\d{{4}}_{sesion.entorno}$")
+    base = auditoria_formal.RESULTADOS
+    corridas = (
+        sorted(
+            c
+            for c in base.iterdir()
+            if c.is_dir() and patron.match(c.name) and (c / "correcciones.csv").exists()
+        )
+        if base.exists()
+        else []
+    )
+    if not corridas:
+        return None
+    c = corridas[-1]
+    return {
+        "carpeta": c.name,
+        "filas": _filas_auditoria(c),
+        "borradores": [b.name for b in auditoria_formal.borradores(c)],
+    }
+
+
+NAVEGADORES = (
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+)
+
+
+def pdf_auditoria(carpeta: str, navegadores: tuple[Path, ...] = NAVEGADORES) -> Path:
+    """informe.pdf de una corrida (para WhatsApp): el informe en modo impresión, con el detalle
+    de cada hallazgo abierto. Usa Chrome o Edge sin ventana y con un perfil temporal (no toca
+    la sesión abierta del navegador). Se regenera solo si el informe HTML es más nuevo."""
+    base = auditoria_formal.RESULTADOS.resolve()
+    dir_ = (base / carpeta).resolve()
+    if dir_.parent != base or not (dir_ / "informe.html").is_file():
+        raise GuardaError("Esa corrida de auditoría no existe.")
+    html, pdf = dir_ / "informe.html", dir_ / "informe.pdf"
+    if pdf.exists() and pdf.stat().st_mtime >= html.stat().st_mtime:
+        return pdf
+    nav = next((n for n in navegadores if n.exists()), None) or (
+        Path(p) if (p := shutil.which("chrome") or shutil.which("msedge")) else None
+    )
+    if nav is None:
+        raise GuardaError("No encontré Chrome ni Edge para generar el PDF.")
+    with tempfile.TemporaryDirectory() as perfil:
+        subprocess.run(
+            [
+                str(nav),
+                "--headless=new",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                f"--user-data-dir={perfil}",
+                "--virtual-time-budget=5000",
+                f"--print-to-pdf={pdf}",
+                html.as_uri() + "#imprimir",
+            ],
+            capture_output=True,
+            timeout=120,
+            check=False,
+        )
+    if not pdf.exists() or pdf.stat().st_size == 0 or pdf.stat().st_mtime < html.stat().st_mtime:
+        raise RuntimeError("El navegador no generó el PDF.")
+    return pdf
+
+
+# ================================================================= 7 · Git
+
+
+def tarea_revisiones(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    """Las mismas revisiones que la CI, más las pruebas de la consola y de la auditoría."""
+    py = str(PYTHON)
+    revisiones = [
+        (
+            "black",
+            "black (formato)",
+            [py, "-m", "black", "--check", "--line-length", "100", "src", "tests"],
+            CODIGO,
+        ),
+        (
+            "flake8",
+            "flake8 (estilo y errores)",
+            [py, "-m", "flake8", "--max-line-length", "100", "src", "tests"],
+            CODIGO,
+        ),
+        ("pytest", "pytest del motor (CI, cobertura ≥ 80 %)", [py, "-m", "pytest", "-q"], CODIGO),
+        (
+            "consola",
+            "pytest de la consola R4",
+            [py, "-m", "pytest", "-q", "-o", "addopts="],
+            CONSOLA,
+        ),
+        (
+            "auditoria",
+            "pytest de la auditoría",
+            [py, "-m", "pytest", "-q", "-o", "addopts=", "tests"],
+            AUDITORIA_DIR,
+        ),
+    ]
+    resultado = {}
+    for clave, titulo, cmd, cwd in revisiones:
+        t.paso(clave, titulo)
+        r = subprocess.run(
+            cmd,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=900,
+            check=False,
+        )
+        salida = (r.stdout or "") + (r.stderr or "")
+        ultima = next((x for x in reversed(salida.strip().splitlines()) if x.strip()), "")
+        if clave == "black" and r.returncode != 0:
+            ultima = "; ".join(
+                x.replace("would reformat ", "")
+                for x in salida.splitlines()
+                if x.startswith("would reformat")
+            )
+        t.paso(clave, titulo, "ok" if r.returncode == 0 else "falla", ultima[-400:])
+        resultado[clave] = {"ok": r.returncode == 0, "resumen": ultima[-400:]}
+    return resultado
+
+
+def validar_mensaje_commit(mensaje: str) -> None:
+    primera = mensaje.strip().splitlines()[0] if mensaje.strip() else ""
+    if not _CONVENCIONAL.match(primera):
+        raise GuardaError(
+            "El mensaje debe seguir Conventional Commits: feat:, fix:, test:, docs:, chore: o ci: "
+            "(por ejemplo «docs: mensaje al equipo»)."
+        )
+    if len(primera) > 100:
+        raise GuardaError("La primera línea del mensaje supera los 100 caracteres.")
+    if _ATRIBUCION_IA.search(mensaje):
+        raise GuardaError(
+            "El mensaje tiene atribución de IA: está prohibida por la regla del equipo."
+        )
+
+
+def plan_commit(sesion: Sesion, archivos: list[str], mensaje: str) -> Plan:
+    _exigir_rama_personal(sesion)
+    validar_mensaje_commit(mensaje)
+    disponibles = {c["ruta"] for c in estado_git(sesion)["cambios"]}
+    elegidos = [a for a in archivos if a in disponibles]
+    if not elegidos or len(elegidos) != len(archivos):
+        raise GuardaError("Elige archivos de la lista de cambios (y solo de ella).")
+    sensibles = [a for a in elegidos if re.search(r"(^|/)(\.env|Local_NoGit/)|\.pem$|\.key$", a)]
+    if sensibles:
+        raise GuardaError(f"Archivos sensibles no se suben: {', '.join(sensibles)}")
+    _, antes = _git("rev-parse", "--short", "HEAD")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("add", f"git add ({len(elegidos)} archivos)")
+        code, out = _git_escribe("add", "--", *elegidos)
+        t.paso(
+            "add",
+            f"git add ({len(elegidos)} archivos)",
+            "ok" if code == 0 else "falla",
+            out.strip(),
+        )
+        if code != 0:
+            raise GuardaError(out.strip())
+        t.paso("commit", "git commit")
+        code, out = _git_escribe("commit", "-m", mensaje.strip())
+        t.paso(
+            "commit",
+            "git commit",
+            "ok" if code == 0 else "falla",
+            out.strip().splitlines()[0] if out.strip() else "",
+        )
+        if code != 0:
+            raise GuardaError(out.strip()[-400:])
+        registrar(f"commit (web): {mensaje.strip().splitlines()[0]}", sesion.ctx, "ok")
+        return {"ok": True}
+
+    return Plan(
+        "commit",
+        "Commit en tu rama",
+        Riesgo.LOCAL,
+        sesion.entorno,
+        [f"Archivos: {', '.join(elegidos)}", f"Mensaje: {mensaje.strip().splitlines()[0]}"],
+        f"git reset --soft {antes.strip()} (deshace el commit y deja los cambios)",
+        ejecutar_plan,
+    )
+
+
+def _exigir_mensajes_revisados(sesion: Sesion, revisados: bool) -> None:
+    g = inicio.git_estado(sesion.config, traer=True)
+    if (
+        g["mensajes_en_commits_nuevos"] or inicio.mensajes_nuevos(RAIZ / sesion.config["buzon"])
+    ) and not revisados:
+        raise GuardaError(
+            "Mensajes primero: hay mensajes del equipo sin revisar (en main o en tu buzón). "
+            "Revísalos y marca «Ya los revisé»."
+        )
+
+
+def plan_push(sesion: Sesion, revisados: bool) -> Plan:
+    rama = _exigir_rama_personal(sesion)
+    _exigir_mensajes_revisados(sesion, revisados)
+    _, n = _git("rev-list", "--count", f"origin/{rama}..{rama}")
+    if n.strip() in ("", "0"):
+        raise GuardaError("No hay commits sin subir.")
+    _, lista = _git("log", "--format=%h %s", f"origin/{rama}..{rama}")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("push", f"git push origin {rama}")
+        code, out = _git_escribe("push", "origin", rama)
+        t.paso(
+            "push", f"git push origin {rama}", "ok" if code == 0 else "falla", out.strip()[-300:]
+        )
+        registrar(f"push {rama} (web)", sesion.ctx, "ok" if code == 0 else out.strip()[-200:])
+        return {"ok": code == 0}
+
+    return Plan(
+        "push",
+        f"Subir {rama} a GitHub",
+        Riesgo.COMPARTIDO,
+        "GITHUB",
+        [f"{n.strip()} commits:"] + lista.strip().splitlines(),
+        "Un push no se deshace: si algo está mal, se corrige con un commit nuevo.",
+        ejecutar_plan,
+    )
+
+
+def plan_pr(sesion: Sesion, titulo: str, cuerpo: str, revisados: bool) -> Plan:
+    rama = _exigir_rama_personal(sesion)
+    _exigir_mensajes_revisados(sesion, revisados)
+    validar_mensaje_commit(titulo)
+    if _ATRIBUCION_IA.search(cuerpo):
+        raise GuardaError(
+            "La descripción tiene atribución de IA: está prohibida por la regla del equipo."
+        )
+    _, adelante = _git("rev-list", "--count", f"origin/main..origin/{rama}")
+    if adelante.strip() in ("", "0"):
+        raise GuardaError(
+            "Tu rama en GitHub no tiene commits nuevos respecto de main: haz push primero."
+        )
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("pr", "gh pr create")
+        code, out = ejecutar(
+            [
+                "gh",
+                "pr",
+                "create",
+                "--base",
+                "main",
+                "--head",
+                rama,
+                "--title",
+                titulo.strip(),
+                "--body",
+                cuerpo.strip(),
+            ],
+            timeout=90,
+        )
+        url = out.strip().splitlines()[-1] if out.strip() else ""
+        t.paso("pr", "gh pr create", "ok" if code == 0 else "falla", url)
+        registrar(f"PR creada (web): {titulo.strip()}", sesion.ctx, url)
+        return {"ok": code == 0, "url": url}
+
+    return Plan(
+        "pr",
+        "Abrir la PR hacia main",
+        Riesgo.COMPARTIDO,
+        "GITHUB",
+        [
+            f"Título: {titulo.strip()}",
+            f"{adelante.strip()} commits de {rama} → main",
+            "Descripción:",
+            *cuerpo.strip().splitlines()[:20],
+        ],
+        "gh pr close <número> (la PR se cierra sin fusionar).",
+        ejecutar_plan,
+    )
+
+
+def plan_merge(sesion: Sesion, numero: int, revisados: bool) -> Plan:
+    rama = _exigir_rama_personal(sesion)
+    _exigir_mensajes_revisados(sesion, revisados)
+    code, info = ejecutar(
+        [
+            "gh",
+            "pr",
+            "view",
+            str(int(numero)),
+            "--json",
+            "number,title,headRefName,state,mergeable,statusCheckRollup",
+        ],
+        timeout=40,
+    )
+    if code != 0:
+        raise GuardaError(f"No se encontró la PR #{numero}.")
+    pr = json.loads(info)
+    if pr["headRefName"] != rama or pr["state"] != "OPEN":
+        raise GuardaError(f"La PR #{numero} no es una PR abierta de {rama}.")
+    checks = [
+        f"{c.get('name')}: {c.get('conclusion') or c.get('status')}"
+        for c in pr.get("statusCheckRollup") or []
+    ]
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("merge", f"gh pr merge {numero} --merge")
+        code, out = ejecutar(["gh", "pr", "merge", str(int(numero)), "--merge"], timeout=120)
+        t.paso(
+            "merge",
+            f"gh pr merge {numero} --merge",
+            "ok" if code == 0 else "falla",
+            out.strip()[-300:],
+        )
+        if code != 0:
+            raise GuardaError(out.strip()[-300:])
+        t.paso("main", "Poner al día main local")
+        code, out = _git_escribe("fetch", "origin", "main:main")
+        t.paso("main", "Poner al día main local", "ok" if code == 0 else "falla")
+        t.paso("rama", f"Avance directo de {rama} y push")
+        c1, o1 = _git_escribe("merge", "--ff-only", "main")
+        c2, o2 = _git_escribe("push", "origin", rama) if c1 == 0 else (1, "")
+        t.paso(
+            "rama",
+            f"Avance directo de {rama} y push",
+            "ok" if c1 == 0 and c2 == 0 else "aviso",
+            (o1 + o2).strip()[-300:],
+        )
+        registrar(f"PR #{numero} fusionada (web)", sesion.ctx, "ok")
+        return {"ok": True}
+
+    return Plan(
+        "merge",
+        f"Fusionar la PR #{numero}",
+        Riesgo.COMPARTIDO,
+        "GITHUB",
+        [
+            f"#{numero} {pr['title']}",
+            f"Fusionable: {pr.get('mergeable')}",
+            "CI: " + (", ".join(checks) or "sin revisiones"),
+        ],
+        "git revert -m 1 <commit de fusión> en una PR nueva.",
+        ejecutar_plan,
+    )
+
+
+# ================================================================= 8 · cierre
+
+
+def tarea_cierre_estado(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    t.paso("git", "Git pendiente")
+    g = cierre.git_pendiente(sesion.config)
+    t.paso(
+        "git",
+        "Git pendiente",
+        "aviso" if g["cambios"] or g["sin_subir"] not in ("0", "?") else "ok",
+        f"{len(g['cambios'])} sin commit · {g['sin_subir']} sin subir · "
+        f"{g['adelante_de_main']} adelante de main",
+    )
+    ec2: list[dict[str, Any]] = []
+    t.paso("ec2", "EC2")
+    if sesion.verificar_aws()["ok"]:
+        ec2 = estado_ec2(sesion)
+        encendidas = [e for e in ec2 if e["estado"] == "running"]
+        t.paso(
+            "ec2",
+            "EC2",
+            "aviso" if encendidas else "ok",
+            " · ".join(
+                f"{e['nombre']} {e['estado']}" + (f" ({e['quien']})" if e["quien"] else "")
+                for e in ec2
+            ),
+        )
+    else:
+        t.paso("ec2", "EC2", "aviso", "sin sesión AWS")
+    acciones = cierre.acciones_de_hoy()
+    t.paso("acciones", "Acciones registradas hoy", "ok", f"{len(acciones)} acciones")
+    return {"git": g, "ec2": ec2, "acciones": acciones}
+
+
+def tarea_cierre_nota(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    t.paso("nota", "Completar la nota de sesión")
+    g = cierre.git_pendiente(sesion.config)
+    final = {}
+    if sesion.verificar_aws()["ok"]:
+        final = {e["entorno"]: e["estado"] for e in inicio.ec2_estado(sesion.config)}
+    acciones = cierre.acciones_de_hoy()
+    lineas = [
+        f"{datetime.now():%H:%M} cierre (consola web R4): Git {len(g['cambios'])} sin commit, "
+        f"{g['sin_subir']} sin subir, {g['adelante_de_main']} adelante de main; "
+        f"{len(acciones)} acciones registradas hoy en la consola."
+    ]
+    ruta, _ = inicio.anotar(
+        lineas, ec2_final=cierre.linea_ec2(final, sesion.config) if final else None
+    )
+    t.paso("nota", "Completar la nota de sesión", "ok", ruta.name)
+    registrar("cierre de sesión (web)", sesion.ctx, str(ruta))
+    return {
+        "nota": ruta.name,
+        "siguiente": [
+            "En Claude Code: /cierre (tablero y glosario: solo Claude Code los escribe).",
+            "En claude.ai: «actualiza tu memoria».",
+        ],
+    }
+
+
+# ================================================================= 9 · drift
+
+
+def catalogo_drift() -> list[dict[str, Any]]:
+    return [
+        {k: e.get(k, "") for k in ("id", "equipo", "tipo", "titulo", "esperado", "referencia")}
+        for e in drift.cargar()
+    ]
+
+
+def plan_drift(sesion: Sesion, ids: list[str], forzar: bool, pausar: bool) -> Plan:
+    if sesion.ctx.es_prd:
+        raise GuardaError("Las pruebas de drift solo corren en QA.")
+    sesion.requiere_aws()
+    if preauditoria.estado_ec2(sesion.ctx) != "running":
+        raise GuardaError("Se necesita la EC2 de QA encendida (el NOC y el pipeline viven ahí).")
+    catalogo = drift.cargar()
+    elegidos = [e for e in catalogo if e["id"] in set(ids)]
+    if not elegidos:
+        raise GuardaError("Elige al menos un escenario del catálogo.")
+    hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
+    cliente = _cliente_meraki() if hay_meraki else None
+    resumen = [
+        f"{e['id']} · {e['equipo']} · {e['titulo']} (esperado: {e['esperado']})" for e in elegidos
+    ]
+    resumen.append(
+        f"Modo: {'pipeline forzado (segundos)' if forzar else 'cron (métrica real, hasta 5 min)'}"
+        + (" · pausa para mirar el NOC antes de revertir" if pausar else "")
+    )
+    if hay_meraki:
+        resumen.append("Incluye Meraki: el sitio real (no tiene QA).")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        ctx = sesion.ctx
+        for e in elegidos:
+            t.paso(e["id"], f"{e['id']} · {e['titulo']}", "pendiente")
+
+        def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+            return preauditoria.ssm_ejecutar(ctx, script, intentos, "R4 prueba de drift QA")
+
+        resultados = []
+        for e in elegidos:
+            t.paso(e["id"], f"{e['id']} · {e['titulo']}", "corriendo", "inyectando…")
+
+            def pausa(r: drift.Resultado, e: dict[str, Any] = e) -> None:
+                t.paso(e["id"], "", "corriendo", f"NOC: {r.obtenido or '—'} en {r.deteccion_s} s")
+                if pausar:
+                    t.pausa(
+                        f"{e['id']}: el NOC muestra «{r.obtenido or '—'}». Míralo y pulsa "
+                        "Continuar para revertir."
+                    )
+
+            if e["tipo"] == "meraki":
+                assert cliente is not None
+                r = drift.correr_meraki(
+                    e, cliente, sesion.config["meraki"]["red_id"], ssm, pausa, forzar
+                )
+            else:
+                r = drift.correr_lab(e, ssm, pausa, forzar)
+            ok = r.veredicto.startswith("OK") and r.restaurado
+            t.paso(
+                e["id"],
+                "",
+                "ok" if ok else "falla",
+                f"{r.veredicto} · detección {r.deteccion_s} s · restaurado "
+                f"{'sí' if r.restaurado else 'NO'} ({r.restauracion_s} s)"
+                + (f" · {r.error}" if r.error else ""),
+            )
+            resultados.append(r)
+            registrar(f"drift {e['id']}: {r.veredicto} (web)", ctx, r.carpeta)
+        carpeta = drift.guardar(resultados, "pipeline forzado" if forzar else "cron (5 min)")
+        return {
+            "metricas": drift.metricas(resultados),
+            "escenarios": [{**asdict(r), "veredicto": r.veredicto} for r in resultados],
+            "carpeta": carpeta.name,
+            "sin_restaurar": [r.id for r in resultados if not r.restaurado],
+        }
+
+    return Plan(
+        "drift",
+        f"Inyectar {len(elegidos)} escenarios de drift en QA",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        resumen,
+        "Automática al final de cada escenario; en la EC2 queda "
+        "/root/drift/<id>-<fecha>/revertir.sh.",
+        ejecutar_plan,
+        datos={"escenarios": len(elegidos)},
+    )

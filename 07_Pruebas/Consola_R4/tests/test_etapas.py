@@ -238,7 +238,7 @@ def test_anotar_reemplaza_estado_ec2(tmp_path: Path) -> None:
     )
     inicio.anotar(["cierre"], tmp_path, datetime(2026, 10, 24, 19, 0), "lab: stopped · qa: stopped")
     texto = nota.read_text(encoding="utf-8")
-    assert "- cierre\n- previo" in texto
+    assert "- previo\n- cierre\n\n## Estado" in texto  # al final de la sección (cronológico)
     assert texto.endswith("## Estado de las EC2 al cerrar\n- lab: stopped · qa: stopped\n")
 
 

@@ -62,9 +62,11 @@ f["radius"] = {"hash": len(re.findall(r"Crypt-Password", auth)),
 ng = open(os.path.realpath("/etc/nginx/sites-enabled/ne-dashboard")).read()
 f["dashboard"] = {"https": "listen 443 ssl" in ng, "auth": "auth_basic " in ng,
                   "redirect": "return 301 https" in ng, "hsts": "Strict-Transport-Security" in ng}
-# Incluye el archivo rotado: justo después de la rotación el actual casi no tiene líneas.
+# Incluye el archivo rotado anterior (messages.1 o, con dateext, messages-AAAAMMDD sin comprimir):
+# justo después de la rotación el actual casi no tiene líneas.
 LOGS = "/opt/netenforcer/lab/syslog/logs"
-logs = sh(f"cd {LOGS} && cat messages.1 messages 2>/dev/null | tail -n 20000")
+logs = sh(f"cd {LOGS} && cat $(ls -tr messages.1 messages-2* messages 2>/dev/null | grep -v gz "
+          "| tail -n 2) 2>/dev/null | tail -n 20000")
 f["syslog"] = {"origenes": sorted(set(re.findall(r"^\w{3}\s+\d+ [\d:]+ (\S+)", logs, re.M)))}
 try:
     st = os.stat("/etc/netenforcer/secretos.env")
