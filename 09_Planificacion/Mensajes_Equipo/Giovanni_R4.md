@@ -248,3 +248,58 @@ Saludos,
 ---
 
 *Fin del mensaje 6.*
+
+---
+
+## Mensaje 7 — Aviso: force-push de `main` + evidencia GH-01 + Co-authored restantes
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-27 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Reescritura de `main` avisada al equipo; 12 trailers Claude; GH-01 para el 30/10 |
+
+### Hola Giovanni
+
+Confirmo el hallazgo de auditoría y dejo constancia en buzón (antes faltaba el aviso).
+
+### Hecho el 27/10
+
+- Se reescribió `main` (force-push) para eliminar `Co-authored-by: Cursor`.
+- Regla + hook local para que no vuelva a entrar Cursor en commits nuevos.
+- Aviso escrito hoy en buzones de Constanza (Msg 11), Isidora (Msg 13) y este.
+- WhatsApp: Cristian lo manda al grupo (no fusiones/push hasta alinear).
+
+### Impacto en ramas
+
+Cualquier rama creada antes del rewrite (`r1/...`, `r3/...`, `r4/...`) debe
+`fetch` + `rebase origin/main` (o reset de `main` local). Tus ramas
+`r4/auditoria-*`, `r4/giovanni`, etc. incluidas.
+
+### Los 12 Co-authored-by que siguen
+
+Son **Claude / Anthropic**, no Cursor (Cursor = 0 en `origin/main` tras el rewrite):
+
+| Cantidad | Trailer |
+|----------|---------|
+| 5 | Claude Opus 5.5 |
+| 3 | Claude Sonnet 5.5 |
+| 2 | Claude Sonnet 5 |
+| 2 | Claude Sonnet 4.6 |
+
+Otro rewrite para quitarlos **otra vez** rompe a todo el equipo. Propongo decidir
+el 30/10: ¿strip + aviso, o aceptar histórico y solo bloquear trailers nuevos?
+
+### Evidencia GH-01 (`main` sin protección)
+
+Este force-push es evidencia viva del control **GH-01**: en repo privado sin
+protección de rama, cualquiera con write puede reescribir `main`. Agenda 30/10:
+Student Pack / Pro + branch protection (PR obligatoria, sin force-push a `main`).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 7.*

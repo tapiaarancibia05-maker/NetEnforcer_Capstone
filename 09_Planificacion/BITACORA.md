@@ -2169,6 +2169,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Verificado en lab: solo eth1 DOWN; API ya reportaba el resto `up`.
   Commit `d4ee21c` en `main`; desplegado en sandbox QA (`index.html` + `/noc/`).
 
+### 2026-10-27 — Aviso de equipo: reescritura de `main` (respuesta a auditoría)
+- **Fase:** 7 — Testing + cierre / gobierno Git
+- **Qué:** Mensajes nuevos en buzones R1/R3/R4 avisando el force-push de `main`
+  (alinear clones/ramas; no push/merge con historial viejo). Se confirma: 0
+  trailers Cursor en `origin/main`; quedan 12 `Co-authored-by` de Claude
+  (Anthropic). Evidencia para GH-01 (main sin protección) en reunión 30/10.
+- **Por qué:** la auditoría señaló que faltó el aviso en buzón y el impacto en
+  ramas (p. ej. PR #22 / `r3/*`).
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4}.md`; bitácora.
+- **Notas:** WhatsApp al grupo lo envía Cristian. No se hace un segundo rewrite
+  de los trailers Claude sin acuerdo del equipo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

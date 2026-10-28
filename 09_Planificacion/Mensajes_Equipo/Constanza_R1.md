@@ -605,3 +605,62 @@ LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = produc
 ---
 
 *Fin del mensaje 10.*
+
+---
+
+## Mensaje 11 — Aviso: se reescribió el historial de `main` (force-push)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-27 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `main` cambió de SHAs — no fusiones ni hagas push sobre la copia vieja |
+
+### Hola Constanza
+
+El 27/10 se **reescribió** el historial de `main` en GitHub (force-push) para quitar
+trailers `Co-authored-by: Cursor` de commits anteriores. Los mensajes y el contenido
+siguen; **cambian los hashes (SHA)** de casi todos los commits de `main`.
+
+### Qué implica para ti
+
+- Cualquier rama o clone creado **antes** del force-push ya no encaja limpio con
+  `origin/main` (p. ej. `r1/constanza-fix-peer-ip` / PR #22, aunque esté cerrada).
+- **No hagas** `git push` ni merges contra `main` con el historial viejo: puede
+  reintroducir commits duplicados o fallar el fast-forward.
+
+### Cómo alinearte (en tu PC)
+
+```text
+git fetch origin
+git checkout main
+git reset --hard origin/main
+```
+
+Si tienes trabajo en una rama feature que partió del `main` viejo:
+
+```text
+git fetch origin
+git checkout TU-RAMA
+git rebase origin/main
+```
+
+(Si el rebase pide force-push de **tu** rama: `git push --force-with-lease` solo de
+esa rama, nunca de `main`.)
+
+### WhatsApp
+
+Mismo aviso por el grupo: no fusiones ni pushes a `main` hasta alinear.
+
+### Contexto auditoría (30/10)
+
+Esto fue posible porque `main` **no tiene protección** contra push forzado
+(control GH-01). Lo vemos en la reunión del 30/10.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 11.*

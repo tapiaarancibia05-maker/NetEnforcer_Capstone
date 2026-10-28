@@ -780,3 +780,63 @@ LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = produc
 ---
 
 *Fin del mensaje 12.*
+
+---
+
+## Mensaje 13 — Aviso: se reescribió el historial de `main` (force-push)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-27 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `main` cambió de SHAs — alinea tu PC y ramas (`r3/...`) antes de push |
+
+### Hola Isidora
+
+El 27/10 se **reescribió** el historial de `main` en GitHub (force-push) para quitar
+trailers `Co-authored-by: Cursor`. El código y los mensajes de commit se conservan;
+cambian los **hashes (SHA)**.
+
+### Qué implica para ti
+
+- Tus ramas (p. ej. `r3/isidora-dashboard-acciones`, `r3/isidora-mensaje-giovanni`)
+  y cualquier clone local de antes del cambio **quedan desfasados** respecto a
+  `origin/main`.
+- Si haces push o abres PR sin realinear, Git puede mezclar historial viejo y nuevo.
+
+### Cómo alinearte (VS Code / terminal)
+
+```text
+git fetch origin
+git checkout main
+git reset --hard origin/main
+```
+
+Trabajo en tu rama:
+
+```text
+git fetch origin
+git checkout TU-RAMA
+git rebase origin/main
+```
+
+Si hace falta publicar la rama rebasada: `git push --force-with-lease` **solo** de
+tu rama `r3/...`, nunca de `main`.
+
+### Nota sobre Co-authored-by
+
+En `main` ya no hay trailers de **Cursor**. Sí quedan ~12 de **Claude** (Anthropic)
+en commits antiguos (herramientas distintas). No hace falta que los toques ahora;
+lo vemos en la reunión del 30/10 junto con protección de `main` (GH-01).
+
+### WhatsApp
+
+Mismo aviso por el grupo antes de fusionar o pushear.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 13.*
