@@ -369,22 +369,22 @@ def sot_history_cmd(limit: int, host_filter: str | None) -> None:
 @cli.command("meraki-remote-ip")
 @click.option(
     "--org-id",
-    default="1795736",
+    default="1799265",
     show_default=True,
-    help="Organization ID de Meraki (DuocUC).",
+    help="Organization ID de Meraki (Net_EnforcerDuoc_2).",
 )
 @click.option(
     "--network-id",
-    default="N_3893924827815219885",
+    default="L_3893924827815216515",
     show_default=True,
-    help="Network ID de NetEnforcer_Duoc.",
+    help="Network ID de Net_EnforcerDuoc_2.",
 )
 def meraki_remote_ip_cmd(org_id: str, network_id: str) -> None:
     """Imprime la IP pública activa del MX (uplink) para el peer IPsec.
 
     Args:
         org_id: Organización Meraki.
-        network_id: Red del lab AFP Uno / Duoc.
+        network_id: Red del lab AFP Uno / Duoc (Net_EnforcerDuoc_2).
     """
     from netenforcer.extractor.meraki import MerakiApiError, MerakiDashboard, fetch_mx_public_ip
 
