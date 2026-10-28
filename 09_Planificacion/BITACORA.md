@@ -2181,6 +2181,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** WhatsApp al grupo lo envía Cristian. No se hace un segundo rewrite
   de los trailers Claude sin acuerdo del equipo.
 
+### 2026-10-27 — Mensaje 16 a Cristian: regla de Git para Cursor y protección de main
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 16 en `Cristian_R2.md` con la regla propuesta `.cursor/rules/git-flujo-equipo.mdc`
+  (nada de commit ni push directo a `main`, nada de reescribir historia publicada ni force push en
+  `main` o `qa/sot`, mostrar y confirmar antes de cada push, sin atribución de IA) y la propuesta de
+  activar la protección de `main` el 30/10 (PR obligatoria, push forzado bloqueado; cierra GH-01).
+  Mensaje 7 de Cristian (aviso del force-push) marcado como leído.
+- **Por qué:** el 27/10 hubo 7 push directos a `main` sin PR y un push forzado a `main` y `qa/sot`
+  que dejó sin relación con `main` las copias y ramas del equipo; las reglas de Cursor no lo
+  prohibían y `main` no tiene protección.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`; bitácora.
+- **Notas:** `r4/giovanni` se alineó con la historia nueva (respaldo local en
+  `Local_NoGit/R4/respaldos/`) y se sube con `--force-with-lease` por única vez, solo en esa rama.
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -257,7 +257,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Reescritura de `main` avisada al equipo; 12 trailers Claude; GH-01 para el 30/10 |
 
 ### Hola Giovanni
