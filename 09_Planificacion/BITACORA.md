@@ -2484,13 +2484,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   deploy/fix cargan secretos.env y sustituyen el default. AWS-01: SG lab
   IPsec solo MX, sin HTTP 80 abierto al mundo. AWS-04 Flow Logs ACTIVE,
   AWS-07 password policy IAM, AWS-12 budget mensual. Repo: CODEOWNERS +
-  `.secrets.baseline` en rama `r2/audit-cierre-2026-10-28`.
+  `.secrets.baseline` en rama `r2/audit-cierre-2026-10-28` (PR **#36**).
 - **Por qué:** respuesta al informe QA 2026-10-28 de Giovanni (ítems R2).
 - **Archivos:** `CODEOWNERS`, `.secrets.baseline`, `deploy-lab-merged-ec2.sh`,
   `fix-merged-lab-ec2.sh`, plan Auditoria, bitácora; cambios AWS en cuenta
   (no Git).
 - **Notas:** pendiente email en Budgets 40/80 %; MFA/GH-01/keys/GuardDuty;
-  repetir RAD-01 en lab canónico al encenderlo. No push aún.
+  repetir RAD-01 en lab canónico al encenderlo.
+
+### 2026-10-28 — Msg 11 Giovanni: respuesta formal a auditoría QA
+- **Fase:** coordinación / seguridad
+- **Qué:** Mensaje 11 en buzón R4 con tabla de hallazgos R2 cerrados,
+  PR #36 y pendientes de equipo (MFA, GH-01, GuardDuty, email Budgets).
+- **Por qué:** Giovanni necesita trazabilidad de qué se corrigió tras su
+  informe del 28-10.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
 ## Historial de fases (marcar al completar)
 

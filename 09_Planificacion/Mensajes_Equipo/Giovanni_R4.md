@@ -468,39 +468,56 @@ Saludos,
 
 ---
 
-## Mensaje 11 — Cierre lote 1 hallazgos R2 (auditoría 2026-10-28)
+## Mensaje 11 — Respuesta R2 a auditoría QA 2026-10-28
 
 | Campo | Valor |
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
 | **Estado** | `nuevo` |
-| **Asunto** | SYS-02 / RAD-01 / AWS-01·04·07·12 + CODEOWNERS / baseline en PR |
+| **Asunto** | Respuesta a tu auditoría QA — cierre lote 1 (R2) |
 
 ### Hola Giovanni
 
-Empecé el cierre de mis ítems del informe QA `auditoria_2026-10-28`.
-
-### Ya aplicado (cuenta / sandbox)
-
-| ID | Resultado |
-|----|-----------|
-| SYS-02 | FP: existe `/etc/logrotate.d/netenforcer-syslog` con `rotate 90` |
-| RAD-01 | `testing123` activo = NONE en contenedor radius; secret solo en EC2 |
-| AWS-01 | SG lab: UDP 500/4500 solo al WAN MX; sin 80 a internet |
-| AWS-04 | Flow Logs `fl-0ea862831cc0f80ea` ACTIVE |
-| AWS-07 | Password policy IAM 14+ / complejidad / 90d |
-| AWS-12 | Budget `NetEnforcer-Creditos` 100 USD/mes (falta email alertas 40/80) |
-
-### En rama (aún sin merge)
-
-`r2/audit-cierre-2026-10-28`: `.github/CODEOWNERS`, `.secrets.baseline`,
-scripts deploy/fix con sustitución de `testing123`, plan en
+Gracias por el informe `auditoria_2026-10-28_2008_QA`. Este mensaje es la
+**respuesta formal de R2** a los hallazgos que me tocan. Plan detallado en
 `09_Planificacion/Auditoria/2026-10-28_Plan_Cierre_R2.md`.
 
-### Sigue pendiente (equipo / dueño)
+Código / docs en PR **#36**:
+https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/36
+(rama `r2/audit-cierre-2026-10-28`).
 
-MFA consola, rotación keys, GH-01 protección `main`, GuardDuty (créditos).
+### Cerrado en sandbox / cuenta AWS
+
+| ID | Severidad (informe) | Qué hice |
+|----|---------------------|----------|
+| **SYS-02** | (logrotate) | **Falso positivo.** Ya estaba `/etc/logrotate.d/netenforcer-syslog` con `daily` + `rotate 90`. El scanner buscaba otro nombre de archivo. |
+| **RAD-01** | Alta | Roté `NE_RADIUS_SECRET` en `/etc/netenforcer/secretos.env` (no va a Git). Actualicé `clients.lab.conf` en host + contenedor `clab-netenforcer-dev-radius`. Verificado: **ninguna línea activa** con `testing123`. Scripts `deploy-lab-merged-ec2.sh` / `fix-merged-lab-ec2.sh` cargan el secret y sustituyen el default de fábrica en cada redeploy. |
+| **AWS-01** | Alta | SG lab `sg-075ba623ce876bced`: UDP **500/4500** solo al WAN del MX; revocado `0.0.0.0/0`. También quité TCP **80** abierto a internet (queda solo IP acotada si aplica). |
+| **AWS-04** | Media | VPC Flow Logs **ACTIVE** (`fl-0ea862831cc0f80ea`) → CloudWatch `/netenforcer/vpc-flow-logs`, retención 90 días. Rol IAM `NetEnforcerVPCFlowLogs`. |
+| **AWS-07** | Media | Política de contraseñas IAM: largo mín. **14**, complejidad, caducidad **90** días, no reutilizar las últimas **5**. |
+| **AWS-12** | Baja | Budget `NetEnforcer-Creditos` **100 USD/mes**. Falta que me pases (o confirmemos) un **correo** para alertas al **40 %** y **80 %**. |
+
+### En la PR #36 (GitHub)
+
+| ID | Qué |
+|----|-----|
+| **GH-06** | `.github/CODEOWNERS` por rol (R1–R4 + default R2). |
+| **GH-05 / GH-08** | `.secrets.baseline` (62 coincidencias registradas; la mayoría base64 en `ssm-sync-app-code-*.json`). |
+| Docs | Plan de cierre + esta bitácora de respuesta + Msg 11. |
+
+### Aún pendiente (no es solo R2 o requiere decisión)
+
+| ID | Quién / nota |
+|----|----------------|
+| **AWS-09** MFA consola | Equipo (Constanza, Isidora, usuario Cursor). |
+| **AWS-10 / AWS-11** keys >90d | Rotar/documentar key de `cristian`; operar con perfil `cursor`. |
+| **GH-01** protección `main` | Dueño del repo (GitHub Pro / Student Pack). |
+| **AWS-06** GuardDuty | Riesgo aceptado si el plan de créditos no lo cubre — lo vemos el 30-10. |
+| RAD-01 en **lab canónico** | `netenforcer-lab` estaba stopped; al encenderlo hay que redeploy/fix AAA con el mismo criterio. |
+
+Cuando re-ejecutes la auditoría en QA, SYS-02 / RAD-01 / AWS-01·04·07 deberían
+bajar o quedar en OK; GH-06 y baseline aparecen tras merge de la **#36**.
 
 Saludos,
 **Cristian (R2)**
