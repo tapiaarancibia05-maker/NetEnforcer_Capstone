@@ -688,8 +688,14 @@ def _load_dynamic_meraki_nodes(
         serial_to_id[serial.upper()] = node_id
         if node_id in existing_ids:
             continue
-        kind = "meraki-switch" if model.startswith("MS") else "meraki"
-        if model.upper().startswith("MX"):
+        model_u = model.upper()
+        if model_u.startswith("MS"):
+            kind = "meraki-switch"
+        elif model_u.startswith("MR") or model_u.startswith("CW"):
+            kind = "meraki-ap"
+        else:
+            kind = "meraki"
+        if model_u.startswith("MX"):
             mx_ids.append(node_id)
         nodes.append(
             {
@@ -865,7 +871,9 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     running_map: dict[str, bool | None] = {}
     for meta in _all_nodes:
         node_id = meta["id"]
-        if meta.get("kind") in ("meraki", "meraki-switch"):
+        kind = meta.get("kind")
+        if kind in ("meraki", "meraki-switch", "meraki-ap"):
+            # Meraki físico: no hay contenedor. El estado Online/Offline va en driftStatus.
             running_map[node_id] = True
         else:
             running_map[node_id] = _docker_running(f"{_CLAB_PREFIX}-{node_id}")
@@ -929,7 +937,9 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
         node_id = meta["id"]
         running = running_map[node_id]
         container = (
-            None if meta.get("kind") in ("meraki", "meraki-switch") else f"{_CLAB_PREFIX}-{node_id}"
+            None
+            if meta.get("kind") in ("meraki", "meraki-switch", "meraki-ap")
+            else f"{_CLAB_PREFIX}-{node_id}"
         )
 
         mon = monitored.get(node_id)
@@ -942,7 +952,12 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
             last_check = None
             ip = meta["mgmt"]
 
-        if running is True:
+        # AP: nunca «unmonitored» en el chip — solo online/offline.
+        if meta.get("kind") == "meraki-ap":
+            if drift_status not in ("online", "offline"):
+                drift_status = "offline"
+            health = "up" if drift_status == "online" else "down"
+        elif running is True:
             health = "up"
         elif running is False:
             health = "down"

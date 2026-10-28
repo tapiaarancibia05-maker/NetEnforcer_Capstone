@@ -1,7 +1,8 @@
-"""Rollback de lab FRR/fw: reaplica la SoT al equipo (docker exec).
+"""Rollback de lab FRR/fw y Meraki MS: reaplica la SoT al equipo.
 
-Fase 6 — remediación manual desde el dashboard. No usa frrinit ni
-``docker restart`` (rompen veths de containerlab): copia SoT + ``vtysh -b``.
+Fase 6 — remediación manual desde el dashboard. FRR/fw: docker exec + ``vtysh -b``
+(sin frrinit ni ``docker restart``). Meraki: Dashboard API (puertos MS); los hijos
+``meraki-<serial>`` usan la SoT canónica ``meraki``.
 """
 
 from __future__ import annotations
@@ -16,6 +17,11 @@ from netenforcer.config.settings import Settings, get_settings
 from netenforcer.config.sot_registry import get_entry
 from netenforcer.diff_engine.compare import compare_configs
 from netenforcer.extractor.docker_exec import extract_via_docker
+from netenforcer.remediacion.meraki_rollback import (
+    apply_meraki_sot,
+    is_meraki_host_id,
+    sot_host_for,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +183,9 @@ def rollback_host(
     if len(reason.strip()) < 10:
         raise RollbackError("La nota debe tener al menos 10 caracteres")
 
-    entry = get_entry(host_id)
+    # Hijos Meraki (meraki-<serial>) → SoT canónica ``meraki``.
+    registry_id = sot_host_for(host_id)
+    entry = get_entry(registry_id, settings)
     if entry is None:
         raise RollbackError(f"Host '{host_id}' sin entrada SoT")
     sot_path = entry.resolve(settings)
@@ -197,13 +205,24 @@ def rollback_host(
         )
 
     kind = entry.kind
+    detail = ""
     try:
         if kind == "frr":
             _apply_frr_sot(host_id, sot_path)
         elif kind == "iptables":
             _apply_iptables_sot(host_id, sot_path)
+        elif kind == "meraki" and is_meraki_host_id(host_id):
+            running_path = settings.extracted_configs_dir / "meraki" / "latest.txt"
+            if not running_path.is_file():
+                raise RollbackError("Sin extract Meraki; corre el pipeline antes del rollback")
+            detail = apply_meraki_sot(
+                host_id,
+                sot_path.read_text(encoding="utf-8"),
+                running_path.read_text(encoding="utf-8"),
+                settings=settings,
+            )
         else:
-            raise RollbackError(f"Rollback no soportado para kind={kind} (lab FRR/fw)")
+            raise RollbackError(f"Rollback no soportado para kind={kind} (lab FRR/fw/Meraki MS)")
     except RollbackError:
         raise
     except Exception as exc:  # noqa: BLE001 — se traduce a error de negocio
@@ -212,27 +231,33 @@ def rollback_host(
 
     # Re-extract para verificar Y para que el dashboard deje de leer el extract viejo.
     running: str | None = None
+    diff = None
     try:
-        if kind == "frr":
+        if kind == "meraki":
+            # El extract fresco lo hace ``apply_rollback`` vía ``run_pipeline``.
+            ver_status = "pending_pipeline"
+        elif kind == "frr":
             running = extract_via_docker(
                 f"{_CLAB_PREFIX}-{host_id}",
                 ["vtysh", "-c", "show running-config"],
             )
+            sot_text = sot_path.read_text(encoding="utf-8")
+            diff = compare_configs(host_id, sot_text, running, kind=kind)
+            ver_status = "sync" if not diff.has_drift else "drift"
         else:
             running = extract_via_docker(
                 f"{_CLAB_PREFIX}-{host_id}",
                 ["iptables-save", "-t", "filter"],
             )
-        sot_text = sot_path.read_text(encoding="utf-8")
-        diff = compare_configs(host_id, sot_text, running, kind=kind)
-        ver_status = "sync" if not diff.has_drift else "drift"
+            sot_text = sot_path.read_text(encoding="utf-8")
+            diff = compare_configs(host_id, sot_text, running, kind=kind)
+            ver_status = "sync" if not diff.has_drift else "drift"
     except Exception as exc:  # noqa: BLE001
         logger.warning("Verificación post-rollback incompleta: %s", exc)
         ver_status = "unknown"
-        diff = None
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    if running:
+    if running and kind != "meraki":
         try:
             out_dir = settings.extracted_configs_dir
             out_dir.mkdir(parents=True, exist_ok=True)
@@ -251,6 +276,8 @@ def rollback_host(
         ver_status,
         audit_id,
     )
+    if not detail and diff is not None:
+        detail = f"cambios_restantes={len(diff.changes)}"
     return RollbackResult(
         host_id=host_id,
         status="applied",
@@ -259,5 +286,5 @@ def rollback_host(
         operator=operator.strip(),
         reason=reason.strip(),
         verification_status=ver_status,
-        detail="" if diff is None else f"cambios_restantes={len(diff.changes)}",
+        detail=detail,
     )

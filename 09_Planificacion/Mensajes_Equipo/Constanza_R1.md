@@ -720,3 +720,42 @@ Saludos,
 ---
 
 *Fin del mensaje 12.*
+
+---
+
+## Mensaje 13 — Cierre 28/10 noche: AP Online/Offline + rollback Meraki MS
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (noche) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Complemento Msg 12 — APs, remediación Meraki y apagado sandbox |
+
+### Hola Constanza
+
+Cierre de la misma jornada (Msg 12). Lo nuevo:
+
+1. **AP de laboratorio** (`NE-LAB-AP1-P1` / `NE-LAB-AP2-P2`) — ya **no** van a
+   la SoT ni generan drift. En topología muestran **ONLINE / OFFLINE** (estado
+   Meraki), no «SIN SoT».
+2. **Rollback de Perimetral (MS)** — el id `meraki-<serial>` ahora mapea a la
+   SoT `meraki` y reaplica `switch-port` por Dashboard API (probado: shutdown
+   puerto 2 → rollback → enabled).
+3. **Tras cualquier rollback** el motor corre extract+diff de **todos** los
+   hosts (pipeline sin atribución) antes de responder al dashboard.
+4. Código en `main` + republicado en **sandbox**; al terminar esta sesión se
+   **apagó** `netenforcer-sandbox` (lab ya estaba stopped).
+
+### Para ti
+
+- Los AP siguen alimentados por 12 V (MS120 sin PoE); el “offline” tras un
+  shutdown del puerto 2 del MS es esperado.
+- Si regeneras clab/db-sot, no hace falta inventariar los AP en Git.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 13.*

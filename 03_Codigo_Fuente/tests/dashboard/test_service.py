@@ -229,3 +229,48 @@ def test_host_frr_expone_sot_lines_aunque_no_haya_extract(tmp_path: Path) -> Non
     assert device.status == "no-data"
     assert any("hostname r1" in line for line in device.sot_lines)
     assert device.running_lines == []
+
+
+def test_meraki_ap_solo_online_offline_sin_sot(tmp_path: Path) -> None:
+    """AP (MR) no se versiona en SoT: estado Online/Offline y sin diff."""
+    settings = _build_settings(tmp_path)
+    meraki_sot = settings.sot_root / "meraki"
+    meraki_sot.mkdir()
+    (meraki_sot / "netenforcer_duoc.txt").write_text(
+        "organization Demo\n"
+        "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA\n"
+        "network Lab\n"
+        "vlan 1\n"
+        " name Default\n",
+        encoding="utf-8",
+    )
+    extracted = settings.extracted_configs_dir / "meraki"
+    extracted.mkdir()
+    (extracted / "latest.txt").write_text(
+        "organization Demo\n"
+        "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA\n"
+        "device AP1 model MR42 serial Q2XX-AP01-AP01\n"
+        "network Lab\n"
+        "vlan 1\n"
+        " name Default\n",
+        encoding="utf-8",
+    )
+    (extracted / "latest.json").write_text(
+        '{"organizations":[{"devices":['
+        '{"serial":"Q2XX-AP01-AP01","model":"MR42","name":"AP1","status":"online"},'
+        '{"serial":"Q2JN-AAAA-AAAA","model":"MX100","name":"MX PRIMARY","status":"online"}'
+        "]}]}",
+        encoding="utf-8",
+    )
+
+    ap = get_device("meraki-q2xx-ap01-ap01", settings)
+    assert ap is not None
+    assert ap.role == "AP"
+    assert ap.status == "online"
+    assert ap.diff == []
+    assert ap.sot_lines == []
+
+    # El AP nuevo no pone en drift a la red agregada ``meraki``.
+    net = get_device("meraki", settings)
+    assert net is not None
+    assert net.status == "sync"

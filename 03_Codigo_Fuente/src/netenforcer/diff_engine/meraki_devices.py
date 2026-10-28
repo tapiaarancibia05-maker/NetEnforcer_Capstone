@@ -170,9 +170,46 @@ def meraki_role_for_model(model: str) -> str:
         return "MS"
     if upper.startswith("MX"):
         return "MX"
-    if upper.startswith("MR"):
-        return "MR"
+    if upper.startswith("MR") or upper.startswith("CW"):
+        return "AP"
     return upper[:4] if upper else "MERAKI"
+
+
+def is_meraki_access_point(model: str) -> bool:
+    """True si el modelo es un AP (MR / CW): solo presencia Online/Offline, sin SoT.
+
+    Args:
+        model: Modelo Meraki (``MR42``, ``CW9166I``, …).
+
+    Returns:
+        True para access points; False para MX/MS u otros.
+    """
+    upper = (model or "").strip().upper()
+    return upper.startswith("MR") or upper.startswith("CW")
+
+
+def _device_line_model(line: str) -> str | None:
+    """Modelo de una línea ``device … model … serial …``, o None."""
+    match = _DEVICE_RE.match(line.strip())
+    return match.group("model").strip() if match else None
+
+
+def strip_meraki_ap_device_lines(lines: list[str]) -> list[str]:
+    """Quita líneas ``device`` de AP del snapshot (no forman parte de la SoT).
+
+    Args:
+        lines: Snapshot Meraki normalizado.
+
+    Returns:
+        Mismas líneas sin registros de access point.
+    """
+    out: list[str] = []
+    for line in lines:
+        model = _device_line_model(line)
+        if model is not None and is_meraki_access_point(model):
+            continue
+        out.append(line)
+    return out
 
 
 def devices_by_serial(lines: list[str]) -> dict[str, MerakiDevice]:
@@ -188,15 +225,23 @@ def new_devices_vs_sot(sot_lines: list[str], extract_lines: list[str]) -> list[M
         extract_lines: Extract Meraki normalizado.
 
     Returns:
-        Equipos nuevos (orden del extract).
+        Equipos nuevos (orden del extract). Los AP se omiten: no se registran en SoT.
     """
     approved = devices_by_serial(sot_lines)
-    return [d for d in parse_meraki_devices(extract_lines) if d.serial.upper() not in approved]
+    return [
+        d
+        for d in parse_meraki_devices(extract_lines)
+        if d.serial.upper() not in approved and not is_meraki_access_point(d.model)
+    ]
 
 
 def missing_devices_vs_extract(
     sot_lines: list[str], extract_lines: list[str]
 ) -> list[MerakiDevice]:
-    """Dispositivos en SoT que ya no aparecen en el extract."""
+    """Dispositivos en SoT que ya no aparecen en el extract (sin AP)."""
     current = devices_by_serial(extract_lines)
-    return [d for d in parse_meraki_devices(sot_lines) if d.serial.upper() not in current]
+    return [
+        d
+        for d in parse_meraki_devices(sot_lines)
+        if d.serial.upper() not in current and not is_meraki_access_point(d.model)
+    ]

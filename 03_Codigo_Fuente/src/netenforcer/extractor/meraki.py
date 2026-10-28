@@ -39,7 +39,7 @@ class MerakiApiError(RuntimeError):
 
 
 class MerakiDashboard:
-    """Cliente mínimo de `GET` sobre `api.meraki.com`, respetuoso del límite de la org.
+    """Cliente mínimo GET/PUT sobre `api.meraki.com`, respetuoso del límite de la org.
 
     Meraki permite 10 solicitudes/s por organización, compartidas por todas las aplicaciones
     (pipeline, NOC, consola R4, recolector de eventos). Por eso el cliente limita su ritmo
@@ -143,6 +143,45 @@ class MerakiDashboard:
                 logger.info("Meraki omitido %s (HTTP %s)", path, exc.status)
                 return None
             raise
+
+    def put(self, path: str, body: dict[str, Any]) -> Any:
+        """PUT JSON (p. ej. actualizar puerto de switch).
+
+        Args:
+            path: Ruta relativa (`/devices/{serial}/switch/ports/{portId}`).
+            body: Cuerpo parcial; Meraki solo cambia los campos enviados.
+
+        Returns:
+            JSON de respuesta.
+
+        Raises:
+            MerakiApiError: Si la API responde 4xx/5xx (salvo 429 reintentado).
+        """
+        url = path if path.startswith("http") else f"{self._base}{path}"
+        for attempt in range(1, self._max_attempts + 1):
+            if self.requests_made >= self._max_requests:
+                raise MerakiApiError(
+                    f"Meraki: tope de {self._max_requests} solicitudes por corrida alcanzado",
+                    status=429,
+                )
+            self._esperar_turno()
+            self.requests_made += 1
+            response = self._session.put(url, json=body, timeout=self._timeout)
+            if response.status_code == 429 and attempt < self._max_attempts:
+                base = float(response.headers.get("Retry-After", "1") or 1)
+                wait = min(base * 2 ** (attempt - 1) + random.uniform(0, 0.5), 60.0)
+                logger.warning("Meraki PUT 429, esperando %.1fs (intento %s)", wait, attempt)
+                self._sleep(wait)
+                continue
+            if response.status_code >= 400:
+                raise MerakiApiError(
+                    f"Meraki HTTP {response.status_code} en {url.split('?')[0]}",
+                    status=response.status_code,
+                )
+            if not response.content:
+                return None
+            return response.json()
+        raise MerakiApiError(f"Meraki PUT sin respuesta valida en {url.split('?')[0]}", status=429)
 
     def _esperar_turno(self) -> None:
         """Espacia las solicitudes para no pasar de `max_rps`."""
@@ -348,6 +387,16 @@ def collect_snapshot(
         org_id = str(org["id"])
         networks = client.get(f"/organizations/{org_id}/networks")
         devices = client.get(f"/organizations/{org_id}/devices")
+        # Estado Online/Offline (sobre todo AP): no entra al diff de config.
+        status_by_serial: dict[str, str] = {}
+        raw_statuses = client.get_optional(f"/organizations/{org_id}/devices/statuses")
+        if isinstance(raw_statuses, list):
+            for item in raw_statuses:
+                if not isinstance(item, dict):
+                    continue
+                serial = str(item.get("serial") or "").strip()
+                if serial:
+                    status_by_serial[serial.upper()] = str(item.get("status") or "").strip().lower()
         appliances = []
         for network in networks:
             products = network.get("productTypes") or []
@@ -434,6 +483,9 @@ def collect_snapshot(
                         "name": device.get("name"),
                         "networkId": device.get("networkId"),
                         "firmware": device.get("firmware"),
+                        "status": status_by_serial.get(
+                            str(device.get("serial") or "").upper(), ""
+                        ),
                     }
                     for device in devices
                 ],
@@ -456,14 +508,32 @@ def _config_view(snapshot: dict[str, Any]) -> dict[str, Any]:
         snapshot: Salida de `collect_snapshot`.
 
     Returns:
-        Solo dispositivos y config de appliances.
+        Solo dispositivos y config de appliances. Los AP (MR/CW) y el campo
+        ``status`` Online/Offline no entran: no son Source of Truth.
     """
+    from netenforcer.diff_engine.meraki_devices import is_meraki_access_point
+
     orgs = []
     for org in snapshot.get("organizations", []):
+        devices_cfg: list[dict[str, Any]] = []
+        for device in org.get("devices") or []:
+            if not isinstance(device, dict):
+                continue
+            if is_meraki_access_point(str(device.get("model") or "")):
+                continue
+            devices_cfg.append(
+                {
+                    "serial": device.get("serial"),
+                    "model": device.get("model"),
+                    "name": device.get("name"),
+                    "networkId": device.get("networkId"),
+                    "firmware": device.get("firmware"),
+                }
+            )
         orgs.append(
             {
                 "id": org.get("id"),
-                "devices": org.get("devices"),
+                "devices": devices_cfg,
                 "appliance_networks": org.get("appliance_networks"),
                 "third_party_vpn_peers": org.get("third_party_vpn_peers"),
             }
@@ -768,8 +838,10 @@ def text_diff(approved: str, current_text: str) -> str:
     Returns:
         Diff unificado, o cadena vacía si las líneas coinciden.
     """
-    old_lines = normalize_config(approved, kind="meraki")
-    new_lines = normalize_config(current_text, kind="meraki")
+    from netenforcer.diff_engine.meraki_devices import strip_meraki_ap_device_lines
+
+    old_lines = strip_meraki_ap_device_lines(normalize_config(approved, kind="meraki"))
+    new_lines = strip_meraki_ap_device_lines(normalize_config(current_text, kind="meraki"))
     if old_lines == new_lines:
         return ""
     return "\n".join(

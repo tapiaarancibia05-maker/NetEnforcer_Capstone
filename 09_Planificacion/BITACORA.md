@@ -2339,6 +2339,61 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Isidora_R3.md`,
   `Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — T4 aparcada: atribución por línea = próxima sesión
+- **Fase:** 5 — Atribución / API
+- **Qué:** En `TAREAS_R2_Cristian.md`, T4 queda como tarea activa de la
+  próxima sesión (API `changes[]` por línea de drift).
+- **Por qué:** cerrar la sesión de hoy sin perder el hilo del backlog R2.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`; bitácora.
+
+### 2026-10-28 — Meraki AP: solo Online/Offline (sin SoT)
+- **Fase:** 5 — Motor / dashboard
+- **Qué:** Los AP (MR/CW) dejan de compararse contra la SoT y de generar
+  drift. El extract guarda `status` de la API; el hijo muestra `online` /
+  `offline`. Las líneas `device` de AP se omiten del diff de red.
+- **Por qué:** los AP de laboratorio no se versionan en Git; solo importa
+  presencia en la red Meraki.
+- **Archivos:** `meraki_devices.py`, `extractor/meraki.py`, `dashboard/service.py`,
+  `topology_service.py`, dashboard HTML, tests; bitácora.
+- **Notas:** hace falta un extract Meraki fresco en QA para ver Online real.
+
+### 2026-10-28 — Chip topología AP: ONLINE/OFFLINE (no «SIN SoT»)
+- **Fase:** 5 — UI
+- **Qué:** `tTag()` mapea `online`→ONLINE y `offline`→OFFLINE; el chip bajo
+  NE-LAB-AP* ya no cae al default «SIN SoT».
+- **Por qué:** el motor ya devolvía offline, pero el dibujo no conocía esas clases.
+- **Archivos:** `NetEnforcer_Dashboard.html`; `topology_service.py`; bitácora.
+
+### 2026-10-28 — Rollback Meraki MS (hijos `meraki-<serial>`)
+- **Fase:** 6 — Remediación
+- **Qué:** El rollback acepta ids de topología `meraki-<serial>` mapeándolos a
+  la SoT canónica `meraki`. Aplica por Dashboard API los `switch-port` MS
+  divergentes (p. ej. re-enable puerto 2 de Perimetral 1) y refresca el extract.
+- **Por qué:** el modal de Perimetral 1 fallaba con «sin entrada SoT» y además
+  `kind=meraki` no tenía apply (solo FRR/iptables).
+- **Archivos:** `remediacion/meraki_rollback.py`, `remediacion/rollback.py`,
+  `extractor/meraki.py` (`put`), `dashboard/actions.py`, tests remediación;
+  deploy QA; bitácora.
+- **Notas:** fuera de alcance aún: firewall L3/L7 y `mx-port` del appliance.
+
+### 2026-10-28 — Post-rollback: pipeline extract+diff de todos
+- **Fase:** 6 — Remediación
+- **Qué:** Tras un rollback exitoso, `apply_rollback` corre `run_pipeline`
+  (extract + diff, sin atribución) de todos los hosts monitoreados y devuelve
+  el resumen en la respuesta API; la verificación del equipo usa ese extract.
+- **Por qué:** el dashboard debe reflejar el estado global, no solo el host
+  remedado (Meraki + FRR/fw/acc).
+- **Archivos:** `dashboard/actions.py`, `pipeline/run.py`,
+  `meraki_rollback.py` (sin pull duplicado), tests; bitácora.
+
+### 2026-10-28 — Cierre sesión: commit/push, mensajes equipo, apagado QA
+- **Fase:** 5–6 / cierre
+- **Qué:** Respaldo Git (`main` + GitHub), mensajes Constanza 13 / Isidora 15 /
+  Giovanni 9 (AP + rollback Meraki + post-pipeline), sync código QA y apagado
+  de `netenforcer-sandbox` (lab ya stopped).
+- **Por qué:** cierre de jornada con respaldo y crédito AWS.
+- **Archivos:** `Mensajes_Equipo/*`; bitácora; push `main`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

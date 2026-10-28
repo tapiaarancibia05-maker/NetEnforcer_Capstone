@@ -101,11 +101,17 @@ def _extract_meraki(settings: Settings) -> bool:
     return True
 
 
-def run_pipeline(settings: Settings | None = None) -> dict[str, object]:
-    """Pipeline completo para cron en EC2.
+def run_pipeline(
+    settings: Settings | None = None,
+    *,
+    include_attribution: bool = True,
+) -> dict[str, object]:
+    """Pipeline completo para cron en EC2 (y post-rollback del dashboard).
 
     Args:
         settings: Rutas y parametros de runtime.
+        include_attribution: Si False, solo extract + diff (verificación rápida
+            tras rollback; el cron sigue con atribución completa).
 
     Returns:
         Resumen JSON-serializable del ciclo.
@@ -125,8 +131,12 @@ def run_pipeline(settings: Settings | None = None) -> dict[str, object]:
     diff_path.parent.mkdir(parents=True, exist_ok=True)
     diff_path.write_text(json.dumps(diff_summary, indent=2) + "\n", encoding="utf-8")
 
-    logger.info("=== Pipeline: atribucion ===")
-    attr_path = _run_attribution(settings)
+    attr_path: Path | None = None
+    if include_attribution:
+        logger.info("=== Pipeline: atribucion ===")
+        attr_path = _run_attribution(settings)
+    else:
+        logger.info("=== Pipeline: atribucion omitida (verificación post-rollback) ===")
 
     result = {
         "schema": "netenforcer.pipeline_run.v1",

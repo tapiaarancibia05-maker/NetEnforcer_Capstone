@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,12 +15,16 @@ from netenforcer.config.sot_registry import get_entry, iter_entries
 from netenforcer.diff_engine.lcs import line_opcodes
 from netenforcer.diff_engine.meraki_devices import (
     devices_by_serial,
+    is_meraki_access_point,
     meraki_role_for_model,
     parse_meraki_devices,
     project_meraki_for_device,
     project_meraki_shared_network,
+    strip_meraki_ap_device_lines,
 )
 from netenforcer.diff_engine.normalize import normalize_config
+
+logger = logging.getLogger(__name__)
 
 _GROUP_LABELS = {
     "frr": "FRR (Linux)",
@@ -105,6 +111,9 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
         role = groups[0].upper() if groups else "Equipo"
 
     sot_lines = normalize_config(sot_path.read_text(encoding="utf-8"), kind=entry.kind)
+    if entry.kind == "meraki":
+        # Los AP no se registran en la SoT: no deben generar drift de red.
+        sot_lines = strip_meraki_ap_device_lines(sot_lines)
     extract_path = _latest_extract(settings.extracted_configs_dir, name)
     if extract_path is None:
         return DeviceDetail(
@@ -118,6 +127,8 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
         )
 
     running_lines = normalize_config(extract_path.read_text(encoding="utf-8"), kind=entry.kind)
+    if entry.kind == "meraki":
+        running_lines = strip_meraki_ap_device_lines(running_lines)
     opcodes = line_opcodes(sot_lines, running_lines)
     diff = _diff_from_opcodes(opcodes)
     has_drift = any(d.type != "unchanged" for d in diff)
@@ -139,13 +150,38 @@ def _build_device(settings: Settings, name: str, host_cfg: dict) -> DeviceDetail
     )
 
 
+def _meraki_status_by_serial(settings: Settings) -> dict[str, str]:
+    """Mapa serial→online|offline desde ``meraki/latest.json`` (API statuses)."""
+    path = settings.extracted_configs_dir / "meraki" / "latest.json"
+    out: dict[str, str] = {}
+    try:
+        snap = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError) as exc:
+        logger.debug("Sin latest.json Meraki para estados AP: %s", exc)
+        return out
+    for org in snap.get("organizations") or []:
+        for device in org.get("devices") or []:
+            if not isinstance(device, dict):
+                continue
+            serial = str(device.get("serial") or "").strip().upper()
+            if not serial:
+                continue
+            raw = str(device.get("status") or "").strip().lower()
+            if raw in ("online", "alerting"):
+                out[serial] = "online"
+            elif raw in ("offline", "dormant"):
+                out[serial] = "offline"
+            elif raw:
+                # Otros estados Meraki → tratar como no reachable para el NOC.
+                out[serial] = "offline"
+    return out
+
+
 def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
     """Un DeviceDetail por serial visto en el extract Meraki.
 
-    La SoT Git sigue siendo un archivo de red; cada hijo recibe una **proyección**
-    (red compartida + su ``device`` + puertos/firewall propios). El diff LCS se hace
-    entre proyección SoT y proyección running: VLAN nueva marca a todos; un puerto
-    solo marca al switch dueño.
+    MX/MS: proyección SoT (red + equipo) y diff LCS.
+    AP (MR/CW): **sin SoT** — solo estado ``online`` / ``offline`` de la API.
     """
     entry = get_entry("meraki", settings)
     if entry is None:
@@ -155,15 +191,35 @@ def _build_meraki_child_devices(settings: Settings) -> list[DeviceDetail]:
     if extract_path is None or not sot_path.is_file():
         return []
 
-    sot_lines = normalize_config(sot_path.read_text(encoding="utf-8"), kind="meraki")
+    sot_lines = strip_meraki_ap_device_lines(
+        normalize_config(sot_path.read_text(encoding="utf-8"), kind="meraki")
+    )
     running_lines = normalize_config(extract_path.read_text(encoding="utf-8"), kind="meraki")
     approved = devices_by_serial(sot_lines)
     last_check = datetime.fromtimestamp(extract_path.stat().st_mtime, tz=timezone.utc).strftime(
         "%Y-%m-%d %H:%M:%S"
     )
+    ap_status = _meraki_status_by_serial(settings)
 
     children: list[DeviceDetail] = []
     for device in parse_meraki_devices(running_lines):
+        if is_meraki_access_point(device.model):
+            presence = ap_status.get(device.serial.upper(), "offline")
+            children.append(
+                DeviceDetail(
+                    id=device.device_id,
+                    ip=device.serial,
+                    type=f"Cisco Meraki {device.model}",
+                    role=meraki_role_for_model(device.model),
+                    status=presence,
+                    last_check=last_check,
+                    diff=[],
+                    sot_lines=[],
+                    running_lines=[f"status {presence}"],
+                )
+            )
+            continue
+
         sot_dev = approved.get(device.serial.upper())
         sot_proj = (
             project_meraki_for_device(sot_lines, sot_dev)

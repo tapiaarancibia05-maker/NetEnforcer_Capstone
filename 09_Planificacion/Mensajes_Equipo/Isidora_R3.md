@@ -898,3 +898,39 @@ Saludos,
 ---
 
 *Fin del mensaje 14.*
+
+---
+
+## Mensaje 15 — Cierre 28/10 noche: chips AP + rollback Meraki en hijos
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (noche) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Complemento Msg 14 — ONLINE/OFFLINE y POST rollback con pipeline |
+
+### Hola Isidora
+
+Complemento del Msg 14, mismo día:
+
+1. **Chips AP** — `tTag()` entiende `online`→ONLINE y `offline`→OFFLINE. Los AP
+   no llevan SoT; el detalle puede traer `runningLines: ["status online|offline"]`.
+2. **Rollback en hijos Meraki** — confirmar sigue siendo `meraki-q2dx-…` (id del
+   nodo). El backend resuelve SoT `meraki` y aplica puertos MS. Si ves el error
+   viejo «sin entrada SoT», haz hard refresh (código ya en sandbox/`main`).
+3. **Tras Rollback** la API tarda más (~15–30 s): corre extract+diff global y
+   responde con `verification` + opcional `pipeline` (`anyDrift`, `hosts[]`).
+   El `refreshAll` del front sigue siendo correcto después del POST.
+
+### Para el HTML
+
+Misma advertencia del Msg 14: no publiques el diseño sin
+`merge-dashboard-actions.py` o pierdes Actualizar SoT / Rollback.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 15.*

@@ -129,8 +129,8 @@ def apply_rollback(
 ) -> dict[str, Any]:
     """Vuelve el equipo a su SoT — botón Rollback.
 
-    Tras aplicar, registra el expediente en db-sot (``change_control_events``)
-    con el drift revisado y los campos del modal (usuario, nota).
+    Tras aplicar: (1) expediente en db-sot, (2) pipeline extract+diff de **todos**
+    los hosts monitoreados para verificar el estado global antes de responder.
     """
     settings = settings or get_settings()
     reviewed = body.get("reviewed") if isinstance(body.get("reviewed"), dict) else None
@@ -146,9 +146,10 @@ def apply_rollback(
     # Expediente PMBOK: best-effort; el rollback ya se aplicó en el equipo.
     try:
         from netenforcer.config.sot_registry import get_entry
+        from netenforcer.remediacion.meraki_rollback import sot_host_for
         from netenforcer.sot.history_db import record_rollback_event
 
-        entry = get_entry(host_id)
+        entry = get_entry(sot_host_for(host_id), settings)
         sot_relpath = None
         kind = ""
         if entry is not None:
@@ -174,12 +175,47 @@ def apply_rollback(
     except Exception as exc:  # noqa: BLE001 — no tumbar respuesta API
         logger.warning("No se pudo registrar rollback en db-sot: %s", exc)
 
+    # Diff engine global: extract + compare de todos los dispositivos.
+    pipeline_payload: dict[str, Any] | None = None
+    ver_status = result.verification_status
+    ver_detail = result.detail or ""
+    try:
+        from netenforcer.pipeline.run import run_pipeline
+
+        logger.info("Post-rollback: corriendo pipeline (extract+diff) para verificar todos")
+        pipeline_result = run_pipeline(settings, include_attribution=False)
+        diff = pipeline_result.get("diff") if isinstance(pipeline_result, dict) else None
+        hosts = []
+        any_drift = False
+        if isinstance(diff, dict):
+            any_drift = bool(diff.get("any_drift"))
+            raw_hosts = diff.get("hosts") or []
+            if isinstance(raw_hosts, list):
+                hosts = raw_hosts
+        pipeline_payload = {
+            "anyDrift": any_drift,
+            "hosts": hosts,
+            "finishedAt": pipeline_result.get("finished_at"),
+            "extractedHosts": pipeline_result.get("extracted_hosts") or [],
+        }
+        after = get_device(host_id, settings=settings)
+        if after is not None:
+            ver_status = after.status
+            remaining = sum(1 for line in after.diff if line.type != "unchanged")
+            extra = f"cambios_restantes={remaining}"
+            ver_detail = f"{ver_detail};{extra}" if ver_detail else extra
+    except Exception as exc:  # noqa: BLE001 — el apply ya ocurrió
+        logger.warning("Post-rollback: pipeline de verificación falló: %s", exc)
+        if ver_status == "pending_pipeline":
+            ver_status = "unknown"
+
     return {
         "status": result.status,
         "sotCommit": result.sot_commit,
         "auditId": result.audit_id,
         "operator": result.operator,
-        "verification": {"status": result.verification_status, "detail": result.detail},
+        "verification": {"status": ver_status, "detail": ver_detail},
+        "pipeline": pipeline_payload,
     }
 
 

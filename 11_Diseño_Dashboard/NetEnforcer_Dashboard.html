@@ -725,10 +725,11 @@
   const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
   // Estado de conformidad contra la SoT (campo `status` de la API).
-  const STATUS_LABEL = { sync:'Conforme', drift:'Drift', 'no-data':'Sin datos', unmonitored:'Sin SoT' };
-  const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint' };
+  const STATUS_LABEL = { sync:'Conforme', drift:'Drift', 'no-data':'Sin datos', unmonitored:'Sin SoT', online:'Online', offline:'Offline' };
+  const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint', online:'--sev-sync', offline:'--sev-critico' };
   const statusPill = st => pillVar(STATUS_VAR[st] || '--text-faint', STATUS_LABEL[st] || st || '—');
-  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
+  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', 'meraki-ap':'AP Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
+  const isMerakiAp = d => !!(d && (d.role === 'AP' || d.kind === 'meraki-ap' || (d.type || '').toUpperCase().includes(' MR') || /^MR|^CW/i.test(String(d.type || ''))));
 
   /* ----------------------------- Estado ----------------------------- */
   // Tema: el elegido con el botón (localStorage) o, si no hay, el del sistema.
@@ -782,8 +783,15 @@
       Object.assign(e, { label:n.label || n.id, kind:n.kind, zone:n.zone, health:n.health, container:n.container, ospf:n.ospf });
       // 'meraki' es la configuración de red del par HA, no un tercer MX.
       if (n.id === 'meraki') Object.assign(e, { label:'Red Meraki · MX100 HA', kind:'meraki-net' });
+      // AP: el chip/estado visible es Online/Offline (nunca «sin SoT»).
+      if (n.kind === 'meraki-ap' && e.status !== 'online' && e.status !== 'offline') {
+        e.status = (n.driftStatus === 'online' || n.driftStatus === 'offline')
+          ? n.driftStatus
+          : (n.health === 'up' ? 'online' : 'offline');
+        e.monitored = false;
+      }
       if (!e.ip) e.ip = n.ip;
-      if (!e.role) e.role = n.role;
+      if (!e.role) e.role = n.role || (n.kind === 'meraki-ap' ? 'AP' : e.role);
       map.set(n.id, e);
     });
     return Array.from(map.values());
@@ -1437,7 +1445,9 @@
   function renderComparacion(d){
     const det = live.details[d.id], lines = diffLinesOf(d.id);
     let content;
-    if (d.status === 'sync') content = el('div', {class:'empty-sync'}, [ICONS.checkCircle(), el('p', {}, [el('b', {}, ['Sin desviaciones. ']), 'La configuración del equipo coincide con el Source of Truth.'])]);
+    if (d.status === 'online') content = el('div', {class:'empty-sync'}, [ICONS.checkCircle(), el('p', {}, [el('b', {}, ['AP Online. ']), 'Los access points no tienen registro en la SoT: solo se vigila Online/Offline.'])]);
+    else if (d.status === 'offline') content = el('div', {class:'empty-sync'}, [ICONS.warning(), el('p', {}, [el('b', {}, ['AP Offline. ']), 'Sin SoT de configuración; el motor solo reporta presencia en la red Meraki.'])]);
+    else if (d.status === 'sync') content = el('div', {class:'empty-sync'}, [ICONS.checkCircle(), el('p', {}, [el('b', {}, ['Sin desviaciones. ']), 'La configuración del equipo coincide con el Source of Truth.'])]);
     else if (d.status === 'no-data') content = noteBlock('Sin extract en disco.', 'El motor todavía no ha extraído la configuración de este equipo.');
     else if (d.status === 'unmonitored') content = noteBlock('Sin Source of Truth.', 'Este equipo no está registrado como monitoreado en el motor.');
     else if (!lines) content = noteBlock(det && det.error ? 'No se pudo leer el diff.' : 'Cargando diff…', det && det.error ? det.error : '');
@@ -1485,13 +1495,20 @@
     // No cambia el look del NOC; solo deja de reconstruir la SoT quitando "added" del diff.
     const det = live.details[d.id];
     let content;
-    if (d.status === 'unmonitored') content = noteBlock('Sin Source of Truth.', 'Este equipo no está registrado como monitoreado en el motor.');
+    if (d.status === 'online' || d.status === 'offline' || isMerakiAp(d)) {
+      content = noteBlock(
+        'AP sin registro en la SoT.',
+        'Los access points Meraki no se versionan en Git: el motor solo muestra Online/Offline.',
+      );
+    } else if (d.status === 'unmonitored') content = noteBlock('Sin Source of Truth.', 'Este equipo no está registrado como monitoreado en el motor.');
     else if (!det) content = noteBlock('Cargando…', '');
     else if (det.error) content = noteBlock('No se pudo leer la SoT.', det.error);
     else if (!Array.isArray(det.sotLines)) content = noteBlock('Cargando…', 'Esperando sotLines del motor…');
     else if (det.sotLines.length === 0) content = noteBlock('SoT vacía para este equipo.', 'No hay líneas aprobadas en la proyección (p. ej. serial aún no incorporado a la SoT de red).');
     else content = diffLines(det.sotLines.map(x => ({ t:'u', x:String(x) })), 'baseline');
-    const hint = (d.id && String(d.id).startsWith('meraki-'))
+    const hint = (d.status === 'online' || d.status === 'offline' || isMerakiAp(d))
+      ? 'Presencia Meraki (sin baseline Git)'
+      : (d.id && String(d.id).startsWith('meraki-'))
       ? 'Proyección por equipo (VLAN/org + config propia del serial)'
       : (() => { const v = (det || {}).sot; return v ? `Versión ${shortCommit(v.commit)} · ${v.committedAt || ''}` : 'Líneas normalizadas del archivo SoT en Git'; })();
     return el('section', {class:'panel'}, [
@@ -1734,7 +1751,16 @@
   const T_SYM_W = 84, T_SYM_H = 56;    // símbolo (3:2), sin recuadro
 
   const tNode = id => (live.topo && live.topo.nodes || []).find(n => n.id === id);
-  const tStatusClass = n => !n ? 'unmonitored' : n.health === 'down' ? 'down' : (n.driftStatus || 'unmonitored');
+  const tStatusClass = n => {
+    if (!n) return 'unmonitored';
+    // AP Meraki: el chip debe ser Online/Offline (nunca «sin SoT»).
+    if (n.kind === 'meraki-ap' || n.driftStatus === 'online' || n.driftStatus === 'offline') {
+      if (n.driftStatus === 'online' || n.driftStatus === 'offline') return n.driftStatus;
+      return n.health === 'up' ? 'online' : 'offline';
+    }
+    if (n.health === 'down') return 'down';
+    return n.driftStatus || 'unmonitored';
+  };
   const tLinkKind = id => id === 'meraki-lab' ? 'vpn' : ['aaa-fw1','fw1-r1','fw1-radius','fw1-syslog'].includes(id) ? 'aaa' : id.startsWith('host') ? 'access' : 'ospf';
   function fallbackLinks(){
     return Object.keys(TLINK_FALLBACK).map(id => {
@@ -1940,7 +1966,14 @@
     ]);
   }
   function tNodeColor(cls){ return cls === 'sync' ? 'var(--edge-ok)' : (cls === 'drift' || cls === 'down') ? 'var(--sev-critico)' : 'var(--text-muted)'; }
-  function tTag(cls){ return { down:['down','DOWN'], sync:['sync','SYNC'], drift:['drift','DRIFT'], 'no-data':['neutral','SIN DATOS'] }[cls] || ['neutral','SIN SoT']; }
+  function tTag(cls){
+    // AP Meraki: ONLINE / OFFLINE en el mismo chip (nunca «SIN SoT»).
+    return {
+      down:['down','DOWN'], sync:['sync','SYNC'], drift:['drift','DRIFT'],
+      'no-data':['neutral','SIN DATOS'],
+      online:['sync','ONLINE'], offline:['down','OFFLINE'],
+    }[cls] || ['neutral','SIN SoT'];
+  }
 
   function buildTopoSvg(links){
     const L = state.topoLayers;
@@ -2213,13 +2246,15 @@
     const m = TNODES[sel], n = tNode(sel) || {};
     const cls = sel === 'gw' ? (t && t.vpn && t.vpn.established ? 'sync' : t && t.vpn && t.vpn.available ? 'down' : 'unmonitored') : tStatusClass(n);
     const col = tNodeColor(cls);
-    const stTxt = { sync:'sync', drift:'DRIFT', 'no-data':'sin extract', unmonitored:'sin SoT', down:'—' }[cls] || cls;
+    const stTxt = { sync:'sync', drift:'DRIFT', 'no-data':'sin extract', unmonitored:'sin SoT', down:'—', online:'Online', offline:'Offline' }[cls] || cls;
     const apiMode = t && t.vpn && t.vpn.mode === 'api';
     const kvRows = sel === 'gw'
       ? (apiMode
           ? [['Rol','Host EC2 · enlace API a AFP UNO'], ['Modo','API Meraki (QA, sin IPsec)'], ['Estado', (t && t.vpn && t.vpn.detail) || '—']]
           : [['Rol','Extremo IPsec del lab'], ['Túnel', (t && t.vpn && t.vpn.detail) || '—'], ['VLAN 30', t && t.vpn && t.vpn.includesVlan30 ? 'incluida' : 'no incluida'], ['Selectores','172.20.20.0/24 · 10.10.1.0/24']])
-      : [['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'], ['SoT', stTxt], ['Último check', n.lastCheck || '—']];
+      : [['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'],
+        [(cls === 'online' || cls === 'offline' || (n && n.kind === 'meraki-ap')) ? 'Presencia' : 'SoT', stTxt],
+        ['Último check', n.lastCheck || '—']];
 
     // Equipo con drift: panel resumido con lo encontrado y acceso directo a su configuración en Inventario.
     if (cls === 'drift' && tDeviceId(sel)) {

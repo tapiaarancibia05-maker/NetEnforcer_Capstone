@@ -364,3 +364,51 @@ Saludos,
 ---
 
 *Fin del mensaje 8.*
+
+---
+
+## Mensaje 9 — Cierre 28/10 noche: remediación Meraki + post-rollback pipeline
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (noche) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Complemento Msg 8 — tests remediación Meraki y verificación global |
+
+### Hola Giovanni
+
+Cierre de la jornada (tras Msg 8):
+
+### Motor
+
+- APs (MR/CW) fuera de SoT/diff; presencia Online/Offline.
+- Rollback Meraki MS: `remediacion/meraki_rollback.py` + PUT Dashboard API;
+  hijos `meraki-<serial>` → SoT `meraki`.
+- `apply_rollback` dispara `run_pipeline(..., include_attribution=False)` para
+  re-verificar **todos** los dispositivos tras remediar.
+
+### Tests nuevos / tocados
+
+- `tests/remediacion/test_meraki_rollback.py`
+- `tests/remediacion/test_rollback_meraki_host.py`
+- `tests/dashboard/test_actions_rollback_history.py` (espera pipeline)
+- tests service / meraki_devices (AP strip + presencia)
+
+### Git / QA
+
+- Commit de cierre en `main` + push (cuenta `tapiaarancibia05-maker`).
+- Sandbox actualizado y **apagado** al cerrar sesión.
+
+### Para el informe
+
+Puedes citar: remediación Meraki demostrable (shutdown puerto MS → rollback →
+sync) y verificación post-acción con pipeline completo, además del expediente
+`change_control_events`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 9.*
