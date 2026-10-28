@@ -2192,7 +2192,10 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `sot/history_db.py`, `promote.py`, `settings.py`, `main.py`, `requirements.txt`,
   `.env.example`, tests `tests/sot/test_history_db.py`; bitácora.
 - **Notas:** Despliegue en sandbox = redeploy HA + mkdir data + DSN en `.env`.
-  Password de imagen lab-only; cambiar en EC2.
+  Password de imagen lab-only; cambiar en EC2. Commit `32eae35`; en QA:
+  contenedor `clab-netenforcer-dev-db-sot`, IPs `fw1 eth5` / `10.2.50.10`,
+  FORWARD 5432, `SOT_HISTORY_DSN` en `.env`, API reiniciada. El redeploy
+  reinicia el lab (se pierde estado demo tipo shutdown en r2).
 
 ### 2026-10-27 — Mensaje 16 a Cristian: regla de Git para Cursor y protección de main
 - **Fase:** 7 — Testing + cierre
