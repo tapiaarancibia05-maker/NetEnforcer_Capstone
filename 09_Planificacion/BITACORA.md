@@ -2503,6 +2503,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   muestra datos reales. Avisado a Isidora (Mensaje 18) y a Cristian (Mensaje 19).
 - **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
 
+### 2026-10-28 — Consola web R4, auditoría sin placebo y recolector M4 ampliado
+- **Fase:** Fase 7 — Testing (auditorías y herramientas de R4)
+- **Qué:** consola web R4 (127.0.0.1:8765) probada en QA: estados verificados, foto de
+  Meraki justo antes de escribir, sin lanzamientos dobles, vigilancia visible, brechas una a
+  una, historial en disco con reversión en pila (bloqueada si Meraki cambió después), borrador
+  de bitácora y PDF de la auditoría. Auditoría: MRK-13 exige que los eventos lleguen al syslog
+  central (estado nuevo "compensado"), AWS-01 y AWS-03 pasan a R4 (acuerdo del 22/10), AWS-09 y
+  AWS-11 a Media (decisión de R4). Recolector M4: también eventos de seguridad del MX.
+- **Por qué:** nada de adorno: toda acción debe mostrar un resultado aplicado o revertido y
+  verificado contra el equipo real.
+- **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Auditoria_Seguridad/`,
+  `05_Laboratorio/Scripts_Setup/meraki-eventos-syslog.py`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

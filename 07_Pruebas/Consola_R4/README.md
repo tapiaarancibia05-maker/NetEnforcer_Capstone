@@ -12,8 +12,55 @@ cd 07_Pruebas\Consola_R4
 ..\..\03_Codigo_Fuente\venv\Scripts\python.exe r4.py inicio --json
 ```
 
-Dependencias: `requirements-r4.txt` (click, rich, requests). AWS se consulta con la CLI `aws` y el
-perfil personal; la API key de Meraki se lee de la variable de usuario `MERAKI_API_KEY` y nunca se muestra.
+Dependencias: `requirements-r4.txt` (click, rich, requests, fastapi, uvicorn). AWS se consulta con
+la CLI `aws` y el perfil personal; la API key de Meraki se lee de la variable de usuario
+`MERAKI_API_KEY` y nunca se muestra.
+
+## Consola web (interfaz gráfica)
+
+```powershell
+..\..\03_Codigo_Fuente\venv\Scripts\python.exe r4_web.py      # abre http://127.0.0.1:8765
+```
+
+Las mismas 9 opciones, en pestañas, sobre los mismos módulos de `consola_r4/` (la terminal sigue
+funcionando igual). Cada opción corre por detrás como una tarea con pasos y luces de estado
+(pendiente, corriendo, OK, falla, aviso, riesgo aceptado), su registro detallado y su resultado;
+las consultas de estado (AWS, EC2, Meraki y Git) se cargan solas y en paralelo al abrir la página.
+El **modo estudio** muestra en cada opción qué hace, por qué, qué norma lo pide y el comando
+equivalente, con las siglas explicadas al pasar el mouse. La pestaña **Resumen** junta lo último de
+cada opción y lo exporta en Markdown con las IP públicas tapadas.
+
+- **Solo local:** escucha en `127.0.0.1`. Cada arranque crea una llave aleatoria que el navegador
+  guarda en una cookie `HttpOnly` y `SameSite=Strict`; sin ella la API responde 401. Se rechazan los
+  encabezados Host y Origin ajenos (protección CSRF y DNS rebinding) y la página usa una política
+  de contenido (CSP) que no permite código de terceros.
+- **Doble confirmación:** toda acción que cambia algo se arma primero como plan de solo lectura
+  (qué se hará, riesgo, entorno y reversión) y se ejecuta solo si se escribe la palabra que
+  corresponde: `SI` (cambio local), `CONFIRMO` (QA, Meraki o GitHub) o `PRD`. El código del plan
+  sirve una vez y vence a los 10 minutos.
+- **Reglas que se mantienen:** nunca en `main`; PRD no se enciende, apaga ni recibe drift desde la
+  consola; Meraki con respaldo y reversión; Git con «mensajes primero» antes de push, PR o fusión,
+  mensajes en Conventional Commits y sin atribución de IA.
+- **Opción 7 (Git) desbloqueada en la web:** cambios con su diff, revisiones de la CI (black,
+  flake8, pytest del motor, de la consola y de la auditoría), commit de los archivos elegidos, push,
+  PR y fusión, cada paso con su confirmación.
+- **Meraki (opción 3):** además del estado, encender y apagar un SSID (p. ej. el Wi-Fi de prueba).
+- **Nada de adorno (28/10):** cada tarea termina en un estado verificado (en fila, corriendo,
+  aplicada, sin cambios, revertida, revertida por caída o falla). Antes de escribir en Meraki se
+  toma otra foto: si la etapa ya está aplicada, termina en «sin cambios». Una acción no se lanza dos
+  veces mientras la anterior corre. La vigilancia de 4 minutos se ve con su cuenta regresiva. Las
+  brechas se eligen una por una (Meraki y lab).
+- **Historial de cambios en disco** (`Local_NoGit/R4/consola/cambios.jsonl` y `tareas.jsonl`):
+  sobrevive al reinicio y tiene «Revertir» con verificación posterior. Se revierte como una pila
+  (solo el último cambio de cada etapa o grupo) y se bloquea si Meraki cambió después de la carga
+  en lo que la reversión tocaría. Al aplicar o revertir deja un borrador de bitácora en
+  `Local_NoGit/R4/borradores/` y recuerda actualizar la SoT.
+- **Auditoría:** botón «Descargar PDF» (Chrome o Edge sin ventana, con perfil temporal; el
+  informe en modo impresión con el detalle de cada hallazgo). La comparación entre corridas
+  separa corregido, compensado, pasó a riesgo aceptado, sigue y nuevo.
+- Código en `web/` (`servidor.py`, `acciones.py`, `tareas.py`, `historial.py`, `seguridad.py`,
+  `didactica.py` y `static/`); pruebas en `tests/test_web.py` y `tests/test_mejoras.py` (las
+  pruebas nunca escriben en los registros reales: `tests/conftest.py`).
 
 ## Diseño
 
@@ -77,4 +124,5 @@ perfil personal; la API key de Meraki se lee de la variable de usuario `MERAKI_A
 | C | Auditoría formal y mensajes de corrección (opción 6) | ✅ |
 | B3 | Línea base Meraki por estado deseado (opción 5 → m) | ✅ |
 | E | Pruebas de drift con reversión, visibles en el NOC (opción 9) | ✅ |
+| W | Consola web local con las 9 opciones, modo estudio y doble confirmación (`r4_web.py`) | ✅ (probada en QA el 28/10) |
 | D | Preparación de la defensa (preguntas de la comisión) | Pendiente |

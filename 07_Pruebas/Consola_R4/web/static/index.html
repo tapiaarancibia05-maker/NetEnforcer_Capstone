@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consola R4 · NetEnforcer</title>
+<link rel="stylesheet" href="/static/estilos.css">
+</head>
+<body>
+<header class="barra">
+  <div class="barra-int">
+    <div class="marca">
+      <div class="marca-logo">R4</div>
+      <div>
+        <h1>Consola R4 · NetEnforcer</h1>
+        <p id="reloj">—</p>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip" id="chip-entorno" title="Cambiar de entorno">QA</button>
+      <span class="chip" id="chip-aws">AWS …</span>
+      <span class="chip" id="chip-meraki">Meraki …</span>
+      <span class="chip" id="chip-rama">rama …</span>
+      <button class="btn chico oculto" id="btn-aws-login">Iniciar sesión AWS</button>
+      <label class="interruptor"><input type="checkbox" id="modo-estudio"> Modo estudio</label>
+    </div>
+  </div>
+  <nav class="pestanas" id="pestanas"></nav>
+</header>
+
+<main class="pagina" id="pagina"></main>
+
+<div class="velo oculto" id="velo">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <h2 id="modal-titulo"></h2>
+    <p class="sub" id="modal-sub"></p>
+    <div id="modal-prd" class="aviso-prd oculto"></div>
+    <ul id="modal-resumen"></ul>
+    <p class="sub"><b>Reversión:</b> <span id="modal-reversion"></span></p>
+    <p id="modal-pide"></p>
+    <input type="text" class="palabra" id="modal-palabra" autocomplete="off" spellcheck="false">
+    <div class="fila-botones">
+      <button class="btn" id="modal-cancelar">Cancelar</button>
+      <button class="btn primario" id="modal-ejecutar" disabled>Ejecutar</button>
+    </div>
+  </div>
+</div>
+
+<div class="avisos" id="avisos"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

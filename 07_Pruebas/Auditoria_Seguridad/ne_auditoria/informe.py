@@ -41,9 +41,11 @@ def escribir_csv(hallazgos: list[Hallazgo], ruta: Path) -> None:
         for h in sorted(hallazgos, key=orden_severidad):
             fila = h.a_dict()
             fila["legal"] = " | ".join(h.legal)
-            fila["estado_correccion"] = {"falla": "pendiente", "riesgo_aceptado": "aceptado"}.get(
-                h.estado, ""
-            )
+            fila["estado_correccion"] = {
+                "falla": "pendiente",
+                "riesgo_aceptado": "aceptado",
+                "compensado": "compensado",
+            }.get(h.estado, "")
             w.writerow({k: fila.get(k, "") for k in campos})
 
 
@@ -128,8 +130,12 @@ tr.fila{cursor:pointer}tr.det td{background:var(--bg);font-size:13px}
 white-space:nowrap}.Crítica{background:var(--crit)}.Alta{background:var(--alta)}
 .Media{background:var(--media)}.Baja{background:var(--baja)}.Info{background:var(--nv)}
 .est-cumple{color:var(--ok)}.est-falla{color:var(--crit)}.est-no_verificable{color:var(--nv)}
-.est-riesgo_aceptado{color:var(--media)}
+.est-riesgo_aceptado{color:var(--media)}.est-compensado{color:var(--baja)}
 .ref{color:var(--mut)}code{font-size:12px}
+@media print{:root{--bg:#f7f8fa;--card:#fff;--tx:#1d2330;--mut:#5d6677;--bd:#dde2ea}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{padding:0;font-size:11px}.filtros,#ayuda{display:none}
+.tabla{border:0;overflow:visible}tr{break-inside:avoid}.grid{grid-template-columns:repeat(4,1fr)}}
 """
 
 _JS = """
@@ -139,18 +145,20 @@ c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function opciones(id,campo){const v=[...new Set(D.map(h=>h[campo]))].sort();
 $(id).innerHTML='<option value="">Todos</option>'+v.map(x=>`<option>${esc(x)}</option>`).join('');}
 [['#f-sev','severidad'],['#f-comp','componente'],['#f-resp','responsable'],
-['#f-est','estado']].forEach(([i,c])=>opciones(i,c));$('#f-est').value='falla';
+['#f-est','estado']].forEach(([i,c])=>opciones(i,c));
+// Modo impresión (informe.html#imprimir → PDF): todo lo que no cumple, con el detalle abierto.
+const IMPR=location.hash==='#imprimir';$('#f-est').value=IMPR?'':'falla';
 function pintar(){const f={severidad:$('#f-sev').value,componente:$('#f-comp').value,
 responsable:$('#f-resp').value,estado:$('#f-est').value},q=$('#f-q').value.toLowerCase();
 const filas=D.filter(h=>Object.entries(f).every(([k,v])=>!v||h[k]===v)&&
-(!q||JSON.stringify(h).toLowerCase().includes(q)));
+(!q||JSON.stringify(h).toLowerCase().includes(q))&&!(IMPR&&['cumple','info'].includes(h.estado)));
 $('#n').textContent=filas.length;
 $('#cuerpo').innerHTML=filas.map((h,i)=>`<tr class="fila" data-i="${i}">
 <td><code>${esc(h.id)}</code></td><td>${esc(h.equipo)}</td><td>${esc(h.titulo)}</td>
 <td><span class="sev ${esc(h.severidad)}">${esc(h.severidad)}</span></td>
 <td class="est-${esc(h.estado)}">${esc(h.estado.replace('_',' '))}</td>
 <td>${esc(h.responsable)}</td></tr>
-<tr class="det" hidden><td colspan="6"><p><b>Evidencia:</b> ${esc(h.evidencia)}</p>
+<tr class="det" ${IMPR?'':'hidden'}><td colspan="6"><p><b>Evidencia:</b> ${esc(h.evidencia)}</p>
 ${h.recomendacion?`<p><b>Recomendación:</b> ${esc(h.recomendacion)}</p>`:''}
 ${h.aceptacion?`<p><b>Riesgo aceptado:</b> ${esc(h.aceptacion)}</p>`:''}
 <p class="ref">CIS v8.1: ${esc(h.cis||'—')} · NIST CSF 2.0: ${esc(h.nist||'—')} ·
@@ -177,6 +185,8 @@ def escribir_html(hallazgos: list[Hallazgo], ruta: Path, titulo: str, meta: dict
         "<span>No verificable</span></div>"
         f'<div class="card"><b>{sum(h.estado == "riesgo_aceptado" for h in ordenados)}</b>'
         "<span>Riesgo aceptado</span></div>"
+        f'<div class="card"><b>{sum(h.estado == "compensado" for h in ordenados)}</b>'
+        "<span>Compensado</span></div>"
     )
     por_resp = Counter(h.responsable for h in fallas)
     resp = " · ".join(f"{html.escape(r)}: {n}" for r, n in sorted(por_resp.items()))
@@ -192,8 +202,8 @@ def escribir_html(hallazgos: list[Hallazgo], ruta: Path, titulo: str, meta: dict
 <div class="filtros"><select id="f-sev"></select><select id="f-comp"></select>
 <select id="f-resp"></select><select id="f-est"></select>
 <input id="f-q" placeholder="Buscar (equipo, texto, ley...)"></div>
-<p class="sub"><span id="n"></span> resultados ·
-clic en una fila para ver evidencia y referencias</p>
+<p class="sub"><span id="n"></span> resultados<span id="ayuda"> ·
+clic en una fila para ver evidencia y referencias</span></p>
 <div class="tabla"><table><thead><tr><th>ID</th><th>Equipo</th><th>Hallazgo</th>
 <th>Severidad</th><th>Estado</th><th>Responsable</th></tr></thead><tbody id="cuerpo"></tbody>
 </table></div>

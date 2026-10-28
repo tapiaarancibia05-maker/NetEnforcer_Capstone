@@ -5,9 +5,10 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 
 SEVERIDADES = ("Crítica", "Alta", "Media", "Baja", "Info")
-ESTADOS = ("falla", "riesgo_aceptado", "cumple", "no_verificable", "info")
-# Estados que conservan la severidad: un riesgo aceptado sigue siendo un riesgo, con su nivel.
-CON_SEVERIDAD = ("falla", "riesgo_aceptado")
+ESTADOS = ("falla", "riesgo_aceptado", "compensado", "cumple", "no_verificable", "info")
+# Estados que conservan la severidad: un riesgo aceptado sigue siendo un riesgo, con su nivel;
+# un control compensado cubre el objetivo con otro mecanismo verificado y queda su riesgo residual.
+CON_SEVERIDAD = ("falla", "riesgo_aceptado", "compensado")
 
 # Quién corrige cada componente (acuerdo del equipo, 2026-10-13).
 RESPONSABLES = {

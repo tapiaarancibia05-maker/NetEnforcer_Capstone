@@ -501,8 +501,8 @@ def anotar(
     ahora: datetime | None = None,
     ec2_final: str | None = None,
 ) -> tuple[Path, bool]:
-    """Agrega líneas a "Qué se hizo" de la nota de hoy (la crea si no hay) y, si se indica,
-    reemplaza la sección "Estado de las EC2 al cerrar"."""
+    """Agrega líneas al final de "Qué se hizo" de la nota de hoy (orden cronológico; la crea si
+    no hay) y, si se indica, reemplaza la sección "Estado de las EC2 al cerrar"."""
     ahora = ahora or datetime.now()
     de_hoy = sorted(
         n for n in sesiones.glob(f"{ahora:%Y-%m-%d}_*.md") if not n.stem.endswith("_git")
@@ -525,7 +525,14 @@ def anotar(
     if titulo + "- \n" in texto:
         texto = texto.replace(titulo + "- \n", titulo + bloque, 1)
     elif titulo in texto:
-        texto = texto.replace(titulo, titulo + bloque, 1)
+        inicio = texto.index(titulo) + len(titulo)
+        fin = texto.find("\n## ", inicio)
+        fin = len(texto) if fin == -1 else fin + 1
+        previo = texto[inicio:fin].rstrip("\n")
+        separador = "\n" if fin < len(texto) else ""
+        texto = (
+            texto[:inicio] + (previo + "\n" if previo else "") + bloque + separador + texto[fin:]
+        )
     else:
         texto += "\n" + titulo + bloque
     if ec2_final is not None:
