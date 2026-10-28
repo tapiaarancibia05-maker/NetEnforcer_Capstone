@@ -412,3 +412,56 @@ Saludos,
 ---
 
 *Fin del mensaje 9.*
+
+---
+
+## Mensaje 10 — QA listo: puedes iniciar las auditorías
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (tarde) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ambiente QA provisionado — luz verde para auditorías |
+
+### Hola Giovanni
+
+**Ya puedes realizar las auditorías** sobre el ambiente QA (`netenforcer-sandbox`).
+La instancia quedó **encendida y provisionada** (no la apagués hasta cerrar tu
+tanda; avísame si necesitas ventana de mantenimiento).
+
+### Evidencia de baseline (hoy)
+
+- Lab-boot OK tras cold boot: OSPF Full = 12 (`r1`–`r4` × 3), `PING_OK`.
+- Pipeline: **`any_drift = false`** — todos los hosts en sync (incl. `fw1`,
+  `fwa`/`fwb`, Meraki, accesos AAA).
+- SoT QA: rama **`qa/sot`** (commit `c106e9c`) con FORWARD db-sot
+  (`fw1` eth5 → `10.2.50.10:5432`) alineada al boot HA.
+- Servicios activos: Containerlab HA, `netenforcer-api`, nginx, `db-sot`.
+
+### Qué puedes auditar / citar
+
+1. **Drift → remediación Meraki** (Msg 8–9): shutdown puerto MS → Rollback →
+   sync + pipeline post-rollback; expediente `change_control_events`.
+2. **Boot reproducible:** scripts `deploy-lab-merged-ec2.sh` /
+   `fix-merged-lab-ec2.sh` con detección FRR por **pidfile** (no `pgrep`).
+   En `main` vía PR **#28** (`dd9afe6`).
+3. **Flujo Git:** regla `.cursor/rules/git-flujo-equipo.mdc` en `main` (PR **#27**).
+   Sigue pendiente **GH-01** (protección de `main` en GitHub — dueño del repo).
+4. **APs de lab:** Online/Offline sin SoT (no cuentan como drift).
+
+### Notas para el informe
+
+- CI en GitHub sigue con fallos **preexistentes** (topología 13 vs 12, mock
+  Meraki `devices/statuses`, cobertura ~78% < 80%). No bloquean el lab QA;
+  si quieres, los priorizamos en otra tanda.
+- Cuenta canónica GitHub: `tapiaarancibia05-maker`.
+
+Cuando termines la auditoría, conviene apagar sandbox para no gastar créditos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 10.*

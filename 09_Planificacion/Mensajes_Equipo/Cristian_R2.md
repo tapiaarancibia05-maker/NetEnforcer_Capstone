@@ -1097,3 +1097,33 @@ SoT = Source of Truth (configuración aprobada) · GH-01 = control de la auditor
 ---
 
 *Fin del mensaje 16.*
+
+---
+
+## Mensaje 17 — Nota de cierre sesión (tarde 28/10): QA provisionado + Gio audita
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (tarde) |
+| **De** | Cristian (R2) — nota de sesión |
+| **Estado** | `nuevo` |
+| **Asunto** | Checklist propio: Git, SoT, sandbox ON, mensajes enviados |
+
+### Para retomar
+
+- **Git:** `main` = `dd9afe6` (merge PR #28 pidfile). `qa/sot` = `c106e9c`
+  (fw1 db-sot 5432). Flujo por PR activo (regla `git-flujo-equipo.mdc`, PR #27).
+- **QA:** `netenforcer-sandbox` **running**, lab-boot OK, OSPF 12 Full,
+  pipeline sin drift, API + nginx activos. **No apagar** mientras Giovanni
+  audita (Msg 10 en su buzón = luz verde).
+- **Buzones:** Msg 14 Constanza, Msg 16 Isidora, Msg 10 Giovanni, este Msg 17.
+- **CI:** fallos preexistentes (topology 13≠12, meraki statuses mock, coverage
+  < 80%) — fuera del scope del lab-boot; pendiente si Gio lo marca.
+- **GH-01:** protección de `main` sigue pendiente (dueño del repo).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 17.*
