@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     meraki_max_requests: int = 500
     # "qa" = sandbox (topo HA, SoT rama qa/sot); vacío/"prd" = lab canónico.
     netenforcer_ambiente: str = ""
+    # DSN Postgres del historial auxiliar de promotes (db-sot detrás de fw1).
+    # Vacío = no registrar. Ejemplo lab: postgresql://netenforcer:...@172.20.20.42:5432/sot_history
+    sot_history_dsn: str = ""
 
     @property
     def attribution_json_path(self) -> Path:

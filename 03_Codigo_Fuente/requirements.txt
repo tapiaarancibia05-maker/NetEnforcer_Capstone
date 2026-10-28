@@ -32,6 +32,9 @@ requests==2.32.3
 # --- Git (para interactuar con el SoT) ---
 GitPython==3.1.43
 
+# --- Historial auxiliar de promotes (Postgres db-sot detrás de fw1; SoT = Git) ---
+psycopg[binary]==3.2.3
+
 # --- Meraki (SDK oficial para consultas API de solo lectura) ---
 meraki==4.5.0
 

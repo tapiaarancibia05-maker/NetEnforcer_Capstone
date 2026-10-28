@@ -1,7 +1,7 @@
 # Propuesta HA (R4, solo QA): lab canónico + BGP de borde + par de firewalls + VRRP/acceso.
 # Módulo AAA detrás del núcleo (reglas de fw1 sin cambios); sw1 reconvertido en acc3 (LAN C).
 # Rutas de datos solo a prefijos del lab (10.1/16, 10.2/16, 10.3/16): 10.0.0.0/8 tapaba el DNS de la VPC (10.10.0.2).
-# Borde r1–r2 · firewalls fwa–fwb · núcleo r3–r4 · acceso acc1–acc3 · AAA (fw1, radius, syslog, host-aaa, sw-transito-aaa)
+# Borde r1–r2 · firewalls fwa–fwb · núcleo r3–r4 · acceso acc1–acc3 · AAA (fw1, radius, syslog, db-sot, host-aaa, sw-transito-aaa)
 # Mgmt: 172.20.20.0/24
 
 name: netenforcer-dev
@@ -99,6 +99,21 @@ topology:
       # Directorio creado por deploy / install-syslog-persist-ec2.sh
       binds:
         - /opt/netenforcer/lab/syslog/logs:/var/log
+    # Histórico auxiliar de promotes SoT (Git sigue siendo la SoT). Plano de datos detrás de fw1.
+    # Credencial lab-only: cambiar en EC2 vía env / secret; no usar en producción real.
+    db-sot:
+      kind: linux
+      image: postgres:16-alpine
+      mgmt-ipv4: 172.20.20.42
+      labels: {ne-kind: database, ne-role: "Historial promote SoT · auxiliar", ne-layer: servicios}
+      env:
+        POSTGRES_USER: netenforcer
+        POSTGRES_PASSWORD: lab-only-change-me
+        POSTGRES_DB: sot_history
+        PGDATA: /var/lib/postgresql/data/pgdata
+      binds:
+        - /opt/netenforcer/lab/db-sot/data:/var/lib/postgresql/data
+        - ./db-sot/init:/docker-entrypoint-initdb.d
     # --- Proveedores de Internet simulados (BGP de borde, R4) ---
     # Externos a AFP UNO: no están en la SoT ni en el inventario de NetEnforcer.
     isp1:
@@ -200,6 +215,7 @@ topology:
     - endpoints: ["host-aaa:eth1", "fw1:eth1"]
     - endpoints: ["fw1:eth3", "radius:eth1"]
     - endpoints: ["fw1:eth4", "syslog:eth1"]
+    - endpoints: ["fw1:eth5", "db-sot:eth1"]
     # --- BGP de borde: r1 ↔ isp1 (AS 65100), r2 ↔ isp2 (AS 65200) ---
     - endpoints: ["r1:eth5", "isp1:eth1"]
     - endpoints: ["r2:eth4", "isp2:eth1"]
