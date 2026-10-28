@@ -2458,6 +2458,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   extractor/meraki,remediacion/rollback,remediacion/meraki_rollback}.py`
   (formato), `tests/` (2 actualizadas, 2 archivos nuevos); bitácora.
 
+### 2026-10-28 — Msg 14: defaults Meraki a Net_EnforcerDuoc_2 + buzón R2
+- **Fase:** 3 / motor + coordinación
+- **Qué:** Defaults de `meraki-remote-ip` y `actualizar-ip-peer-meraki-ec2.sh`
+  pasan de org/red antigua (`1795736` / `N_…19885`) a `1799265` /
+  `L_…16515` (`Net_EnforcerDuoc_2`). Buzón R2: Msg 13/14/16/17 → `leído`;
+  quedan `nuevo` Msg 12 (informe) y Msg 15 (propuestas 30/10 + SoT Meraki).
+- **Por qué:** la org `DuocUC` ya no existe; sin el cambio fallan peer-IP y CLI.
+- **Archivos:** `main.py`, `actualizar-ip-peer-meraki-ec2.sh`,
+  `Mensajes_Equipo/Cristian_R2.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

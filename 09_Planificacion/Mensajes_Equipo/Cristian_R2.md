@@ -884,7 +884,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-26 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Meraki con línea base aplicada, pruebas de drift en QA y acceso al NOC de QA |
 
 Hola:
@@ -927,7 +927,7 @@ PRD = producción · QA = ambiente de pruebas
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Eliminación de la org antigua de Meraki: cambiar los ID por defecto |
 
 Hola Cristian:
@@ -1039,7 +1039,7 @@ LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = produc
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Regla de Git para Cursor y protección de main |
 
 Hola Cristian:
@@ -1106,7 +1106,7 @@ SoT = Source of Truth (configuración aprobada) · GH-01 = control de la auditor
 |-------|-------|
 | **Fecha** | 2026-10-28 (tarde) |
 | **De** | Cristian (R2) — nota de sesión |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Checklist propio: Git, SoT, sandbox ON, mensajes enviados |
 
 ### Para retomar
