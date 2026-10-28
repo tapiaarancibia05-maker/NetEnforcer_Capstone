@@ -2330,6 +2330,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el rollback de Cristian en r4 sí aplicó (BD `sync`, eth2 sin
   shutdown); el lag era solo de UI/extract.
 
+### 2026-10-28 — Mensajes al equipo: avance QA 28/10 (R1/R3/R4)
+- **Fase:** 5–6 — Coordinación
+- **Qué:** Buzones con resumen por rol: Constanza Msg 12 (infra/db-sot),
+  Isidora Msg 14 (UI/acciones/LLDP), Giovanni Msg 8 (PMBOK/tests/main).
+- **Por qué:** informar avance LLDP, rollback, expediente `change_control_events`
+  y commit `a3d0418` desplegado en sandbox.
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Isidora_R3.md`,
+  `Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

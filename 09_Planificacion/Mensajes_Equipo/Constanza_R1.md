@@ -664,3 +664,59 @@ Saludos,
 ---
 
 *Fin del mensaje 11.*
+
+---
+
+## Mensaje 12 — Avance R2 en QA (28/10): LLDP Meraki, rollback y db-sot
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Resumen para R1 — qué quedó en sandbox y qué toca a infra |
+
+### Hola Constanza
+
+Sesión larga en **QA** (`netenforcer-sandbox`). Resumen orientado a tu rol
+(infra / lab / Meraki / EC2).
+
+### Qué quedó hecho (y desplegado en sandbox)
+
+1. **Meraki por LLDP** — el extractor guarda `link_layers` y la topología del
+   dashboard usa cables reales (MX↔MS↔AP), no el reparto alfabético. Marco del
+   sitio Meraki ajustado.
+2. **Dashboard de acciones** — en la ficha del equipo: Actualizar SoT, Rollback,
+   Marcar revisada, Exportar evidencia (íconos mismo tamaño).
+3. **Rollback + expediente** — al hacer Rollback se reaplica la SoT, se guarda
+   extract nuevo (el NOC se actualiza al instante) y se registra en Postgres
+   `change_control_events` (operador, nota, diff, verificación). Enfoque
+   control de cambios tipo PMBOK; **Git sigue siendo la SoT**.
+4. **Cables** — ya no se pintan todos en rojo por drift del nodo (solo enlace
+   realmente caído).
+5. **Respaldo** — commit `a3d0418` en `main` + push a GitHub; código y HTML
+   republicados en sandbox.
+
+### Para ti (R1)
+
+- Ambiente de trabajo sigue siendo **sandbox**, no `netenforcer-lab` (PRD).
+- Tabla nueva en **db-sot**: `change_control_events` (migración
+  `02_change_control.sql`). Si recreas el volumen de Postgres, asegúrate de
+  que corran `01_schema.sql` y `02_change_control.sql`.
+- `SOT_HISTORY_DSN` debe seguir en el `.env` de la EC2 (sin subir secretos al repo).
+- Al cerrar sesión: **apagar sandbox** (y lab si estuvo encendido) para no
+  gastar créditos.
+- Si ves el chip CONECTANDO… o topología rara tras un redeploy de clab: avísame;
+  el boot HA con db-sot detrás de fw1 ya quedó pinneado en sesiones previas.
+
+### Cómo verlo
+
+Dashboard QA → Inventario → equipo con drift → botones de acción. Tras Rollback,
+el equipo debe pasar a sync sin esperar el cron del pipeline.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 12.*

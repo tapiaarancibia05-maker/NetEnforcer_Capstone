@@ -303,3 +303,64 @@ Saludos,
 ---
 
 *Fin del mensaje 7.*
+
+---
+
+## Mensaje 8 — Avance R2 en QA (28/10): control de cambios, tests y estado main
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Resumen para R4 — PMBOK/db-sot, pruebas y nota sobre push a main |
+
+### Hola Giovanni
+
+Resumen de lo cerrado el 28/10 en QA, pensado para **CI/CD, testing e informe**.
+
+### Entregable de control de cambios (PMBOK)
+
+- Tabla **`change_control_events`** en db-sot (`02_change_control.sql`):
+  `promote` | `rollback`, con `audit_id`, operador, nota/ticket, diff_summary,
+  verificación post, ambiente.
+- Git sigue siendo la SoT; la BD es el **expediente de decisiones**.
+- Promote también hace dual-write (legacy `sot_promote_events` + unificado).
+- Best-effort: si Postgres no responde, la acción de red no falla.
+
+### Motor / remediación
+
+- Módulo `remediacion/rollback.py` + `dashboard/actions.py`.
+- Post-rollback: persiste extract en `extracted_configs` para que el dashboard
+  no espere el cron.
+- Meraki: `link_layers` / LLDP en extractor + `topology_service`.
+
+### Tests tocados
+
+- `tests/sot/test_history_db.py` (promote + rollback + resumen reviewed)
+- `tests/dashboard/test_actions_rollback_history.py`
+- `tests/test_meraki.py`, `tests/dashboard/test_topology.py` (LLDP)
+
+### Git
+
+- Commit en `main`: **`a3d0418`**
+  `feat(qa): rollback con expediente PMBOK, LLDP Meraki y dashboard de acciones`
+- Push directo a `main` (cuenta `tapiaarancibia05-maker`). **Anoto tu Msg 16:**
+  la regla `git-flujo-equipo.mdc` + protección de rama del 30/10; en esta
+  sesión prioricé cerrar QA demostrable. Alineamos el flujo por PR en la reunión.
+
+### Para ti
+
+- Puedes citar `change_control_events` en el informe como evidencia de control
+  de cambios (quién / por qué / qué diff / resultado).
+- Re-auditoría o checklist QA: sandbox tiene el esquema y el código desplegado;
+  consulta ejemplo:
+  `SELECT action, host_id, operator, status, verification_status FROM change_control_events ORDER BY id DESC LIMIT 10;`
+- Protección GH-01 de `main`: sigue pendiente de activar (dueño del repo).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 8.*

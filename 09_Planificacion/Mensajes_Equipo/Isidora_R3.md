@@ -840,3 +840,61 @@ Saludos,
 ---
 
 *Fin del mensaje 13.*
+
+---
+
+## Mensaje 14 — Avance R2 en QA (28/10): UI acciones, LLDP y bitácora de cambios
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Resumen para R3 — dashboard NOC y qué puedes reutilizar |
+
+### Hola Isidora
+
+Avances de hoy en QA, con foco en **UI / contrato API** (tu rol full-stack).
+Todo está en `main` (`a3d0418`) y publicado en sandbox.
+
+### Qué verás en el dashboard
+
+1. **Cabecera del equipo (drift):** 4 botones mismo tamaño (ícono + tooltip):
+   Actualizar SoT · Rollback · Marcar revisada · Exportar evidencia.
+2. **Rollback / Actualizar SoT** — modales con Usuario, Nota (≥ 10) y confirmar
+   el id del equipo → `POST /api/devices/{id}/rollback` y
+   `POST /api/devices/{id}/sot/refresh`.
+3. **Topología Meraki** — padres/cables por **LLDP** (API), no por alfabeto.
+4. **Tras Rollback** — el front espera `refreshAll` + detalle; el motor guarda
+   extract nuevo para que el estado pase a sync en pantalla.
+
+### Cuidado al republicar el HTML
+
+El diseño vive en `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`. Si editas
+solo el HTML “limpio” sin las acciones, **se pierden** Actualizar SoT / Rollback.
+Usa el script `05_Laboratorio/Scripts_Setup/merge-dashboard-actions.py` (bak con
+acciones + HTML actual) antes de publicar en `/var/www/netenforcer-dashboard/`.
+
+### Bitácora del equipo vs BD
+
+- La pestaña **Bitácora** del dispositivo sigue mezclando eventos de sesión del
+  navegador + drift vivo.
+- El **expediente durable** quedó en Postgres `change_control_events`
+  (promote + rollback). Cuando quieras, el siguiente paso de UI sería listar
+  esa tabla en Bitácora / Eventos (API de lectura aún no expuesta; lo podemos
+  coordinar).
+
+### Para ti
+
+- Tras `git pull` en `main`, abre el HTML de diseño o el sandbox para validar UX.
+- Si trabajas en React (`dashboard-frontend`), el NOC en producción QA sigue
+  siendo el HTML monolito; no asumas que Vite es lo que sirve nginx en sandbox.
+
+Saludos,
+**Cristian (R2)**
+
+*(Trabajas en VS Code: este archivo es tu buzón; no hace falta Cursor.)*
+
+---
+
+*Fin del mensaje 14.*
