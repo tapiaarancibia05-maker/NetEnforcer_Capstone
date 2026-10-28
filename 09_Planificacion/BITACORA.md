@@ -2492,6 +2492,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/{Cristian_R2,Constanza_R1,Isidora_R3,Giovanni_R4}.md`;
   bitácora.
 
+### 2026-10-28 — Dashboard: sin topología "fantasma" al recargar
+- **Fase:** Fase 5 — Alertas + UI (interfaz)
+- **Qué:** al recargar el NOC, mientras decía "CONECTANDO…", `renderTopologia()` dibujaba
+  el diseño fijo antiguo de PRD (r1–r4, sw1, todo "SIN SoT"). Ahora, sin datos de
+  `/api/topology`, muestra "Cargando la topología..." o, si la API no responde,
+  "Sin conexión: no hay datos que mostrar". Aplicado y probado en QA, con respaldo
+  `index.html.bak-pre-topo-cargando-20261028T203126Z` en la sandbox.
+- **Por qué:** una captura en ese instante habría sido evidencia falsa; el NOC solo
+  muestra datos reales. Avisado a Isidora (Mensaje 18) y a Cristian (Mensaje 19).
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
