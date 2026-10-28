@@ -2394,6 +2394,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cierre de jornada con respaldo y crédito AWS.
 - **Archivos:** `Mensajes_Equipo/*`; bitácora; push `main`.
 
+### 2026-10-28 — Lab boot: no matar daemons FRR ya vivos
+- **Fase:** 2 / infra lab
+- **Qué:** `deploy-lab-merged-ec2.sh` deja de hacer `pkill`+restart incondicional
+  de ospfd/bgpd/vrrpd; solo arranca lo que falta y espera zebra del entrypoint.
+  `lab-boot` cuenta OSPF solo en nodos presentes (HA sin sw1). Mismo criterio en
+  `fix-merged-lab-ec2.sh`. Opt-in `FORCE_RESTART_FRR=1` para debug.
+- **Por qué:** tras boot de sandbox, el lab-boot fallaba con pid-lock/segfault y
+  dejaba r1–r4 sin OSPF aunque los contenedores estuvieran up.
+- **Archivos:** `deploy-lab-merged-ec2.sh`, `lab-boot-redeploy-ec2.sh`,
+  `fix-merged-lab-ec2.sh`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

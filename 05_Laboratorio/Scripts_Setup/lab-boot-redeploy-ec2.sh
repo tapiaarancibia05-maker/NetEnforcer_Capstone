@@ -100,8 +100,10 @@ export LAB_ROOT
 bash "${DEPLOY_SH}"
 
 ospf_full_count() {
+  # QA HA no tiene sw1; solo cuenta nodos cuyo contenedor exista.
   local n total=0 out
   for n in r1 r2 r3 r4 sw1; do
+    docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 || continue
     out="$(docker exec "${CLAB_PREFIX}-${n}" vtysh -c 'show ip ospf neighbor' 2>/dev/null || true)"
     total=$((total + $(echo "${out}" | grep -c Full || true)))
   done

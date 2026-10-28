@@ -66,14 +66,34 @@ for n in isp1 isp2; do
   fi
 done
 
-sleep 2
-for n in ${FRR_NODES}; do
-  C="${CLAB_PREFIX}-${n}"
-  docker exec "${C}" sh -c 'pkill -9 ospfd 2>/dev/null || true; rm -f /var/run/frr/ospfd.pid'
-  docker exec "${C}" sh -c 'pkill -9 bgpd 2>/dev/null || true; rm -f /var/run/frr/bgpd.pid'
-  docker exec "${C}" sh -c 'pkill -9 vrrpd 2>/dev/null || true; rm -f /var/run/frr/vrrpd.pid'
+# Tras ``clab deploy --reconfigure`` la imagen FRR ya levanta zebra/ospfd/watchfrr.
+# Matar daemons y relanzarlos provoca pid-lock / segfault (boot QA 2026-10-28).
+# Solo arrancamos lo que falte; la config se aplica después con ``vtysh -b``.
+# Opt-in: FORCE_RESTART_FRR=1 vuelve al pkill+restart (debug).
+if [ "${FORCE_RESTART_FRR:-0}" = "1" ]; then
+  echo "  FORCE_RESTART_FRR=1 → pkill ospfd/bgpd/vrrpd"
+  for n in ${FRR_NODES}; do
+    C="${CLAB_PREFIX}-${n}"
+    docker exec "${C}" sh -c 'pkill -9 ospfd 2>/dev/null || true; rm -f /var/run/frr/ospfd.pid'
+    docker exec "${C}" sh -c 'pkill -9 bgpd 2>/dev/null || true; rm -f /var/run/frr/bgpd.pid'
+    docker exec "${C}" sh -c 'pkill -9 vrrpd 2>/dev/null || true; rm -f /var/run/frr/vrrpd.pid'
+  done
+  sleep 2
+fi
+
+# Esperar a que zebra del entrypoint esté listo (boot frío post-reconfigure).
+echo "=== espera daemons FRR (zebra) ==="
+for _ in $(seq 1 30); do
+  ready=0
+  total=0
+  for n in ${FRR_NODES}; do
+    total=$((total + 1))
+    docker exec "${CLAB_PREFIX}-${n}" pgrep -x zebra >/dev/null 2>&1 && ready=$((ready + 1))
+  done
+  [ "${total}" -gt 0 ] && [ "${ready}" -eq "${total}" ] && break
+  sleep 1
 done
-sleep 2
+echo "  zebra listos: ${ready:-0}/${total:-0}"
 
 # VRRP (FRR vrrpd) necesita una macvlan por grupo con la MAC virtual 00:00:5e:00:01:<vrid>.
 # Se crean desde la configuración (interface → "vrrp N ip VIP"); sin VRRP no hace nada.
@@ -91,13 +111,14 @@ for n in ${SOT_NODES}; do
   create_vrrp_macvlans "${CLAB_PREFIX}-${n}" "${SOT_FRR}/${n}.conf"
 done
 
+# Arranque condicional: no tocar procesos ya vivos (evita "Could not lock pid_file").
 for n in ${FRR_NODES}; do
   C="${CLAB_PREFIX}-${n}"
-  docker exec "${C}" sh -c 'pgrep zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
-  docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1
+  docker exec "${C}" sh -c 'pgrep -x zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
+  docker exec "${C}" sh -c 'pgrep -x ospfd >/dev/null || /usr/lib/frr/ospfd -d -A 127.0.0.1'
   # bgpd / vrrpd solo donde la configuración los usa (staticd y mgmtd los levanta la imagen FRR).
-  docker exec "${C}" sh -c 'grep -q "^router bgp" /etc/frr/frr.conf && /usr/lib/frr/bgpd -d -A 127.0.0.1 || true'
-  docker exec "${C}" sh -c 'grep -q "^ *vrrp [0-9]" /etc/frr/frr.conf && /usr/lib/frr/vrrpd -d -A 127.0.0.1 || true'
+  docker exec "${C}" sh -c 'grep -q "^router bgp" /etc/frr/frr.conf && (pgrep -x bgpd >/dev/null || /usr/lib/frr/bgpd -d -A 127.0.0.1) || true'
+  docker exec "${C}" sh -c 'grep -q "^ *vrrp [0-9]" /etc/frr/frr.conf && (pgrep -x vrrpd >/dev/null || /usr/lib/frr/vrrpd -d -A 127.0.0.1) || true'
 done
 
 # Firewalls perimetrales (propuesta HA): política iptables desde la SoT (${SOT_FRR}/../fw).

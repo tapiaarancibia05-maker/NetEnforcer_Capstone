@@ -14,18 +14,18 @@ for n in r1 r2 r3 r4 sw1; do
   docker exec "${C}" chown frr:frr /etc/frr/frr.conf /etc/frr/daemons /etc/frr/vtysh.conf
 done
 
+# No matar ospfd si ya corre (pid-lock / crash en boot). Solo arrancar faltantes.
 for n in r1 r2 r3 r4 sw1; do
   C="${PREFIX}-${n}"
-  docker exec "${C}" sh -c 'pkill -9 ospfd 2>/dev/null || true; rm -f /var/run/frr/ospfd.pid'
-done
-sleep 2
-for n in r1 r2 r3 r4 sw1; do
-  C="${PREFIX}-${n}"
-  docker exec "${C}" sh -c 'pgrep zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
-  docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1
+  docker inspect "${C}" >/dev/null 2>&1 || continue
+  docker exec "${C}" sh -c 'pgrep -x zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
+  docker exec "${C}" sh -c 'pgrep -x ospfd >/dev/null || /usr/lib/frr/ospfd -d -A 127.0.0.1'
 done
 sleep 3
-for n in r1 r2 r3 r4 sw1; do docker exec "${PREFIX}-${n}" vtysh -b; done
+for n in r1 r2 r3 r4 sw1; do
+  docker inspect "${PREFIX}-${n}" >/dev/null 2>&1 || continue
+  docker exec "${PREFIX}-${n}" vtysh -b
+done
 sleep 5
 
 RAD="${PREFIX}-radius"
