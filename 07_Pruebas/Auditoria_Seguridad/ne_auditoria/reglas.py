@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from typing import Any
 
 from .modelo import L21459, L21663, L21719, NCG278, Hallazgo
 
 PUERTOS_ADMIN = {22, 23, 2375, 2376, 3306, 3389, 5432, 6379, 8000, 9200}
-USUARIOS_COMPARTIDOS = {"cursor"}
+# Usuarios IAM adicionales de una persona (acuerdo del equipo: «Cursor» lo usa solo Cristian,
+# además de su usuario propio). Ya no es compartido, pero sigue siendo una segunda identidad.
+USUARIOS_ADICIONALES = {"cursor": "Cristian"}
 DEBILES_IPSEC = re.compile(r"\b(des|3des|md5|sha1|group1|group2|group5)\b", re.IGNORECASE)
 # Máximo de firmware por modelo (Meraki, "Product Firmware Version Restrictions").
 MAX_FIRMWARE_MX = {"MX100": "MX 18.1"}
@@ -1079,6 +1082,8 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                         nist="PR.IR-01",
                         iso="8.20",
                         legal=[NCG278, L21663],
+                        # Acuerdo del 22-10-2026: el SG de QA, IPsec y el cifrado EBS son de R4.
+                        responsable="R4 (Giovanni)",
                     )
                 )
         if not abiertos:
@@ -1131,6 +1136,7 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                     "Alta",
                     "Sin cifrar: " + ", ".join(sin_cifrar),
                     "Activar cifrado EBS por defecto y migrar (snapshot cifrado → volumen nuevo).",
+                    responsable="R4 (Giovanni)",  # acuerdo 22-10-2026 (SG de QA, IPsec y EBS)
                     **ref,
                 )
             )
@@ -1280,7 +1286,7 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                     "aws",
                     eq,
                     "Usuarios con consola sin MFA",
-                    "Alta",
+                    "Media",  # decisión de Giovanni (R4), 2026-10-28
                     "Sin MFA: " + ", ".join(sin_mfa),
                     "Exigir MFA a todo usuario con acceso a la consola.",
                     **ref_mfa,
@@ -1319,21 +1325,25 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                     iso="5.17",
                 )
             )
-        compartidos = [
-            u["usuario"] for u in usuarios if u["usuario"].lower() in USUARIOS_COMPARTIDOS
+        adicionales = [
+            f"{u['usuario']} (segundo usuario de {USUARIOS_ADICIONALES[u['usuario'].lower()]})"
+            for u in usuarios
+            if u["usuario"].lower() in USUARIOS_ADICIONALES
         ]
-        if compartidos:
+        if adicionales:
             out.append(
                 _falla(
                     "AWS-11",
                     "aws",
                     eq,
-                    "Usuario IAM compartido por varias personas",
-                    "Alta",
+                    "Una persona con más de un usuario IAM",
+                    "Media",  # ya no es compartido (decisión de Giovanni, R4, 2026-10-28)
                     "Usuario(s): "
-                    + ", ".join(compartidos)
-                    + ". Varias personas usan las mismas credenciales.",
-                    "Un usuario IAM (o identidad SSO) por persona y retirar el compartido.",
+                    + ", ".join(adicionales)
+                    + ". No es compartido, pero dos identidades para una misma persona "
+                    "dificultan la trazabilidad de sus acciones en CloudTrail.",
+                    "Un solo usuario IAM (o identidad SSO) por persona: retirar el adicional o, "
+                    "mientras exista, exigirle MFA y documentar su uso.",
                     cis="5.1, 6.1",
                     nist="PR.AA-01",
                     iso="5.16",
@@ -2365,4 +2375,59 @@ def evaluar(datos: dict) -> list[Hallazgo]:
                     f"{type(exc).__name__}: {exc}. Revisar datos.json y ajustar la regla.",
                 )
             )
+    return _mrk13_con_llegada(hallazgos, datos.get("ec2"))
+
+
+def _eventos_meraki_en_syslog(ec2: Any) -> dict | None:
+    """Eventos de Meraki que el recolector contó en el syslog central (None si no hay datos)."""
+    lista = ((ec2 or {}).get("contenedores") or {}).get("lista") or []
+    for c in lista:
+        if c.get("tipo") == "syslog":
+            return (c.get("detalle") or {}).get("eventos_meraki")
+    return None
+
+
+def _mrk13_con_llegada(hallazgos: list[Hallazgo], ec2: Any) -> list[Hallazgo]:
+    """MRK-13 no se cumple solo con configurar: exige eventos recientes en el registro central.
+
+    Con syslog nativo y eventos → cumple; sin eventos → falla. Sin syslog nativo pero con eventos
+    del recolector por API (M4) en las últimas 24 h → compensado (sin flujos ni URL).
+    """
+    i = next((k for k, h in enumerate(hallazgos) if h.id == "MRK-13"), None)
+    if i is None:
+        return hallazgos
+    h = hallazgos[i]
+    ev = _eventos_meraki_en_syslog(ec2)
+    if ev is None:
+        nota = " Llegada al registro central no verificable (sin datos de la EC2)."
+        hallazgos[i] = replace(h, evidencia=h.evidencia + nota)
+        return hallazgos
+    horas = ev.get("horas_ultimo")
+    recientes = bool(ev.get("lineas")) and horas is not None and horas <= 24
+    llegada = (
+        f"{ev['lineas']} eventos de Meraki en el registro central; el último hace {horas} h."
+        if ev.get("lineas")
+        else "Sin eventos de Meraki en el registro central."
+    )
+    if h.estado == "cumple" and not recientes:
+        hallazgos[i] = replace(
+            h,
+            estado="falla",
+            severidad="Alta",
+            titulo="Syslog de los MX configurado, pero no llegan eventos",
+            evidencia=f"{h.evidencia} {llegada}",
+            recomendacion="Revisar el destino y el túnel: la configuración sola no es evidencia.",
+        )
+    elif h.estado == "falla" and recientes:
+        hallazgos[i] = replace(
+            h,
+            estado="compensado",
+            severidad="Baja",
+            titulo="Sin syslog nativo en los MX; compensado por el recolector de la API",
+            evidencia=f"Sin servidores syslog en Meraki. {llegada} (control M4, cada 5 min).",
+            recomendacion="Configurar syslog nativo por el túnel al pasar a PRD: flujos y URL "
+            "solo llegan por esa vía.",
+        )
+    else:
+        hallazgos[i] = replace(h, evidencia=f"{h.evidencia} {llegada}")
     return hallazgos

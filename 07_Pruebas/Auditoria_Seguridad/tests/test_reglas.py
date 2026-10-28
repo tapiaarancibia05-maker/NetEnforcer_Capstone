@@ -78,6 +78,7 @@ def test_aws(datos_lab):
     h = _por_id(hs)
     sg = [x for x in hs if x.id.startswith("AWS-01-")]
     assert {x.severidad for x in sg} == {"Media", "Crítica"}  # 80 y 22
+    assert {x.responsable for x in sg if x.estado == "falla"} == {"R4 (Giovanni)"}  # acuerdo 22-10
     assert h["AWS-02-netenforcer-sandbox"].estado == "falla"
     assert h["AWS-03"].estado == "falla"
     assert h["AWS-05"].estado == "falla"
@@ -86,6 +87,8 @@ def test_aws(datos_lab):
     assert h["AWS-08"].estado == "cumple"
     assert h["AWS-09"].estado == "falla" and "Giovanni" in h["AWS-09"].evidencia
     assert h["AWS-11"].estado == "falla" and "Cursor" in h["AWS-11"].evidencia
+    assert h["AWS-09"].severidad == h["AWS-11"].severidad == "Media"  # decisión R4 28-10
+    assert "segundo usuario de Cristian" in h["AWS-11"].evidencia
 
 
 def test_meraki(datos_lab):
@@ -260,3 +263,38 @@ def test_isp_simulados_no_se_auditan(datos_lab):
     c = datos_lab["ec2"]["contenedores"]["lista"][0]
     c["nodo"] = "isp1"
     assert not [h for h in evaluar(datos_lab) if h.equipo == "isp1"]
+
+
+def _eventos_en_syslog(datos, eventos):
+    for c in datos["ec2"]["contenedores"]["lista"]:
+        if c["tipo"] == "syslog":
+            c["detalle"]["eventos_meraki"] = eventos
+    return datos
+
+
+def test_mrk13_compensado_si_llegan_eventos_por_la_api(datos_lab):
+    h = _por_id(evaluar(_eventos_en_syslog(datos_lab, {"lineas": 14, "horas_ultimo": 2.5})))
+    assert h["MRK-13"].estado == "compensado" and h["MRK-13"].severidad == "Baja"
+    assert "14 eventos" in h["MRK-13"].evidencia and "PRD" in h["MRK-13"].recomendacion
+
+
+def test_mrk13_sin_eventos_o_viejos_sigue_en_falla(datos_lab):
+    h = _por_id(evaluar(_eventos_en_syslog(datos_lab, {"lineas": 0, "horas_ultimo": None})))
+    assert h["MRK-13"].estado == "falla" and "Sin eventos" in h["MRK-13"].evidencia
+    h = _por_id(evaluar(_eventos_en_syslog(datos_lab, {"lineas": 5, "horas_ultimo": 30.0})))
+    assert h["MRK-13"].estado == "falla" and "hace 30.0 h" in h["MRK-13"].evidencia
+
+
+def test_mrk13_configurado_sin_llegada_no_cumple(datos_lab):
+    datos_lab["meraki"]["syslog"]["datos"]["servers"] = [{"host": "10.0.0.1", "port": 514}]
+    h = _por_id(evaluar(_eventos_en_syslog(datos_lab, {"lineas": 0, "horas_ultimo": None})))
+    assert h["MRK-13"].estado == "falla" and h["MRK-13"].severidad == "Alta"
+    assert "no llegan" in h["MRK-13"].titulo
+    h = _por_id(evaluar(_eventos_en_syslog(datos_lab, {"lineas": 3, "horas_ultimo": 0.2})))
+    assert h["MRK-13"].estado == "cumple"
+
+
+def test_mrk13_sin_datos_de_la_ec2(datos_lab):
+    del datos_lab["ec2"]
+    h = _por_id(evaluar(datos_lab))
+    assert h["MRK-13"].estado == "falla" and "no verificable" in h["MRK-13"].evidencia

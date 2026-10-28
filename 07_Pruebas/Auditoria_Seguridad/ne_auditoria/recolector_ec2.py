@@ -8,6 +8,7 @@ Solo biblioteca estándar, compatible con Python 3.6+ (Ubuntu de la EC2).
 Salida: /tmp/ne-audit/datos.json.gz
 """
 
+import calendar
 import gzip
 import json
 import os
@@ -16,7 +17,7 @@ import socket
 import subprocess
 import time
 
-VERSION = "1"
+VERSION = "2"
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -250,6 +251,38 @@ def recolectar_radius(c):
     return datos
 
 
+# Eventos de los MX y MS en el registro central (syslog nativo o recolector M4 por la API).
+MERAKI_EN_SYSLOG = "meraki-[^ ]+ meraki-(appliance|switch|seguridad):"
+
+
+def horas_desde_ultimo(lineas, ahora=None):
+    """Horas desde la línea syslog más reciente (encabezado 'Oct 28 17:32:43', sin año)."""
+    ahora = time.time() if ahora is None else ahora
+    anio = time.gmtime(ahora).tm_year
+    edades = []
+    for linea in lineas:
+        try:
+            t = calendar.timegm(
+                time.strptime("{} {}".format(anio, linea[:15]), "%Y %b %d %H:%M:%S")
+            )
+        except ValueError:
+            continue
+        if t > ahora + 86400:  # diciembre leído en enero: es del año anterior
+            t = calendar.timegm(
+                time.strptime("{} {}".format(anio - 1, linea[:15]), "%Y %b %d %H:%M:%S")
+            )
+        edades.append((ahora - t) / 3600)
+    return round(min(edades), 1) if edades else None
+
+
+def eventos_meraki_syslog(c):
+    """Cuántos eventos de Meraki hay en los dos últimos archivos del registro y su antigüedad."""
+    archivos = "cd /var/log && cat $(ls -t messages messages-2* 2>/dev/null | grep -v gz | head -2)"
+    salida = dexec(c, "{} 2>/dev/null | grep -E '{}'".format(archivos, MERAKI_EN_SYSLOG))[1]
+    lineas = [x for x in salida.splitlines() if x.strip()]
+    return {"lineas": len(lineas), "horas_ultimo": horas_desde_ultimo(lineas)}
+
+
 def recolectar_syslog(c):
     conf = "/etc/syslog-ng/syslog-ng.conf"
     return {
@@ -258,6 +291,7 @@ def recolectar_syslog(c):
         "tls": dexec(c, "grep -q 'tls(' {}".format(conf))[0] == 0,
         "logrotate": dexec(c, "command -v logrotate >/dev/null && ls /etc/logrotate.d")[0] == 0,
         "messages": dexec(c, "stat -c '%a %s' /var/log/messages 2>/dev/null")[1],
+        "eventos_meraki": eventos_meraki_syslog(c),
     }
 
 
