@@ -1,0 +1,286 @@
+"""rollback_host para FRR e iptables: validaciones, aplicación y verificación posterior."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path, PurePath
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from netenforcer.config.sot_registry import SotEntry
+from netenforcer.dashboard.service import DeviceDetail
+from netenforcer.remediacion import rollback as rb
+from netenforcer.remediacion.rollback import RollbackError, rollback_host
+
+_FRR_SOT = (
+    "hostname r4\n"
+    "interface eth1\n"
+    " ip address 10.1.24.4/24\n"
+    "exit\n"
+    "interface eth2\n"
+    " shutdown\n"
+    "exit\n"
+)
+_FW_SOT = "*filter\n:INPUT DROP [0:0]\n-A INPUT -i lo -j ACCEPT\nCOMMIT\n"
+
+
+def _device(host_id: str, status: str = "drift", last_check: str = "2026-10-28 10:00:00") -> Any:
+    return DeviceDetail(
+        id=host_id, ip="", type="frr", role="Router", status=status, last_check=last_check
+    )
+
+
+def _settings(tmp_path: Path) -> MagicMock:
+    settings = MagicMock()
+    settings.sot_root = tmp_path
+    settings.extracted_configs_dir = tmp_path / "extracted"
+    return settings
+
+
+def _call(host_id: str, settings: Any, **kwargs: Any) -> Any:
+    params = {
+        "operator": "giovanni",
+        "reason": "prueba de rollback en QA",
+        "confirm": host_id,
+        "settings": settings,
+    }
+    params.update(kwargs)
+    return rollback_host(host_id, **params)
+
+
+@pytest.fixture()
+def tmp_redirect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Los /tmp/ne-rollback-* del módulo quedan dentro de tmp_path (portátil)."""
+    monkeypatch.setattr(rb, "Path", lambda p: tmp_path / PurePath(p).name)
+    return tmp_path
+
+
+# --- _git_sot_commit -------------------------------------------------------
+
+
+def test_git_sot_commit_devuelve_hash(tmp_path: Path) -> None:
+    with patch.object(rb.subprocess, "check_output", return_value="abc1234\n"):
+        assert rb._git_sot_commit(tmp_path) == "abc1234"
+
+
+def test_git_sot_commit_vacio_o_sin_git_es_local(tmp_path: Path) -> None:
+    with patch.object(rb.subprocess, "check_output", return_value="  \n"):
+        assert rb._git_sot_commit(tmp_path) == "local"
+    with patch.object(rb.subprocess, "check_output", side_effect=OSError("sin git")):
+        assert rb._git_sot_commit(tmp_path) == "local"
+    error = subprocess.CalledProcessError(128, "git")
+    with patch.object(rb.subprocess, "check_output", side_effect=error):
+        assert rb._git_sot_commit(tmp_path) == "local"
+
+
+# --- _frr_no_shutdown_cmds -------------------------------------------------
+
+
+def test_no_shutdown_solo_para_ifaces_sin_shutdown() -> None:
+    cmd = rb._frr_no_shutdown_cmds(_FRR_SOT)
+    assert cmd.startswith("vtysh -c 'configure terminal'")
+    assert "-c 'interface eth1' -c 'no shutdown'" in cmd
+    assert "interface eth2" not in cmd
+    assert cmd.endswith("-c 'end' -c 'write'")
+
+
+def test_no_shutdown_iface_seguida_de_otra_y_al_final() -> None:
+    texto = "interface eth1\n ip address 10.0.0.1/24\ninterface eth3\n description fin"
+    cmd = rb._frr_no_shutdown_cmds(texto)
+    assert "-c 'interface eth1'" in cmd
+    assert "-c 'interface eth3'" in cmd
+
+
+def test_no_shutdown_sin_interfaces_no_hace_nada() -> None:
+    assert rb._frr_no_shutdown_cmds("hostname r1\nrouter ospf\n") == "true"
+
+
+# --- _apply_frr_sot / _apply_iptables_sot ----------------------------------
+
+
+def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: Path) -> None:
+    sot = tmp_path / "r4.conf"
+    sot.write_text(_FRR_SOT, encoding="utf-8")
+    with (
+        patch.object(rb.subprocess, "check_call") as cp,
+        patch.object(rb, "extract_via_docker", return_value="OK") as ex,
+    ):
+        rb._apply_frr_sot("r4", sot)
+    assert cp.call_args[0][0][-1] == "clab-netenforcer-dev-r4:/etc/frr/frr.conf"
+    script = ex.call_args[0][1][-1]
+    assert "vtysh -b" in script and "no shutdown" in script
+    assert not (tmp_redirect / "ne-rollback-r4.conf").exists()
+
+
+def test_apply_iptables_restaura_y_borra_temporal(tmp_path: Path, tmp_redirect: Path) -> None:
+    sot = tmp_path / "fw1.rules"
+    sot.write_text(_FW_SOT, encoding="utf-8")
+    with (
+        patch.object(rb.subprocess, "check_call", side_effect=OSError("docker caído")),
+        patch.object(rb, "extract_via_docker") as ex,
+        pytest.raises(OSError),
+    ):
+        rb._apply_iptables_sot("fw1", sot)
+    ex.assert_not_called()
+    assert not (tmp_redirect / "ne-rollback-fw1.rules").exists()
+
+    with (
+        patch.object(rb.subprocess, "check_call") as cp,
+        patch.object(rb, "extract_via_docker", return_value="OK") as ex,
+    ):
+        rb._apply_iptables_sot("fw1", sot)
+    assert cp.call_args[0][0][-1] == "clab-netenforcer-dev-fw1:/etc/iptables.rules"
+    assert "iptables-restore" in ex.call_args[0][1][-1]
+
+
+# --- rollback_host: validaciones -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "mensaje"),
+    [
+        ({"operator": "  "}, "operador"),
+        ({"reason": "corta"}, "10 caracteres"),
+    ],
+)
+def test_rollback_valida_operador_y_nota(
+    tmp_path: Path, kwargs: dict[str, str], mensaje: str
+) -> None:
+    with pytest.raises(RollbackError, match=mensaje):
+        _call("r4", _settings(tmp_path), **kwargs)
+
+
+def test_rollback_sin_entrada_o_sin_archivo_sot(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    with patch.object(rb, "get_entry", return_value=None):
+        with pytest.raises(RollbackError, match="sin entrada SoT"):
+            _call("r9", settings)
+    with patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "no-existe.conf")):
+        with pytest.raises(RollbackError, match="No hay archivo SoT"):
+            _call("r4", settings)
+
+
+@pytest.mark.parametrize(
+    ("device", "kwargs", "mensaje"),
+    [
+        (None, {}, "no encontrado"),
+        (_device("r4", status="sync"), {}, "solo aplica a equipos con drift"),
+        (_device("r4"), {"expected_last_check": "2026-10-27 09:00:00"}, "cambió"),
+    ],
+)
+def test_rollback_valida_estado_del_equipo(
+    tmp_path: Path, device: Any, kwargs: dict[str, str], mensaje: str
+) -> None:
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=device),
+    ):
+        with pytest.raises(RollbackError, match=mensaje):
+            _call("r4", _settings(tmp_path), **kwargs)
+
+
+def test_rollback_kind_no_soportado_y_meraki_sin_extract(tmp_path: Path) -> None:
+    (tmp_path / "x.txt").write_text("x\n", encoding="utf-8")
+    settings = _settings(tmp_path)
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("srl1", "srlinux", "x.txt")),
+        patch("netenforcer.dashboard.service.get_device", return_value=_device("srl1")),
+    ):
+        with pytest.raises(RollbackError, match="no soportado"):
+            _call("srl1", settings)
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("meraki", "meraki", "x.txt")),
+        patch(
+            "netenforcer.dashboard.service.get_device",
+            return_value=_device("meraki-q2dx-aaaa-bbbb"),
+        ),
+    ):
+        with pytest.raises(RollbackError, match="Sin extract Meraki"):
+            _call("meraki-q2dx-aaaa-bbbb", settings)
+
+
+def test_rollback_traduce_fallo_tecnico_a_error_de_negocio(tmp_path: Path) -> None:
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=_device("r4")),
+        patch.object(rb, "_apply_frr_sot", side_effect=RuntimeError("docker cp falló")),
+    ):
+        with pytest.raises(RollbackError, match="No se pudo aplicar la SoT: docker cp falló"):
+            _call("r4", _settings(tmp_path))
+
+
+# --- rollback_host: aplicación y verificación ------------------------------
+
+
+def test_rollback_frr_verifica_sync_y_guarda_extract(tmp_path: Path) -> None:
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    settings = _settings(tmp_path)
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=_device("r4")),
+        patch.object(rb, "_apply_frr_sot") as apply,
+        patch.object(rb, "extract_via_docker", return_value=_FRR_SOT),
+        patch.object(rb, "_git_sot_commit", return_value="abc1234"),
+    ):
+        result = _call("r4", settings, expected_last_check="2026-10-28 10:00:00")
+    apply.assert_called_once()
+    assert result.status == "applied"
+    assert result.verification_status == "sync"
+    assert result.sot_commit == "abc1234"
+    assert result.audit_id.startswith("RB-r4-")
+    assert result.detail == "cambios_restantes=0"
+    guardados = list(settings.extracted_configs_dir.glob("r4_*.txt"))
+    assert len(guardados) == 1
+
+
+def test_rollback_iptables_detecta_drift_restante(tmp_path: Path) -> None:
+    (tmp_path / "fw1.rules").write_text(_FW_SOT, encoding="utf-8")
+    running = _FW_SOT.replace("COMMIT", "-A INPUT -p tcp --dport 22 -j ACCEPT\nCOMMIT")
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("fw1", "iptables", "fw1.rules")),
+        patch("netenforcer.dashboard.service.get_device", return_value=_device("fw1")),
+        patch.object(rb, "_apply_iptables_sot") as apply,
+        patch.object(rb, "extract_via_docker", return_value=running),
+        patch.object(rb, "_git_sot_commit", return_value="abc1234"),
+    ):
+        result = _call("fw1", _settings(tmp_path))
+    apply.assert_called_once()
+    assert result.verification_status == "drift"
+    assert result.detail.startswith("cambios_restantes=")
+    assert result.detail != "cambios_restantes=0"
+
+
+def test_rollback_verificacion_fallida_queda_unknown(tmp_path: Path) -> None:
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    settings = _settings(tmp_path)
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=_device("r4")),
+        patch.object(rb, "_apply_frr_sot"),
+        patch.object(rb, "extract_via_docker", side_effect=RuntimeError("timeout")),
+        patch.object(rb, "_git_sot_commit", return_value="abc1234"),
+    ):
+        result = _call("r4", settings)
+    assert result.verification_status == "unknown"
+    assert result.detail == ""
+    assert not settings.extracted_configs_dir.exists()
+
+
+def test_rollback_no_falla_si_no_puede_guardar_extract(tmp_path: Path) -> None:
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    settings = _settings(tmp_path)
+    settings.extracted_configs_dir = tmp_path / "r4.conf"  # es un archivo: mkdir falla
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=_device("r4")),
+        patch.object(rb, "_apply_frr_sot"),
+        patch.object(rb, "extract_via_docker", return_value=_FRR_SOT),
+        patch.object(rb, "_git_sot_commit", return_value="abc1234"),
+    ):
+        result = _call("r4", settings)
+    assert result.status == "applied"
+    assert result.verification_status == "sync"

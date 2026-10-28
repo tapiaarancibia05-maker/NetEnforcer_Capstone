@@ -5,12 +5,11 @@ from __future__ import annotations
 import logging
 import subprocess
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.dashboard.service import get_device
-from netenforcer.remediacion.rollback import RollbackError, rollback_host
+from netenforcer.remediacion.rollback import rollback_host
 from netenforcer.sot.promote import PromoteError, promote_host
 
 logger = logging.getLogger(__name__)
@@ -29,6 +28,7 @@ def sot_git_info(settings: Settings | None = None) -> dict[str, Any]:
         "root": str(root),
     }
     try:
+
         def _git(*args: str) -> str:
             return subprocess.check_output(
                 ["git", "-C", str(root), *args],

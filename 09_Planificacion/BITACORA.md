@@ -2443,6 +2443,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4,Cristian_R2}.md`;
   bitácora.
 
+### 2026-10-28 — CI en verde: formato, pruebas al día y cobertura sobre 80 %
+- **Fase:** Fase 7 — Testing (endurecimiento de la Integración Continua, CI = Continuous Integration)
+- **Qué:** `main` tenía la CI en rojo desde el 28/10 en la mañana (PR #27–#29
+  fusionadas así). Se aplicó Black en 8 archivos (solo formato), se agregó
+  `.flake8` con E203 ignorado (compatibilidad con Black), se borraron 3
+  importaciones sin uso, se actualizaron 2 pruebas (topología con db-sot y
+  respuesta simulada de Meraki `devices/statuses`) y se sumaron 28 pruebas
+  para rollback y acciones del dashboard. Cobertura: 77,9 % → 82,8 %
+  (219 pruebas OK).
+- **Por qué:** el umbral acordado es 80 %; ninguna PR debe fusionarse con la
+  CI en rojo. No se cambió la lógica del código.
+- **Archivos:** `03_Codigo_Fuente/.flake8`, `src/netenforcer/{dashboard/actions,
+  extractor/meraki,remediacion/rollback,remediacion/meraki_rollback}.py`
+  (formato), `tests/` (2 actualizadas, 2 archivos nuevos); bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
