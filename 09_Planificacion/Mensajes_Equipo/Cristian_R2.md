@@ -1127,3 +1127,65 @@ Saludos,
 ---
 
 *Fin del mensaje 17.*
+
+---
+
+## Mensaje 18 — BORRADOR: expediente BD en Bitácora/Eventos (si Isidora no puede)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (noche) |
+| **De** | Cristian (R2) — borrador propio |
+| **Estado** | `nuevo` |
+| **Asunto** | Plan B: API + UI `change_control_events` (fallback R2) |
+
+### Contexto
+
+Msg 17 a Isidora: usar lo que escriben **Actualizar SoT** / **Rollback** en
+`change_control_events`. Si ella no puede, implementar aquí el plan B.
+
+### Ya existe
+
+- Tabla: `05_Laboratorio/dev/propuesta_ha/db-sot/init/02_change_control.sql`
+- Escritura: `record_change_control_event` / `record_rollback_event` /
+  promote en `sot/history_db.py`
+- Lectura: `list_change_control_events(limit, host_id=, action=)` →
+  `ChangeControlRow`
+- Export público: `netenforcer.sot` (`__init__.py`)
+
+### Pendiente motor (hacer primero, PR `r2/...`)
+
+1. En `dashboard/api.py` (o `actions` + include):
+   - `GET /api/change-control`
+   - `GET /api/devices/{device_id}/change-control`
+2. Serializar a camelCase como el resto del NOC (`createdAt`, `auditId`, …).
+3. Tests: mockear `list_change_control_events` (sin Postgres real en CI).
+4. CLI opcional: ampliar `netenforcer sot history` para unificado (hoy lista
+   legacy `sot_promote_events`).
+
+### Pendiente UI (si toca R2)
+
+1. Detalle equipo → pestaña **Bitácora**: `fetch` al endpoint por `device_id`;
+   filas promote/rollback con badge y motivo.
+2. Vista **Eventos**: filtro “Control de cambios” llamando a
+   `/api/change-control` (además del drift en vivo).
+3. Publicar monolito con `merge-dashboard-actions.py`.
+4. Deploy QA sandbox + verificar con un rollback de prueba que aparezca la fila.
+
+### Criterio de listo
+
+- Tras Rollback/Promote en QA, la Bitácora del equipo muestra el evento sin
+  depender del localStorage.
+- `SOT_HISTORY_DSN` vacío → API responde `[]` (no 500).
+
+### Coordinación
+
+- Avisar a Isidora si se hace el plan B para no duplicar trabajo.
+- Mensaje de cierre en su buzón cuando esté en `main`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 18.*
