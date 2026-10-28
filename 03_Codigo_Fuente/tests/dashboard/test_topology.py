@@ -287,3 +287,77 @@ def test_link_state_vpn_en_modo_api() -> None:
     vpn_link = next(link for link in topo._TOPOLOGY_LINKS if link["kind"] == "vpn")
     assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": True})[0] == "up"
     assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": False})[0] == "down"
+
+
+def test_load_dynamic_meraki_nodes_usa_lldp(tmp_path: Path) -> None:
+    """Con link_layers, MS cuelga del MX por LLDP (no del hub meraki)."""
+    meraki = tmp_path / "meraki"
+    meraki.mkdir()
+    (meraki / "latest.txt").write_text(
+        "device MX100_PRIMARIO model MX100 serial Q2JN-AAAA-AAAA\n"
+        "device Perimetral 1 model MS120-24 serial Q2DX-BBBB-BBBB\n"
+        "device NE-LAB-AP1-P1 model MR42 serial Q2KD-CCCC-CCCC\n",
+        encoding="utf-8",
+    )
+    (meraki / "latest.json").write_text(
+        json.dumps(
+            {
+                "organizations": [
+                    {
+                        "link_layers": [
+                            {
+                                "networkId": "N",
+                                "topology": {
+                                    "links": [
+                                        {
+                                            "ends": [
+                                                {
+                                                    "device": {"serial": "Q2JN-AAAA-AAAA"},
+                                                    "discovered": {"lldp": {"portId": "1"}},
+                                                },
+                                                {
+                                                    "device": {"serial": "Q2DX-BBBB-BBBB"},
+                                                    "discovered": {"lldp": {"portId": "1"}},
+                                                },
+                                            ]
+                                        },
+                                        {
+                                            "ends": [
+                                                {
+                                                    "device": {"serial": "Q2DX-BBBB-BBBB"},
+                                                    "discovered": {"lldp": {"portId": "2"}},
+                                                },
+                                                {
+                                                    "device": {"serial": "Q2KD-CCCC-CCCC"},
+                                                    "discovered": {"lldp": {"portId": "1"}},
+                                                },
+                                            ]
+                                        },
+                                    ]
+                                },
+                            }
+                        ]
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    nodes, links = topo._load_dynamic_meraki_nodes(
+        meraki / "latest.txt", meraki / "latest.json"
+    )
+    ids = {n["id"] for n in nodes}
+    assert ids == {
+        "meraki-q2jn-aaaa-aaaa",
+        "meraki-q2dx-bbbb-bbbb",
+        "meraki-q2kd-cccc-cccc",
+    }
+    lldp = [lk for lk in links if lk.get("source") == "lldp"]
+    pairs = {frozenset((lk["a"], lk["b"])) for lk in lldp}
+    assert frozenset(("meraki-q2jn-aaaa-aaaa", "meraki-q2dx-bbbb-bbbb")) in pairs
+    assert frozenset(("meraki-q2dx-bbbb-bbbb", "meraki-q2kd-cccc-cccc")) in pairs
+    # MX sigue al hub (WAN → Router ISP en el front); MS cableado no.
+    hub = {(lk["a"], lk["b"]) for lk in links if lk["a"] == "meraki"}
+    assert ("meraki", "meraki-q2jn-aaaa-aaaa") in hub
+    assert ("meraki", "meraki-q2dx-bbbb-bbbb") not in hub
+    assert ("meraki", "meraki-q2kd-cccc-cccc") not in hub

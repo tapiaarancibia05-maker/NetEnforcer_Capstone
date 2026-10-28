@@ -16,6 +16,7 @@ from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.dashboard.service import list_devices
+from netenforcer.extractor.meraki import parse_link_layer_edges
 
 logger = logging.getLogger(__name__)
 
@@ -566,7 +567,8 @@ def _collect_iface_map(
     """(node, iface) → UP para los extremos de cada enlace dibujado."""
     needed: dict[str, set[str]] = {}
     for link in _TOPOLOGY_LINKS if links is None else links:
-        if link["kind"] == "vpn":
+        # Meraki LLDP no vive en docker: no consultar ifaces de contenedor.
+        if link["kind"] in ("vpn", "meraki"):
             continue
         for side, key in (("a", "aIf"), ("b", "bIf")):
             iface = link.get(key) or ""
@@ -648,16 +650,34 @@ _MERAKI_DEVICE_RE = re.compile(
 )
 
 
-def _load_dynamic_meraki_nodes() -> tuple[list[dict], list[dict]]:
-    """Lee latest.txt y retorna nodos/enlaces Meraki no presentes en _TOPOLOGY_NODES."""
+def _load_dynamic_meraki_nodes(
+    latest_txt: Path | None = None,
+    latest_json: Path | None = None,
+) -> tuple[list[dict], list[dict]]:
+    """Lee el extract Meraki y arma nodos + enlaces (LLDP si hay, si no hub legado).
+
+    Args:
+        latest_txt: ``extracted_configs/meraki/latest.txt`` (inventario en texto).
+        latest_json: ``latest.json`` con ``link_layers`` de la Dashboard API.
+
+    Returns:
+        Nodos ``meraki-<serial>`` y enlaces ``kind=meraki``. Con LLDP, los cables
+        unen equipos reales; los MX siguen colgando del hub ``meraki`` (el front
+        los reescribe a Router ISP). Sin LLDP, se conserva el hub a todos (fallback).
+    """
     existing_ids = {n["id"] for n in _TOPOLOGY_NODES}
-    latest = Path(__file__).parents[3] / "extracted_configs" / "meraki" / "latest.txt"
+    code_meraki = Path(__file__).parents[3] / "extracted_configs" / "meraki"
+    latest = latest_txt or (code_meraki / "latest.txt")
+    snap_path = latest_json or (code_meraki / "latest.json")
     nodes: list[dict] = []
     links: list[dict] = []
     try:
         text = latest.read_text(encoding="utf-8")
-    except Exception:
+    except OSError:
         return nodes, links
+
+    serial_to_id: dict[str, str] = {}
+    mx_ids: list[str] = []
     for m in _MERAKI_DEVICE_RE.finditer(text):
         name = m.group("name").strip()
         if not name:
@@ -665,9 +685,12 @@ def _load_dynamic_meraki_nodes() -> tuple[list[dict], list[dict]]:
         serial = m.group("serial")
         model = m.group("model")
         node_id = f"meraki-{serial.lower()}"
+        serial_to_id[serial.upper()] = node_id
         if node_id in existing_ids:
             continue
         kind = "meraki-switch" if model.startswith("MS") else "meraki"
+        if model.upper().startswith("MX"):
+            mx_ids.append(node_id)
         nodes.append(
             {
                 "id": node_id,
@@ -678,15 +701,59 @@ def _load_dynamic_meraki_nodes() -> tuple[list[dict], list[dict]]:
                 "zone": "wan",
             }
         )
+
+    lldp_edges: list[dict[str, str]] = []
+    try:
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        for org in snap.get("organizations") or []:
+            for layer in org.get("link_layers") or []:
+                lldp_edges.extend(parse_link_layer_edges(layer.get("topology")))
+    except (OSError, ValueError, TypeError):
+        lldp_edges = []
+
+    wired: set[str] = set()
+    for edge in lldp_edges:
+        a_id = serial_to_id.get(edge["a_serial"].upper())
+        b_id = serial_to_id.get(edge["b_serial"].upper())
+        if not a_id or not b_id or a_id == b_id:
+            continue
+        pair = frozenset((a_id, b_id))
+        link_id = f"meraki-lldp-{'-'.join(sorted(pair))}"
+        if any(link["id"] == link_id for link in links):
+            continue
         links.append(
             {
-                "id": f"{node_id}-link",
+                "id": link_id,
+                "a": a_id,
+                "b": b_id,
+                "kind": "meraki",
+                "source": "lldp",
+                "aIf": edge.get("a_port") or "",
+                "bIf": edge.get("b_port") or "",
+                "subnet": "LLDP",
+            }
+        )
+        wired.update(pair)
+
+    # WAN: cada MX cuelga del hub ``meraki`` (el front lo reescribe a Router ISP).
+    # Con LLDP, MS/MR cableados no usan el hub (evita estrellas falsas). Sin LLDP,
+    # o si un equipo aún no aparece en link-layer, se conserva el hub (fallback).
+    for node in nodes:
+        node_id = node["id"]
+        is_mx = str(node.get("role") or "").upper().startswith("MX")
+        if lldp_edges and not is_mx and node_id in wired:
+            continue
+        source = "wan" if is_mx else "hub"
+        links.append(
+            {
+                "id": f"{node_id}-{'wan' if is_mx else 'link'}",
                 "a": "meraki",
                 "b": node_id,
                 "kind": "meraki",
+                "source": source,
                 "aIf": "",
                 "bIf": "",
-                "subnet": model,
+                "subnet": node.get("role") or "",
             }
         )
     return nodes, links
@@ -774,7 +841,11 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     monitored = {d.id: d for d in list_devices(settings)}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    _dyn_nodes, _dyn_links = _load_dynamic_meraki_nodes()
+    _meraki_dir = settings.extracted_configs_dir / "meraki"
+    _dyn_nodes, _dyn_links = _load_dynamic_meraki_nodes(
+        _meraki_dir / "latest.txt",
+        _meraki_dir / "latest.json",
+    )
     _lab_nodes, _lab_links, _wired, _lab_names = _load_dynamic_lab_nodes()
     # Con topology-data.json, un enlace fijo que ya no está cableado deja de dibujarse.
     _fixed_links = [

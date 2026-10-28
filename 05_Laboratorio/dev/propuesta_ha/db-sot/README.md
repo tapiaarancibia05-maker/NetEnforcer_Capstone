@@ -52,4 +52,22 @@ Si `SOT_HISTORY_DSN` está vacío, el promote **no falla**: solo omite el regist
 
 ## Esquema
 
-Ver `init/01_schema.sql` → tabla `sot_promote_events`.
+| Archivo | Tabla | Rol |
+|---------|-------|-----|
+| `init/01_schema.sql` | `sot_promote_events` | Legacy: solo promotes |
+| `init/02_change_control.sql` | `change_control_events` | **Expediente PMBOK**: promote **y** rollback (operador, nota, diff) |
+
+En volúmenes ya creados, aplicar la migración a mano:
+
+```bash
+docker exec -i clab-netenforcer-dev-db-sot \
+  psql -U netenforcer -d sot_history < init/02_change_control.sql
+```
+
+Consulta del libro de cambios:
+
+```bash
+psql "$SOT_HISTORY_DSN" -c \
+  "SELECT created_at, action, host_id, operator, ticket, status, verification_status
+   FROM change_control_events ORDER BY id DESC LIMIT 10;"
+```

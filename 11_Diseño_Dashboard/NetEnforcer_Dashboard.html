@@ -38,8 +38,7 @@
     --sev-alto: #F78D3F;
     --sev-medio: #EDC24E;
     --sev-sync: #41C96E;
-    /* Cualquier drift (alta o baja) se pinta en rojo: no hay "verde = agregado OK". */
-    --add: #F0625E;
+    --add: #41C96E;
     --rem: #F0625E;
 
     --edge-ok: #4CC775;
@@ -47,32 +46,57 @@
     --focus: #7FD9CF;
     --shadow: 0 14px 34px -12px rgba(0,0,0,0.6);
 
+    --sidebar: #131B26;
+    --menu-active-bg: var(--surface-3);
+    --on-accent: #FFFFFF;
+    --scrim: rgba(4,9,14,0.62);
+    --pill-mix: 15%;
+    --knob-on: #FFFFFF;
+    --topo-wire: #1F7BFF;
+    --topo-flow: #FFFFFF;
+    --topo-drift-glow: #F0625E;
+
+    /* Barra superior: idéntica en claro y oscuro */
+    --topbar-bg: #000000;
+    --topbar-line: linear-gradient(90deg, #2CC3B3, #5B9BEA);
+    --topbar-logo: #2CC3B3;
+    --topbar-text: #FFFFFF;
+    --topbar-ink: #F2F4F7;
+    --topbar-muted: #9AA3AF;
+    --topbar-kpi-bg: rgba(255,255,255,0.07);
+    --topbar-kpi-border: rgba(255,255,255,0.14);
+    --topbar-ok: #60E005;
+    --topbar-bad: #FF7A75;
+    --topbar-btn-border: rgba(255,255,255,0.18);
+    --topbar-hover: rgba(255,255,255,0.08);
+
+    /* Gráficos: los mismos colores en claro y oscuro (salvo el anillo vacío).
+       Sitios nuevos: --chart-site-3, --chart-site-4 (nunca el rojo de drift ni el gris de sin datos). */
+    --chart-green: #60E005;
+    --chart-ok: var(--chart-green);
+    --chart-site-1: var(--chart-green);
+    --chart-site-2: #4DB6EC;
+    --chart-site-3: #B388EB;
+    --chart-site-4: #F2B544;
+    --chart-drift: #F0625E;
+    --chart-nodata: #4A586B;
+    --chart-empty: var(--surface-3);
+    --live-green: var(--chart-green);
+
     --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-mono: "IBM Plex Mono", "SF Mono", Consolas, monospace;
-  }
-  @media (prefers-color-scheme: light){
-    :root:not([data-theme="dark"]){
-      color-scheme: light;
-      --bg: #F3F6F8; --surface: #FFFFFF; --surface-2: #F7F9FA; --surface-3: #EBF0F3; --code-bg: #FBFCFD;
-      --border: #DCE3E8; --border-soft: #E8EDF0;
-      --text: #1B2631; --text-muted: #566474; --text-faint: #8593A1;
-      --brand: #00857D; --brand-strong: #006D66; --on-brand: #FFFFFF;
-      --cyan: #1398AD; --purple: #A23DC4; --blue: #206BC4;
-      --sev-critico: #D63939; --sev-alto: #E2620B; --sev-medio: #B58100; --sev-sync: #2A9F3E;
-      --add: #D63939; --rem: #D63939;
-      --edge-ok: #3BAA55; --edge-mgmt: #B5C0CB; --focus: #00857D;
-      --shadow: 0 14px 34px -14px rgba(20,40,60,0.28);
-    }
+    --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   }
   :root[data-theme="light"]{
     color-scheme: light;
-    --bg: #F3F6F8; --surface: #FFFFFF; --surface-2: #F7F9FA; --surface-3: #EBF0F3; --code-bg: #FBFCFD;
-    --border: #DCE3E8; --border-soft: #E8EDF0;
-    --text: #1B2631; --text-muted: #566474; --text-faint: #8593A1;
+    --bg: #E7EBF0; --surface: #F4F6F9; --surface-2: #EDF1F5; --surface-3: #E2E8EE; --code-bg: #F9FAFC;
+    --sidebar: #EEF2F6; --menu-active-bg: var(--surface);
+    --border: #D2D9E2; --border-soft: #DFE5EC;
+    --text: #1B2631; --text-muted: #536173; --text-faint: #8291A2;
+    --pill-mix: 12%; --knob-on: #F4F6F9; --chart-empty: #DFE5EC;
     --brand: #00857D; --brand-strong: #006D66; --on-brand: #FFFFFF;
     --cyan: #1398AD; --purple: #A23DC4; --blue: #206BC4;
     --sev-critico: #D63939; --sev-alto: #E2620B; --sev-medio: #B58100; --sev-sync: #2A9F3E;
-    --add: #D63939; --rem: #D63939;
+    --add: #2A9F3E; --rem: #D63939;
     --edge-ok: #3BAA55; --edge-mgmt: #B5C0CB; --focus: #00857D;
     --shadow: 0 14px 34px -14px rgba(20,40,60,0.28);
   }
@@ -93,32 +117,37 @@
 
   /* ---------- Top bar ---------- */
   .topbar{
-    display:flex; align-items:center; gap:14px 18px; flex-wrap:wrap;
-    padding:12px 20px; border-bottom:1px solid var(--border); background:var(--surface);
+    position:relative; display:flex; align-items:center; gap:14px 18px; flex-wrap:wrap;
+    padding:16px 20px 12px; border-bottom:none; background:var(--topbar-bg); color:var(--topbar-ink);
   }
-  .brand-btn{display:flex; align-items:center; gap:10px; border:none; background:transparent; padding:4px 6px; margin:-4px -6px; border-radius:8px; cursor:pointer; color:var(--text); text-align:left;}
-  .brand-btn:hover{background:var(--surface-2);}
-  .brand-btn svg{width:24px; height:24px; color:var(--brand);}
-  .brand-btn h1{font-size:18px; font-weight:700; color:var(--brand); letter-spacing:0.01em;}
-  .brand-btn p{font-size:11px; color:var(--text-muted); margin-top:1px;}
+  .topbar::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--topbar-line);}
+  .topbar *:focus-visible{outline-color:var(--topbar-logo);}
+  .brand-btn{display:flex; align-items:center; gap:10px; border:none; background:transparent; padding:4px 6px; margin:-4px -6px; border-radius:8px; cursor:pointer; color:var(--topbar-text); text-align:left;}
+  .brand-btn:hover{background:var(--topbar-hover);}
+  .brand-btn svg{width:24px; height:24px; color:var(--topbar-logo);}
+  .brand-btn h1{font-size:18px; font-weight:700; color:var(--topbar-text); letter-spacing:0.01em;}
+  .brand-btn p{font-size:11px; color:var(--topbar-muted); margin-top:1px;}
   .topbar-spacer{flex:1;}
   .kpis{display:flex; gap:8px; flex-wrap:wrap;}
   .kpi{
     display:flex; align-items:center; gap:12px; padding:7px 14px; min-width:118px;
-    border:1px solid var(--border); border-radius:9px; background:var(--surface-2);
-    font-size:12px; color:var(--text-muted); line-height:1.25;
+    border:1px solid var(--topbar-kpi-border); border-radius:9px; background:var(--topbar-kpi-bg);
+    font-size:12px; color:var(--topbar-ink); line-height:1.25;
   }
-  .kpi b{font-family:var(--font-mono); font-size:20px; color:var(--text); font-variant-numeric:tabular-nums; margin-left:auto;}
-  .kpi.ok{background:color-mix(in srgb, var(--sev-sync) 10%, var(--surface)); border-color:color-mix(in srgb, var(--sev-sync) 35%, var(--border)); color:var(--sev-sync);}
-  .kpi.ok b{color:var(--sev-sync);}
-  .kpi.warn{background:color-mix(in srgb, var(--sev-alto) 10%, var(--surface)); border-color:color-mix(in srgb, var(--sev-alto) 35%, var(--border)); color:var(--sev-alto);}
+  .kpi b{font-family:var(--font-mono); font-size:20px; font-weight:600; color:var(--topbar-text); font-variant-numeric:tabular-nums; margin-left:auto;}
+  .kpi.ok{background:color-mix(in srgb, var(--topbar-ok) 15%, transparent); border-color:color-mix(in srgb, var(--topbar-ok) 40%, transparent); color:var(--topbar-ok);}
+  .kpi.ok b{color:var(--topbar-ok);}
+  .kpi.warn{background:color-mix(in srgb, var(--sev-alto) 15%, transparent); border-color:color-mix(in srgb, var(--sev-alto) 40%, transparent); color:var(--sev-alto);}
   .kpi.warn b{color:var(--sev-alto);}
-  .kpi.bad{background:color-mix(in srgb, var(--sev-critico) 10%, var(--surface)); border-color:color-mix(in srgb, var(--sev-critico) 35%, var(--border)); color:var(--sev-critico);}
-  .kpi.bad b{color:var(--sev-critico);}
+  .kpi.bad{background:color-mix(in srgb, var(--topbar-bad) 15%, transparent); border-color:color-mix(in srgb, var(--topbar-bad) 40%, transparent); color:var(--topbar-bad);}
+  .kpi.bad b{color:var(--topbar-bad);}
   .topbar-actions{display:flex; align-items:center; gap:8px;}
   .live-chip{display:inline-flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono); padding:0 4px;}
   .live-dot{width:8px; height:8px; border-radius:50%; background:var(--text-faint);}
-  .live-dot.on{background:var(--sev-sync); box-shadow:0 0 0 0 color-mix(in srgb, var(--sev-sync) 60%, transparent); animation:pulse 1.8s infinite;}
+  .live-dot.on{background:var(--live-green); box-shadow:0 0 0 0 color-mix(in srgb, var(--live-green) 60%, transparent); animation:pulse 1.8s infinite;}
+  .topbar .live-chip{color:var(--topbar-muted);}
+  .topbar .btn-icon{background:transparent; border-color:var(--topbar-btn-border); color:var(--topbar-ink);}
+  .topbar .btn-icon:hover{background:var(--topbar-hover); filter:none;}
   .live-dot.bad{background:var(--sev-critico);}
   @keyframes pulse{70%{box-shadow:0 0 0 7px transparent;} 100%{box-shadow:0 0 0 0 transparent;}}
 
@@ -129,13 +158,51 @@
   }
   .btn:hover{filter:brightness(1.12);}
   .btn:disabled{opacity:0.55; cursor:default;}
-  .btn-brand{background:var(--brand-strong); border-color:var(--brand-strong); color:#fff;}
-  .btn-cyan{background:var(--cyan); border-color:var(--cyan); color:#fff;}
-  .btn-purple{background:var(--purple); border-color:var(--purple); color:#fff;}
+  .btn-brand{background:var(--brand-strong); border-color:var(--brand-strong); color:var(--on-accent);}
+  .btn-cyan{background:var(--cyan); border-color:var(--cyan); color:var(--on-accent);}
+  .btn-purple{background:var(--purple); border-color:var(--purple); color:var(--on-accent);}
   .btn-ghost{background:transparent;}
   .btn-sm{padding:6px 10px; font-size:12px;}
   .btn-icon{padding:8px 9px;}
+  .btn-danger{background:var(--sev-critico); border-color:var(--sev-critico); color:var(--on-accent);}
+  /* Botón de solo ícono: el nombre aparece al pasar el mouse o con el foco del teclado. */
+  .tip{position:relative;}
+  .tip::after{content:attr(data-tip); position:absolute; top:calc(100% + 7px); left:50%; transform:translateX(-50%); z-index:30;
+    padding:5px 9px; border-radius:6px; background:var(--text); color:var(--bg); font-size:11.5px; font-weight:500; white-space:nowrap;
+    box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity 120ms ease;}
+  .tip:hover::after, .tip:focus-visible::after{opacity:1;}
+  .head-actions .tip:last-child::after{left:auto; right:0; transform:none;}
+  .btn.is-off{opacity:0.55;}
   .spin{animation:spin 900ms linear infinite;}
+
+  /* ---------- Modal de acciones (rollback / actualizar SoT) ---------- */
+  .modal-back{position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; background:var(--scrim);}
+  .modal{width:min(640px, 100%); max-height:calc(100vh - 32px); display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); overflow:hidden;}
+  .modal.danger{border-top:3px solid var(--sev-critico);}
+  .modal-head{display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--border); background:var(--surface-2);}
+  .modal-head h2{font-size:15.5px; display:flex; align-items:center; gap:8px;}
+  .modal-head .x{margin-left:auto;}
+  .modal-body{padding:16px 18px; overflow:auto; display:flex; flex-direction:column; gap:14px; font-size:13px; line-height:1.55;}
+  .modal-body .diff{border:1px solid var(--border); border-radius:8px; max-height:220px; overflow:auto;}
+  .modal-foot{display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding:12px 18px; border-top:1px solid var(--border); background:var(--surface-2);}
+  .modal-sub{font-size:11.5px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;}
+  .field{display:flex; flex-direction:column; gap:5px;}
+  .field label{font-size:12.5px; font-weight:600;}
+  .field .hint{font-size:11.5px; color:var(--text-faint);}
+  .field input, .field textarea{font:inherit; font-size:13px; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:7px; padding:8px 10px;}
+  .field textarea{min-height:64px; resize:vertical;}
+  .field input.mono{font-family:var(--font-mono);}
+  .modal-warn{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:7px; border:1px solid color-mix(in srgb, var(--sev-alto) 50%, var(--border)); background:color-mix(in srgb, var(--sev-alto) 12%, var(--surface));}
+  .modal-warn svg{flex:none; color:var(--sev-alto); margin-top:2px;}
+  .modal-err{padding:9px 12px; border-radius:7px; border:1px solid color-mix(in srgb, var(--sev-critico) 45%, var(--border)); background:color-mix(in srgb, var(--sev-critico) 10%, var(--surface)); color:var(--text);}
+  .modal-ok{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:7px; border:1px solid color-mix(in srgb, var(--sev-sync) 45%, var(--border)); background:color-mix(in srgb, var(--sev-sync) 10%, var(--surface));}
+  .modal-ok svg{flex:none; color:var(--sev-sync); margin-top:2px;}
+  .chg-list{list-style:none; margin:0; padding:0; border:1px solid var(--border); border-radius:8px;}
+  .chg-list li{display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--border-soft);}
+  .chg-list li:last-child{border-bottom:none;}
+  .chg-list .mono{min-width:9ch;}
+  .sot-ver{display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2);}
+  .sot-ver .mono{font-size:12px; color:var(--text-muted);}
   @keyframes spin{to{transform:rotate(360deg);}}
 
   /* ---------- Franja de alerta ---------- */
@@ -172,20 +239,20 @@
   .navbtn{display:flex; align-items:center; gap:7px; flex:none; padding:8px 12px; border-radius:7px; border:none; background:transparent; color:var(--text-muted); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;}
   .navbtn:hover{color:var(--text); background:var(--surface-2);}
   .navbtn.active{background:color-mix(in srgb, var(--brand) 14%, transparent); color:var(--brand);}
-  .navbtn .count{font-family:var(--font-mono); font-size:11px; padding:1px 7px; border-radius:999px; background:var(--sev-critico); color:#fff;}
+  .navbtn .count{font-family:var(--font-mono); font-size:11px; padding:1px 7px; border-radius:999px; background:var(--sev-critico); color:var(--on-accent);}
 
   /* ---------- Layout ---------- */
   .layout{display:flex; flex:1; min-height:0;}
-  .sidebar-rail{width:56px; flex:none; border-right:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; align-items:center; gap:8px; padding-top:10px;}
+  .sidebar-rail{width:56px; flex:none; border-right:1px solid var(--border); background:var(--sidebar); display:flex; flex-direction:column; align-items:center; gap:8px; padding-top:10px;}
   .rail-icon{position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; border:1.5px solid transparent; background:transparent; color:var(--text-muted); cursor:pointer;}
   .rail-icon:hover{background:var(--surface-2); color:var(--text);}
   .rail-icon.active{border-color:var(--brand); background:color-mix(in srgb, var(--brand) 14%, transparent); color:var(--brand);}
-  .rail-badge{position:absolute; top:-5px; right:-5px; min-width:16px; padding:0 4px; border-radius:999px; background:var(--sev-critico); color:#fff; font-family:var(--font-mono); font-size:10px; line-height:16px; text-align:center;}
+  .rail-badge{position:absolute; top:-5px; right:-5px; min-width:16px; padding:0 4px; border-radius:999px; background:var(--sev-critico); color:var(--on-accent); font-family:var(--font-mono); font-size:10px; line-height:16px; text-align:center;}
   .home-scope-picker-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
   .home-scope-picker-row .scopebar{flex:1; min-width:0;}
   .home-go-btn{flex:none; padding:10px 18px;}
   .home-go-btn svg{transform:rotate(-90deg);}
-  .sidebar{width:290px; flex:none; border-right:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; min-height:0;}
+  .sidebar{width:290px; flex:none; border-right:1px solid var(--border); background:var(--sidebar); display:flex; flex-direction:column; min-height:0;}
   .rail-head{display:flex; align-items:center; gap:9px; width:100%; text-align:left; padding:13px 16px; border:none; border-bottom:1px solid var(--border); background:transparent; color:var(--text-faint); font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer;}
   .rail-head:hover{background:var(--surface-2); color:var(--text);}
   .rail-head.active{color:var(--brand);}
@@ -209,12 +276,12 @@
   .main-inner.full, .main-inner.full .home-wrap{max-width:none;}
 
   /* ---------- Home ---------- */
-  .home-panel{width:290px; flex:none; border-right:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; padding:10px 12px 16px; overflow-y:auto;}
+  .home-panel{width:290px; flex:none; border-right:1px solid var(--border); background:var(--sidebar); display:flex; flex-direction:column; padding:10px 12px 16px; overflow-y:auto;}
   .home-panel-head{padding:10px 8px 12px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-faint);}
   .home-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; padding:11px 13px; margin:1px 0; border-radius:9px; border:1px solid transparent; background:transparent; color:var(--text); font-size:14px; font-weight:500; cursor:pointer;}
   .home-item:hover{background:var(--surface-2);}
-  .home-item.active{background:var(--surface-3); border-color:var(--border); color:var(--brand);}
-  .home-item .count{margin-left:auto; font-family:var(--font-mono); font-size:11px; padding:1px 7px; border-radius:999px; background:var(--sev-critico); color:#fff;}
+  .home-item.active{background:var(--menu-active-bg); border-color:var(--border); color:var(--brand);}
+  .home-item .count{margin-left:auto; font-family:var(--font-mono); font-size:11px; padding:1px 7px; border-radius:999px; background:var(--sev-critico); color:var(--on-accent);}
   .home-wrap{max-width:1040px; display:flex; flex-direction:column; gap:18px;}
   .home-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:stretch;}
   .home-grid > .panel{margin:0;}
@@ -258,11 +325,16 @@
   .page-head h2.mono-title{font-family:var(--font-mono); font-weight:600;}
   .page-head .sub{font-size:12.5px; color:var(--text-muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:4px 12px;}
   .page-head .sub .sep{color:var(--text-faint);}
-  .head-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .head-actions{display:flex; gap:8px; flex-wrap:wrap; flex-shrink:0; align-items:center; min-height:36px;}
+  /* Misma caja que Rollback: solo ícono, tamaño fijo (tooltip = nombre). */
+  .head-actions .btn-icon{
+    width:36px; height:36px; padding:0; box-sizing:border-box;
+    display:inline-flex; align-items:center; justify-content:center; flex:none;
+  }
 
   .pill{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid transparent; font-family:var(--font-ui); white-space:nowrap;
-    background:color-mix(in srgb, var(--pc) 15%, transparent); color:var(--pc); border-color:color-mix(in srgb, var(--pc) 35%, transparent);}
-  .pill.solid{background:var(--pc); color:#fff; border-color:var(--pc);}
+    background:color-mix(in srgb, var(--pc) var(--pill-mix), transparent); color:var(--pc); border-color:color-mix(in srgb, var(--pc) 35%, transparent);}
+  .pill.solid{background:var(--pc); color:var(--on-accent); border-color:var(--pc);}
   .dot{width:8px; height:8px; border-radius:50%; flex:none; background:var(--pc);}
 
   .panel{background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px;}
@@ -277,7 +349,7 @@
   .tab-btn:hover{color:var(--text);}
   .tab-btn.active{color:var(--text); background:var(--surface); border-color:var(--border);}
   .tab-btn .badge{font-family:var(--font-mono); font-size:11px; padding:0 7px; border-radius:999px; background:var(--surface-3); color:var(--text-muted);}
-  .tab-btn.active .badge{background:var(--brand-strong); color:#fff;}
+  .tab-btn.active .badge{background:var(--brand-strong); color:var(--on-accent);}
 
   /* ---------- Diff ---------- */
   .diff-meta{display:flex; flex-wrap:wrap; gap:6px 16px; padding:9px 16px; border-bottom:1px solid var(--border-soft); font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint);}
@@ -319,7 +391,7 @@
   .kv-row .v.mono{font-size:12.5px;}
   .link{color:var(--brand); font-weight:500;}
   .muted{color:var(--text-faint);}
-  .copy-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:5px; border:none; background:var(--brand-strong); color:#fff; cursor:pointer; padding:0;}
+  .copy-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:5px; border:none; background:var(--brand-strong); color:var(--on-accent); cursor:pointer; padding:0;}
   .copy-btn svg{width:12px; height:12px;}
 
   /* ---------- Tablas estilo inventario ---------- */
@@ -337,7 +409,7 @@
     border:1.5px solid var(--text-faint); background:transparent; color:transparent; transition:background .15s, border-color .15s, color .15s;}
   .rev-check:hover:not(:disabled){border-color:var(--brand);}
   .rev-check:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
-  .rev-check.on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .rev-check.on{background:var(--blue); border-color:var(--blue); color:var(--on-accent);}
   .rev-check:disabled{cursor:default; opacity:.45;}
   .rev-check svg{width:14px; height:14px; stroke-width:3;}
   .bar{position:relative; width:92px; height:18px; border-radius:4px; background:var(--surface-3); overflow:hidden; font-family:var(--font-mono); font-size:10.5px;}
@@ -350,7 +422,7 @@
   .chipset{display:flex; gap:6px; flex-wrap:wrap;}
   .fchip{padding:6px 11px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-muted); font-size:12px; cursor:pointer;}
   .fchip:hover{color:var(--text);}
-  .fchip.on{background:var(--brand-strong); border-color:var(--brand-strong); color:#fff;}
+  .fchip.on{background:var(--brand-strong); border-color:var(--brand-strong); color:var(--on-accent);}
   .results-tag{display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--text);}
   .results-tag b{font-family:var(--font-mono); font-size:11px; padding:1px 8px; border-radius:6px; background:var(--surface-3);}
 
@@ -420,9 +492,9 @@
 
   .tlink .wire{fill:none; stroke-width:3; stroke-linecap:round; transition:stroke 0.3s;}
   .tlink .hit{fill:none; stroke:transparent; stroke-width:16; cursor:help;}
-  .tlink .flow{fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 22; stroke:#fff; opacity:0.85;}
-  .tlink.up .wire{stroke:#1F7BFF;}
-  /* Drift NO pinta cables: el rojo de enlace es solo state down/degraded (iface real). */
+  .tlink .flow{fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 22; stroke:var(--topo-flow); opacity:0.85;}
+  .tlink.up .wire{stroke:var(--topo-wire);}
+  .tlink.to-drift .wire{stroke:var(--sev-critico) !important; stroke-width:4;}
   .tlink.up .flow{animation:tflow 1.4s linear infinite;}
   .tlink.degraded .wire{stroke:var(--sev-alto); stroke-dasharray:10 7;}
   .tlink.down .wire{stroke:var(--sev-critico); stroke-dasharray:4 7;}
@@ -439,10 +511,7 @@
   .tlabel rect{fill:var(--surface); stroke:var(--border); stroke-width:1;}
   .tlabel.if text{fill:var(--text-muted); font-size:10.5px; font-family:var(--font-mono);}
   .tlabel.net text{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
-  .hide-if .tlabel.if, .hide-net .tlabel.net, .hide-mgmt .mgmt, .hide-ip .np-lbl.ip{display:none;}
-  .mgmt line{stroke:var(--edge-mgmt); stroke-width:1; stroke-dasharray:2 4;}
-  .mgmt .bus{stroke-width:3; stroke-dasharray:none;}
-  .mgmt text{fill:var(--text-faint); font-size:10.5px; font-family:var(--font-mono);}
+  .hide-if .tlabel.if, .hide-net .tlabel.net, .hide-ip .np-lbl.ip{display:none;}
 
   .tnode{cursor:grab; touch-action:none;}
   .tnode.moving{cursor:grabbing;}
@@ -493,7 +562,7 @@
   .np-side-head p{font-size:11.5px; color:var(--text-muted); margin-top:3px;}
   .np-chg{display:flex; gap:8px; align-items:flex-start; padding:5px 8px; margin-top:4px; border-radius:6px; font-size:11.5px;}
   .np-chg code{font-family:var(--font-mono); word-break:break-all; white-space:pre-wrap;}
-  .np-chg.a,.np-chg.r{background:color-mix(in srgb, var(--sev-critico) 14%, transparent); color:var(--sev-critico);}
+  .np-chg.a{background:color-mix(in srgb, var(--sev-sync) 14%, transparent); color:var(--sev-sync);}
   .np-chg.r{background:color-mix(in srgb, var(--sev-critico) 14%, transparent); color:var(--sev-critico);}
   .np-chg .sg{font-weight:700; flex:none;}
   .np-side-head .x{border:none; background:none; color:var(--text-faint); cursor:pointer; padding:2px; display:flex;}
@@ -527,7 +596,7 @@
   .switch .trk{width:38px; height:20px; border-radius:999px; background:var(--surface-3); border:1px solid var(--border); position:relative; transition:background 150ms ease;}
   .switch .trk::after{content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--text-faint); transition:transform 150ms ease, background 150ms ease;}
   .switch.on .trk{background:var(--brand-strong); border-color:var(--brand-strong);}
-  .switch.on .trk::after{transform:translateX(18px); background:#fff;}
+  .switch.on .trk::after{transform:translateX(18px); background:var(--knob-on);}
   .np-hist-row{display:flex; align-items:center; gap:10px;}
   .np-hist-row .rl{font-size:10.5px; color:var(--text-faint); width:78px; flex:none; text-transform:uppercase; letter-spacing:0.05em;}
   .slots{flex:1; display:grid; grid-template-columns:repeat(48, minmax(0,1fr)); gap:2px; min-width:0;}
@@ -630,15 +699,18 @@
 
   /* =====================================================================
      NetEnforcer Dashboard — diseño NOC conectado al motor (API) del lab.
-     Principio del sistema: REGISTRAR y AVISAR. NetEnforcer nunca aplica
-     cambios en los equipos; las únicas acciones disponibles afectan a la
-     alerta (marcar como revisada, exportar evidencia), no al dispositivo.
+     Principio del sistema: REGISTRAR y AVISAR. NetEnforcer nunca cambia un
+     equipo por su cuenta. Rollback (cambia el equipo) y Actualizar SoT (cambia
+     su fuente de verdad) solo los dispara un usuario, con confirmación escrita.
 
      TODOS los datos salen de la API (no hay datos de ejemplo):
        GET /api/devices            equipos con Source of Truth + estado de drift
        GET /api/devices/{id}       detalle + diff + sotLines/runningLines (proyección)
        GET /api/attribution        quién hizo el cambio (syslog + RADIUS)
        GET /api/topology           topología viva (docker, OSPF, IPsec Meraki)
+       GET /api/sot                última versión de la SoT en Git (commit)
+       POST /api/devices/{id}/sot/refresh  SoT del equipo a la última versión (botón Actualizar SoT)
+       POST /api/devices/{id}/rollback     vuelve el equipo a su SoT (botón Rollback)
      Para apuntar a otra API: ?api=http://host  (o servir.py --api ...).
   ===================================================================== */
 
@@ -659,14 +731,16 @@
   const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
 
   /* ----------------------------- Estado ----------------------------- */
+  // Tema: el elegido con el botón (localStorage) o, si no hay, el del sistema.
   let initialTheme = null;
   try { const t = localStorage.getItem('netenforcer-diseno-theme'); if (t === 'light' || t === 'dark') initialTheme = t; } catch (e) {}
-  if (initialTheme) document.documentElement.setAttribute('data-theme', initialTheme);
   const systemLight = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  let themeChosen = !!initialTheme;
+  document.documentElement.setAttribute('data-theme', initialTheme || (systemLight() ? 'light' : 'dark'));
 
   const TVB = { x:-70, y:-70, w:1640, h:930 };
   const loadLayers = () => {
-    const L = { if:true, net:true, mgmt:false, anim:true, ip:true };
+    const L = { if:true, net:true, ip:false, anim:true };
     try { Object.keys(L).forEach(k => { const v = localStorage.getItem('ne-topo-' + k); if (v !== null) L[k] = v === '1'; }); } catch (e) {}
     return L;
   };
@@ -688,7 +762,7 @@
   };
 
   // Datos que vienen del motor.
-  const live = { devices:[], topo:null, attrib:[], details:{}, lastOk:null, error:null, loading:false, sig:'' };
+  const live = { devices:[], topo:null, attrib:[], details:{}, sot:null, lastOk:null, error:null, loading:false, sig:'' };
   const liveEvents = [];           // transiciones detectadas mientras la vista está abierta
   let evSeq = 1;
   let topoDrag = false;
@@ -835,6 +909,7 @@
     fit: () => icon([['path',{d:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'}]]),
     x: () => icon([['path',{d:'M6 6l12 12M18 6 6 18'}]]),
     info: () => icon([['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M12 11v5'}],['circle',{cx:'12',cy:'7.8',r:'0.7',fill:'currentColor'}]]),
+    undo: () => icon([['path',{d:'M9 14 4 9l5-5'}],['path',{d:'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'}]]),
   };
   const pill = (sev, text, solid) => el('span', { class:'pill' + (solid ? ' solid' : ''), style:`--pc:${sevColor(sev)}` }, [text]);
   const pillVar = (cssVar, text, solid) => el('span', { class:'pill' + (solid ? ' solid' : ''), style:`--pc:var(${cssVar})` }, [text]);
@@ -854,11 +929,13 @@
   async function refreshAll(){
     if (live.loading) return;
     live.loading = true;
-    const [dv, tp, at] = await Promise.allSettled([getJSON('/api/devices'), getJSON('/api/topology'), getJSON('/api/attribution')]);
+    try {
+    const [dv, tp, at, sv] = await Promise.allSettled([getJSON('/api/devices'), getJSON('/api/topology'), getJSON('/api/attribution'), getJSON('/api/sot')]);
     if (dv.status === 'fulfilled' || tp.status === 'fulfilled') {
       const prev = live.topo;
       if (dv.status === 'fulfilled') live.devices = dv.value;
-      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || []); addLabNodes(tp.value.nodes || [], tp.value.links || []); topoDiffEvents(prev, tp.value); }
+      live.sot = sv.status === 'fulfilled' ? sv.value : null;
+      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || [], tp.value.links || []); addLabNodes(tp.value.nodes || [], tp.value.links || []); topoDiffEvents(prev, tp.value); }
       live.attrib = at.status === 'fulfilled' ? at.value : [];
       live.error = null; live.lastOk = Date.now();
       // Detalle (diff) de los equipos con drift y del equipo abierto.
@@ -868,8 +945,13 @@
     } else {
       live.error = (dv.reason && dv.reason.message) || (tp.reason && tp.reason.message) || 'sin respuesta';
     }
-    live.loading = false;
-    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.error]);
+    } catch (e) {
+      live.error = (e && e.message) || 'sin respuesta';
+      console.error('refreshAll', e);
+    } finally {
+      live.loading = false;
+    }
+    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.sot, live.error]);
     if (sig !== live.sig) { live.sig = sig; if (!topoDrag) render(); }
   }
 
@@ -882,9 +964,17 @@
   function toggleTheme(){
     state.theme = state.theme === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', state.theme);
+    themeChosen = true;
     try { localStorage.setItem('netenforcer-diseno-theme', state.theme); } catch (e) {}
     render();
   }
+  // Sin preferencia guardada, el dashboard sigue los cambios de tema del sistema.
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (themeChosen) return;
+    state.theme = systemLight() ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    render();
+  });
   function goDevice(id, tab){
     if (!invById(id)) return;
     state.selectedId = id; state.view = 'dispositivo'; state.deviceTab = tab || 'comparacion';
@@ -897,6 +987,7 @@
     const acks = readAcks(); acks[ackKey(d)] = new Date().toISOString();
     try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
     showToast(`Alerta ${ev.id} marcada como revisada (solo en este navegador). La configuración de ${d.label} no se modificó.`);
+    render();
   }
   function unacknowledge(eventId){
     const ev = buildEvents().find(e => e.id === eventId); if (!ev || ev.kind !== 'config') return;
@@ -904,6 +995,7 @@
     const acks = readAcks(); delete acks[ackKey(d)];
     try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
     showToast(`Alerta ${ev.id} vuelve a quedar sin revisar.`);
+    render();
   }
   function exportEvidence(id){
     const d = invById(id); if (!d) return;
@@ -922,6 +1014,179 @@
     state.toast = msg; render();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { state.toast = null; render(); }, 3600);
+  }
+
+  /* -------------------- Acciones con confirmación (modal) -------------------- */
+  // El modal vive fuera de #app: render() reconstruye #app en cada refresco y
+  // borraría lo que el operador está escribiendo.
+  async function postJSON(path, payload){
+    const r = await fetch(API_BASE + path, { method:'POST', cache:'no-store', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(payload) });
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((data && data.detail) || 'HTTP ' + r.status);
+    return data;
+  }
+  const modal = { node:null, busy:false, back:null };
+  function openModal(build, danger){
+    closeModal(true);
+    modal.back = document.activeElement;
+    const box = el('div', {class:'modal' + (danger ? ' danger' : ''), role:'dialog', 'aria-modal':'true', 'aria-labelledby':'modal-title'});
+    modal.node = el('div', {class:'modal-back', onmousedown:e => { if (e.target === modal.node) closeModal(); }}, [box]);
+    modal.node.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    document.body.appendChild(modal.node);
+    const paint = () => {
+      box.innerHTML = '';
+      const { title, body, foot } = build(paint);
+      box.appendChild(el('div', {class:'modal-head'}, [el('h2', {id:'modal-title'}, title),
+        el('button', {class:'btn btn-icon btn-ghost x', 'aria-label':'Cerrar', disabled:modal.busy, onclick:() => closeModal()}, [ICONS.x()])]));
+      box.appendChild(el('div', {class:'modal-body'}, body));
+      box.appendChild(el('div', {class:'modal-foot'}, foot));
+      const first = box.querySelector('[data-autofocus]') || box.querySelector('.modal-foot .btn');
+      if (first) first.focus();
+    };
+    paint();
+  }
+  function closeModal(force){
+    if (!modal.node || (modal.busy && !force)) return;
+    modal.node.remove(); modal.node = null; modal.busy = false;
+    if (modal.back && modal.back.isConnected) modal.back.focus();
+  }
+  const shortCommit = c => String(c || '').slice(0, 7) || '—';
+  const sotLabel = v => v ? `${shortCommit(v.commit)} · ${v.message || ''}` : 'versión no informada por el motor';
+
+  /* ---- Acciones que cambian un equipo o su SoT: Rollback y Actualizar SoT ----
+     Solo por acción del usuario y con las mismas validaciones: Usuario, Nota (≥ 10
+     caracteres) y escribir el id del equipo. El motor vuelve a validar todo y deja
+     cada intento (aplicado o rechazado) en el registro histórico de acciones.
+     La alerta queda revisada solo si la acción se aplicó; cancelar no la toca. */
+  const OPERATOR_KEY = 'ne-operador';
+  const spinIcon = () => { const i = ICONS.refresh(); i.classList.add('spin'); return i; };
+  function ackDevice(d){
+    const acks = readAcks(); acks[ackKey(d)] = new Date().toISOString();
+    try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
+  }
+  function actionBlock(d, kind){
+    if (!d) return 'Equipo no encontrado.';
+    if (kind === 'rollback' && d.status !== 'drift') return 'El rollback solo aplica a equipos con drift.';
+    if (kind === 'sot' && d.status !== 'drift' && d.status !== 'sync') return 'Este equipo no tiene Source of Truth.';
+    if (!diffLinesOf(d.id)) return 'Esperando el diff del motor.';
+    return null;
+  }
+  // Botón de solo ícono con su nombre como tooltip (y aria-label para lectores de pantalla).
+  const iconButton = (cls, icon, label, onclick, why) => el('button', {class:`btn btn-icon tip ${cls}${why ? ' is-off' : ''}`,
+    'aria-label':label, 'aria-disabled':why ? 'true' : null, 'data-tip':why ? `${label} · ${why}` : label, onclick}, [icon]);
+  function actionButton(d, kind, cls, icon, label, open){
+    if (kind === 'rollback' ? d.status !== 'drift' : d.status !== 'drift' && d.status !== 'sync') return null;
+    return iconButton(cls, icon, label, () => open(d.id), actionBlock(d, kind));
+  }
+  const sotVersion = (v, empty) => el('div', {class:'sot-ver'}, v
+    ? [el('span', {}, [v.message || '—']), el('span', {class:'mono'}, [`${shortCommit(v.commit)} · ${v.branch || ''} · ${v.author || ''} · ${v.committedAt || ''}`])]
+    : [el('span', {class:'muted'}, [empty])]);
+
+  // cfg: kind, title, icon, btnClass, submit, busy, path, warn(d), snapshot(d) → { sections, payload },
+  //      done(res, d) → nodos del resultado, event(res) → texto para la bitácora.
+  function openAction(id, cfg){
+    const d = invById(id), why = actionBlock(d, cfg.kind);
+    if (why) { showToast(why); return; }
+    const seen = d.lastCheck, snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
+    let operator = ''; try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {}
+    const f = { operator, reason:'', confirm:'', error:null, done:null };
+    const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm.trim() === id;
+
+    async function run(paint){
+      modal.busy = true; f.error = null; paint();
+      try {
+        try { localStorage.setItem(OPERATOR_KEY, f.operator.trim()); } catch (e) {}
+        f.done = await postJSON('/api/devices/' + encodeURIComponent(id) + cfg.path, {
+          trigger:'manual', confirm:f.confirm.trim(), operator:f.operator.trim(), reason:f.reason.trim(),
+          expectedLastCheck:seen, ...snap.payload });
+        ackDevice(d);
+        liveEvents.unshift({ id:'LIVE-' + String(evSeq++).padStart(4, '0'), ts:new Date(), device:id, kind:'op', sev:'medio', level:'warn',
+          msg:`${cfg.event(f.done)} (${f.done.auditId || 'sin id'}). Nota: ${f.reason.trim()}`,
+          via:'Dashboard (acción manual)', author:f.operator.trim(), status:'revisado' });
+        // Esperar al refresh (si hay uno en curso, no saltarlo: el extract post-rollback
+        // debe leerse para que el equipo pase de drift → sync en pantalla).
+        try {
+          while (live.loading) await new Promise(r => setTimeout(r, 80));
+          await refreshAll();
+          while (live.loading) await new Promise(r => setTimeout(r, 80));
+          if (state.selectedId) await ensureDetail(state.selectedId);
+        } catch (e) { console.error('refreshAll post-acción', e); }
+        render();
+      } catch (e) { f.error = e.message; }
+      modal.busy = false; paint();
+    }
+
+    openModal(paint => {
+      const title = [cfg.icon(), `${cfg.title} de ${d.label}`];
+      if (f.done) return { title, body:[...cfg.done(f.done, d),
+          el('p', {class:'np-note'}, [`Registro ${f.done.auditId || '—'} · usuario ${f.done.operator || f.operator}`])],
+        foot:[el('button', {class:'btn btn-brand', onclick:() => closeModal()}, ['Cerrar'])] };
+      const input = (key, attrs) => {
+        const n = el(attrs.tag || 'input', { ...attrs, tag:null, disabled:modal.busy });
+        n.value = f[key];
+        n.addEventListener('input', () => { f[key] = n.value; go.disabled = modal.busy || !valid(); });
+        return n;
+      };
+      const go = el('button', {class:'btn ' + cfg.btnClass, disabled:modal.busy || !valid(), onclick:() => run(paint)},
+        [modal.busy ? spinIcon() : cfg.icon(), modal.busy ? cfg.busy : cfg.submit]);
+      return { title, body:[
+        el('div', {class:'modal-warn', role:'alert'}, [ICONS.warning(), el('span', {}, [el('b', {}, ['Atención: ']), cfg.warn(d)])]),
+        ...snap.sections,
+        el('div', {class:'field'}, [el('label', {for:'ac-op'}, ['Usuario']), input('operator', {id:'ac-op', autocomplete:'username', 'data-autofocus':'', placeholder:'usuario'})]),
+        el('div', {class:'field'}, [el('label', {for:'ac-why'}, ['Nota']),
+          input('reason', {tag:'textarea', id:'ac-why', placeholder:'Ej.: CHG-051 · cambio no autorizado en la descripción de eth1'}),
+          el('span', {class:'hint'}, ['Queda en el registro histórico de acciones. Mínimo 10 caracteres.'])]),
+        el('div', {class:'field'}, [el('label', {for:'ac-ok'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [id])]),
+          input('confirm', {id:'ac-ok', class:'mono', autocomplete:'off', spellcheck:'false'})]),
+        f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, [`No se aplicó: `]), f.error]) : null,
+      ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
+    }, true);
+  }
+
+  /* Rollback: vuelve el equipo a la configuración de su SoT. */
+  function openRollback(id){
+    openAction(id, { kind:'rollback', title:'Rollback', icon:ICONS.undo, btnClass:'btn-danger', path:'/rollback',
+      submit:'Ejecutar rollback', busy:'Aplicando…',
+      warn:d => `esta acción modifica la configuración de ${d.label}.`,
+      snapshot:d => {
+        const lines = diffLinesOf(d.id), at = attribOf(d.id);
+        const quitar = lines.filter(l => l.t === 'a'), restaurar = lines.filter(l => l.t === 'r');
+        return { payload:{ reviewed:{ remove:quitar.map(l => l.x), restore:restaurar.map(l => l.x) } }, sections:[el('div', {}, [
+          el('div', {class:'modal-sub'}, ['Cambio']),
+          el('div', {class:'diff'}, [
+            ...quitar.map(l => el('div', {class:'diff-line removed'}, [el('span', {class:'gutter'}, ['-']), el('span', {class:'text'}, [l.x])])),
+            ...restaurar.map(l => el('div', {class:'diff-line added'}, [el('span', {class:'gutter'}, ['+']), el('span', {class:'text'}, [l.x])])),
+          ]),
+          el('p', {class:'np-note', style:'margin-top:6px'}, [`Cambio detectado ${d.lastCheck || '—'}${at && at.user ? ' · hecho por ' + at.user : ''}. Si el equipo cambia antes de confirmar, el motor rechaza la acción.`]),
+        ])] };
+      },
+      done:(r, d) => { const v = r.verification || {}; return [el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [
+        el('b', {}, ['Rollback aplicado. ']), `${d.label} volvió a su SoT ${shortCommit(r.sotCommit)}. Verificación del motor: ${STATUS_LABEL[v.status] || v.status || 'pendiente'}.`])])]; },
+      event:r => `Rollback manual a la SoT ${shortCommit(r.sotCommit)}`,
+    });
+  }
+
+  /* Actualizar SoT: la SoT del equipo pasa a la última versión de Git y se vuelve a comparar. */
+  function openSotUpdate(id){
+    openAction(id, { kind:'sot', title:'Actualizar SoT', icon:ICONS.git, btnClass:'btn-purple', path:'/sot/refresh',
+      submit:'Actualizar SoT', busy:'Actualizando…',
+      warn:d => `esta acción cambia la fuente de verdad de ${d.label}.`,
+      snapshot:d => {
+        const cur = (live.details[d.id] || {}).sot || null, head = live.sot;
+        return { payload:{ fromCommit:cur ? cur.commit : null, toCommit:head ? head.commit : null }, sections:[
+          el('div', {}, [el('div', {class:'modal-sub'}, ['Versión del equipo']), sotVersion(cur, 'El motor no informa la versión de este equipo.')]),
+          el('div', {}, [el('div', {class:'modal-sub'}, ['Última versión en Git']), sotVersion(head, 'El motor no informa la última versión (GET /api/sot).')]),
+        ] };
+      },
+      done:(r, d) => { const moved = r.status === 'applied', prev = r.previous || {}, cur = r.current || {}; return [
+        el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [el('b', {}, [moved ? 'SoT actualizada. ' : 'Ya estaba en la última versión. ']),
+          moved ? `${shortCommit(prev.commit)} → ${shortCommit(cur.commit)}: ${cur.message || ''}` : sotLabel(cur)])]),
+        el('div', {}, [el('div', {class:'modal-sub'}, ['Resultado de la comparación']),
+          el('ul', {class:'chg-list'}, [el('li', {}, [el('span', {class:'mono'}, [d.id]), statusPill(r.before), '→', statusPill(r.after)])])]),
+      ]; },
+      event:r => r.status === 'applied' ? `SoT actualizada ${shortCommit((r.previous || {}).commit)} → ${shortCommit((r.current || {}).commit)}` : 'SoT revisada: ya estaba en la última versión',
+    });
   }
 
   /* ------------------------------ Render ------------------------------ */
@@ -946,7 +1211,7 @@
   }
 
   const staleLive = () => live.lastOk && (Date.now() - live.lastOk) / 1000 > (REFRESH_MS / 1000) * 3;
-  const liveText = () => !live.lastOk ? (live.error ? 'SIN CONEXIÓN' : 'CONECTANDO…') : `${staleLive() ? 'SIN SEÑAL' : 'EN VIVO'} · hace ${Math.round((Date.now() - live.lastOk) / 1000)}s`;
+  const liveText = () => !live.lastOk ? (live.error ? 'SIN CONEXIÓN' : 'CONECTANDO…') : staleLive() ? 'SIN SEÑAL' : 'EN VIVO';
   const liveDotClass = () => 'live-dot ' + (live.lastOk && !staleLive() && !live.error ? 'on' : 'bad');
   const liveChip = () => el('span', {class:'live-chip', title:'Estado de la conexión con el motor (API)'}, [el('span', {class:liveDotClass() + ' live-dot-el'}), el('span', {class:'live-clock'}, [liveText()])]);
 
@@ -961,10 +1226,9 @@
       el('div', {class:'kpi ok'}, [el('span', {}, ['En', el('br'), 'sincronía']), el('b', {}, [String(nSync)])]),
       el('div', {class:'kpi bad'}, [el('span', {}, ['Desviados', el('br'), '(drift)']), el('b', {}, [String(nDrift)])]),
     ]);
-    const refresh = el('button', {class:'btn btn-brand', title:'Volver a leer los datos del motor', onclick:() => { refreshAll(); }}, [ICONS.refresh(), 'Actualizar']);
     const theme = el('button', {class:'btn btn-icon', 'aria-label': state.theme === 'light' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro', title:'Cambiar tema', onclick:toggleTheme},
       [state.theme === 'light' ? ICONS.moon() : ICONS.sun()]);
-    return el('header', {class:'topbar'}, [brand, el('div', {class:'topbar-spacer'}), kpis, el('div', {class:'topbar-actions'}, [liveChip(), refresh, theme])]);
+    return el('header', {class:'topbar'}, [brand, el('div', {class:'topbar-spacer'}), kpis, el('div', {class:'topbar-actions'}, [liveChip(), theme])]);
   }
 
   /* --------------------------- Panel lateral --------------------------- */
@@ -1006,8 +1270,8 @@
   // Paleta de sitios: colores categóricos que NO son los de estado
   // (rojo/verde quedan reservados para drift/conforme).
   const SITES = [
-    { id:'aws', label:'Lab AWS (Containerlab)', color:'var(--brand)', match:d => d.kind !== 'meraki' && d.kind !== 'meraki-switch' && d.id !== 'meraki' && !d.id.startsWith('meraki-') },
-    { id:'duoc', label:'AFP UNO · Meraki', color:'var(--blue)', match:d => d.kind === 'meraki' || d.kind === 'meraki-switch' || d.id === 'meraki' || d.id.startsWith('meraki-') },
+    { id:'aws', label:'Lab AWS (Containerlab)', color:'--chart-site-1', match:d => d.kind !== 'meraki' && d.kind !== 'meraki-switch' && d.id !== 'meraki' && !d.id.startsWith('meraki-') },
+    { id:'duoc', label:'AFP UNO · Meraki', color:'--chart-site-2', match:d => d.kind === 'meraki' || d.kind === 'meraki-switch' || d.id === 'meraki' || d.id.startsWith('meraki-') },
   ];
   const DEVICE_TYPES = [
     { id:'switch', label:'Switch', match:d => d.kind === 'switch' || d.kind === 'meraki-switch' },
@@ -1017,23 +1281,26 @@
     { id:'host', label:'Host', match:d => d.kind === 'host' },
   ];
 
+  // Los gráficos leen sus colores de las variables CSS del tema vigente; render() los
+  // vuelve a dibujar al cambiar de tema.
+  const chartColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   function donut(segs, total, sub, size){
     const R = 38, C = 2 * Math.PI * R, liveSegs = segs.filter(x => x.value > 0);
     const svg = s('svg', { viewBox:'0 0 100 100', width:size, height:size, role:'img', 'aria-label':segs.map(x => `${x.label}: ${x.value}`).join(', ') });
-    svg.appendChild(s('circle', { cx:50, cy:50, r:R, fill:'none', 'stroke-width':14, style:'stroke:var(--surface-3)' }));
+    svg.appendChild(s('circle', { cx:50, cy:50, r:R, fill:'none', 'stroke-width':14, style:`stroke:${chartColor('--chart-empty')}` }));
     let acc = 0;
     liveSegs.forEach(sg => {
       const len = sg.value / total * C, gap = liveSegs.length > 1 ? 1.5 : 0;
-      svg.appendChild(s('circle', { cx:50, cy:50, r:R, fill:'none', 'stroke-width':14, style:`stroke:${sg.color}`,
+      svg.appendChild(s('circle', { cx:50, cy:50, r:R, fill:'none', 'stroke-width':14, style:`stroke:${chartColor(sg.color)}`,
         'stroke-dasharray':`${Math.max(len - gap, 0.1)} ${C}`, 'stroke-dashoffset':-acc, transform:'rotate(-90 50 50)' }, [s('title', { text:`${sg.label}: ${sg.value}` })]));
       acc += len;
     });
-    svg.appendChild(s('text', { x:50, y:52, 'text-anchor':'middle', 'font-size':22, 'font-weight':600, 'font-family':'var(--font-mono)', style:'fill:var(--text)', text:String(total) }));
-    svg.appendChild(s('text', { x:50, y:65, 'text-anchor':'middle', 'font-size':8, 'font-family':'var(--font-ui)', style:'fill:var(--text-muted)', text:sub }));
+    svg.appendChild(s('text', { x:50, y:52, 'text-anchor':'middle', 'font-size':22, 'font-weight':600, 'font-family':'var(--font-mono)', style:`fill:${chartColor('--text')}`, text:String(total) }));
+    svg.appendChild(s('text', { x:50, y:65, 'text-anchor':'middle', 'font-size':8, 'font-family':'var(--font-ui)', style:`fill:${chartColor('--text-muted')}`, text:sub }));
     return svg;
   }
   const legendList = segs => el('ul', {class:'donut-legend'}, segs.map(sg => el('li', {}, [
-    el('span', {class:'sw', style:`background:${sg.color}`}), el('span', {class:'lbl'}, [sg.label]), el('b', {}, [String(sg.value)]),
+    el('span', {class:'sw', style:`background:${chartColor(sg.color)}`}), el('span', {class:'lbl'}, [sg.label]), el('b', {}, [String(sg.value)]),
   ])));
 
   // Cada gráfico es un acceso directo a Eventos de auditoría (solo cambios de configuración).
@@ -1052,9 +1319,9 @@
   function typeChart(t){
     const devs = inventory().filter(t.match), nDrift = devs.filter(d => d.status === 'drift').length;
     const segs = [
-      { label:'Con drift', color:'var(--sev-critico)', value:nDrift },
-      { label:'Conformes', color:'var(--sev-sync)', value:devs.filter(d => d.status === 'sync').length },
-      { label:'Sin datos / sin SoT', color:'var(--edge-mgmt)', value:devs.filter(d => d.status !== 'drift' && d.status !== 'sync').length },
+      { label:'Con drift', color:'--chart-drift', value:nDrift },
+      { label:'Conformes', color:'--chart-ok', value:devs.filter(d => d.status === 'sync').length },
+      { label:'Sin datos / sin SoT', color:'--chart-nodata', value:devs.filter(d => d.status !== 'drift' && d.status !== 'sync').length },
     ];
     return el('button', {class:'panel chart-card small', title:`Ver eventos de drift de ${t.label}`, onclick:() => openDriftEvents(t.label, new Set(devs.map(d => d.id)))}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [t.label])]),
@@ -1122,9 +1389,19 @@
         el('h2', {class:'mono-title'}, [d.label, stateDot]),
         el('div', {class:'sub'}, [el('span', {class:'mono'}, [d.ip || '—'])]),
       ]),
-      el('div', {class:'head-actions'}, [
-        ev && ev.status === 'nuevo' ? el('button', {class:'btn btn-brand', onclick:() => acknowledge(ev.id)}, [ICONS.check(), 'Marcar como revisada']) : null,
-        d.status === 'drift' ? el('button', {class:'btn btn-cyan', onclick:() => exportEvidence(d.id)}, [ICONS.download(), 'Exportar evidencia']) : null,
+      // 4 acciones: mismo tamaño (btn-icon 36×36 como Rollback); nombre en tooltip.
+      el('div', {class:'head-actions', 'data-ne-actions':'device'}, [
+        actionButton(d, 'sot', 'btn-purple', ICONS.git(), 'Actualizar SoT', openSotUpdate),
+        actionButton(d, 'rollback', 'btn-danger', ICONS.undo(), 'Rollback', openRollback),
+        d.status === 'drift' ? iconButton(
+          'btn-brand', ICONS.check(),
+          (ev && ev.status === 'revisado') ? 'Quitar marca de revisada' : 'Marcar como revisada',
+          () => {
+            const e = eventFor(d.id) || { id:'DRIFT-' + String(d.id).toUpperCase() };
+            (ev && ev.status === 'revisado') ? unacknowledge(e.id) : acknowledge(e.id);
+          },
+        ) : null,
+        d.status === 'drift' ? iconButton('btn-cyan', ICONS.download(), 'Exportar evidencia', () => exportEvidence(d.id)) : null,
       ]),
     ]);
     const nEv = buildEvents().filter(e => e.device === d.id).length;
@@ -1170,11 +1447,12 @@
       el('div', {class:'panel-head'}, [
         el('span', {class:'title'}, [ICONS.arrows(), 'Comparación: Source of Truth vs estado real']),
         el('div', {class:'legend'}, [
-          el('span', {}, [el('span', {class:'sw', style:'background:var(--sev-critico)'}), 'Cambio vs SoT (alta o baja)']),
+          el('span', {}, [el('span', {class:'sw', style:'background:var(--rem)'}), 'Anterior']),
+          el('span', {}, [el('span', {class:'sw', style:'background:var(--add)'}), 'Actual']),
         ]),
       ]),
       d.status === 'drift' && c ? el('div', {class:'diff-meta'}, [
-        el('span', {}, [`extract capturado ${d.lastCheck || '—'}`]),
+        el('span', {}, [`Registro: ${d.lastCheck || '—'}`]),
         el('span', {style:'margin-left:auto'}, [el('span', {class:'plus'}, [`+${c.a}`]), ' ', el('span', {class:'minus'}, [`−${c.r}`])]),
       ]) : null,
       content,
@@ -1203,8 +1481,8 @@
   }
 
   function renderSot(d){
-    // Baseline real desde la API (sotLines): archivo SoT completo o proyección
-    // por serial Meraki (red compartida + device + puertos/firewall propios).
+    // Baseline real desde la API (sotLines): SoT completa o proyección Meraki por serial.
+    // No cambia el look del NOC; solo deja de reconstruir la SoT quitando "added" del diff.
     const det = live.details[d.id];
     let content;
     if (d.status === 'unmonitored') content = noteBlock('Sin Source of Truth.', 'Este equipo no está registrado como monitoreado en el motor.');
@@ -1213,11 +1491,12 @@
     else if (!Array.isArray(det.sotLines)) content = noteBlock('Cargando…', 'Esperando sotLines del motor…');
     else if (det.sotLines.length === 0) content = noteBlock('SoT vacía para este equipo.', 'No hay líneas aprobadas en la proyección (p. ej. serial aún no incorporado a la SoT de red).');
     else content = diffLines(det.sotLines.map(x => ({ t:'u', x:String(x) })), 'baseline');
-    const hint = d.id && String(d.id).startsWith('meraki-')
+    const hint = (d.id && String(d.id).startsWith('meraki-'))
       ? 'Proyección por equipo (VLAN/org + config propia del serial)'
-      : 'Líneas normalizadas del archivo SoT en Git';
+      : (() => { const v = (det || {}).sot; return v ? `Versión ${shortCommit(v.commit)} · ${v.committedAt || ''}` : 'Líneas normalizadas del archivo SoT en Git'; })();
     return el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.git(), 'Source of Truth aprobado']), el('span', {class:'muted'}, [hint])]),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.git(), 'Source of Truth aprobado']),
+        el('span', {class:'muted'}, [hint])]),
       content,
     ]);
   }
@@ -1402,21 +1681,19 @@
      GET /api/topology cada 8 s: salud docker, drift contra la SoT, vecinos
      OSPF, interfaces/subredes por enlace y estado del túnel IPsec Meraki.
   ===================================================================== */
-  let T_MGMT_Y = 800;   // el diseño por capas HA lo baja (más alto el lienzo)
   const TZONES = [
     { id:'aws', cls:'aws', x:20, y:20, w:1050, h:820, t:'AWS us-east-1 · EC2 netenforcer-lab', s:'Containerlab netenforcer-dev' },
     { id:'aaa', x:50, y:90, w:380, h:460, t:'Módulo AAA', s:'10.2.10.0/24 · 10.2.20.0/24' },
     { id:'core', x:460, y:110, w:450, h:650, t:'Core OSPF · Área 0', s:'FRR 10 · r1–r4 + sw1' },
     { id:'lana', x:925, y:120, w:130, h:200, t:'LAN A', s:'10.1.13.0/24' },
     { id:'lanb', x:170, y:580, w:230, h:200, t:'LAN B', s:'10.1.23.0/24' },
-    { id:'site', cls:'site', x:1100, y:230, w:420, h:590, t:'AFP UNO · Meraki', s:'Router ISP → MX100 HA → MS120 · VLAN 1/10/30' },
+    { id:'site', cls:'site', x:1100, y:250, w:460, h:780, t:'AFP UNO · Meraki', s:'Router ISP → MX100 HA → MS120 · VLAN 1/10/30' },
   ];
   const TNODES = {
     'host-aaa': { x:135,  y:175, kind:'host',      role:'Host Alpine · LAN AAA', shell:'sh' },
     'fw1':      { x:335,  y:250, kind:'firewall',  role:'Firewall iptables', shell:'sh' },
     'radius':   { x:135,  y:420, kind:'server',    role:'FreeRADIUS', shell:'sh' },
     'syslog':   { x:335,  y:450, kind:'server',    role:'syslog-ng', shell:'sh' },
-    'db-sot':   { x:355,  y:300, kind:'server',    role:'Postgres · historial SoT', shell:null },
     'r1':       { x:675,  y:205, kind:'router',    role:'Router FRR · RID 1.1.1.1', shell:'vtysh' },
     'r2':       { x:545,  y:420, kind:'router',    role:'Router FRR · RID 2.2.2.2', shell:'vtysh' },
     'r3':       { x:805,  y:420, kind:'router',    role:'Router FRR · RID 3.3.3.3', shell:'vtysh' },
@@ -1430,7 +1707,7 @@
     'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del par MX100 HA · Dashboard API', shell:null, label:'Red Meraki · MX100 HA', outside:true, hidden:true },
   };
   // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
-  const TPOS_KEY = 'ne-topo-pos-v8';   // v8: db-sot fijo en módulo AAA (fw1:eth5) · v7: tránsito AAA · v5: capas HA
+  const TPOS_KEY = 'ne-topo-pos-v9';   // v7: tránsito AAA entre el núcleo y fw1   // v5: diseño por capas HA con zonas más grandes, LAN A–C y AAA tras el núcleo
   const TPOS_DEFAULT = Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:TNODES[id].x, y:TNODES[id].y }]));
   try { const sv = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); Object.keys(sv).forEach(id => { if (TNODES[id] && isFinite(sv[id].x) && isFinite(sv[id].y)) Object.assign(TNODES[id], { x:sv[id].x, y:sv[id].y }); }); } catch (e) {}
   const saveTopoPos = () => { try { localStorage.setItem(TPOS_KEY, JSON.stringify(Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:Math.round(TNODES[id].x), y:Math.round(TNODES[id].y) }])))); } catch (e) {} };
@@ -1449,17 +1726,16 @@
     'fw1-r1':     { aIf:'eth2', bIf:'eth4', subnet:'10.2.20.0/24' },
     'fw1-radius': { aIf:'eth3', bIf:'eth1', subnet:'' },
     'fw1-syslog': { aIf:'eth4', bIf:'eth1', subnet:'' },
-    'fw1-db-sot': { aIf:'eth5', bIf:'eth1', subnet:'10.2.50.0/24' },
     'meraki-lab': { aIf:'', bIf:'', subnet:'IPsec IKEv2' },
   };
   // Tipo de equipo del lab → símbolo de netenforcer-symbols.js. ap/printer/phone/pc se dibujan
   // tal cual cuando la topología entregue equipos de esos tipos.
-  const TSYMBOL = { router:'router', l3switch:'switch', switch:'switch', firewall:'firewall', appliance:'firewall', server:'server', service:'server', database:'server', vpngw:'server', host:'pc', pc:'pc', ap:'ap', printer:'printer', phone:'phone' };
+  const TSYMBOL = { router:'router', l3switch:'switch', switch:'switch', firewall:'firewall', appliance:'firewall', server:'server', vpngw:'server', host:'pc', pc:'pc', ap:'ap', printer:'printer', phone:'phone' };
   const T_SYM_W = 84, T_SYM_H = 56;    // símbolo (3:2), sin recuadro
 
   const tNode = id => (live.topo && live.topo.nodes || []).find(n => n.id === id);
   const tStatusClass = n => !n ? 'unmonitored' : n.health === 'down' ? 'down' : (n.driftStatus || 'unmonitored');
-  const tLinkKind = id => id === 'meraki-lab' ? 'vpn' : ['aaa-fw1','fw1-r1','fw1-radius','fw1-syslog','fw1-db-sot'].includes(id) ? 'aaa' : id.startsWith('host') ? 'access' : 'ospf';
+  const tLinkKind = id => id === 'meraki-lab' ? 'vpn' : ['aaa-fw1','fw1-r1','fw1-radius','fw1-syslog'].includes(id) ? 'aaa' : id.startsWith('host') ? 'access' : 'ospf';
   function fallbackLinks(){
     return Object.keys(TLINK_FALLBACK).map(id => {
       const ab = id === 'aaa-fw1' ? ['host-aaa','fw1'] : id === 'meraki-lab' ? ['meraki','r1'] : id.split('-');
@@ -1469,26 +1745,69 @@
   // Equipos Meraki que entrega la API, ordenados como el sitio: los MX100 en par HA bajo el
   // router ISP (Primario a la izquierda) y cada switch MS120 bajo su MX (Perimetral 1 → Primario).
   let merakiParent = {}, merakiMx = [];
-  function addMerakiNodes(nodes){
+  function addMerakiNodes(nodes, links){
     const byLabel = (a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id), 'es', { numeric:true });
-    // El backend marca 'meraki' todo modelo que no sea MS: solo los MX van al par HA; el resto (MS, MR…) cuelga de ellos.
     const isMx = n => n.kind === 'meraki' && n.id !== 'meraki' && /^MX/i.test(n.role || '');
+    const rank = n => isMx(n) ? 0 : (n.kind === 'meraki-switch' || /^MS/i.test(n.role || '')) ? 1 : 2;
     const mx = nodes.filter(isMx)
-      .sort((a, b) => (/secund/i.test(a.label) - /secund/i.test(b.label)) || byLabel(a, b));
-    const sw = nodes.filter(n => n.id !== 'meraki' && n.id.startsWith('meraki-') && !isMx(n)).sort(byLabel);
+      .sort((a, b) => (/secund|respaldo/i.test(a.label) - /secund|respaldo/i.test(b.label)) || byLabel(a, b));
+    const sw = nodes.filter(n => n.id !== 'meraki' && n.id.startsWith('meraki-') && !isMx(n))
+      .sort((a, b) => rank(a) - rank(b) || byLabel(a, b));
     merakiMx = mx.map(n => n.id);
+    // Padres desde enlaces LLDP reales (MX ← MS ← MR).
+    const lldpParent = {};
+    (links || []).forEach(l => {
+      if (!l || l.source !== 'lldp') return;
+      if (!String(l.a || '').startsWith('meraki-') || !String(l.b || '').startsWith('meraki-')) return;
+      const a = nodes.find(n => n.id === l.a), b = nodes.find(n => n.id === l.b);
+      if (!a || !b) return;
+      if (rank(a) < rank(b)) lldpParent[b.id] = a.id;
+      else if (rank(b) < rank(a)) lldpParent[a.id] = b.id;
+    });
     merakiParent = {};
     mx.forEach(n => { merakiParent[n.id] = 'isp'; });
-    sw.forEach((n, i) => { merakiParent[n.id] = mx.length ? mx[Math.min(i, mx.length - 1)].id : 'isp'; });
+    sw.forEach((n, i) => {
+      merakiParent[n.id] = lldpParent[n.id] || (mx.length ? mx[Math.min(i, mx.length - 1)].id : 'isp');
+    });
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); } catch (e) {}
     const col = (i, len) => 1310 + (i - (len - 1) / 2) * Math.min(210, 360 / Math.max(len - 1, 1));
-    [[mx, 500, () => 'appliance'], [sw, 690, n => n.kind === 'meraki-switch' ? 'switch' : /^MR/i.test(n.role || '') ? 'ap' : 'appliance']].forEach(([list, y, kind]) => list.forEach((n, i) => {
+    const kindOf = n => n.kind === 'meraki-switch' ? 'switch' : /^MR/i.test(n.role || '') ? 'ap' : 'appliance';
+    mx.forEach((n, i) => {
       if (TNODES[n.id]) return;
-      const x = col(i, list.length);
-      TNODES[n.id] = { x, y, kind:kind(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true };
+      const x = col(i, mx.length), y = 500;
+      TNODES[n.id] = { x, y, kind:'appliance', role:n.role || '', shell:null, label:n.label || n.id, outside:true };
       TPOS_DEFAULT[n.id] = { x, y };
       const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
-    }));
+    });
+    // MS primero, luego AP: así el padre ya tiene coordenadas al ubicar hijos.
+    sw.forEach((n) => {
+      if (TNODES[n.id]) return;
+      const parentId = merakiParent[n.id];
+      const parent = TNODES[parentId];
+      const siblings = sw.filter(o => merakiParent[o.id] === parentId);
+      const si = siblings.findIndex(o => o.id === n.id);
+      const baseX = parent ? parent.x : col(si, siblings.length || 1);
+      const x = baseX + (si - (siblings.length - 1) / 2) * Math.min(160, 320 / Math.max(siblings.length - 1, 1));
+      const y = parent && parentId !== 'isp' ? parent.y + (rank(n) === 1 ? 190 : 170) : 690;
+      TNODES[n.id] = { x, y, kind:kindOf(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true };
+      TPOS_DEFAULT[n.id] = { x, y };
+      const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
+    });
+    fitMerakiSiteZone();
+  }
+  // Recuadro «AFP UNO · Meraki»: envuelve Router ISP + MX + MS + AP (padding para título y SYNC).
+  function fitMerakiSiteZone(){
+    const z = TZONES.find(zone => zone.id === 'site');
+    if (!z) return;
+    const ids = ['isp', ...Object.keys(TNODES).filter(id => id.startsWith('meraki-') && !TNODES[id].hidden)];
+    const pts = ids.map(id => TNODES[id]).filter(Boolean);
+    if (!pts.length) return;
+    const padX = 100, padTop = 78, padBot = 110;
+    const minX = Math.min(...pts.map(p => p.x)) - padX;
+    const maxX = Math.max(...pts.map(p => p.x)) + padX;
+    const minY = Math.min(...pts.map(p => p.y)) - padTop;
+    const maxY = Math.max(...pts.map(p => p.y)) + padBot;
+    Object.assign(z, { x:minX, y:minY, w:Math.max(420, maxX - minX), h:Math.max(520, maxY - minY) });
   }
   // Equipos del lab que la API descubre (topology-data.json de containerlab) y no están en el
   // modelo fijo, p. ej. isp1/isp2 del BGP de borde: se ubican sobre el equipo al que se conectan,
@@ -1501,6 +1820,8 @@
     r3:[560,610], r4:[860,610], acc1:[512,795], acc2:[710,795], acc3:[907,795], host1:[512,940], host2:[710,940], host3:[907,940],
     'host-aaa':[105,300], fw1:[225,440], 'db-sot':[355,300], radius:[95,640], syslog:[245,660],
     'sw-transito-aaa':[335,545], gw:[1042,450] };
+  // Tipos fijos del diseño HA (debe vivir fuera de applyHaLayout: addLabNodes también lo usa).
+  const HA_KIND = { 'db-sot':'server', radius:'server', syslog:'server', 'host-aaa':'host', fw1:'firewall', 'sw-transito-aaa':'switch' };
   let haLayoutDone = false;
   function applyHaLayout(nodes, saved){
     if (haLayoutDone || !nodes.some(n => n.zone === 'perimetro')) return;
@@ -1518,7 +1839,6 @@
     // Equipos fijos que ya no están en el lab (p. ej. sw1 reconvertido en acc3) no se dibujan.
     Object.keys(TNODES).forEach(id => { const m = TNODES[id];
       if (!m.virtual && !m.outside && id !== 'meraki' && !id.startsWith('meraki-') && !nodes.some(n => n.id === id)) m.hidden = true; });
-    const HA_KIND = { 'db-sot':'server', radius:'server', syslog:'server', 'host-aaa':'host', fw1:'firewall', 'sw-transito-aaa':'switch' };
     Object.entries(HA_LAYOUT).forEach(([id, [x, y]]) => {
       if (!TNODES[id] && !nodes.some(n => n.id === id)) return;
       if (!TNODES[id]) TNODES[id] = { kind:HA_KIND[id] || 'router', role:'', shell:null, label:id };
@@ -1533,10 +1853,7 @@
     applyHaLayout(nodes, saved);
     // Datos de los equipos que el diseño por capas ubicó antes de conocerlos (tipo, rol, nombre).
     nodes.filter(n => n.discovered && TNODES[n.id] && HA_LAYOUT[n.id]).forEach(n =>
-      Object.assign(TNODES[n.id], {
-        kind: HA_KIND[n.id] || TSYMBOL[n.kind] && n.kind || n.kind || 'router',
-        role:n.role || '', label:n.label || n.id,
-      }));
+      Object.assign(TNODES[n.id], { kind:n.kind || 'router', role:n.role || '', label:n.label || n.id }));
     // Un vecino ya dibujado: encima de él. Varios: al centro de ellos (p. ej. firewall entre borde y
     // núcleo). Si choca con otro equipo, se corre en espiral. Se repite hasta ubicar a todos.
     const SPIRAL = [[0,0],[130,0],[-130,0],[0,115],[0,-115],[130,115],[-130,115],[130,-115],[-130,-115],[260,0],[-260,0]];
@@ -1559,6 +1876,10 @@
   }
   function merakiLink(l){
     if (l.id === 'meraki-lab') return { ...l, a:'isp', b:'gw' };   // el túnel IPsec entra al sitio por el router ISP
+    // Enlace LLDP real entre dos Meraki: no reescribir al hub.
+    if (l.source === 'lldp' && String(l.a || '').startsWith('meraki-') && String(l.b || '').startsWith('meraki-')) {
+      return { ...l, subnet: l.subnet || 'LLDP' };
+    }
     const p = l.a === 'meraki' && merakiParent[l.b];
     return p ? { ...l, a:p, subnet:'' } : l;
   }
@@ -1623,15 +1944,15 @@
 
   function buildTopoSvg(links){
     const L = state.topoLayers;
-    const svg = s('svg', { class:'np-svg' + (L.if ? '' : ' hide-if') + (L.net ? '' : ' hide-net') + (L.mgmt ? '' : ' hide-mgmt') + (L.anim ? '' : ' no-anim') + (L.ip ? '' : ' hide-ip'),
+    const svg = s('svg', { class:'np-svg' + (L.if ? '' : ' hide-if') + (L.net ? '' : ' hide-net') + (L.ip ? '' : ' hide-ip') + (L.anim ? '' : ' no-anim'),
       viewBox:`${state.topoView.x} ${state.topoView.y} ${state.topoView.w} ${state.topoView.h}`, preserveAspectRatio:'xMidYMid meet', role:'img', 'aria-label':'Topología de red NetEnforcer' });
     svg.appendChild(s('defs', {}, [
-      s('radialGradient', {id:'driftGrad'}, [s('stop', {offset:'0%', 'stop-color':'#F0625E', 'stop-opacity':'0.45'}), s('stop', {offset:'55%', 'stop-color':'#F0625E', 'stop-opacity':'0.2'}), s('stop', {offset:'100%', 'stop-color':'#F0625E', 'stop-opacity':'0'})]),
+      s('radialGradient', {id:'driftGrad'}, [s('stop', {offset:'0%', style:'stop-color:var(--topo-drift-glow)', 'stop-opacity':'0.45'}), s('stop', {offset:'55%', style:'stop-color:var(--topo-drift-glow)', 'stop-opacity':'0.2'}), s('stop', {offset:'100%', style:'stop-color:var(--topo-drift-glow)', 'stop-opacity':'0'})]),
       s('pattern', {id:'tgrid', width:24, height:24, patternUnits:'userSpaceOnUse'}, [s('circle', {cx:1, cy:1, r:1, style:'fill:var(--border-soft)'})]),
     ]));
     svg.appendChild(s('rect', {x:-4000, y:-4000, width:9400, height:8860, fill:'url(#tgrid)'}));
 
-    const gz = s('g'), gh = s('g'), gm = s('g', {class:'mgmt'}), gl = s('g'), gt = s('g'), gn = s('g');
+    const gz = s('g'), gh = s('g'), gl = s('g'), gt = s('g'), gn = s('g');
     TZONES.forEach(z => {
       gz.appendChild(s('g', {class:'zone ' + (z.cls || '')}, [
         s('rect', {x:z.x, y:z.y, width:z.w, height:z.h, rx:12}),
@@ -1666,10 +1987,7 @@
     }
     function drawEdges(){
     drawHaBox();
-    gm.replaceChildren(); gl.replaceChildren(); gt.replaceChildren();
-    gm.appendChild(s('line', {x1:50, y1:T_MGMT_Y, x2:1040, y2:T_MGMT_Y, class:'bus'}));
-    gm.appendChild(s('text', {x:56, y:T_MGMT_Y + 18, text:'OOB MGMT · 172.20.20.0/24 · docker bridge netenforcer-mgmt'}));
-    Object.keys(TNODES).forEach(id => { const n = TNODES[id]; if (!n.outside && !n.hidden) gm.appendChild(s('line', {x1:n.x, y1:n.y + (n.virtual ? 66 : 86), x2:n.x, y2:T_MGMT_Y})); });
+    gl.replaceChildren(); gt.replaceChildren();
 
     const netPills = [];
     links.forEach(l => {
@@ -1686,8 +2004,8 @@
       const up = b.portDown && ay > b.y + b.portDown;
       const ex = up ? b.x : b.x - cux * ca, ey = up ? b.y + b.portDown : b.y - cuy * ca;
       const d = `M${(ax + cux * cs).toFixed(1)} ${(ay + cuy * cs).toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      // Color del cable = solo estado L2/L3 del enlace (up/down/degraded), no drift del nodo.
-      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
+      const toDrift = [l.a, l.id === 'meraki-lab' ? 'gw' : l.b].some(i => tStatusClass(tNode(i)) === 'drift');
+      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}${toDrift ? ' to-drift' : ''}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
       grp.addEventListener('mousemove', e => showTopoTip(e, linkTip(l)));
       grp.addEventListener('mouseleave', hideTopoTip);
       gl.appendChild(grp);
@@ -1774,7 +2092,7 @@
       gn.appendChild(grp);
     });
 
-    [gz, gh, gm, gl, gt, gn].forEach(g => svg.appendChild(g));
+    [gz, gh, gl, gt, gn].forEach(g => svg.appendChild(g));
 
     // Zoom con rueda y arrastre del lienzo (los nodos no arrastran).
     svg.addEventListener('wheel', e => { e.preventDefault(); zoomTopo(svg, e.deltaY > 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive:false });
@@ -1849,7 +2167,7 @@
       el('div', {class:'np-title'}, [
         el('h2', {}, [el('span', {style:`color:${npColor}; display:flex`}, [ICONS.topology()]), 'Topología UNO AFP']),
       ]),
-      el('div', {class:'np-actions'}, [liveChip(), el('button', {class:'btn btn-sm', onclick:() => { refreshAll(); }}, [ICONS.refresh(), 'Actualizar'])]),
+      el('div', {class:'np-actions'}, [el('button', {class:'btn btn-sm', onclick:() => { refreshAll(); }}, [ICONS.refresh(), 'Actualizar'])]),
     ]);
 
     const svg = buildTopoSvg(links);
@@ -1857,7 +2175,7 @@
     const layerBtn = (key, label) => el('button', {type:'button', 'aria-pressed': state.topoLayers[key] ? 'true' : 'false', onclick:e => {
       const on = !state.topoLayers[key]; state.topoLayers[key] = on;
       e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const cls = { if:'hide-if', net:'hide-net', mgmt:'hide-mgmt', anim:'no-anim', ip:'hide-ip' }[key];
+      const cls = { if:'hide-if', net:'hide-net', ip:'hide-ip', anim:'no-anim' }[key];
       svg.classList.toggle(cls, !on);
       try { localStorage.setItem('ne-topo-' + key, on ? '1' : '0'); } catch (er) {}
     }}, [label]);
@@ -1868,7 +2186,7 @@
       el('button', {title:'Restablecer posiciones de los equipos', 'aria-label':'Restablecer posiciones de los equipos', onclick:() => { resetTopoPos(); render(); }}, [ICONS.refresh()]),
     ]);
     const layers = el('div', {class:'np-layers', role:'group', 'aria-label':'Capas'}, [
-      layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('mgmt', 'Mgmt OOB'), layerBtn('anim', 'Tráfico'), layerBtn('ip', 'IP'),
+      layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('ip', 'IP'), layerBtn('anim', 'Tráfico'),
     ]);
     const canvas = el('div', {class:'np-canvas'}, [tools, layers, el('div', {class:'np-scroll'}, [svg]), topoTipEl, el('div', {class:'np-hint'}, ['Arrastra equipos o el lienzo · rueda = zoom'])]);
 
@@ -1881,7 +2199,7 @@
   function cmdFor(id){
     if (id === 'meraki' || id.startsWith('meraki-')) return '# Meraki: sin CLI, solo Dashboard API\nnetenforcer meraki';
     if (id === 'isp') return '# Router del ISP: fuera de la gestión de NetEnforcer (sin CLI ni SoT)';
-    const ssm = `aws ssm start-session --profile cursor --region us-east-1 --target ${LAB_INSTANCE}`;
+    const ssm = `aws ssm start-session --region us-east-1 --target ${LAB_INSTANCE}`;   // con tu propio perfil AWS
     if (id === 'gw') return `${ssm}\nsudo swanctl --list-sas`;
     const n = TNODES[id];
     const extra = n.shell === 'vtysh' ? '\n# dentro de vtysh\nshow ip ospf neighbor\nshow running-config' : '';
@@ -2008,15 +2326,10 @@
 
   /* ------------------------------ Arranque ------------------------------ */
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.topoSel) { state.topoSel = null; render(); } });
-  if (window.matchMedia) {
-    const mq = window.matchMedia('(prefers-color-scheme: light)');
-    const onChange = () => { if (!document.documentElement.getAttribute('data-theme')) { state.theme = mq.matches ? 'light' : 'dark'; render(); } };
-    if (mq.addEventListener) mq.addEventListener('change', onChange);
-  }
   // Sondeo del motor (se pausa con la pestaña oculta).
   setInterval(() => { if (!document.hidden) refreshAll(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
-  // Reloj "hace Ns" sin re-render completo.
+  // Estado EN VIVO / SIN SEÑAL sin re-render completo.
   setInterval(() => {
     document.querySelectorAll('.live-clock').forEach(c => { c.textContent = liveText(); });
     document.querySelectorAll('.live-dot-el').forEach(c => { c.className = liveDotClass() + ' live-dot-el'; });
@@ -2024,7 +2337,7 @@
   let rsT = null;
   window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (state.view === 'topologia' && !topoDrag) render(); }, 150); });
 
-  // Enlace directo: http://localhost:5180/#topologia (también #inventario, #eventos, #conectividad, #vpn)
+  // Enlace directo: https://localhost:5180/#topologia (también #inventario, #eventos, #conectividad, #vpn)
   // o a un equipo: #equipo/r2
   const h = location.hash.replace('#', '');
   if (NAV_ITEMS.some(i => i.id === h)) state.view = h;

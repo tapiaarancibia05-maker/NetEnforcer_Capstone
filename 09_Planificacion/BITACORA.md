@@ -1,4 +1,4 @@
-﻿# Bitácora — NetEnforcer Capstone
+# Bitácora — NetEnforcer Capstone
 
 Registro cronológico de cambios **desde el inicio del proyecto hasta el cierre**.
 Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocados.
@@ -2222,6 +2222,113 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `lab-boot-redeploy-ec2.sh`, `deploy-lab-merged-ec2.sh`,
   `topology_service.py`, `NetEnforcer_Dashboard.html`; bitácora.
 - **Notas:** Commit `1e14af2`.
+
+### 2026-10-27 — Dashboard Meraki: cables por LLDP (API), no por alfabeto
+- **Fase:** 5 — Alertas + UI
+- **Qué:** El extractor Meraki guarda `link_layers` (`/networks/.../topology/linkLayer`).
+  `topology_service` arma enlaces `source=lldp` entre `meraki-<serial>`; el dashboard
+  (`NetEnforcer_Dashboard.html`) usa esos padres (MX→MS→MR) y solo cae al índice
+  alfabético si no hay LLDP. Desplegado en sandbox QA (`index.html` + extract fresco).
+- **Por qué:** el sitio AFP UNO dibujaba AP/MS colgando del MX equivocado; la API
+  muestra PRIMARIO↔Perimetral 1 y RESPALDO↔Perimetral 2 (APs en el MS).
+- **Archivos:** `extractor/meraki.py`, `dashboard/topology_service.py`,
+  `NetEnforcer_Dashboard.html`, tests Meraki/topology; bitácora.
+- **Notas:** `link_layers` queda fuera de `_config_view` (no genera drift). En QA:
+  6 links LLDP + 2 WAN MX. Recargar el dashboard (cache pos `ne-topo-pos-v9`).
+
+### 2026-10-27 — Marco AFP UNO · Meraki cubre ISP + MX + MS + AP
+- **Fase:** 5 — UI
+- **Qué:** `fitMerakiSiteZone()` recalcula el recuadro `site` al bbox de Router ISP y
+  todos los `meraki-*` (padding título/SYNC). Zona por defecto más alta.
+- **Por qué:** con LLDP los AP quedaban bajo el marco fijo y fuera del sitio.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** publicado en sandbox QA (`/var/www/.../index.html`).
+
+### 2026-10-27 — Fix chip CONECTANDO… (HA_KIND + loading)
+- **Fase:** 5 — UI
+- **Qué:** `HA_KIND` pasa al scope de módulo (lo usaba `addLabNodes` tras
+  `applyHaLayout` y lanzaba `ReferenceError`). `refreshAll` con `try/finally` para
+  no dejar `live.loading` trabado ni `lastOk` en null.
+- **Por qué:** el lab HA disparaba el error; el chip quedaba en CONECTANDO… con
+  datos ya cargados (27 equipos).
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** desplegado en sandbox QA.
+
+### 2026-10-28 — QA: re-publicar dashboard sin `to-drift` en cables
+- **Fase:** 5 — UI
+- **Qué:** El `index.html` de sandbox aún tenía `to-drift` (pinta en rojo todos
+  los cables de un nodo en drift). Se republicó el HTML local (sin esa clase).
+- **Por qué:** con `shutdown` solo en r4 eth2, el diagrama mostraba varios cables
+  de r4 en rojo aunque la API solo reportaba `r3-r4` down.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` →
+  `/var/www/netenforcer-dashboard/index.html`; bitácora.
+- **Notas:** Ctrl+F5 en el navegador. Drift de config = badge r4; cable rojo =
+  solo enlace L2/OSPF caído (eth2 r3↔r4).
+
+### 2026-10-28 — Topología: marcas de enlace uniformes (eth + subred)
+- **Fase:** 5 — UI
+- **Qué:** Las etiquetas de interfaz/subred dejan de “buscar hueco libre” (podían
+  pegarse a otro cable) y se anclan en fracciones fijas del trazo (20% / 50% / 80%).
+- **Por qué:** las marcas no se veían iguales en todos los enlaces y confundían
+  qué eth pertenecía a qué cable (p. ej. eth2 cerca de acc3).
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** desplegado en sandbox QA.
+
+### 2026-10-28 — Dashboard: botones drift siempre visibles
+- **Fase:** 5 — UI
+- **Qué:** En la ficha del equipo con drift, «Marcar como revisada» y «Exportar
+  evidencia» quedan siempre visibles. Tras ack el primero pasa a «Quitar marca
+  de revisada» (toggle); `acknowledge`/`unacknowledge` llaman a `render()`.
+- **Por qué:** los botones «se perdían» al marcar revisada (`status!==nuevo`
+  ocultaba el botón) o tras refrescos sin re-render.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` →
+  `/var/www/netenforcer-dashboard/index.html` (sandbox); bitácora.
+- **Notas:** Ctrl+F5. Solo aparecen con `status===drift`.
+
+### 2026-10-28 — Dashboard: restaurar Actualizar SoT + Rollback
+- **Fase:** 5–6 — UI / remediación
+- **Qué:** Se re-mergeó el HTML de diseño con el bak QA que tenía los modales
+  y botones **Actualizar SoT** / **Rollback**. Los 4 botones quedan en la
+  cabecera del equipo (SoT, Rollback, revisar, exportar).
+- **Por qué:** al republicar solo el HTML de `11_Diseño_Dashboard/` se perdían
+  las acciones (espacio vacío a la izquierda de Marcar/Exportar).
+- **Archivos:** `merge-dashboard-actions.py` + patch en EC2;
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` sincronizado con el merge;
+  `/var/www/netenforcer-dashboard/index.html`; bitácora.
+- **Notas:** Ctrl+F5 en ficha r4. No volver a desplegar el diseño sin pasar
+  por el merge de acciones.
+
+### 2026-10-28 — Dashboard: 4 botones cabecera mismo tamaño
+- **Fase:** 5 — UI
+- **Qué:** Revisar y Exportar pasan a `btn-icon` 36×36 (como Rollback/SoT);
+  el nombre queda en tooltip.
+- **Por qué:** la fila de acciones tenía anchos distintos.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html` → sandbox www;
+  bitácora.
+- **Notas:** Ctrl+F5.
+
+### 2026-10-28 — db-sot: expediente PMBOK (rollback + promote)
+- **Fase:** 6 — Remediación / control de cambios
+- **Qué:** Tabla `change_control_events` (promote|rollback) con operador, nota,
+  ticket, diff revisado, verificación y `audit_id`. El botón Rollback registra
+  el expediente tras aplicar; promote también dual-write. Best-effort si la BD
+  no responde.
+- **Por qué:** enmarcar NetEnforcer en control de cambios (PMBOK): cada decisión
+  queda archivada sin sustituir Git como SoT.
+- **Archivos:** `db-sot/init/02_change_control.sql`; `sot/history_db.py`;
+  `dashboard/actions.py`; `sot/promote.py`; tests; READMEs; bitácora.
+- **Notas:** migrar volúmenes existentes con `02_change_control.sql`.
+
+### 2026-10-28 — Rollback: extract inmediato para refrescar dashboard
+- **Fase:** 6 — Remediación
+- **Qué:** Tras rollback se guarda `{host}_{stamp}.txt` en `extracted_configs`
+  (antes solo verificaba en memoria). El front espera `refreshAll` +
+  `ensureDetail` post-acción.
+- **Por qué:** el dashboard lee el extract en disco; sin archivo nuevo seguía
+  mostrando drift hasta el siguiente ciclo del pipeline (~1 min).
+- **Archivos:** `remediacion/rollback.py`; `NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** el rollback de Cristian en r4 sí aplicó (BD `sync`, eth2 sin
+  shutdown); el lag era solo de UI/extract.
 
 ## Historial de fases (marcar al completar)
 

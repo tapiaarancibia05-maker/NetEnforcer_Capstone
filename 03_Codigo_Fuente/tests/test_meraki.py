@@ -13,6 +13,7 @@ from netenforcer.extractor.meraki import (
     collect_snapshot,
     config_line_diff,
     diff_snapshots,
+    parse_link_layer_edges,
     pick_active_mx_public_ip,
     render_report,
     snapshot_to_text,
@@ -566,3 +567,69 @@ def test_red_sin_switches_no_consulta_puertos() -> None:
     texto = snapshot_to_text(snap)
     assert "switch-" not in texto
     assert not any("/switch/" in p for p in cliente.paths)
+
+
+def test_parse_link_layer_edges_extrae_seriales_y_puertos() -> None:
+    """Link-layer Meraki → aristas serial↔serial (lo que dibuja el dashboard)."""
+    topo = {
+        "links": [
+            {
+                "ends": [
+                    {
+                        "device": {"serial": "Q2JN-AAAA-AAAA", "name": "MX100_PRIMARIO"},
+                        "discovered": {"lldp": {"portId": "1"}},
+                    },
+                    {
+                        "device": {"serial": "Q2DX-BBBB-BBBB", "name": "Perimetral 1"},
+                        "discovered": {"lldp": {"portId": "Port 1"}},
+                    },
+                ]
+            },
+            {"ends": [{"device": {"serial": "SOLO"}}, {"node": {"type": "other"}}]},
+        ]
+    }
+    edges = parse_link_layer_edges(topo)
+    assert edges == [
+        {
+            "a_serial": "Q2JN-AAAA-AAAA",
+            "b_serial": "Q2DX-BBBB-BBBB",
+            "a_port": "1",
+            "b_port": "Port 1",
+        }
+    ]
+    assert parse_link_layer_edges(None) == []
+    assert parse_link_layer_edges({"links": []}) == []
+
+
+def test_collect_snapshot_guarda_link_layers() -> None:
+    """El snapshot incluye topology/linkLayer fuera del diff de config."""
+
+    class ConTopo(_ClienteSitio):
+        def get_optional(self, path: str) -> Any:
+            if path == "/networks/N/topology/linkLayer":
+                return {
+                    "links": [
+                        {
+                            "ends": [
+                                {
+                                    "device": {"serial": "MX-1"},
+                                    "discovered": {"lldp": {"portId": "1"}},
+                                },
+                                {
+                                    "device": {"serial": "MS-1"},
+                                    "discovered": {"lldp": {"portId": "1"}},
+                                },
+                            ]
+                        }
+                    ]
+                }
+            return super().get_optional(path)
+
+    snap = collect_snapshot(ConTopo(), organization_id="1")  # type: ignore[arg-type]
+    layers = snap["organizations"][0]["link_layers"]
+    assert layers[0]["networkId"] == "N"
+    assert parse_link_layer_edges(layers[0]["topology"])[0]["a_serial"] == "MX-1"
+    # No debe contaminar la vista de config comparable.
+    from netenforcer.extractor.meraki import _config_view
+
+    assert "link_layers" not in _config_view(snap)["organizations"][0]

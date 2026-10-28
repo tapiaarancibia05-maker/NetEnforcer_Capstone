@@ -1,0 +1,188 @@
+"""Acciones manuales del dashboard: SoT (promote) y rollback."""
+
+from __future__ import annotations
+
+import logging
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from netenforcer.config.settings import Settings, get_settings
+from netenforcer.dashboard.service import get_device
+from netenforcer.remediacion.rollback import RollbackError, rollback_host
+from netenforcer.sot.promote import PromoteError, promote_host
+
+logger = logging.getLogger(__name__)
+
+
+def sot_git_info(settings: Settings | None = None) -> dict[str, Any]:
+    """Última versión de la SoT en Git (``GET /api/sot``)."""
+    settings = settings or get_settings()
+    root = settings.sot_root
+    info = {
+        "commit": "local",
+        "message": "SoT local (sin git)",
+        "branch": "",
+        "author": "",
+        "committedAt": "",
+        "root": str(root),
+    }
+    try:
+        def _git(*args: str) -> str:
+            return subprocess.check_output(
+                ["git", "-C", str(root), *args],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=10,
+            ).strip()
+
+        info["commit"] = _git("rev-parse", "HEAD")
+        info["message"] = _git("log", "-1", "--pretty=%s")
+        info["author"] = _git("log", "-1", "--pretty=%an")
+        info["committedAt"] = _git("log", "-1", "--pretty=%cI")
+        try:
+            info["branch"] = _git("rev-parse", "--abbrev-ref", "HEAD")
+        except subprocess.SubprocessError:
+            info["branch"] = ""
+    except (OSError, subprocess.SubprocessError):
+        logger.info("SoT sin repositorio git en %s", root)
+    return info
+
+
+def apply_sot_refresh(
+    host_id: str,
+    body: dict[str, Any],
+    *,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """Incorpora el extract actual a la SoT (promote) — botón Actualizar SoT.
+
+    Args:
+        host_id: Equipo.
+        body: JSON del modal (operator, reason, confirm, …).
+        settings: Settings opcional.
+
+    Returns:
+        Payload que consume el modal del dashboard.
+    """
+    settings = settings or get_settings()
+    operator = str(body.get("operator") or "").strip()
+    reason = str(body.get("reason") or "").strip()
+    confirm = str(body.get("confirm") or "").strip()
+    if confirm != host_id:
+        raise PromoteError(f"Confirmación inválida (escribe exactamente {host_id})")
+    if not operator:
+        raise PromoteError("Indica el usuario operador")
+    if len(reason) < 10:
+        raise PromoteError("La nota debe tener al menos 10 caracteres")
+
+    before = get_device(host_id, settings=settings)
+    if before is None:
+        raise PromoteError(f"Equipo '{host_id}' no encontrado")
+    before_status = before.status
+    head_before = sot_git_info(settings)
+    from_commit = body.get("fromCommit") or head_before.get("commit")
+
+    ticket = reason if reason.upper().startswith("CHG") else f"CHG-UI-{reason[:24]}"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    audit_id = f"SOT-{host_id}-{stamp}"
+    result = promote_host(
+        host_id,
+        ticket,
+        dry_run=False,
+        settings=settings,
+        actor=operator,
+        note=reason,
+        audit_id=audit_id,
+    )
+
+    after = get_device(host_id, settings=settings)
+    after_status = after.status if after else "unknown"
+    head_after = sot_git_info(settings)
+    return {
+        "status": "applied" if result.wrote else "noop",
+        "previous": {
+            "commit": from_commit,
+            "message": head_before.get("message") or "",
+        },
+        "current": {
+            "commit": head_after.get("commit") or "local",
+            "message": ticket,
+            "branch": head_after.get("branch") or "",
+            "author": operator,
+            "committedAt": stamp,
+        },
+        "before": before_status,
+        "after": after_status,
+        "auditId": audit_id,
+        "operator": operator,
+        "sotPath": str(result.sot_path),
+    }
+
+
+def apply_rollback(
+    host_id: str,
+    body: dict[str, Any],
+    *,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """Vuelve el equipo a su SoT — botón Rollback.
+
+    Tras aplicar, registra el expediente en db-sot (``change_control_events``)
+    con el drift revisado y los campos del modal (usuario, nota).
+    """
+    settings = settings or get_settings()
+    reviewed = body.get("reviewed") if isinstance(body.get("reviewed"), dict) else None
+    result = rollback_host(
+        host_id,
+        operator=str(body.get("operator") or ""),
+        reason=str(body.get("reason") or ""),
+        confirm=str(body.get("confirm") or ""),
+        expected_last_check=body.get("expectedLastCheck"),
+        settings=settings,
+    )
+
+    # Expediente PMBOK: best-effort; el rollback ya se aplicó en el equipo.
+    try:
+        from netenforcer.config.sot_registry import get_entry
+        from netenforcer.sot.history_db import record_rollback_event
+
+        entry = get_entry(host_id)
+        sot_relpath = None
+        kind = ""
+        if entry is not None:
+            kind = entry.kind
+            try:
+                sot_relpath = str(entry.resolve(settings).relative_to(settings.sot_root))
+            except ValueError:
+                sot_relpath = str(entry.resolve(settings))
+        record_rollback_event(
+            audit_id=result.audit_id,
+            host_id=result.host_id,
+            operator=result.operator,
+            reason=result.reason,
+            status=result.status,
+            sot_commit=result.sot_commit,
+            verification_status=result.verification_status,
+            kind=kind,
+            sot_relpath=sot_relpath,
+            reviewed=reviewed,
+            detail=result.detail or None,
+            settings=settings,
+        )
+    except Exception as exc:  # noqa: BLE001 — no tumbar respuesta API
+        logger.warning("No se pudo registrar rollback en db-sot: %s", exc)
+
+    return {
+        "status": result.status,
+        "sotCommit": result.sot_commit,
+        "auditId": result.audit_id,
+        "operator": result.operator,
+        "verification": {"status": result.verification_status, "detail": result.detail},
+    }
+
+
+def action_error_detail(exc: Exception) -> str:
+    """Mensaje corto para HTTP 400."""
+    return str(exc) or exc.__class__.__name__

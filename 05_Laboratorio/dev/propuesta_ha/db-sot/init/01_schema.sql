@@ -28,4 +28,5 @@ CREATE INDEX IF NOT EXISTS idx_sot_promote_host
     ON sot_promote_events (host_id, created_at DESC);
 
 COMMENT ON TABLE sot_promote_events IS
-    'Auditoría de promotes; versionado canónico = commits Git en 04_Source_of_Truth';
+    'Auditoría de promotes (legacy); versionado canónico = commits Git en 04_Source_of_Truth.
+     El expediente unificado promote+rollback está en change_control_events (02_change_control.sql).';

@@ -271,6 +271,60 @@ def fetch_mx_public_ip(
     return pick_active_mx_public_ip(statuses, network_id=network_id)
 
 
+def parse_link_layer_edges(topology: Any) -> list[dict[str, str]]:
+    """Convierte ``GET /networks/{id}/topology/linkLayer`` en aristas serial↔serial.
+
+    Solo conserva enlaces con dos extremos de tipo dispositivo Meraki (tienen
+    ``serial``). Sirve para dibujar la topología real (LLDP/CDP) en el dashboard,
+    sin inventar padres por orden alfabético.
+
+    Args:
+        topology: JSON de link-layer (``nodes`` + ``links``) o ``None``.
+
+    Returns:
+        Lista de dicts con ``a_serial``, ``b_serial``, ``a_port``, ``b_port``.
+    """
+    if not isinstance(topology, dict):
+        return []
+    edges: list[dict[str, str]] = []
+    seen: set[frozenset[str]] = set()
+    for link in topology.get("links") or []:
+        if not isinstance(link, dict):
+            continue
+        ends = link.get("ends") or []
+        if not isinstance(ends, list) or len(ends) < 2:
+            continue
+        serials: list[str] = []
+        ports: list[str] = []
+        for end in ends[:2]:
+            if not isinstance(end, dict):
+                break
+            device = end.get("device") if isinstance(end.get("device"), dict) else {}
+            serial = str(device.get("serial") or end.get("serial") or "").strip()
+            if not serial:
+                break
+            discovered = end.get("discovered") if isinstance(end.get("discovered"), dict) else {}
+            lldp = discovered.get("lldp") if isinstance(discovered.get("lldp"), dict) else {}
+            port = str(lldp.get("portId") or lldp.get("portDescription") or "").strip()
+            serials.append(serial)
+            ports.append(port)
+        if len(serials) != 2:
+            continue
+        key = frozenset(s.upper() for s in serials)
+        if key in seen:
+            continue
+        seen.add(key)
+        edges.append(
+            {
+                "a_serial": serials[0],
+                "b_serial": serials[1],
+                "a_port": ports[0],
+                "b_port": ports[1],
+            }
+        )
+    return edges
+
+
 def collect_snapshot(
     client: MerakiDashboard, timespan_seconds: int = 86400, organization_id: str = ""
 ) -> dict[str, Any]:
@@ -355,6 +409,19 @@ def collect_snapshot(
         third_party_vpn_peers = client.get_optional(
             f"/organizations/{org_id}/appliance/vpn/thirdPartyVPNPeers"
         )
+        # Topología L2 (LLDP): no entra al diff de config (_config_view la ignora).
+        net_ids = sorted(
+            {
+                str(device.get("networkId"))
+                for device in devices
+                if device.get("networkId")
+            }
+        )
+        link_layers: list[dict[str, Any]] = []
+        for net_id in net_ids:
+            topo = client.get_optional(f"/networks/{net_id}/topology/linkLayer")
+            if isinstance(topo, dict):
+                link_layers.append({"networkId": net_id, "topology": topo})
         snapshot_orgs.append(
             {
                 "id": org_id,
@@ -371,6 +438,7 @@ def collect_snapshot(
                     for device in devices
                 ],
                 "appliance_networks": appliances,
+                "link_layers": link_layers,
                 "configuration_changes": changes,
                 "change_log_available": change_log_available,
             }

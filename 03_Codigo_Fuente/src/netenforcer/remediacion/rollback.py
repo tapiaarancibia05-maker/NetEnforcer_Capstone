@@ -1,0 +1,263 @@
+"""Rollback de lab FRR/fw: reaplica la SoT al equipo (docker exec).
+
+Fase 6 — remediación manual desde el dashboard. No usa frrinit ni
+``docker restart`` (rompen veths de containerlab): copia SoT + ``vtysh -b``.
+"""
+
+from __future__ import annotations
+
+import logging
+import subprocess
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+from netenforcer.config.settings import Settings, get_settings
+from netenforcer.config.sot_registry import get_entry
+from netenforcer.diff_engine.compare import compare_configs
+from netenforcer.extractor.docker_exec import extract_via_docker
+
+logger = logging.getLogger(__name__)
+
+_CLAB_PREFIX = "clab-netenforcer-dev"
+
+
+@dataclass(frozen=True)
+class RollbackResult:
+    """Resultado de un rollback aplicado o rechazado."""
+
+    host_id: str
+    status: str
+    sot_commit: str
+    audit_id: str
+    operator: str
+    reason: str
+    verification_status: str
+    detail: str
+
+
+class RollbackError(Exception):
+    """Error de negocio o de aplicación del rollback."""
+
+
+def _git_sot_commit(sot_root: Path) -> str:
+    """Commit corto del repo SoT, o marca local."""
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(sot_root), "rev-parse", "--short", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+        )
+        return out.strip() or "local"
+    except (OSError, subprocess.SubprocessError):
+        return "local"
+
+
+def _frr_no_shutdown_cmds(sot_text: str) -> str:
+    """Genera ``no shutdown`` para ifaces de la SoT que no declaran ``shutdown``.
+
+    ``vtysh -b`` a veces deja un ``shutdown`` residual del running previo;
+    lo limpiamos de forma explícita (caso demo eth2).
+    """
+    cmds: list[str] = []
+    iface: str | None = None
+    block: list[str] = []
+    for raw in sot_text.splitlines():
+        line = raw.strip()
+        if line.startswith("interface "):
+            if iface and not any(b == "shutdown" for b in block):
+                cmds.append(f"interface {iface}")
+                cmds.append("no shutdown")
+            iface = line.split(None, 1)[1]
+            block = []
+        elif line in ("exit", "!", ""):
+            if iface and not any(b == "shutdown" for b in block):
+                cmds.append(f"interface {iface}")
+                cmds.append("no shutdown")
+            iface = None
+            block = []
+        elif iface is not None:
+            block.append(line)
+    if iface and not any(b == "shutdown" for b in block):
+        cmds.append(f"interface {iface}")
+        cmds.append("no shutdown")
+    if not cmds:
+        return "true"
+    # Una sola sesión vtysh: configure + cmds + end + write
+    quoted = " ".join(f"-c '{c}'" for c in ["configure terminal", *cmds, "end", "write"])
+    return f"vtysh {quoted}"
+
+
+def _apply_frr_sot(host_id: str, sot_path: Path) -> None:
+    """Copia SoT al contenedor FRR y recarga con ``vtysh -b`` (sin frrinit)."""
+    container = f"{_CLAB_PREFIX}-{host_id}"
+    rendered = sot_path.read_text(encoding="utf-8")
+    tmp = Path(f"/tmp/ne-rollback-{host_id}.conf")
+    tmp.write_text(rendered, encoding="utf-8")
+    cleanup = _frr_no_shutdown_cmds(rendered)
+    try:
+        subprocess.check_call(
+            ["docker", "cp", str(tmp), f"{container}:/etc/frr/frr.conf"],
+            timeout=30,
+        )
+        extract_via_docker(
+            container,
+            [
+                "sh",
+                "-c",
+                "pgrep -x ospfd >/dev/null || /usr/lib/frr/ospfd -d -A 127.0.0.1; "
+                "grep -q '^router bgp' /etc/frr/frr.conf && "
+                "(pgrep -x bgpd >/dev/null || /usr/lib/frr/bgpd -d -A 127.0.0.1) || true; "
+                "vtysh -b; "
+                f"{cleanup}; "
+                "for i in /sys/class/net/eth*; do "
+                "n=$(basename \"$i\"); ip link set \"$n\" up 2>/dev/null || true; done; "
+                "echo OK",
+            ],
+        )
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _apply_iptables_sot(host_id: str, sot_path: Path) -> None:
+    """Restaura reglas filter desde la SoT (fw1 / fwa / fwb)."""
+    container = f"{_CLAB_PREFIX}-{host_id}"
+    tmp = Path(f"/tmp/ne-rollback-{host_id}.rules")
+    tmp.write_text(sot_path.read_text(encoding="utf-8"), encoding="utf-8")
+    try:
+        subprocess.check_call(
+            ["docker", "cp", str(tmp), f"{container}:/etc/iptables.rules"],
+            timeout=30,
+        )
+        extract_via_docker(
+            container,
+            [
+                "sh",
+                "-c",
+                "command -v iptables-restore >/dev/null || "
+                "apk add --no-cache iptables >/dev/null; "
+                "iptables-restore < /etc/iptables.rules; echo OK",
+            ],
+        )
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def rollback_host(
+    host_id: str,
+    *,
+    operator: str,
+    reason: str,
+    confirm: str,
+    expected_last_check: str | None = None,
+    settings: Settings | None = None,
+) -> RollbackResult:
+    """Reaplica la SoT del host al equipo de laboratorio.
+
+    Args:
+        host_id: Id de inventario (``r4``, ``fw1``, …).
+        operator: Usuario que confirma en el dashboard.
+        reason: Nota (≥ 10 caracteres en el front).
+        confirm: Debe coincidir con ``host_id``.
+        expected_last_check: Si llega y no coincide con el extract, se rechaza.
+        settings: Settings opcional.
+
+    Returns:
+        ``RollbackResult`` con verificación post-apply.
+
+    Raises:
+        RollbackError: Validación o fallo al aplicar.
+    """
+    settings = settings or get_settings()
+    if confirm.strip() != host_id:
+        raise RollbackError(f"Confirmación inválida (escribe exactamente {host_id})")
+    if not operator.strip():
+        raise RollbackError("Indica el usuario operador")
+    if len(reason.strip()) < 10:
+        raise RollbackError("La nota debe tener al menos 10 caracteres")
+
+    entry = get_entry(host_id)
+    if entry is None:
+        raise RollbackError(f"Host '{host_id}' sin entrada SoT")
+    sot_path = entry.resolve(settings)
+    if not sot_path.is_file():
+        raise RollbackError(f"No hay archivo SoT en {sot_path}")
+
+    from netenforcer.dashboard.service import get_device
+
+    before = get_device(host_id, settings=settings)
+    if before is None:
+        raise RollbackError(f"Equipo '{host_id}' no encontrado")
+    if before.status != "drift":
+        raise RollbackError("El rollback solo aplica a equipos con drift")
+    if expected_last_check and before.last_check and expected_last_check != before.last_check:
+        raise RollbackError(
+            "El equipo cambió desde que revisaste el diff; vuelve a actualizar y confirma"
+        )
+
+    kind = entry.kind
+    try:
+        if kind == "frr":
+            _apply_frr_sot(host_id, sot_path)
+        elif kind == "iptables":
+            _apply_iptables_sot(host_id, sot_path)
+        else:
+            raise RollbackError(f"Rollback no soportado para kind={kind} (lab FRR/fw)")
+    except RollbackError:
+        raise
+    except Exception as exc:  # noqa: BLE001 — se traduce a error de negocio
+        logger.exception("Rollback falló en %s", host_id)
+        raise RollbackError(f"No se pudo aplicar la SoT: {exc}") from exc
+
+    # Re-extract para verificar Y para que el dashboard deje de leer el extract viejo.
+    running: str | None = None
+    try:
+        if kind == "frr":
+            running = extract_via_docker(
+                f"{_CLAB_PREFIX}-{host_id}",
+                ["vtysh", "-c", "show running-config"],
+            )
+        else:
+            running = extract_via_docker(
+                f"{_CLAB_PREFIX}-{host_id}",
+                ["iptables-save", "-t", "filter"],
+            )
+        sot_text = sot_path.read_text(encoding="utf-8")
+        diff = compare_configs(host_id, sot_text, running, kind=kind)
+        ver_status = "sync" if not diff.has_drift else "drift"
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Verificación post-rollback incompleta: %s", exc)
+        ver_status = "unknown"
+        diff = None
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if running:
+        try:
+            out_dir = settings.extracted_configs_dir
+            out_dir.mkdir(parents=True, exist_ok=True)
+            extract_path = out_dir / f"{host_id}_{stamp}.txt"
+            extract_path.write_text(running, encoding="utf-8")
+            logger.info("Extract post-rollback guardado: %s", extract_path)
+        except OSError as exc:
+            logger.warning("No se pudo guardar extract post-rollback: %s", exc)
+
+    audit_id = f"RB-{host_id}-{stamp}"
+    sot_commit = _git_sot_commit(settings.sot_root)
+    logger.info(
+        "Rollback %s por %s → verificación=%s audit=%s",
+        host_id,
+        operator,
+        ver_status,
+        audit_id,
+    )
+    return RollbackResult(
+        host_id=host_id,
+        status="applied",
+        sot_commit=sot_commit,
+        audit_id=audit_id,
+        operator=operator.strip(),
+        reason=reason.strip(),
+        verification_status=ver_status,
+        detail="" if diff is None else f"cambios_restantes={len(diff.changes)}",
+    )

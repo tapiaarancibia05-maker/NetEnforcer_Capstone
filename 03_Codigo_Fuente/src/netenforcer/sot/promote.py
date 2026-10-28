@@ -96,6 +96,9 @@ def promote_host(
     dry_run: bool = False,
     force: bool = False,
     settings: Settings | None = None,
+    actor: str | None = None,
+    note: str | None = None,
+    audit_id: str | None = None,
 ) -> PromoteResult:
     """Copia el último extract normalizado sobre el archivo SoT del host.
 
@@ -105,6 +108,9 @@ def promote_host(
         dry_run: Si True, no escribe disco; solo calcula.
         force: Permite hosts bloqueados de demo (``meraki``).
         settings: Settings opcional.
+        actor: Operador (dashboard / CLI) para el expediente db-sot.
+        note: Nota libre del cambio (modal); por defecto el ticket.
+        audit_id: Id del expediente (``SOT-…``); si falta se genera.
 
     Returns:
         ``PromoteResult`` con diff previo y cuerpo propuesto.
@@ -175,5 +181,12 @@ def promote_host(
     # Best-effort: historial en db-sot (Postgres detrás de fw1). No tumba el promote.
     from netenforcer.sot.history_db import record_promote_event
 
-    record_promote_event(result, settings=settings)
+    record_promote_event(
+        result,
+        settings=settings,
+        actor=actor,
+        note=note,
+        audit_id=audit_id,
+        git_commit=None,
+    )
     return result

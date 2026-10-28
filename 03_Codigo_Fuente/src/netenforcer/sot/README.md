@@ -10,10 +10,16 @@ netenforcer sot promote r1 --ticket CHG-042
 netenforcer sot history --limit 20
 ```
 
-## Historial (db-sot)
+## Historial / control de cambios (db-sot)
 
-Opcional: Postgres detrás de `fw1` en la topología HA QA registra cada promote
-en `sot_promote_events` si `SOT_HISTORY_DSN` está definido. **No reemplaza Git.**
+Opcional: Postgres detrás de `fw1` (QA HA) si `SOT_HISTORY_DSN` está definido.
+**No reemplaza Git** (SoT canónica).
+
+| Acción dashboard | Tabla |
+|------------------|--------|
+| Actualizar SoT (promote) | `sot_promote_events` + `change_control_events` |
+| Rollback | `change_control_events` (drift revisado + usuario + nota) |
+
 Detalle de lab: `05_Laboratorio/dev/propuesta_ha/db-sot/README.md`.
 
 Meraki (`meraki`) está bloqueado por defecto (demo Duoc). Ver mensaje R1.
