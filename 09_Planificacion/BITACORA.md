@@ -2414,6 +2414,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   de empujar directo a `main` como en cierres QA recientes.
 - **Archivos:** `.cursor/rules/git-flujo-equipo.mdc`; bitácora.
 
+### 2026-10-28 — Cold boot QA: pidfile FRR (pgrep engañaba al deploy)
+- **Fase:** 2 / infra lab
+- **Qué:** Tras stop/start sandbox el lab-boot volvió a fallar: `pgrep -x zebra`
+  no veía el daemon, el script relanzaba zebra → pid-lock → `set -e` abortaba
+  antes de `vtysh -b`/iptables. Detección por `/var/run/frr/<daemon>.pid` y
+  arranques con aviso (no fallan el deploy).
+- **Por qué:** cold-boot test demostró que el fix anterior no bastaba.
+- **Archivos:** `deploy-lab-merged-ec2.sh`, `fix-merged-lab-ec2.sh`; bitácora.
+
+### 2026-10-28 — SoT QA fw1: FORWARD db-sot (eth5/TCP 5432)
+- **Fase:** 4 / Diff + SoT QA
+- **Qué:** Tras lab-boot OK (OSPF Full=12) quedaba `fw1: drift changes=3`:
+  reglas FORWARD a `10.2.50.10:5432` y return path eth5→eth2 presentes en el
+  equipo (lab-boot / `lab/sot/fw`) pero ausentes en `qa/sot` `fw1.rules`.
+  Se añadieron a la SoT QA y se sincronizó en sandbox.
+- **Por qué:** el nodo `db-sot` es parte del diseño HA; el diff no debe marcar
+  esas reglas como drift residual tras un boot limpio.
+- **Archivos:** `04_Source_of_Truth/fw1/fw1.rules` (rama `qa/sot`); bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

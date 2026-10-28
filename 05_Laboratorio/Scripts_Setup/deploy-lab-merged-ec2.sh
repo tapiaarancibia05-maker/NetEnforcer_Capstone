@@ -81,14 +81,22 @@ if [ "${FORCE_RESTART_FRR:-0}" = "1" ]; then
   sleep 2
 fi
 
+# ¿Daemon FRR vivo? Preferir pidfile (pgrep a veces no existe / no matchea en la imagen).
+frr_daemon_up() {
+  # $1=container $2=daemon (zebra|ospfd|bgpd|vrrpd)
+  docker exec "$1" sh -c \
+    "test -f /var/run/frr/$2.pid && kill -0 \"\$(cat /var/run/frr/$2.pid)\" 2>/dev/null" \
+    >/dev/null 2>&1
+}
+
 # Esperar a que zebra del entrypoint esté listo (boot frío post-reconfigure).
 echo "=== espera daemons FRR (zebra) ==="
-for _ in $(seq 1 30); do
+for _ in $(seq 1 45); do
   ready=0
   total=0
   for n in ${FRR_NODES}; do
     total=$((total + 1))
-    docker exec "${CLAB_PREFIX}-${n}" pgrep -x zebra >/dev/null 2>&1 && ready=$((ready + 1))
+    frr_daemon_up "${CLAB_PREFIX}-${n}" zebra && ready=$((ready + 1))
   done
   [ "${total}" -gt 0 ] && [ "${ready}" -eq "${total}" ] && break
   sleep 1
@@ -111,14 +119,30 @@ for n in ${SOT_NODES}; do
   create_vrrp_macvlans "${CLAB_PREFIX}-${n}" "${SOT_FRR}/${n}.conf"
 done
 
-# Arranque condicional: no tocar procesos ya vivos (evita "Could not lock pid_file").
+# Arranque condicional: nunca tumbar el deploy si el daemon ya corre (pid-lock → exit 1).
 for n in ${FRR_NODES}; do
   C="${CLAB_PREFIX}-${n}"
-  docker exec "${C}" sh -c 'pgrep -x zebra >/dev/null || /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000'
-  docker exec "${C}" sh -c 'pgrep -x ospfd >/dev/null || /usr/lib/frr/ospfd -d -A 127.0.0.1'
-  # bgpd / vrrpd solo donde la configuración los usa (staticd y mgmtd los levanta la imagen FRR).
-  docker exec "${C}" sh -c 'grep -q "^router bgp" /etc/frr/frr.conf && (pgrep -x bgpd >/dev/null || /usr/lib/frr/bgpd -d -A 127.0.0.1) || true'
-  docker exec "${C}" sh -c 'grep -q "^ *vrrp [0-9]" /etc/frr/frr.conf && (pgrep -x vrrpd >/dev/null || /usr/lib/frr/vrrpd -d -A 127.0.0.1) || true'
+  if ! frr_daemon_up "${C}" zebra; then
+    docker exec "${C}" /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000 \
+      || echo "  AVISO: zebra no arrancó en ${n} (¿ya corría?)"
+  fi
+  if ! frr_daemon_up "${C}" ospfd; then
+    docker exec "${C}" /usr/lib/frr/ospfd -d -A 127.0.0.1 \
+      || echo "  AVISO: ospfd no arrancó en ${n} (¿ya corría?)"
+  fi
+  # bgpd / vrrpd solo donde la configuración los usa.
+  if docker exec "${C}" grep -q "^router bgp" /etc/frr/frr.conf 2>/dev/null; then
+    if ! frr_daemon_up "${C}" bgpd; then
+      docker exec "${C}" /usr/lib/frr/bgpd -d -A 127.0.0.1 \
+        || echo "  AVISO: bgpd no arrancó en ${n}"
+    fi
+  fi
+  if docker exec "${C}" grep -q "^ *vrrp [0-9]" /etc/frr/frr.conf 2>/dev/null; then
+    if ! frr_daemon_up "${C}" vrrpd; then
+      docker exec "${C}" /usr/lib/frr/vrrpd -d -A 127.0.0.1 \
+        || echo "  AVISO: vrrpd no arrancó en ${n}"
+    fi
+  fi
 done
 
 # Firewalls perimetrales (propuesta HA): política iptables desde la SoT (${SOT_FRR}/../fw).
