@@ -976,3 +976,79 @@ Saludos,
 ---
 
 *Fin del mensaje 16.*
+
+---
+
+## Mensaje 17 — UI: usar el expediente de la BD (botones SoT / Rollback)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (noche) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Propuesta: Bitácora + Eventos desde `change_control_events` |
+
+### Hola Isidora
+
+Con los botones **Actualizar SoT** y **Rollback** ya guardamos un expediente
+en Postgres (`db-sot`, tabla **`change_control_events`**): operador, motivo,
+ticket, host, diff revisado, verificación post-acción y `audit_id`.
+
+Hoy esa info **casi no se ve en el NOC**: la Bitácora del detalle sigue siendo
+de sesión del navegador. Quisiéramos **aprovechar la BD en el front**.
+
+### Propuesta (prioridad)
+
+1. **Bitácora del equipo** — al abrir un dispositivo, listar promote/rollback
+   reales de ese `host_id` (no solo eventos locales).
+2. **Eventos de auditoría (vista global)** — opcional: filtro “Control de
+   cambios” / por acción (`promote` \| `rollback`) / operador.
+
+### Qué falta del lado motor (R2)
+
+La función Python **ya existe**: `list_change_control_events(...)` en
+`03_Codigo_Fuente/src/netenforcer/sot/history_db.py`.
+
+Falta exponerla en la API, por ejemplo:
+
+- `GET /api/change-control?limit=50&host_id=&action=`
+- `GET /api/devices/{device_id}/change-control?limit=50`
+
+Contrato sugerido (JSON por fila):
+
+```json
+{
+  "id": 1,
+  "createdAt": "2026-10-28T...",
+  "auditId": "...",
+  "action": "rollback",
+  "hostId": "meraki-q2dx-...",
+  "status": "ok",
+  "operator": "cristian",
+  "reason": "...",
+  "ticket": "CHG-...",
+  "verificationStatus": "sync",
+  "changeCount": 3,
+  "sotCommit": "..."
+}
+```
+
+Si quieres, en la próxima tanda yo dejo esos endpoints en `main` por PR y tú
+solo cableas el HTML/JS. Si no puedes tomarlo, yo tengo un borrador en mi
+buzón para implementarlo de punta a punta.
+
+### Diseño (a tu criterio)
+
+- Badges: `promote` vs `rollback`; estado verificación.
+- En Bitácora: mezclar o separar “sesión” vs “expediente durable”.
+- Misma regla del monolito: publicar con `merge-dashboard-actions.py` para no
+  perder los botones.
+
+*(VS Code → este archivo tras `git pull`.)*
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 17.*

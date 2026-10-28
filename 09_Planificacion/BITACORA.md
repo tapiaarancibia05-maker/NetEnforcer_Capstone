@@ -2468,6 +2468,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `main.py`, `actualizar-ip-peer-meraki-ec2.sh`,
   `Mensajes_Equipo/Cristian_R2.md`; bitácora.
 
+### 2026-10-28 — Msg Isidora: UI expediente BD + borrador plan B R2
+- **Fase:** 5 / dashboard + coordinación
+- **Qué:** Msg 17 a Isidora: Bitácora/Eventos desde `change_control_events`
+  (botones SoT/Rollback); contrato API sugerido. Msg 18 en buzón Cristian:
+  borrador plan B (API + UI) si R3 no puede.
+- **Por qué:** el expediente ya se escribe en db-sot y no se consume en el NOC.
+- **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `Cristian_R2.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
