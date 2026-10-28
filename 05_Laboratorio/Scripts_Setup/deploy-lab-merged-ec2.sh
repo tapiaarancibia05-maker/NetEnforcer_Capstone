@@ -13,6 +13,10 @@ touch "${LAB_ROOT}/syslog/logs/messages"
 chmod 755 "${LAB_ROOT}/syslog" "${LAB_ROOT}/syslog/logs"
 chmod 644 "${LAB_ROOT}/syslog/logs/messages"
 
+echo "=== DB-SOT HOST DIR (historial promotes) ==="
+mkdir -p "${LAB_ROOT}/db-sot/data" "${LAB_ROOT}/db-sot/init"
+chown -R 999:999 "${LAB_ROOT}/db-sot/data" 2>/dev/null || true
+
 echo "=== CLAB DEPLOY ==="
 cd "$LAB_ROOT"
 containerlab deploy -t "$LAB_ROOT/lab.clab.yml" --reconfigure

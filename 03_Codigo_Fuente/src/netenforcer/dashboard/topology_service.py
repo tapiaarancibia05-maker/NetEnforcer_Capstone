@@ -121,6 +121,14 @@ _TOPOLOGY_NODES: list[dict[str, Any]] = [
         "zone": "aaa",
     },
     {
+        "id": "db-sot",
+        "kind": "service",
+        "label": "db-sot",
+        "role": "Postgres historial SoT",
+        "mgmt": "172.20.20.42",
+        "zone": "aaa",
+    },
+    {
         "id": "meraki",
         "kind": "meraki",
         "label": "Meraki MX",
@@ -240,6 +248,15 @@ _TOPOLOGY_LINKS: list[dict[str, str]] = [
         "aIf": "eth4",
         "bIf": "eth1",
         "subnet": "",
+    },
+    {
+        "id": "fw1-db-sot",
+        "a": "fw1",
+        "b": "db-sot",
+        "kind": "aaa",
+        "aIf": "eth5",
+        "bIf": "eth1",
+        "subnet": "10.2.50.0/24",
     },
     {
         "id": "meraki-lab",

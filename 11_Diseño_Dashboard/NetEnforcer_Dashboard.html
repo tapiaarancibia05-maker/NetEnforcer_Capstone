@@ -1429,7 +1429,7 @@
     'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del par MX100 HA · Dashboard API', shell:null, label:'Red Meraki · MX100 HA', outside:true, hidden:true },
   };
   // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
-  const TPOS_KEY = 'ne-topo-pos-v7';   // v7: tránsito AAA entre el núcleo y fw1   // v5: diseño por capas HA con zonas más grandes, LAN A–C y AAA tras el núcleo
+  const TPOS_KEY = 'ne-topo-pos-v8';   // v8: db-sot fijo en módulo AAA (fw1:eth5) · v7: tránsito AAA · v5: capas HA
   const TPOS_DEFAULT = Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:TNODES[id].x, y:TNODES[id].y }]));
   try { const sv = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); Object.keys(sv).forEach(id => { if (TNODES[id] && isFinite(sv[id].x) && isFinite(sv[id].y)) Object.assign(TNODES[id], { x:sv[id].x, y:sv[id].y }); }); } catch (e) {}
   const saveTopoPos = () => { try { localStorage.setItem(TPOS_KEY, JSON.stringify(Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:Math.round(TNODES[id].x), y:Math.round(TNODES[id].y) }])))); } catch (e) {} };
@@ -1448,6 +1448,7 @@
     'fw1-r1':     { aIf:'eth2', bIf:'eth4', subnet:'10.2.20.0/24' },
     'fw1-radius': { aIf:'eth3', bIf:'eth1', subnet:'' },
     'fw1-syslog': { aIf:'eth4', bIf:'eth1', subnet:'' },
+    'fw1-db-sot': { aIf:'eth5', bIf:'eth1', subnet:'10.2.50.0/24' },
     'meraki-lab': { aIf:'', bIf:'', subnet:'IPsec IKEv2' },
   };
   // Tipo de equipo del lab → símbolo de netenforcer-symbols.js. ap/printer/phone/pc se dibujan
@@ -1457,7 +1458,7 @@
 
   const tNode = id => (live.topo && live.topo.nodes || []).find(n => n.id === id);
   const tStatusClass = n => !n ? 'unmonitored' : n.health === 'down' ? 'down' : (n.driftStatus || 'unmonitored');
-  const tLinkKind = id => id === 'meraki-lab' ? 'vpn' : ['aaa-fw1','fw1-r1','fw1-radius','fw1-syslog'].includes(id) ? 'aaa' : id.startsWith('host') ? 'access' : 'ospf';
+  const tLinkKind = id => id === 'meraki-lab' ? 'vpn' : ['aaa-fw1','fw1-r1','fw1-radius','fw1-syslog','fw1-db-sot'].includes(id) ? 'aaa' : id.startsWith('host') ? 'access' : 'ospf';
   function fallbackLinks(){
     return Object.keys(TLINK_FALLBACK).map(id => {
       const ab = id === 'aaa-fw1' ? ['host-aaa','fw1'] : id === 'meraki-lab' ? ['meraki','r1'] : id.split('-');
@@ -1497,7 +1498,8 @@
   // → acceso (acc1–acc3) → hosts (LAN A–C). El módulo AAA queda a la izquierda, detrás del núcleo.
   const HA_LAYOUT = { isp1:[560,110], isp2:[860,110], r1:[560,290], r2:[860,290], fwa:[560,450], fwb:[860,450],
     r3:[560,610], r4:[860,610], acc1:[512,795], acc2:[710,795], acc3:[907,795], host1:[512,940], host2:[710,940], host3:[907,940],
-    'host-aaa':[105,300], fw1:[225,440], radius:[95,640], syslog:[245,660], 'sw-transito-aaa':[335,545], gw:[1042,450] };
+    'host-aaa':[105,300], fw1:[225,440], 'db-sot':[355,300], radius:[95,640], syslog:[245,660],
+    'sw-transito-aaa':[335,545], gw:[1042,450] };
   let haLayoutDone = false;
   function applyHaLayout(nodes, saved){
     if (haLayoutDone || !nodes.some(n => n.zone === 'perimetro')) return;

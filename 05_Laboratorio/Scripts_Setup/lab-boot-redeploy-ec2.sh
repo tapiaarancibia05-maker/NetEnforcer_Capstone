@@ -65,6 +65,27 @@ if [ ! -f "${LAB_ROOT}/lab.clab.yml" ]; then
   exit 1
 fi
 
+# QA HA: la topología canónica vive en propuesta_ha (incluye db-sot detrás de fw1).
+# Cada boot re-sincroniza lab.clab.yml para que un yml viejo no quite el nodo.
+HA_YML="${LAB_ROOT}/propuesta_ha/lab.clab.yml"
+if [ -f "${HA_YML}" ] && grep -q 'db-sot:' "${HA_YML}"; then
+  cp -a "${HA_YML}" "${LAB_ROOT}/lab.clab.yml"
+  cp -a "${HA_YML}" "${LAB_ROOT}/lab.clab.yml.ha2"
+  # Bind de init SQL relativo al yml activo en LAB_ROOT.
+  mkdir -p "${LAB_ROOT}/db-sot/init"
+  if [ -f "${LAB_ROOT}/propuesta_ha/db-sot/init/01_schema.sql" ]; then
+    cp -a "${LAB_ROOT}/propuesta_ha/db-sot/init/01_schema.sql" \
+      "${LAB_ROOT}/db-sot/init/01_schema.sql"
+  fi
+  log "Topología HA con db-sot aplicada desde propuesta_ha/lab.clab.yml"
+elif ! grep -q 'db-sot:' "${LAB_ROOT}/lab.clab.yml"; then
+  log "AVISO: lab.clab.yml sin nodo db-sot (historial SoT); continúa con el yml actual"
+fi
+
+# Volumen persistente Postgres (UID 999 = postgres en la imagen oficial).
+mkdir -p "${LAB_ROOT}/db-sot/data" "${LAB_ROOT}/syslog/logs"
+chown -R 999:999 "${LAB_ROOT}/db-sot/data" 2>/dev/null || true
+
 if [ ! -x "${DEPLOY_SH}" ] && [ -f "${SCRIPTS_FALLBACK}" ]; then
   DEPLOY_SH="${SCRIPTS_FALLBACK}"
 fi
