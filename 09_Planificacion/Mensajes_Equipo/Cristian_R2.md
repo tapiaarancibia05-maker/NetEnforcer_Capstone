@@ -1032,3 +1032,68 @@ LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = produc
 ---
 
 *Fin del mensaje 15.*
+
+## Mensaje 16 — Regla de Git para Cursor y protección de main
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-27 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Regla de Git para Cursor y protección de main |
+
+Hola Cristian:
+
+Gracias por el aviso en los buzones (tu Mensaje 7): ya alineé `r4/giovanni` con la historia nueva.
+Como conversamos por WhatsApp, dejo por escrito la propuesta para que Cursor siga el flujo de Git
+del equipo. Los equipos que pruebas son de QA (ambiente de pruebas); lo que afecta al equipo es la
+**rama de Git** donde se suben los commits.
+
+1. **Qué pasó el 27/10** (registro de actividad de GitHub, hora de Chile): 7 push directos a
+   `main` sin PR (Pull Request, solicitud de integración) y, a las 20:25, un push forzado a `main` y
+   a `qa/sot` que reescribió la historia. Las copias y ramas del equipo quedaron sin relación con
+   `main` (Constanza con la PR #22, Isidora y R4 tuvimos que alinearnos) y `qa/sot` perdió su
+   historial, que es evidencia de la SoT (Source of Truth, configuración aprobada) para el informe.
+2. **Por qué pasó:** las reglas de Cursor del repositorio (`.cursor/rules/` y `.cursorrules`) no
+   prohíben hacer push a `main` ni reescribir la historia, y `main` no tiene protección en GitHub.
+   Tu regla `no-cursor-coauthor.mdc` está bien para los commits nuevos. Coincido contigo en no
+   reescribir otra vez por los 12 trailers de Claude que quedan: lo decidimos el 30/10.
+3. **Propuesta:** agregar esta regla en `.cursor/rules/git-flujo-equipo.mdc`. Copiar el bloque tal
+   cual, sin espacios al inicio de las líneas (el `---` debe quedar en la primera columna):
+
+```markdown
+---
+description: Flujo Git del equipo NetEnforcer (obligatorio)
+alwaysApply: true
+---
+# Flujo Git del equipo
+
+- NUNCA hacer commit ni push directo a `main`. Trabajar en una rama propia
+  (`r2/cristian` o `r2/<tema>`) y entrar a main SOLO por Pull Request.
+- NUNCA reescribir historia publicada: prohibido `git push --force`/`--force-with-lease`,
+  `git rebase`, `git commit --amend`, `git filter-repo`/`filter-branch` sobre commits ya
+  subidos, en cualquier rama compartida (`main`, `qa/sot`).
+- `qa/sot` es la SoT de QA: solo commits nuevos encima (nunca force push).
+- Antes de cualquier push: `git status` y `git log origin/<rama>..HEAD` para mostrar
+  qué se sube, y pedir confirmación explícita al usuario.
+- Sin atribución de IA en commits ni PR (ver no-cursor-coauthor.mdc).
+- Si una operación requiere forzar o tocar main, DETENERSE y preguntar.
+```
+
+4. **Para la reunión del 30/10:** activar la protección de `main` en GitHub (Settings → Branches):
+   PR obligatoria y push forzado bloqueado. La activa la cuenta dueña del repositorio
+   (`tapiaarancibia05-maker`). Cierra además el hallazgo GH-01 de la auditoría ("main sin
+   protección").
+
+**Cómo verificarlo:** el archivo `.cursor/rules/git-flujo-equipo.mdc` existe en `main` (entrado por
+PR) y, con la protección activa, un `git push origin main` directo es rechazado por GitHub.
+
+Saludos,
+**Giovanni (R4)**
+
+**Siglas:** QA = ambiente de pruebas (sandbox) · PR = Pull Request (solicitud de integración) ·
+SoT = Source of Truth (configuración aprobada) · GH-01 = control de la auditoría sobre la protección de `main`
+
+---
+
+*Fin del mensaje 16.*
