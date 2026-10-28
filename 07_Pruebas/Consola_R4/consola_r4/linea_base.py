@@ -100,7 +100,8 @@ REMEDIACIONES: dict[str, Remediacion] = {
     "iam_mfa": Remediacion(
         "manual",
         "Cada persona",
-        "Cada persona registra su MFA en IAM; eliminar el usuario compartido Cursor.",
+        "Cada persona registra su MFA en IAM; un solo usuario por persona (Cursor es el segundo "
+        "usuario de Cristian y no tiene MFA).",
     ),
     "ebs_cifrado": Remediacion(
         "manual",

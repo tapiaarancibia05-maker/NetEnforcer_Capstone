@@ -3,7 +3,9 @@
 
 Meraki es gestionado desde la nube: en QA (plan C, sin túnel) el MX no alcanza el syslog del lab.
 Como hacen los SIEM con equipos gestionados desde la nube, se leen los eventos por la Dashboard API
-y se reenvían al syslog central. Solo lectura en Meraki. Solo biblioteca estándar (cron EC2).
+y se reenvían al syslog central: registro de eventos del MX y los MS, y eventos de seguridad del
+MX (IDS/IPS, malware). Los AP quedan fuera (solo conectividad). Solo lectura en Meraki. Solo
+biblioteca estándar (cron EC2).
 
 Uso: meraki-eventos-syslog.py --red L_xxx [--syslog 172.20.20.41:514]
                               [--env /opt/netenforcer/app/.env]
@@ -57,6 +59,27 @@ def a_syslog(evento: dict, producto: str) -> bytes:
     return f"<134>{cuando:%b %d %H:%M:%S} meraki-{equipo} meraki-{producto}: {texto}".encode()
 
 
+def a_syslog_seguridad(evento: dict) -> bytes:
+    """Evento de seguridad del MX (IDS/IPS, malware) con prioridad local0.warning."""
+    cuando = datetime.fromisoformat(evento["ts"].replace("Z", "+00:00"))
+    campos = ("eventType", "priority", "message", "blocked", "srcIp", "destIp", "protocol")
+    texto = " · ".join(f"{c}={evento[c]}" for c in campos if evento.get(c) not in (None, ""))
+    return f"<132>{cuando:%b %d %H:%M:%S} meraki-MX meraki-seguridad: {texto[:900]}".encode()
+
+
+def eventos_seguridad(red: str, key: str, desde: str | None) -> list[dict]:
+    """Eventos de seguridad del MX; sin licencia o sin IDS la API responde error y se omiten."""
+    ruta = f"/networks/{red}/appliance/security/events?perPage=100&sortOrder=ascending"
+    ruta += f"&t0={desde}" if desde else "&timespan=3600"
+    try:
+        datos = get(ruta, key)
+    except urllib.error.HTTPError as exc:
+        print(f"[meraki-eventos] seguridad omitida: HTTP {exc.code}")
+        return []
+    eventos = datos if isinstance(datos, list) else []
+    return [e for e in eventos if e.get("ts") and (not desde or e["ts"] > desde)]
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--red", required=True, help="ID de la red Meraki (L_...)")
@@ -82,6 +105,14 @@ def main() -> int:
         elif not desde:
             estado[producto] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         total += len(nuevos)
+    seguridad = eventos_seguridad(a.red, key, estado.get("seguridad"))
+    for e in seguridad:
+        sock.sendto(a_syslog_seguridad(e), (host, int(puerto)))
+    if seguridad:
+        estado["seguridad"] = seguridad[-1]["ts"]
+    elif "seguridad" not in estado:
+        estado["seguridad"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    total += len(seguridad)
     ESTADO.parent.mkdir(parents=True, exist_ok=True)
     ESTADO.write_text(json.dumps(estado))
     print(f"[meraki-eventos] {total} eventos enviados a {a.syslog}")

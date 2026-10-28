@@ -149,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"No verificables: {sum(h.estado == 'no_verificable' for h in hallazgos)}")
     print(f"Riesgos aceptados: {sum(h.estado == 'riesgo_aceptado' for h in hallazgos)}")
+    print(f"Compensados: {sum(h.estado == 'compensado' for h in hallazgos)}")
     print(f"Informe: {carpeta / 'informe.html'}")
     return 0
 

@@ -1189,3 +1189,148 @@ Saludos,
 ---
 
 *Fin del mensaje 18.*
+
+---
+
+## Mensaje 19 — Auditoría QA 28/10, reglas obligatorias del equipo y pendientes R2
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Reglas obligatorias, PR #30 en tus archivos, GitHub Pro, correcciones de auditoría y ramas viejas |
+
+### Hola Cristian
+
+Gracias por dejar QA (ambiente de pruebas, `netenforcer-sandbox`) listo para auditar. Abajo va lo
+que salió de la auditoría de hoy y lo que el equipo acordó como obligatorio. El informe completo
+(PDF) lo envié por WhatsApp; aquí no van IP, contraseñas ni detalles explotables.
+
+### 1. Reglas obligatorias para todo el equipo (desde hoy)
+
+1. **Primero QA, después PRD.** Todo cambio o mejora se prueba en QA, con los equipos Meraki
+   reales del sitio por la Dashboard API (interfaz de programación de Meraki). Recién con el cambio
+   aprobado por el equipo se aplica en PRD (producción, `netenforcer-lab`).
+2. **Nada directo ni forzado a `main`.** Todo entra por PR (Pull Request, solicitud de
+   integración). Sin `git push` directo ni `git push --force` a `main`.
+3. **Ninguna PR se fusiona con la CI (Integración Continua) en rojo** ni con cobertura de pruebas
+   bajo el **80 %** acordado.
+
+### 2. PR #30: arreglé la CI de `main` (toqué formato en tus archivos)
+
+`main` quedó con la CI en rojo desde la mañana del 28/10 (PR #27–#29 se fusionaron así). En la
+**PR #30** (ya fusionada, CI en verde) hice solo esto, **sin cambiar lógica**:
+
+- **Black** (formateador) en `actions.py`, `rollback.py`, `meraki_rollback.py`, el extractor de
+  Meraki y 4 archivos de pruebas: solo comillas, saltos de línea y espacios.
+- **flake8** (revisor de estilo): quité 3 importaciones sin uso y agregué `03_Codigo_Fuente/.flake8`
+  con `extend-ignore = E203` (el choque conocido entre Black y flake8).
+- 2 pruebas al día (topología con db-sot: 13 equipos y 14 enlaces; respuesta simulada de
+  `devices/statuses`) y 28 pruebas nuevas para rollback y acciones del dashboard.
+- Cobertura: 77,9 % → **82,8 %**.
+
+**Para ti:** haz `git pull` antes de tu próximo cambio, y antes de cada PR corre lo mismo que la
+CI en `03_Codigo_Fuente/`: `black --check --line-length 100 src tests`,
+`flake8 --max-line-length 100 src tests` y `pytest`.
+
+### 3. GitHub Pro y protección de `main` (solo tú puedes, eres el dueño del repo)
+
+La protección de rama en un repo privado exige GitHub Pro. **Para estudiantes es gratis** con el
+GitHub Student Developer Pack (paquete gratuito para estudiantes verificados).
+
+1. Entra a https://education.github.com/pack con la cuenta `tapiaarancibia05-maker` y pide el
+   beneficio con tu correo de Duoc o un certificado de alumno regular. La aprobación puede tardar
+   unos días.
+2. Ya aprobado: repo → **Settings** → **Branches** → **Add branch protection rule** (o
+   **Rulesets**) para `main`:
+   - Exigir PR antes de fusionar.
+   - Exigir que pasen las revisiones **lint**, **test (3.10)** y **test (3.11)**.
+   - Bloquear **force push** y el borrado de la rama.
+   - Aplicar también a administradores.
+3. **Cómo verificarlo:** un `git push` directo a `main` debe ser rechazado, y una PR con la CI en
+   rojo no debe mostrar el botón de fusionar. Esto cierra el hallazgo **GH-01**.
+
+Mientras no esté aprobado, las reglas de la sección 1 siguen siendo obligatorias por acuerdo.
+
+### 4. Correcciones de la auditoría QA (28/10, 20:08) a tu cargo
+
+Total auditoría: 3 altas, 21 medias, 17 bajas. **Las 3 altas son tuyas:**
+
+| ID | Qué corregir | Cómo verificarlo |
+|----|--------------|------------------|
+| GH-05 | Sacar del repositorio la contraseña por defecto de Postgres (`lab.clab.yml` y README de db-sot): usar variable de entorno o plantilla con marcador, y **cambiarla** en la EC2 | La próxima auditoría no la encuentra; `db-sot` sigue funcionando con la clave nueva |
+| RAD-01 | Cambiar el secreto compartido por defecto de RADIUS (servidor de autenticación) por uno largo y aleatorio, guardado fuera del repo | La auditoría deja de marcar RAD-01 y fw1 sigue autenticando |
+| SYS-02 | Definir retención de registros en syslog: rotación y **mínimo 90 días**, con respaldo fuera del contenedor | La auditoría deja de marcar SYS-02 |
+
+Medias y bajas tuyas (detalle en el PDF): AWS-04 (VPC Flow Logs, registro de tráfico de red),
+AWS-06 (GuardDuty, detección de amenazas), AWS-07 (política de contraseñas IAM), AWS-09 y AWS-11
+(sección 5), AWS-10 (access keys con más de 90 días), AWS-12 (alertas de presupuesto), GH-01
+(sección 3), GH-06 (archivo CODEOWNERS) y GH-08 (cadenas por revisar).
+
+### 5. MFA y usuario «Cursor»
+
+Revisé IAM (gestión de identidades y accesos de AWS): **Constanza, Isidora y «Cursor» son
+administradores completos de la cuenta y no tienen MFA** (verificación en dos pasos). Por eso
+AWS-09 queda como falla y no como riesgo aceptado.
+
+- Activa MFA en «Cursor»: consola de AWS → **IAM** → **Users** → `Cursor` → **Security
+  credentials** → **Assign MFA device** → **Authenticator app** → escanea el código QR con tu
+  teléfono e ingresa dos códigos seguidos.
+- Lo ideal (AWS-11) es **un solo usuario por persona**: si «Cursor» ya no es necesario, retíralo.
+- **Cómo verificarlo:** `aws iam list-mfa-devices --user-name Cursor` muestra un dispositivo, y la
+  auditoría deja de nombrar a «Cursor» en AWS-09.
+
+### 6. Pedidos técnicos
+
+1. **Reenvío de syslog en el arranque del lab.** Tras el arranque en frío de hoy, r1–r4, fwa y fwb
+   dejaron de enviar registros al syslog central. Lo corregí en QA (reenvío de syslog con
+   reversión en `/root/rollback-lb-syslog-20261028-201705.sh`, prueba activa 6/6, dashboard sin
+   drift), pero **se pierde en cada redespliegue**. Pedido: que el script de arranque inicie
+   `syslogd -R` en cada equipo y fije su nombre (hoy llegan identificados solo por IP).
+2. **Etapa C de la línea base Meraki aplicada en el sitio** (DHCP guard en los MS, solo los 2 MX
+   como servidores DHCP permitidos, y control de tormentas al 30 %). Cuando el equipo lo acuerde,
+   hay que incorporarla a la SoT (Source of Truth, fuente de verdad) de QA (`qa/sot`).
+3. **Punto ciego del motor:** el extractor de Meraki **no lee** `switch/dhcpServerPolicy`,
+   `switch/stormControl` ni `alerts/settings`. Si alguien desactiva el DHCP guard, el dashboard
+   sigue en 0 drift. Respetando lo acordado (drift solo en MX y MS; de los AP solo
+   online/offline), propongo agregar esos tres recursos al extractor y a la SoT, con sus pruebas y
+   una prueba de drift real (cambiar → detectar → revertir). ¿Lo haces tú o lo preparo yo en una
+   PR para que la revises, como hicimos con la CI?
+4. **Dashboard:** Isidora recibe en su buzón la corrección de la topología "fantasma" (ya
+   aplicada en QA). Cuando republiques el HTML en la sandbox, conserva ese cambio en
+   `renderTopologia()`.
+
+### 7. Tu rama vieja (anterior al reescrito de `main` del 27/10)
+
+`docs/r2-t3-deploy-qa-prd` tiene **5 commits que no están en `main`** (del 25/10: documentación
+del deploy QA/PRD y `fix(sot): read GIT_BRANCH after .env`). Antes de borrarla, revisa si algo
+falta en `main`; si sirve, llévalo a una rama nueva desde `main` actual y abre PR. Después bórrala.
+
+### 8. Paso a paso para Cursor
+
+Copia esto en el chat de Cursor, dentro del repo:
+
+```
+Contexto: repo NetEnforcer_Capstone. Reglas del equipo: nada directo ni forzado a main, todo por
+PR, CI en verde y cobertura >= 80 %, primero QA y después PRD. Sin "Co-authored-by" de IA.
+Tareas:
+1) git fetch --prune; git checkout main; git pull --ff-only.
+2) Revisa la rama vieja: git cherry origin/main origin/docs/r2-t3-deploy-qa-prd. Por cada commit
+   con "+", dime si su contenido ya está en main. Si falta algo útil, crea una rama nueva desde
+   main (git checkout -b r2/rescate-t3), aplica solo eso con git cherry-pick, corre black, flake8 y
+   pytest en 03_Codigo_Fuente y abre una PR. No borres nada sin mi confirmación.
+3) Para GH-05: muéstrame dónde está la contraseña por defecto de Postgres en lab.clab.yml y en el
+   README de db-sot, y propón cómo pasarla a una variable de entorno sin subir el valor real.
+4) Para el arranque del lab: muéstrame en deploy-lab-merged-ec2.sh dónde agregar "syslogd -R" y el
+   nombre de cada equipo, sin aplicarlo en PRD.
+```
+
+Cualquier duda me escribes por aquí o por WhatsApp.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 19.*

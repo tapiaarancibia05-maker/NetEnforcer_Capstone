@@ -1,6 +1,7 @@
 """Recolector, transporte SSM, cliente Meraki y bloqueo de PRD (sin red)."""
 
 import base64
+import calendar
 import gzip
 import io
 import json
@@ -125,3 +126,29 @@ def test_meraki_error_de_red_no_lanza(monkeypatch):
     monkeypatch.setattr(meraki.urllib.request, "urlopen", cortado)
     ok, err = meraki.MerakiLectura("k" * 40).get("/organizations")
     assert not ok and err == "ConnectionResetError"
+
+
+def test_horas_desde_ultimo_evento_en_syslog():
+    ahora = calendar.timegm((2026, 10, 28, 20, 0, 0, 0, 0, 0))
+    lineas = [
+        "Oct 28 09:03:52 meraki-MX100 meraki-appliance: dhcp_lease",
+        "Oct 28 17:32:43 meraki-MX100 meraki-appliance: dhcp_lease",
+        "línea sin fecha",
+    ]
+    assert recolector_ec2.horas_desde_ultimo(lineas, ahora) == 2.5
+    assert recolector_ec2.horas_desde_ultimo([], ahora) is None
+    enero = calendar.timegm((2027, 1, 1, 1, 0, 0, 0, 0, 0))
+    assert recolector_ec2.horas_desde_ultimo(["Dec 31 23:00:00 h p: x"], enero) == 2.0
+
+
+def test_eventos_meraki_syslog_cuenta_las_lineas(monkeypatch):
+    salida = (
+        "Oct 28 17:32:43 meraki-MX100 meraki-appliance: a\n"
+        "Oct 28 17:40:00 meraki-P1 meraki-switch: b"
+    )
+    monkeypatch.setattr(recolector_ec2, "dexec", lambda c, cmd, timeout=25: (0, salida))
+    monkeypatch.setattr(
+        recolector_ec2.time, "time", lambda: calendar.timegm((2026, 10, 28, 18, 0, 0, 0, 0, 0))
+    )
+    ev = recolector_ec2.eventos_meraki_syslog("clab-netenforcer-dev-syslog")
+    assert ev == {"lineas": 2, "horas_ultimo": 0.3}

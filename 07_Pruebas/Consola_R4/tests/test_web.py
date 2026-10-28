@@ -1,0 +1,318 @@
+"""Consola web: seguridad (llave, host, origen), doble confirmación, tareas y validaciones."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from consola_r4 import nucleo
+from consola_r4.nucleo import GuardaError, Riesgo
+from web import acciones, seguridad, tareas
+from web.seguridad import Confirmaciones, Plan
+from web.servidor import crear_app
+
+PUERTO = 8765
+LLAVE = "llave-de-prueba"
+CONFIG = {
+    "perfil_aws": "r4-giovanni",
+    "usuario_iam": "Giovanni",
+    "region": "us-east-1",
+    "rama": "r4/giovanni",
+    "buzon": "09_Planificacion/Mensajes_Equipo/Giovanni_R4.md",
+    "ec2": {"QA": {"nombre": "sandbox", "id": "i-qa"}, "PRD": {"nombre": "lab", "id": "i-prd"}},
+    "meraki": {"org_id": "1", "red_id": "L_1", "org_nombre": "o", "red_nombre": "r"},
+}
+
+
+@pytest.fixture
+def cliente(monkeypatch):
+    monkeypatch.setattr(acciones, "_rama", lambda s: "r4/giovanni")
+    app = crear_app(acciones.Sesion(dict(CONFIG)), LLAVE, PUERTO)
+    return TestClient(app, base_url=f"http://127.0.0.1:{PUERTO}")
+
+
+def _con_llave(cliente):
+    cliente.cookies.set(seguridad.COOKIE, LLAVE)
+    return cliente
+
+
+def _plan_falso(palabra_riesgo=Riesgo.COMPARTIDO, entorno="QA", resultado="hecho"):
+    return Plan(
+        "falso", "Plan falso", palabra_riesgo, entorno, ["paso"], "nada", lambda t: resultado
+    )
+
+
+# ------------------------------------------------------------------ seguridad
+
+
+def test_api_sin_llave_responde_401(cliente):
+    r = cliente.get("/api/sesion")
+    assert r.status_code == 401
+
+
+def test_host_ajeno_responde_400(cliente):
+    _con_llave(cliente)
+    r = cliente.get("/api/sesion", headers={"host": "evil.example:8765"})
+    assert r.status_code == 400
+
+
+def test_origen_ajeno_en_post_responde_403(cliente):
+    _con_llave(cliente)
+    r = cliente.post("/api/sesion/aws", headers={"origin": "http://evil.example"})
+    assert r.status_code == 403
+
+
+def test_url_con_llave_deja_cookie_y_redirige(cliente):
+    r = cliente.get(f"/?t={LLAVE}", follow_redirects=False)
+    assert r.status_code == 303
+    assert seguridad.COOKIE in r.headers["set-cookie"]
+    assert "httponly" in r.headers["set-cookie"].lower()
+    assert "samesite=strict" in r.headers["set-cookie"].lower()
+
+
+def test_llave_incorrecta_no_entra(cliente):
+    assert cliente.get("/?t=otra", follow_redirects=False).status_code == 401
+    assert cliente.get("/").status_code == 401
+
+
+def test_pagina_con_llave_y_cabeceras_de_seguridad(cliente):
+    _con_llave(cliente)
+    r = cliente.get("/")
+    assert r.status_code == 200 and "Consola R4" in r.text
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_sesion_entrega_didactica_sin_secretos(cliente, monkeypatch):
+    monkeypatch.setattr(acciones, "meraki_key", lambda: "SECRETO-NO-DEBE-SALIR")
+    d = _con_llave(cliente).get("/api/sesion").json()
+    assert d["entorno"] == "QA" and d["meraki_key"] is True
+    assert "drift" in d["opciones"] and "SSID" in d["glosario"]
+    assert "SECRETO-NO-DEBE-SALIR" not in str(d)
+
+
+def test_cambiar_a_prd_exige_escribir_prd(cliente):
+    _con_llave(cliente)
+    assert cliente.post("/api/sesion/entorno", json={"entorno": "PRD"}).status_code == 403
+    r = cliente.post("/api/sesion/entorno", json={"entorno": "PRD", "palabra": "PRD"})
+    assert r.status_code == 200 and r.json()["entorno"] == "PRD"
+
+
+def test_archivo_fuera_de_las_carpetas_permitidas(cliente):
+    _con_llave(cliente)
+    assert (
+        cliente.get("/api/archivo", params={"tipo": "auditoria", "ruta": "../../.env"}).status_code
+        == 403
+    )
+    assert cliente.get("/api/archivo", params={"tipo": "otro", "ruta": "x.md"}).status_code == 409
+
+
+def test_tapar_ip_publicas_mantiene_privadas_y_firmware():
+    # 203.0.113.0/24 es de documentación (RFC 5737): nunca una IP real del sitio en el repo.
+    texto = "WAN 203.0.113.45 gw 192.168.1.1 AP 10.40.40.50 firmware MX 26.1.7.1 y 8.8.8.8"
+    salida = seguridad.tapar_ip_publicas(texto)
+    assert "203.0.x.x" in salida and "8.8.x.x" in salida
+    assert "192.168.1.1" in salida and "10.40.40.50" in salida and "MX 26.1.7.1" in salida
+
+
+# ------------------------------------------------------------------ doble confirmación
+
+
+def test_palabras_por_riesgo_y_entorno():
+    assert seguridad.palabra_requerida(Riesgo.LOCAL, "QA") == "SI"
+    assert seguridad.palabra_requerida(Riesgo.COMPARTIDO, "QA") == "CONFIRMO"
+    assert seguridad.palabra_requerida(Riesgo.COMPARTIDO, "MERAKI") == "CONFIRMO"
+    assert seguridad.palabra_requerida(Riesgo.COMPARTIDO, "PRD") == "PRD"
+    assert _plan_falso(Riesgo.LECTURA).palabra == ""
+    assert (
+        Plan("a", "b", Riesgo.LECTURA, "PRD", [], "", lambda t: 1, palabra_fija="PRD").palabra
+        == "PRD"
+    )
+
+
+def test_codigo_de_plan_sirve_una_sola_vez():
+    c = Confirmaciones()
+    plan = c.registrar(_plan_falso())
+    assert c.consumir(plan.codigo, "CONFIRMO") is plan
+    with pytest.raises(PermissionError, match="no existe"):
+        c.consumir(plan.codigo, "CONFIRMO")
+
+
+def test_palabra_incorrecta_descarta_el_plan():
+    c = Confirmaciones()
+    plan = c.registrar(_plan_falso(entorno="PRD"))
+    with pytest.raises(PermissionError, match="PRD"):
+        c.consumir(plan.codigo, "CONFIRMO")
+    with pytest.raises(PermissionError, match="no existe"):
+        c.consumir(plan.codigo, "PRD")
+
+
+def test_plan_vence():
+    ahora = [1000.0]
+    c = Confirmaciones(reloj=lambda: ahora[0])
+    plan = c.registrar(_plan_falso())
+    plan.creado = 1000.0
+    ahora[0] += seguridad.VIGENCIA_PLAN_S + 1
+    with pytest.raises(PermissionError, match="venció"):
+        c.consumir(plan.codigo, "CONFIRMO")
+
+
+def test_flujo_plan_y_ejecucion_por_la_api(cliente, monkeypatch):
+    _con_llave(cliente)
+    monkeypatch.setattr(acciones, "plan_ssid", lambda s, n, a: _plan_falso(resultado={"ssid": n}))
+    plan = cliente.post("/api/planes/ssid", json={"numero": 0, "activar": True}).json()
+    assert plan["palabra"] == "CONFIRMO" and plan["resumen"] == ["paso"]
+    mala = cliente.post("/api/planes/ejecutar", json={"codigo": plan["codigo"], "palabra": "si"})
+    assert mala.status_code == 403
+    plan = cliente.post("/api/planes/ssid", json={"numero": 0, "activar": True}).json()
+    t = cliente.post(
+        "/api/planes/ejecutar", json={"codigo": plan["codigo"], "palabra": "CONFIRMO"}
+    ).json()
+    final = tareas.esperar(tareas.TAREAS[t["id"]])
+    assert final.estado == "ok" and final.resultado == {"ssid": 0}
+
+
+def test_guarda_se_muestra_como_409(cliente, monkeypatch):
+    _con_llave(cliente)
+
+    def bloquea(*_):
+        raise GuardaError("PRD no se enciende desde la consola")
+
+    monkeypatch.setattr(acciones, "plan_ec2", bloquea)
+    r = cliente.post("/api/planes/ec2", json={"entorno": "PRD", "accion": "encender"})
+    assert r.status_code == 409 and "PRD" in r.json()["error"]
+
+
+# ------------------------------------------------------------------ tareas
+
+
+def test_tarea_registra_pasos_y_captura_la_consola_rich():
+    def trabajo(t):
+        t.paso("a", "Paso A")
+        nucleo.consola.print("línea impresa por un módulo")
+        t.paso("a", "Paso A", "ok", "listo")
+        return 42
+
+    t = tareas.esperar(tareas.lanzar("prueba", "Prueba", trabajo))
+    assert t.estado == "ok" and t.resultado == 42
+    assert t.pasos == [{"clave": "a", "texto": "Paso A", "estado": "ok", "detalle": "listo"}]
+    logs = [e["linea"] for e in t._eventos if e["tipo"] == "log"]
+    assert "línea impresa por un módulo" in logs
+    assert nucleo.consola.file is not None and not isinstance(
+        nucleo.consola.file, tareas._SalidaTarea
+    )
+
+
+def test_tarea_con_error_queda_en_falla_y_cierra_pasos():
+    def falla(t):
+        t.paso("x", "X")
+        raise RuntimeError("se cayó")
+
+    t = tareas.esperar(tareas.lanzar("falla", "Falla", falla))
+    assert t.estado == "falla" and "se cayó" in t.error and t.pasos[0]["estado"] == "falla"
+
+
+def test_pausa_y_continuar():
+    def con_pausa(t):
+        t.pausa("Mira el NOC")
+        return "siguió"
+
+    t = tareas.lanzar("pausa", "Pausa", con_pausa)
+    limite = time.time() + 5
+    while not t.esperando and time.time() < limite:
+        time.sleep(0.02)
+    assert t.esperando == "Mira el NOC"
+    t.continuar()
+    assert tareas.esperar(t).resultado == "siguió"
+
+
+def test_cancelar_detiene_en_el_siguiente_paso():
+    def larga(t):
+        t.pausa("espera")
+        t.paso("despues", "No debería llegar")
+
+    t = tareas.lanzar("cancelar", "Cancelar", larga)
+    limite = time.time() + 5
+    while not t.esperando and time.time() < limite:
+        time.sleep(0.02)
+    t.cancelar()
+    assert tareas.esperar(t).estado == "cancelada"
+    assert not any(p["clave"] == "despues" for p in t.pasos)
+
+
+def test_sse_entrega_los_eventos_y_termina():
+    t = tareas.esperar(tareas.lanzar("sse", "SSE", lambda t: t.paso("p", "P", "ok")))
+    texto = "".join(tareas.sse(t))
+    assert '"tipo": "paso"' in texto and '"tipo": "fin"' in texto
+
+
+# ------------------------------------------------------------------ Git
+
+
+@pytest.mark.parametrize(
+    "mensaje",
+    ["docs: mensaje al equipo", "feat(consola): consola web", "fix(auditoria)!: corrige MRK-09"],
+)
+def test_mensaje_convencional_valido(mensaje):
+    acciones.validar_mensaje_commit(mensaje)
+
+
+@pytest.mark.parametrize(
+    "mensaje, motivo",
+    [
+        ("actualizo cosas", "Conventional"),
+        ("docs: algo\n\nCo-authored-by: Claude <noreply@anthropic.com>", "IA"),
+        ("feat: x\n\nGenerated with Claude Code", "IA"),
+        ("docs: " + "x" * 120, "100"),
+    ],
+)
+def test_mensaje_invalido(mensaje, motivo):
+    with pytest.raises(GuardaError, match=motivo):
+        acciones.validar_mensaje_commit(mensaje)
+
+
+def test_commit_no_se_prepara_en_main(monkeypatch):
+    monkeypatch.setattr(acciones, "_rama", lambda s: "main")
+    with pytest.raises(GuardaError, match="main"):
+        acciones.plan_commit(acciones.Sesion(dict(CONFIG)), ["a.py"], "docs: x")
+
+
+def test_commit_rechaza_archivos_sensibles_y_ajenos(monkeypatch):
+    monkeypatch.setattr(acciones, "_rama", lambda s: "r4/giovanni")
+    monkeypatch.setattr(
+        acciones, "estado_git", lambda s: {"cambios": [{"ruta": ".env"}, {"ruta": "a.py"}]}
+    )
+    sesion = acciones.Sesion(dict(CONFIG))
+    with pytest.raises(GuardaError, match="sensibles"):
+        acciones.plan_commit(sesion, [".env"], "chore: x")
+    with pytest.raises(GuardaError, match="lista de cambios"):
+        acciones.plan_commit(sesion, ["otro.py"], "chore: x")
+
+
+def test_ec2_prd_no_se_toca_desde_la_consola(monkeypatch):
+    sesion = acciones.Sesion(dict(CONFIG))
+    sesion.arn = "arn:aws:iam::1:user/Giovanni"
+    with pytest.raises(GuardaError, match="PRD"):
+        acciones.plan_ec2(sesion, "PRD", "apagar")
+
+
+def test_drift_no_corre_en_prd():
+    sesion = acciones.Sesion(dict(CONFIG))
+    sesion.entorno = "PRD"
+    with pytest.raises(GuardaError, match="QA"):
+        acciones.plan_drift(sesion, ["QA-FW-01"], True, False)
+
+
+# ------------------------------------------------------------------ página
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js no instalado")
+def test_app_js_sin_errores_de_sintaxis():
+    js = Path(__file__).resolve().parents[1] / "web" / "static" / "app.js"
+    r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stderr

@@ -74,6 +74,15 @@ def verificar_org(carpeta: Path, org_id: str) -> str | None:
 
 def leer_fallas(carpeta: Path) -> dict[tuple[str, str], dict[str, str]]:
     """Fallas de una corrida (clave: id del hallazgo + equipo)."""
+    return leer_estados(carpeta, ("falla",))
+
+
+def leer_mitigados(carpeta: Path) -> dict[tuple[str, str], dict[str, str]]:
+    """Hallazgos que dejaron de ser falla sin corregirse: compensados o riesgos aceptados."""
+    return leer_estados(carpeta, ("compensado", "riesgo_aceptado"))
+
+
+def leer_estados(carpeta: Path, estados: tuple[str, ...]) -> dict[tuple[str, str], dict[str, str]]:
     ruta = carpeta / "correcciones.csv"
     if not ruta.exists():
         return {}
@@ -84,7 +93,7 @@ def leer_fallas(carpeta: Path) -> dict[tuple[str, str], dict[str, str]]:
     return {
         (r["id"], "Meraki" if r.get("componente") == "meraki" else r["equipo"]): r
         for r in filas
-        if r.get("estado") == "falla"
+        if r.get("estado") in estados
     }
 
 
@@ -124,15 +133,29 @@ def solo(
 
 
 def comparar(
-    antes: dict[tuple[str, str], dict[str, str]], ahora: dict[tuple[str, str], dict[str, str]]
+    antes: dict[tuple[str, str], dict[str, str]],
+    ahora: dict[tuple[str, str], dict[str, str]],
+    mitigados: dict[tuple[str, str], dict[str, str]] | None = None,
 ) -> dict[str, list[dict[str, str]]]:
     """Clasifica las fallas: corregido (estaba y ya no), sigue (en ambas) y nuevo.
 
+    Una falla que pasó a compensada o a riesgo aceptado no está corregida (el riesgo sigue,
+    reducido o asumido): va en su propia lista, con la fila de la corrida actual.
     Pasar solo los componentes auditados en ambas corridas (ver `solo`): si no, todo lo que la
     corrida anterior no revisó aparecería como "nuevo".
     """
+    mitigados = mitigados or {}
+    salieron = sorted(antes.keys() - ahora.keys())
     return {
-        "corregido": [antes[k] for k in sorted(antes.keys() - ahora.keys())],
+        "corregido": [antes[k] for k in salieron if k not in mitigados],
+        "compensado": [
+            mitigados[k] for k in salieron if mitigados.get(k, {}).get("estado") == "compensado"
+        ],
+        "aceptado": [
+            mitigados[k]
+            for k in salieron
+            if mitigados.get(k, {}).get("estado") == "riesgo_aceptado"
+        ],
         "sigue": [ahora[k] for k in sorted(antes.keys() & ahora.keys())],
         "nuevo": [ahora[k] for k in sorted(ahora.keys() - antes.keys())],
     }
@@ -156,6 +179,8 @@ def mostrar_comparacion(
     consola.print(t)
     consola.print(
         f"[green]Corregidas desde la corrida anterior: {len(comp['corregido'])}[/] · "
+        f"compensadas: {len(comp.get('compensado', []))} · "
+        f"aceptadas: {len(comp.get('aceptado', []))} · "
         f"[yellow]siguen: {len(comp['sigue'])}[/] · [red]nuevas: {len(comp['nuevo'])}[/]"
     )
     por_resp = Counter(r["responsable"] for r in ahora.values())
@@ -191,11 +216,19 @@ def resumen_md(
         + (", ".join(f"{s} {conteo[s]}" for s in SEVERIDADES if conteo[s]) or "ninguna"),
         "",
     ]
-    for clave, titulo in (("corregido", "Corregido"), ("sigue", "Sigue"), ("nuevo", "Nuevo")):
-        lineas += [f"## {titulo} ({len(comp[clave])})", ""]
+    secciones = (
+        ("corregido", "Corregido"),
+        ("compensado", "Compensado (sin corregir: queda un riesgo residual)"),
+        ("aceptado", "Pasó a riesgo aceptado (sin corregir: riesgo asumido)"),
+        ("sigue", "Sigue"),
+        ("nuevo", "Nuevo"),
+    )
+    for clave, titulo in secciones:
+        filas = comp.get(clave, [])
+        lineas += [f"## {titulo} ({len(filas)})", ""]
         lineas += [
             f"- {r['id']} · {r['equipo']} · {r['titulo']} · {r['severidad']} · {r['responsable']}"
-            for r in comp[clave]
+            for r in filas
         ] or ["- (nada)"]
         lineas.append("")
     ruta = carpeta / "comparacion.md"

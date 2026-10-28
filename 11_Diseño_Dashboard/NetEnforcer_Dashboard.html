@@ -2203,6 +2203,14 @@
       el('div', {class:'np-actions'}, [el('button', {class:'btn btn-sm', onclick:() => { refreshAll(); }}, [ICONS.refresh(), 'Actualizar'])]),
     ]);
 
+    // Sin respuesta de /api/topology no se dibuja nada: nunca el diseño fijo ni un dibujo inventado.
+    if (!t) {
+      const msg = live.error ? 'Sin conexión: no hay datos que mostrar' : 'Cargando la topología...';
+      return el('div', {}, [
+        el('section', {class:'np'}, [top, el('div', {class:'np-body no-side', role:'status', style:'min-height:320px; display:flex; align-items:center; justify-content:center; color:var(--text-faint); font-size:15px'}, [msg]), renderHistory()]),
+      ]);
+    }
+
     const svg = buildTopoSvg(links);
     topoTipEl = el('div', {class:'ttip'});
     const layerBtn = (key, label) => el('button', {type:'button', 'aria-pressed': state.topoLayers[key] ? 'true' : 'false', onclick:e => {
