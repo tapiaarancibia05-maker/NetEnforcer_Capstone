@@ -2433,6 +2433,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   esas reglas como drift residual tras un boot limpio.
 - **Archivos:** `04_Source_of_Truth/fw1/fw1.rules` (rama `qa/sot`); bitácora.
 
+### 2026-10-28 — Mensajes equipo: QA listo + luz verde auditoría R4
+- **Fase:** coordinación / planificacion
+- **Qué:** Buzones actualizados tras baseline QA (lab-boot pidfile, SoT fw1
+  db-sot, sandbox ON, pipeline sin drift). Msg 14 Constanza, Msg 16 Isidora,
+  Msg 10 Giovanni (puede iniciar auditorías), Msg 17 Cristian (checklist).
+- **Por qué:** Giovanni necesita luz verde explícita; el resto del equipo debe
+  saber que sandbox queda provisionada y no apagarla a mitad de auditoría.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4,Cristian_R2}.md`;
+  bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

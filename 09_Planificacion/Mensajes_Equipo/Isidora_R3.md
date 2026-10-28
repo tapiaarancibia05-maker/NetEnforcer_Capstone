@@ -934,3 +934,45 @@ Saludos,
 ---
 
 *Fin del mensaje 15.*
+
+---
+
+## Mensaje 16 — QA en baseline limpio (tarde 28/10) para demos / auditoría
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (tarde) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Sandbox ON, pipeline sin drift; Gio audita |
+
+### Hola Isidora
+
+Estado del NOC QA esta tarde:
+
+1. **Inventario en sync** — pipeline `any_drift = false` (FRR, fw1/fwa/fwb,
+   Meraki, accesos). Buen momento para capturas / demo sin ruido de drift.
+2. **Sandbox encendida** — Giovanni inicia auditorías; no asumas que la
+   apagamos al cerrar R2.
+3. **UI sin cambios nuevos hoy** — siguen vigentes Msg 14–15: chips AP
+   ONLINE/OFFLINE, Rollback Meraki en hijos `meraki-<serial>`, POST más lento
+   por pipeline global post-rollback.
+4. **Git** — `main` trae PR #27 (flujo Git) y #28 (lab-boot pidfile). Tras
+   `git pull`, el HTML de diseño sigue necesitando `merge-dashboard-actions.py`
+   si publicas desde el monolito.
+
+### Para ti
+
+- Si vas a tocar CSS/JS del dashboard en sandbox mientras Gio audita, avísanos
+  (mejor en ventana aparte o solo lectura).
+- Pendiente opcional UI: listar `change_control_events` en Bitácora (API de
+  lectura aún no expuesta).
+
+*(Trabajas en VS Code: este archivo es tu buzón tras `git pull`.)*
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 16.*

@@ -759,3 +759,41 @@ Saludos,
 ---
 
 *Fin del mensaje 13.*
+
+---
+
+## Mensaje 14 — QA estable (tarde 28/10): lab-boot + SoT fw1; sandbox ON
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 (tarde) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Sandbox provisionada para auditoría; no tocar PRD |
+
+### Hola Constanza
+
+Actualización de la tarde (después del Msg 13):
+
+1. **Cold boot arreglado** — el lab-boot ya no tumba FRR por pid-lock
+   (`pgrep` → pidfile `/var/run/frr/<daemon>.pid`). Código en `main` (PR #28).
+2. **SoT QA `fw1`** — se incorporaron en `qa/sot` las reglas FORWARD a
+   **db-sot** (TCP 5432 por eth5). Tras sync: **cero drift** en todo el lab.
+3. **`netenforcer-sandbox` quedó encendida y provisionada** para que Giovanni
+   audite. No apagues hasta que él cierre (o coordinemos).
+4. **`netenforcer-lab` (PRD)** — no tocar; sigue el acuerdo QA activo.
+
+### Para ti (infra)
+
+- Si redeployas clab en sandbox, el boot HA con db-sot + iptables fw1 ya está
+  alineado con la SoT; no hace falta parchear a mano las 3 reglas 5432.
+- Experimentos de UI/topología: preferible cuando Gio no esté midiendo; avísame
+  si necesitas ventana.
+- Al terminar la tanda de auditoría: apagar sandbox (y lab si estuvo on).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 14.*
