@@ -1,0 +1,28 @@
+---
+description: Flujo Git del equipo NetEnforcer (obligatorio)
+alwaysApply: true
+---
+
+# Flujo Git del equipo
+
+- NUNCA hacer commit ni push directo a `main`. Trabajar en una rama propia
+  (`r2/cristian` o `r2/<tema>`) y entrar a `main` SOLO por Pull Request.
+- NUNCA reescribir historia publicada: prohibido `git push --force` /
+  `--force-with-lease`, `git rebase`, `git commit --amend`, `git filter-repo` /
+  `filter-branch` sobre commits ya subidos, en cualquier rama compartida
+  (`main`, `qa/sot`).
+- `qa/sot` es la SoT de QA: solo commits nuevos encima (nunca force push).
+- Antes de cualquier push: `git status` y `git log origin/<rama>..HEAD` para
+  mostrar qué se sube, y pedir confirmación explícita al usuario.
+- Sin atribución de IA en commits ni PR (ver `no-cursor-coauthor.mdc`).
+- Si una operación requiere forzar o tocar `main` directamente, DETENERSE y
+  preguntar.
+
+## R2 — Cristian (este repo)
+
+- Ramas preferidas: `r2/<tema-corto>` (ej. `r2/git-flujo-regla`,
+  `r2/meraki-rollback`).
+- Commits ya en `main` (sesiones anteriores) **no se reescriben**; el flujo
+  PR aplica de aquí en adelante.
+- Protecciones de GitHub en `main` (PR obligatoria, sin force) = pendiente
+  GH-01 / Giovanni; la regla del asistente vale igual sin ellas.
