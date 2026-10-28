@@ -2405,6 +2405,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `deploy-lab-merged-ec2.sh`, `lab-boot-redeploy-ec2.sh`,
   `fix-merged-lab-ec2.sh`; bitácora.
 
+### 2026-10-28 — Regla Cursor: flujo Git por PR (sin push a main)
+- **Fase:** proceso / equipo
+- **Qué:** `.cursor/rules/git-flujo-equipo.mdc` (`alwaysApply`): ramas
+  `r2/<tema>`, entrada a `main` solo por PR; prohibido force/rebase/amend sobre
+  historia publicada; confirmación antes de push; alinea con `no-cursor-coauthor`.
+- **Por qué:** formalizar el acuerdo del equipo (GH-01 / Msg Giovanni) y dejar
+  de empujar directo a `main` como en cierres QA recientes.
+- **Archivos:** `.cursor/rules/git-flujo-equipo.mdc`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
