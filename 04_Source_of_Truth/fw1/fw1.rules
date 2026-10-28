@@ -1,5 +1,6 @@
 # Source of Truth — fw1 (iptables filter)
 # Promovido ticket=QA-BASELINE-20261027 at=2026-10-27T23:12:17Z
+# Actualizado 2026-10-28: FORWARD db-sot (eth5/TCP 5432) alineado con lab boot HA
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
 
 *filter
@@ -24,6 +25,10 @@
 -A FORWARD -s 10.3.0.0/16 -d 10.2.30.10/32 -i eth2 -o eth3 -p udp -m multiport --dports 1812,1813 -j ACCEPT
 -A FORWARD -s 10.2.20.0/24 -d 10.2.40.10/32 -i eth2 -o eth4 -p udp -m udp --dport 514 -j ACCEPT
 -A FORWARD -s 10.3.0.0/16 -d 10.2.40.10/32 -i eth2 -o eth4 -p udp -m udp --dport 514 -j ACCEPT
+# Historial promote SoT (db-sot detrás de fw1 eth5): núcleo/perímetro → Postgres TCP/5432
+-A FORWARD -s 10.2.20.0/24 -d 10.2.50.10/32 -i eth2 -o eth5 -p tcp --dport 5432 -j ACCEPT
+-A FORWARD -s 10.3.0.0/16 -d 10.2.50.10/32 -i eth2 -o eth5 -p tcp --dport 5432 -j ACCEPT
+-A FORWARD -i eth5 -o eth2 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 -A FORWARD -j LOG_DROP
 -A OUTPUT -o lo -j ACCEPT
 -A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
