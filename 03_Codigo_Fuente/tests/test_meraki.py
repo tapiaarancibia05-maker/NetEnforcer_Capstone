@@ -434,6 +434,7 @@ def test_collect_snapshot_filtra_por_organization_id() -> None:
                 _Response([])
             ],
             f"{base}/organizations/222/devices": [_Response([])],
+            f"{base}/organizations/222/devices/statuses": [_Response([])],
             f"{base}/organizations/222/appliance/vpn/thirdPartyVPNPeers": [
                 _Response({"peers": []})
             ],

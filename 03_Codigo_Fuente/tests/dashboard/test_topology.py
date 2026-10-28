@@ -82,9 +82,11 @@ def test_build_topology_with_mocks(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(topo, "_dataplane_ping_ok", lambda: True)
 
     result = topo.build_topology(settings)
-    assert len(result["nodes"]) == 12
-    assert len(result["links"]) == 13
-    assert result["summary"]["linksUp"] == 13
+    # 12 equipos del lab + db-sot (historial de la SoT detrás de fw1).
+    assert len(result["nodes"]) == 13
+    assert any(n["id"] == "db-sot" for n in result["nodes"])
+    assert len(result["links"]) == 14
+    assert result["summary"]["linksUp"] == 14
     assert result["vpn"]["established"] is True
     assert result["dataplane"]["host1ToHost2"] is True
     meraki = next(n for n in result["nodes"] if n["id"] == "meraki")
@@ -343,9 +345,7 @@ def test_load_dynamic_meraki_nodes_usa_lldp(tmp_path: Path) -> None:
         ),
         encoding="utf-8",
     )
-    nodes, links = topo._load_dynamic_meraki_nodes(
-        meraki / "latest.txt", meraki / "latest.json"
-    )
+    nodes, links = topo._load_dynamic_meraki_nodes(meraki / "latest.txt", meraki / "latest.json")
     ids = {n["id"] for n in nodes}
     assert ids == {
         "meraki-q2jn-aaaa-aaaa",

@@ -118,7 +118,7 @@ def _apply_frr_sot(host_id: str, sot_path: Path) -> None:
                 "vtysh -b; "
                 f"{cleanup}; "
                 "for i in /sys/class/net/eth*; do "
-                "n=$(basename \"$i\"); ip link set \"$n\" up 2>/dev/null || true; done; "
+                'n=$(basename "$i"); ip link set "$n" up 2>/dev/null || true; done; '
                 "echo OK",
             ],
         )

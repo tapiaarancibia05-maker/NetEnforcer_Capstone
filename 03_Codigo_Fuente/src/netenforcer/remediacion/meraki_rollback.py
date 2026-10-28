@@ -18,7 +18,7 @@ from netenforcer.diff_engine.meraki_devices import (
     parse_meraki_devices,
 )
 from netenforcer.diff_engine.normalize import normalize_config
-from netenforcer.extractor.meraki import MerakiApiError, MerakiDashboard
+from netenforcer.extractor.meraki import MerakiDashboard
 
 logger = logging.getLogger(__name__)
 
@@ -163,9 +163,7 @@ def plan_switch_port_rollbacks(
         d.name: d.serial.upper() for d in parse_meraki_devices(running_lines + sot_lines)
     }
     if serial is not None:
-        device_name = _name_for_serial(running_lines, serial) or _name_for_serial(
-            sot_lines, serial
-        )
+        device_name = _name_for_serial(running_lines, serial) or _name_for_serial(sot_lines, serial)
         if device_name is None:
             raise ValueError(f"Serial {serial} no aparece en SoT/extract Meraki")
         serial_by_name[device_name] = serial.upper()
@@ -179,9 +177,7 @@ def plan_switch_port_rollbacks(
             continue
         device_serial = serial_by_name.get(desired.device_name)
         if not device_serial:
-            raise ValueError(
-                f"No hay serial para el switch '{desired.device_name}' en el extract"
-            )
+            raise ValueError(f"No hay serial para el switch '{desired.device_name}' en el extract")
         planned.append((device_serial, desired))
     return planned
 

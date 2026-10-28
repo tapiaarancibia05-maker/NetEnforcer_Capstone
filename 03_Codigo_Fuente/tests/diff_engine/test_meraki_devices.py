@@ -117,10 +117,13 @@ def test_proyeccion_por_equipo_incluye_red_y_excluye_puertos_ajenos() -> None:
         "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA",
         "vlan 10",
     ]
-    assert new_devices_vs_sot(
-        ["device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA"],
-        [
-            "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA",
-            "device AP1 model MR42 serial Q2XX-AP01-AP01",
-        ],
-    ) == []
+    assert (
+        new_devices_vs_sot(
+            ["device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA"],
+            [
+                "device MX PRIMARY model MX100 serial Q2JN-AAAA-AAAA",
+                "device AP1 model MR42 serial Q2XX-AP01-AP01",
+            ],
+        )
+        == []
+    )

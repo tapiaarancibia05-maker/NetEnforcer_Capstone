@@ -71,9 +71,7 @@ def test_plan_restores_only_diverged_port_for_serial() -> None:
             "allowed 40,50,100 stp-guard bpdu guard name SCL02-AP"
         ),
     ]
-    planned = plan_switch_port_rollbacks(
-        sot, running, serial="Q2DX-XLMJ-7GGD"
-    )
+    planned = plan_switch_port_rollbacks(sot, running, serial="Q2DX-XLMJ-7GGD")
     assert len(planned) == 1
     serial, desired = planned[0]
     assert serial == "Q2DX-XLMJ-7GGD"

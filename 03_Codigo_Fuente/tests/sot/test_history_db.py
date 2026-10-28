@@ -92,9 +92,7 @@ def test_list_empty_without_dsn() -> None:
 
 
 def test_diff_summary_from_reviewed() -> None:
-    count, text = diff_summary_from_reviewed(
-        {"remove": [" shutdown"], "restore": [" no shutdown"]}
-    )
+    count, text = diff_summary_from_reviewed({"remove": [" shutdown"], "restore": [" no shutdown"]})
     assert count == 2
     assert "removed: shutdown" in text
     assert "added: no shutdown" in text

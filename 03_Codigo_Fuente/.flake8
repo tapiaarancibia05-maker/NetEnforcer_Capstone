@@ -1,0 +1,4 @@
+[flake8]
+max-line-length = 100
+# E203 choca con Black en los cortes de listas (x[a :]); recomendado por Black.
+extend-ignore = E203

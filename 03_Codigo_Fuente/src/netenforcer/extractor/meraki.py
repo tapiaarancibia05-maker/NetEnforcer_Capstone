@@ -460,11 +460,7 @@ def collect_snapshot(
         )
         # Topología L2 (LLDP): no entra al diff de config (_config_view la ignora).
         net_ids = sorted(
-            {
-                str(device.get("networkId"))
-                for device in devices
-                if device.get("networkId")
-            }
+            {str(device.get("networkId")) for device in devices if device.get("networkId")}
         )
         link_layers: list[dict[str, Any]] = []
         for net_id in net_ids:
@@ -483,9 +479,7 @@ def collect_snapshot(
                         "name": device.get("name"),
                         "networkId": device.get("networkId"),
                         "firmware": device.get("firmware"),
-                        "status": status_by_serial.get(
-                            str(device.get("serial") or "").upper(), ""
-                        ),
+                        "status": status_by_serial.get(str(device.get("serial") or "").upper(), ""),
                     }
                     for device in devices
                 ],
