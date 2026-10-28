@@ -2210,6 +2210,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`; bitácora.
 - **Notas:** `r4/giovanni` se alineó con la historia nueva (respaldo local en
   `Local_NoGit/R4/respaldos/`) y se sube con `--force-with-lease` por única vez, solo en esa rama.
+
+### 2026-10-27 — Boot QA: topología siempre con db-sot (fw1:eth5)
+- **Fase:** 2/5 — Lab + UI
+- **Qué:** `lab-boot-redeploy-ec2.sh` re-copia `propuesta_ha/lab.clab.yml`
+  (con `db-sot`) a `lab.clab.yml` / `.ha2` en cada arranque; crea volumen
+  `db-sot/data`. Dashboard: nodo/enlace fijos (`topology_service` + `HA_LAYOUT`,
+  subred `10.2.50.0/24`).
+- **Por qué:** el módulo AAA debe iniciarse siempre como en el diagrama
+  (host-aaa, fw1, db-sot, radius, syslog, sw-transito-aaa).
+- **Archivos:** `lab-boot-redeploy-ec2.sh`, `deploy-lab-merged-ec2.sh`,
+  `topology_service.py`, `NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** Commit `1e14af2`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
