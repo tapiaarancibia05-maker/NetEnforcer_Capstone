@@ -2476,6 +2476,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** el expediente ya se escribe en db-sot y no se consume en el NOC.
 - **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `Cristian_R2.md`; bitácora.
 
+### 2026-10-28 — Cierre hallazgos auditoría R2 (lote 1)
+- **Fase:** 7 / seguridad + cuenta AWS
+- **Qué:** Plan en `09_Planificacion/Auditoria/2026-10-28_Plan_Cierre_R2.md`.
+  SYS-02 evidenciado (logrotate 90d `netenforcer-syslog`, FP de nombre).
+  RAD-01: rotación `NE_RADIUS_SECRET` en sandbox + sin `testing123` activo;
+  deploy/fix cargan secretos.env y sustituyen el default. AWS-01: SG lab
+  IPsec solo MX, sin HTTP 80 abierto al mundo. AWS-04 Flow Logs ACTIVE,
+  AWS-07 password policy IAM, AWS-12 budget mensual. Repo: CODEOWNERS +
+  `.secrets.baseline` en rama `r2/audit-cierre-2026-10-28`.
+- **Por qué:** respuesta al informe QA 2026-10-28 de Giovanni (ítems R2).
+- **Archivos:** `CODEOWNERS`, `.secrets.baseline`, `deploy-lab-merged-ec2.sh`,
+  `fix-merged-lab-ec2.sh`, plan Auditoria, bitácora; cambios AWS en cuenta
+  (no Git).
+- **Notas:** pendiente email en Budgets 40/80 %; MFA/GH-01/keys/GuardDuty;
+  repetir RAD-01 en lab canónico al encenderlo. No push aún.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

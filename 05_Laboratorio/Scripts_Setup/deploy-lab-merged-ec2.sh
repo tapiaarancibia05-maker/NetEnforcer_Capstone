@@ -194,6 +194,15 @@ sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
 sed -i '/authorize\.lab/d' /tmp/authorize
 echo '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
 echo '$INCLUDE authorize.lab' >> /tmp/authorize
+# RAD-01: reemplazar secreto de fábrica del localhost (testing123).
+if [ -z "${NE_RADIUS_SECRET:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
+  # shellcheck disable=SC1091
+  NE_RADIUS_SECRET="$(grep -E '^NE_RADIUS_SECRET=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
+  export NE_RADIUS_SECRET
+fi
+if [ -n "${NE_RADIUS_SECRET:-}" ]; then
+  sed -i "s/testing123/${NE_RADIUS_SECRET}/g" /tmp/clients.conf
+fi
 docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
 docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
 docker restart "${RAD}"

@@ -465,3 +465,46 @@ Saludos,
 ---
 
 *Fin del mensaje 10.*
+
+---
+
+## Mensaje 11 — Cierre lote 1 hallazgos R2 (auditoría 2026-10-28)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | SYS-02 / RAD-01 / AWS-01·04·07·12 + CODEOWNERS / baseline en PR |
+
+### Hola Giovanni
+
+Empecé el cierre de mis ítems del informe QA `auditoria_2026-10-28`.
+
+### Ya aplicado (cuenta / sandbox)
+
+| ID | Resultado |
+|----|-----------|
+| SYS-02 | FP: existe `/etc/logrotate.d/netenforcer-syslog` con `rotate 90` |
+| RAD-01 | `testing123` activo = NONE en contenedor radius; secret solo en EC2 |
+| AWS-01 | SG lab: UDP 500/4500 solo al WAN MX; sin 80 a internet |
+| AWS-04 | Flow Logs `fl-0ea862831cc0f80ea` ACTIVE |
+| AWS-07 | Password policy IAM 14+ / complejidad / 90d |
+| AWS-12 | Budget `NetEnforcer-Creditos` 100 USD/mes (falta email alertas 40/80) |
+
+### En rama (aún sin merge)
+
+`r2/audit-cierre-2026-10-28`: `.github/CODEOWNERS`, `.secrets.baseline`,
+scripts deploy/fix con sustitución de `testing123`, plan en
+`09_Planificacion/Auditoria/2026-10-28_Plan_Cierre_R2.md`.
+
+### Sigue pendiente (equipo / dueño)
+
+MFA consola, rotación keys, GH-01 protección `main`, GuardDuty (créditos).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 11.*
