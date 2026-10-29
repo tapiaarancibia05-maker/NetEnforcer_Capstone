@@ -1334,3 +1334,68 @@ Saludos,
 ---
 
 *Fin del mensaje 19.*
+
+---
+
+## Mensaje 20 — Respuesta a tu Mensaje 11: lo verificado, GH-05 en el baseline y perfil «cursor»
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cierre lote 1: qué verifiqué, qué falta en GH-05, correos de presupuesto y un usuario por persona |
+
+### Hola Cristian
+
+Gracias por responder tan rápido y con plan de cierre. Revisé lo que cerraste contra los equipos
+reales (sin datos simulados). Va el detalle.
+
+### 1. Verificado
+
+| ID | Resultado de la verificación |
+|----|------------------------------|
+| **AWS-01** | ✅ El SG (Security Group, grupo de seguridad de AWS) de PRD ya no tiene reglas abiertas a todo Internet (CloudTrail confirma tus cambios de 20:05 a 20:39). Gracias. Ojo: por acuerdo del 22/10 el SG de QA, IPsec y el cifrado EBS son de R4; para no tocarlo los dos a la vez, avísame antes de tu próximo cambio en un SG. |
+| **SYS-02** | ✅ **Tenías razón: era falso positivo.** En el servidor está `/etc/logrotate.d/netenforcer-syslog` (diario, 90 días). La regla solo miraba dentro del contenedor; ya la corregí para que lea la rotación del servidor sobre la carpeta montada (va en mi próxima PR). |
+| RAD-01, AWS-04, AWS-07 | Los confirmo con la próxima auditoría (datos reales). |
+
+### 2. GH-05: el baseline oculta el positivo real (pendiente)
+
+En `.secrets.baseline` (PR #36) quedaron registradas como "conocidas" justo las dos líneas con la
+**contraseña real de Postgres**: `lab.clab.yml` (línea 112) y el README de db-sot (línea 24). Con
+eso el escáner deja de avisar, pero la contraseña **sigue en el repositorio**. El baseline es solo
+para **falsos** positivos (por ejemplo, las claves inventadas de `test_meraki.py`).
+
+1. Pasar la contraseña de Postgres a una variable de entorno (o al `.env` de la EC2, fuera de
+   Git) y dejar en el repo solo un marcador.
+2. **Cambiarla** en la EC2 de QA (la actual ya quedó en el historial de Git).
+3. Quitar del baseline esas dos entradas.
+4. **Cómo verificarlo:** `detect-secrets scan` no las encuentra sin baseline, y la próxima
+   auditoría ya no nombra `lab.clab.yml` ni el README de db-sot en GH-05.
+
+Te pido **no fusionar la PR #36 hasta quitar esas dos entradas** (el resto de la PR está bien).
+
+### 3. AWS-12: correos para la alerta de presupuesto
+
+Configura los avisos al **40 %** y al **80 %** de los USD 100 para `gi.borzone@duocuc.cl` y el
+**correo de Duoc de cada integrante** (Constanza, Isidora y tú).
+
+### 4. AWS-10 y AWS-11: un usuario por persona
+
+"Operar con el perfil `cursor`" mantiene el problema de AWS-11: una misma persona con dos
+identidades. Propuesta: trabajar con tu usuario `cristian` (con MFA), rotar su access key de más
+de 90 días y retirar «Cursor»; si «Cursor» se queda un tiempo, que tenga MFA y su uso quede
+documentado. Lo conversamos el 30/10 si prefieres.
+
+### 5. Regla 443 del SG de QA
+
+La regla temporal del dashboard de QA se mantiene abierta hasta terminar las pruebas previas a
+PRD, como máximo hasta el **02/12** (fin de los créditos de AWS, para no generar costos). Ya
+actualicé su descripción con esa fecha; no la cierres antes.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 20.*
