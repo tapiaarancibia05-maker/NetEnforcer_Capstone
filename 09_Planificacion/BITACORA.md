@@ -2575,6 +2575,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   mergeado con CI verde.
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Convención: hora Chile en chat, bitácora y mensajes
+- **Fase:** coordinación
+- **Qué:** Regla `.cursor/rules/hora-chile.mdc` (`America/Santiago`). Fechas y
+  horas nuevas siempre en Chile; al citar GitHub/AWS convertir desde UTC. No se
+  reescribe el historial antiguo.
+- **Por qué:** timestamps UTC (p. ej. merge 01:14 UTC) se leían como “otro día”.
+- **Archivos:** `hora-chile.mdc`, `prompt-maestro-y-bitacora.mdc`,
+  `Mensajes_Equipo/README.md`; bitácora.
+
 ### 2026-10-28 — Mensajes 11, 12 y 13 de R2 revisados; PR #36 aprobada por R4
 - **Fase:** coordinación / planificación (Scrum Master, R4)
 - **Qué:** mensajes 11, 12 y 13 de Cristian (respuesta a la auditoría QA, al Mensaje 20 y aviso de la PR #36 en `main`) revisados

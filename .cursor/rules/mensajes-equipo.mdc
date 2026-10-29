@@ -34,5 +34,6 @@ están en `Isidora_R3.md` para leerlos en el repo; no asumir asistente IA en su 
 
 - Añadir sección numerada en el archivo del destinatario (`Mensaje N — …`).
 - Incluir tabla con fecha, de, estado (`nuevo`), asunto.
+- **Fecha (y hora si aplica) en hora Chile** — ver `hora-chile.mdc`.
 - Registrar en `09_Planificacion/BITACORA.md`.
 - No incluir secretos (passwords, tokens, IPs sensibles).
