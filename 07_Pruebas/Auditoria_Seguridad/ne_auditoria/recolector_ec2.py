@@ -283,6 +283,28 @@ def eventos_meraki_syslog(c):
     return {"lineas": len(lineas), "horas_ultimo": horas_desde_ultimo(lineas)}
 
 
+PERIODOS = {"daily": 1, "weekly": 7, "monthly": 30, "yearly": 365}
+
+
+def retencion_logrotate(texto):
+    """Días que conserva una configuración de logrotate (rotate N × período)."""
+    m = re.search(r"^\s*rotate\s+(\d+)", texto, re.M)
+    periodo = next((p for p in PERIODOS if re.search(r"^\s*" + p + r"\b", texto, re.M)), "daily")
+    return (int(m.group(1)) if m else 0) * PERIODOS[periodo], periodo
+
+
+def logrotate_host(carpeta, base="/etc/logrotate.d"):
+    """Configuración de logrotate del host que rota `carpeta` (None si no hay)."""
+    if not carpeta or not os.path.isdir(base):
+        return None
+    for nombre in sorted(os.listdir(base)):
+        texto = leer(os.path.join(base, nombre)) or ""
+        if carpeta.rstrip("/") + "/" in texto:
+            dias, periodo = retencion_logrotate(texto)
+            return {"archivo": os.path.join(base, nombre), "dias": dias, "periodo": periodo}
+    return None
+
+
 def recolectar_syslog(c):
     conf = "/etc/syslog-ng/syslog-ng.conf"
     return {
@@ -317,6 +339,7 @@ def recolectar_contenedores():
         nodo = nombre.replace(PREFIJO_CLAB, "", 1) if nombre.startswith(PREFIJO_CLAB) else nombre
         tipo = tipo_contenedor(nodo, imagen)
         c = {"nombre": nombre, "nodo": nodo, "imagen": imagen, "tipo": tipo}
+        origen = {}  # destino → carpeta del host de cada montaje
         rc, ins = run(["docker", "inspect", nombre])
         if rc == 0:
             try:
@@ -326,6 +349,7 @@ def recolectar_contenedores():
                 c["red"] = hc.get("NetworkMode", "")
                 c["cap_add"] = hc.get("CapAdd") or []
                 c["montajes"] = [m.get("Destination", "") for m in info.get("Mounts", [])]
+                origen = {m.get("Destination"): m.get("Source") for m in info.get("Mounts", [])}
                 c["docker_sock"] = any(
                     "docker.sock" in (m.get("Source", "") or "") for m in info.get("Mounts", [])
                 )
@@ -342,6 +366,10 @@ def recolectar_contenedores():
         }.get(tipo)
         if detalle:
             c["detalle"] = detalle(nombre)
+        if tipo == "syslog" and c.get("detalle") is not None:
+            # Los registros viven en una carpeta del host montada en /var/log: su rotación se
+            # configura en el host (logrotate del contenedor no aplica a esa carpeta).
+            c["detalle"]["logrotate_host"] = logrotate_host(origen.get("/var/log"))
         lista.append(c)
     return {"lista": lista}
 

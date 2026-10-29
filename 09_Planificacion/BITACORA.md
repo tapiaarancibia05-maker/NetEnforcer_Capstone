@@ -2540,6 +2540,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   informe del 28-10.
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Auditoría: SYS-02 lee la rotación del servidor; respuesta a Cristian (Mensaje 20)
+- **Fase:** Fase 7 — Testing (auditorías de R4)
+- **Qué:** SYS-02 marcaba falla aunque la rotación de registros existe en el servidor
+  (`/etc/logrotate.d/netenforcer-syslog`, diaria, 90 días): la regla solo miraba dentro del
+  contenedor. Ahora el recolector lee la rotación del servidor sobre la carpeta montada en
+  `/var/log` y la regla exige 90 días o más. Mensaje 20 a Cristian: lo verificado de su cierre
+  (AWS-01, SYS-02), GH-05 pendiente (el `.secrets.baseline` de la PR #36 registra la contraseña
+  real de Postgres en vez de corregirla), correos de la alerta de presupuesto y un usuario IAM
+  por persona. La regla 443 del SG de QA queda hasta el 02/12 (fin de créditos de AWS).
+- **Por qué:** una auditoría que marca falsos positivos o acepta un baseline que oculta un
+  secreto real deja de ser evidencia confiable.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{recolector_ec2,reglas}.py`,
+  `tests/`; `Mensajes_Equipo/Cristian_R2.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

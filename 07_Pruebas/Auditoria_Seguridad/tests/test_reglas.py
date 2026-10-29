@@ -298,3 +298,27 @@ def test_mrk13_sin_datos_de_la_ec2(datos_lab):
     del datos_lab["ec2"]
     h = _por_id(evaluar(datos_lab))
     assert h["MRK-13"].estado == "falla" and "no verificable" in h["MRK-13"].evidencia
+
+
+def _syslog(datos):
+    return next(c for c in datos["ec2"]["contenedores"]["lista"] if c["tipo"] == "syslog")
+
+
+def test_sys02_acepta_la_rotacion_del_servidor(datos_lab):
+    _syslog(datos_lab)["detalle"]["logrotate_host"] = {
+        "archivo": "/etc/logrotate.d/netenforcer-syslog",
+        "dias": 90,
+        "periodo": "daily",
+    }
+    h = _por_id(evaluar(datos_lab))
+    assert h["SYS-02-syslog"].estado == "cumple" and "90 días" in h["SYS-02-syslog"].evidencia
+
+
+def test_sys02_retencion_corta_es_falla(datos_lab):
+    _syslog(datos_lab)["detalle"]["logrotate_host"] = {
+        "archivo": "x",
+        "dias": 7,
+        "periodo": "daily",
+    }
+    h = _por_id(evaluar(datos_lab))
+    assert h["SYS-02-syslog"].estado == "falla" and h["SYS-02-syslog"].severidad == "Media"

@@ -937,7 +937,33 @@ def reglas_syslog(nodo: str, det: dict, montajes: list[str]) -> list[Hallazgo]:
                 legal=[L21459],
             )
         )
-    if not det.get("logrotate"):
+    host = det.get("logrotate_host") or {}
+    if host and host.get("dias", 0) >= 90:
+        out.append(
+            _ok(
+                f"SYS-02-{nodo}",
+                "syslog",
+                nodo,
+                "Retención de registros",
+                f"Rotación en el servidor ({host.get('archivo')}): {host.get('dias')} días "
+                f"({host.get('periodo')}).",
+                **ref_ret,
+            )
+        )
+    elif host:
+        out.append(
+            _falla(
+                f"SYS-02-{nodo}",
+                "syslog",
+                nodo,
+                "Retención de registros bajo 90 días",
+                "Media",
+                f"Rotación en el servidor ({host.get('archivo')}): {host.get('dias')} días.",
+                "Subir la retención a 90 días o más (CIS 8.10).",
+                **ref_ret,
+            )
+        )
+    elif not det.get("logrotate"):
         out.append(
             _falla(
                 f"SYS-02-{nodo}",
