@@ -2636,6 +2636,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   como fallas abiertas sin justificación.
 - **Archivos:** `riesgos_aceptados.yaml`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Extractor Meraki: DHCP guard, storm y alertas (Msg 19 §6.3)
+- **Fase:** 3 / motor
+- **Qué:** `collect_snapshot` / `snapshot_to_text` leen y vuelcan
+  `switch/dhcpServerPolicy`, `switch/stormControl` y `alerts/settings`. Tests
+  actualizados. Msg 18 a Giovanni. SoT `qa/sot` pendiente de promote post-extract.
+- **Por qué:** sin esos recursos el dashboard no detecta drift de etapa C / alertas.
+- **Archivos:** `extractor/meraki.py`, `tests/test_meraki.py`,
+  `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

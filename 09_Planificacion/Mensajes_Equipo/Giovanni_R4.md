@@ -771,3 +771,42 @@ Saludos,
 ---
 
 *Fin del mensaje 17.*
+
+---
+
+## Mensaje 18 — Extractor Meraki: punto ciego cerrado (Msg 19 §6.3)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | dhcpServerPolicy + stormControl + alerts/settings en el motor |
+
+### Hola Giovanni
+
+Respondí tu **Msg 19 §6.3**: lo hago yo en el extractor (no hace falta que armes la PR).
+
+### Qué entra al snapshot / texto comparable
+
+| API | Líneas en el volcado |
+|-----|----------------------|
+| `/networks/{id}/switch/dhcpServerPolicy` | `switch-dhcp-guard policy|allow-server|block-server|alert-email` |
+| `/networks/{id}/switch/stormControl` | `switch-storm broadcast|multicast|unknown-unicast` |
+| `/networks/{id}/alerts/settings` | `alert <type> enabled|disabled` |
+
+Pruebas unitarias actualizadas en `tests/test_meraki.py`.
+
+### SoT / etapa C
+
+Al correr el extract contra el sitio, esas líneas aparecerán como **drift** hasta
+promoverlas a `qa/sot` (o aplicar antes tu etapa C y luego promover). No toqué
+`qa/sot` en esta PR a propósito: primero merge del motor, después promote con
+valores reales del Dashboard.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 18.*

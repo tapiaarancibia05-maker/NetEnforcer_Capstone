@@ -509,6 +509,23 @@ class _ClienteSitio:
                 "rstpEnabled": True,
                 "stpBridgePriority": [{"switches": ["MS-1"], "stpPriority": 4096}],
             },
+            "/networks/N/switch/dhcpServerPolicy": {
+                "defaultPolicy": "block",
+                "allowedServers": ["aa:bb:cc:dd:ee:01", "AA:BB:CC:DD:EE:02"],
+                "blockedServers": [],
+                "alerts": {"email": {"enabled": True}},
+            },
+            "/networks/N/switch/stormControl": {
+                "broadcastThreshold": 30,
+                "multicastThreshold": 30,
+                "unknownUnicastThreshold": 30,
+            },
+            "/networks/N/alerts/settings": {
+                "alerts": [
+                    {"type": "settingsChanged", "enabled": True},
+                    {"type": "applianceDown", "enabled": False, "filters": {"timeout": 60}},
+                ]
+            },
             "/devices/MS-1/switch/ports": [
                 {
                     "portId": "11",
@@ -546,16 +563,29 @@ def test_snapshot_incluye_l7_puertos_del_mx_y_de_los_switches() -> None:
     assert texto.index("mx-port 3 enabled") < texto.index("mx-port 4 disabled")
     assert "switch-stp rstp enabled" in texto
     assert "switch-stp priority Perimetral 1 4096" in texto
+    assert "switch-dhcp-guard policy block" in texto
+    assert "switch-dhcp-guard allow-server aa:bb:cc:dd:ee:01" in texto
+    assert "switch-dhcp-guard allow-server aa:bb:cc:dd:ee:02" in texto
+    assert "switch-dhcp-guard alert-email enabled" in texto
+    assert "switch-storm broadcast 30" in texto
+    assert "switch-storm multicast 30" in texto
+    assert "switch-storm unknown-unicast 30" in texto
+    assert "alert applianceDown disabled" in texto
+    assert "alert settingsChanged enabled" in texto
+    assert texto.index("alert applianceDown") < texto.index("alert settingsChanged")
     puerto_ap = (
         "switch-port Perimetral 1 2 enabled trunk vlan 100 voice None allowed 40,50,100 "
         "stp-guard bpdu guard name SCL01-AP"
     )
     assert puerto_ap in texto
     assert texto.index("switch-port Perimetral 1 2 ") < texto.index("switch-port Perimetral 1 11 ")
+    assert "/networks/N/switch/dhcpServerPolicy" in cliente.paths
+    assert "/networks/N/switch/stormControl" in cliente.paths
+    assert "/networks/N/alerts/settings" in cliente.paths
 
 
 def test_red_sin_switches_no_consulta_puertos() -> None:
-    """Una red solo con MX no pide STP ni puertos de switch."""
+    """Una red solo con MX no pide STP/DHCP/storm ni puertos; sí pide alertas."""
 
     class SoloMx(_ClienteSitio):
         def get(self, path: str) -> Any:
@@ -563,11 +593,19 @@ def test_red_sin_switches_no_consulta_puertos() -> None:
                 return [{"id": "N", "name": "Sitio", "productTypes": ["appliance"]}]
             return super().get(path)
 
+        def get_optional(self, path: str) -> Any:
+            if path == "/networks/N/alerts/settings":
+                self.paths.append(path)
+                return {"alerts": [{"type": "applianceDown", "enabled": True}]}
+            return super().get_optional(path)
+
     cliente = SoloMx()
     snap = collect_snapshot(cliente, organization_id="1")  # type: ignore[arg-type]
     texto = snapshot_to_text(snap)
     assert "switch-" not in texto
+    assert "alert applianceDown enabled" in texto
     assert not any("/switch/" in p for p in cliente.paths)
+    assert "/networks/N/alerts/settings" in cliente.paths
 
 
 def test_parse_link_layer_edges_extrae_seriales_y_puertos() -> None:
