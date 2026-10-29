@@ -25,6 +25,7 @@ from typing import Any
 from consola_r4 import (
     auditoria_formal,
     cierre,
+    ciclo,
     drift,
     inicio,
     linea_base,
@@ -1714,4 +1715,146 @@ def plan_drift(sesion: Sesion, ids: list[str], forzar: bool, pausar: bool) -> Pl
         "/root/drift/<id>-<fecha>/revertir.sh.",
         ejecutar_plan,
         datos={"escenarios": len(elegidos)},
+    )
+
+
+# ================================================================= 9 · ciclo del motor
+
+
+def _exigir_ec2_encendida(sesion: Sesion) -> None:
+    sesion.requiere_aws()
+    if preauditoria.estado_ec2(sesion.ctx) != "running":
+        raise GuardaError(
+            f"La EC2 de {sesion.entorno} está apagada: el pipeline y su cron viven ahí."
+        )
+
+
+def _ciclo_ssm(t: Tarea, sesion: Sesion, clave: str, texto: str, script: str) -> dict[str, Any]:
+    """Corre un script de `ciclo` por SSM como un paso de la tarea y devuelve sus CLAVE=valor."""
+    t.paso(clave, texto, "corriendo", sesion.ctx.ec2["nombre"])
+    estado, salida, errores = preauditoria.ssm_ejecutar(
+        sesion.ctx, script, 120, f"R4 ciclo del motor {sesion.entorno}"
+    )
+    datos = ciclo.leer(salida)
+    if estado != "Success" or "error" in datos:
+        t.paso(clave, texto, "falla", datos.get("error") or errores[-300:] or estado)
+        raise RuntimeError(f"{texto}: {datos.get('error') or estado}")
+    return datos
+
+
+def _detalle_ciclo(datos: dict[str, Any]) -> str:
+    if datos.get("demo"):
+        return f"modo demo (cada 1 min) · vuelve solo: {datos.get('vuelve') or '—'}"
+    return "normal: " + (datos.get("linea") or "sin línea del pipeline en el cron")
+
+
+def tarea_ciclo_estado(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    _exigir_ec2_encendida(sesion)
+    datos = _ciclo_ssm(t, sesion, "estado", "Ciclo del pipeline", ciclo.script_estado())
+    t.paso(
+        "estado",
+        "Ciclo del pipeline",
+        "aviso" if datos.get("demo") else "ok",
+        _detalle_ciclo(datos),
+    )
+    return datos
+
+
+def plan_pipeline_ahora(sesion: Sesion) -> Plan:
+    _exigir_ec2_encendida(sesion)
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        datos = _ciclo_ssm(t, sesion, "pipeline", "Pipeline", ciclo.script_pipeline_ahora())
+        drift_hosts = datos.get("drift", [])
+        t.paso(
+            "pipeline",
+            "Pipeline",
+            "aviso" if drift_hosts else "ok",
+            f"{datos.get('segundos', '?')} s · {datos.get('equipos', '?')} equipos · drift: "
+            + (", ".join(drift_hosts) or "ninguno"),
+        )
+        registrar("pipeline ahora (web)", sesion.ctx, f"drift: {drift_hosts or 'ninguno'}")
+        return datos
+
+    return Plan(
+        "pipeline_ahora",
+        f"Correr el pipeline ahora en {sesion.entorno}",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        [
+            f"Una corrida del pipeline en {sesion.ctx.ec2['nombre']}, con el mismo candado (flock) "
+            "que el cron: si hay una corrida en curso, espera a que termine.",
+            "Extrae la configuración, la compara con la SoT y actualiza el NOC (≈10 s).",
+            "No cambia ninguna configuración ni el cron.",
+        ],
+        "No aplica: no cambia nada.",
+        ejecutar_plan,
+    )
+
+
+def plan_ciclo_demo(sesion: Sesion, minutos: int) -> Plan:
+    if minutos not in ciclo.MINUTOS_PERMITIDOS:
+        raise GuardaError(
+            f"Plazo no permitido: usa {', '.join(map(str, ciclo.MINUTOS_PERMITIDOS))}."
+        )
+    _exigir_ec2_encendida(sesion)
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        datos = _ciclo_ssm(t, sesion, "demo", "Modo demo", ciclo.script_demo_activar(minutos))
+        if not datos.get("demo"):
+            t.paso("demo", "Modo demo", "falla", "el cron no quedó en modo demo")
+            raise RuntimeError("El modo demo no quedó activo: revisa el cron en la EC2.")
+        t.paso(
+            "demo",
+            "Modo demo",
+            "aviso",
+            (datos.get("aviso", "") + " · ").lstrip(" ·") + _detalle_ciclo(datos),
+        )
+        registrar(f"ciclo demo {minutos} min (web)", sesion.ctx, datos.get("vuelve", ""))
+        return datos
+
+    return Plan(
+        "ciclo_demo",
+        f"Modo demo: pipeline cada 1 min por {minutos} min en {sesion.entorno}",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        [
+            f"Respalda {ciclo.CRON} en {ciclo.RESPALDO}.",
+            f"Programa la vuelta automática en {minutos} min (systemd-run, unidad {ciclo.UNIDAD}) "
+            "antes de tocar el cron.",
+            "Cambia el minuto de la línea del pipeline: */5 → * (cada minuto).",
+            "Mientras dure, la métrica de detección no es la del ciclo real de 5 min.",
+        ],
+        f"Automática a los {minutos} min, aunque la consola se cierre; o el botón «Volver al ciclo "
+        "normal».",
+        ejecutar_plan,
+        datos={"minutos": minutos},
+    )
+
+
+def plan_ciclo_volver(sesion: Sesion) -> Plan:
+    _exigir_ec2_encendida(sesion)
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        datos = _ciclo_ssm(
+            t, sesion, "volver", "Volver al ciclo normal", ciclo.script_demo_volver()
+        )
+        if datos.get("demo"):
+            t.paso("volver", "Volver al ciclo normal", "falla", "el modo demo sigue activo")
+            raise RuntimeError("El cron no volvió al original: revisa la EC2.")
+        t.paso("volver", "Volver al ciclo normal", "ok", _detalle_ciclo(datos))
+        registrar("ciclo normal (web)", sesion.ctx, datos.get("vuelta", ""))
+        return datos
+
+    return Plan(
+        "ciclo_volver",
+        f"Volver al ciclo normal del pipeline en {sesion.entorno}",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        [
+            f"Restaura {ciclo.CRON} desde el respaldo y cancela la vuelta programada.",
+            "Si el modo demo no estaba activo, no cambia nada.",
+        ],
+        "No aplica: es la reversión del modo demo.",
+        ejecutar_plan,
     )

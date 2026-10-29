@@ -231,6 +231,10 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             "Cierre: nota de sesión",
             lambda t, d: acciones.tarea_cierre_nota(t, sesion),
         ),
+        "ciclo_estado": (
+            "Ciclo del pipeline: estado",
+            lambda t, d: acciones.tarea_ciclo_estado(t, sesion),
+        ),
     }
 
     @app.post("/api/tareas/{nombre}")
@@ -294,6 +298,9 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
         "drift": lambda d: acciones.plan_drift(
             sesion, _cuerpo(d, "ids", list), bool(d.get("forzar", True)), bool(d.get("pausar"))
         ),
+        "pipeline_ahora": lambda d: acciones.plan_pipeline_ahora(sesion),
+        "ciclo_demo": lambda d: acciones.plan_ciclo_demo(sesion, _cuerpo(d, "minutos", int, 30)),
+        "ciclo_volver": lambda d: acciones.plan_ciclo_volver(sesion),
     }
 
     @app.post("/api/planes/ejecutar")
