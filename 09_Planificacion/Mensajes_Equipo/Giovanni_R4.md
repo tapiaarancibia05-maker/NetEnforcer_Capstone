@@ -586,3 +586,33 @@ Saludos,
 ---
 
 *Fin del mensaje 12.*
+
+---
+
+## Mensaje 13 — PR #36 ya fusionada en `main`
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Cierre lote 1 en `main` — PR #36 merged |
+
+### Hola Giovanni
+
+La **PR #36** ya está **fusionada** en `main` (merge `8d8d785`, CI en verde:
+lint + test 3.10/3.11).
+
+https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/36
+
+Queda en `main`: CODEOWNERS, `.secrets.baseline` (sin Postgres), GH-05
+(`${NE_POSTGRES_PASSWORD}`), scripts RAD-01, plan de cierre y los Msg 11/12.
+
+Cuando puedas, re-audita QA para cerrar GH-05 / CODEOWNERS en el informe.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 13.*
