@@ -1,5 +1,5 @@
 # Source of Truth — Meraki (promovido)
-# ticket=QA-BASELINE-20261027 at=2026-10-27T23:12:12Z
+# ticket=QA-MERAKI-BLINDSPOT-20261028 at=2026-10-29T02:08:02Z
 
 organization Net_EnforcerDuoc_2
 device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35
@@ -102,6 +102,13 @@ mx-port 11 disabled trunk vlan None allowed all
 switch-stp rstp enabled
 switch-stp priority Perimetral 1 4096
 switch-stp priority Perimetral 2 8192
+switch-dhcp-guard policy block
+switch-dhcp-guard allow-server ac:17:c8:a2:67:b0
+switch-dhcp-guard allow-server ac:17:c8:a2:6e:88
+switch-dhcp-guard alert-email enabled
+switch-storm broadcast 30
+switch-storm multicast 30
+switch-storm unknown-unicast 30
 switch-port Perimetral 1 1 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
 switch-port Perimetral 1 2 enabled trunk vlan 100 voice None allowed 40,50,100 stp-guard bpdu guard name SCL01-AP
 switch-port Perimetral 1 3 disabled trunk vlan 100 voice None allowed 40,50,100 stp-guard bpdu guard name SCL01-AP
@@ -158,6 +165,42 @@ switch-port Perimetral 2 25 disabled access vlan 999 voice None allowed all stp-
 switch-port Perimetral 2 26 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
 switch-port Perimetral 2 27 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
 switch-port Perimetral 2 28 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+alert ampMalwareBlocked disabled
+alert ampMalwareDetected enabled
+alert applianceDown enabled
+alert cellularUpDown disabled
+alert clientConnectivity disabled
+alert dhcp6naRenumber disabled
+alert dhcp6pdRenumber disabled
+alert dhcpNoLeases enabled
+alert failoverEvent enabled
+alert gatewayDown disabled
+alert gatewayToRepeater disabled
+alert highWirelessUsage disabled
+alert ip6Conflict disabled
+alert ipConflict enabled
+alert newDhcpServer enabled
+alert onboarding disabled
+alert portDown disabled
+alert portError disabled
+alert portSpeed disabled
+alert powerSupplyDown disabled
+alert prefixStarvation disabled
+alert repeaterDown disabled
+alert rogueAp disabled
+alert rogueDhcp enabled
+alert rpsBackup disabled
+alert settingsChanged enabled
+alert snr disabled
+alert switchCriticalTemperature disabled
+alert switchDown enabled
+alert udldError enabled
+alert uplinkIp6Conflict disabled
+alert usageAlert disabled
+alert vpnConnectivityChange enabled
+alert vrrp disabled
+alert weeklyPresence disabled
+alert weeklyUmbrella disabled
 vpn mode hub
  vpn subnet 10.10.66.0/24 use-vpn yes
  vpn subnet 10.40.10.0/24 use-vpn no
