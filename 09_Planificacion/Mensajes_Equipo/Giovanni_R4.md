@@ -735,3 +735,39 @@ Saludos,
 ---
 
 *Fin del mensaje 16.*
+
+---
+
+## Mensaje 17 — Riesgos aceptados AWS-06 / AWS-09 / AWS-11 (postura R2)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Documentados en `riesgos_aceptados.yaml` — GuardDuty, MFA Cursor, 2 usuarios IAM |
+
+### Hola Giovanni
+
+Dejé por escrito mi postura sobre hallazgos AWS del lab (no AFP UNO real):
+
+| ID | Postura R2 |
+|----|------------|
+| **AWS-06** GuardDuty | No se activa: es de pago / créditos. Compensa CloudTrail + Flow Logs. |
+| **AWS-09** MFA consola | No activo MFA en «Cursor» (conflicto con el flujo Cursor/CLI del lab). |
+| **AWS-11** dos usuarios | Mantengo `cristian` + `Cursor` (usos distintos, no cuenta compartida). Charla 30-10. |
+
+Archivo: `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`  
+(`aprobado_por: Cristian (R2)`, `revisar_antes: 2026-12-03`).
+
+**No** acepté como riesgo: GH-05 (ya corregido), AWS-10 (rotar keys cuando pueda), GH-02/GH-01
+(Student Pack cuando se gestione).
+
+Si algo de esto debe firmarlo también R4, dímelo y lo ajustamos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 17.*

@@ -2628,6 +2628,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** GH-08 pedía registrar cadenas de alta entropía (ssm-sync / tests).
 - **Archivos:** `.secrets.baseline`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Riesgos aceptados AWS-06 / AWS-09 / AWS-11 + Msg 17 Gio
+- **Fase:** 7 / seguridad
+- **Qué:** Añadidos a `riesgos_aceptados.yaml` (GuardDuty de pago; MFA Cursor no;
+  dos usuarios IAM deliberados). Msg 17 a Giovanni con la postura R2.
+- **Por qué:** documentar decisiones del piloto para que la auditoría no las trate
+  como fallas abiertas sin justificación.
+- **Archivos:** `riesgos_aceptados.yaml`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
