@@ -2567,6 +2567,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `deploy-lab-merged-ec2.sh`, `.secrets.baseline`, `Mensajes_Equipo/*`, bitácora.
 - **Notas:** faltan correos Duoc de Constanza e Isidora; 443 QA intacta.
 
+### 2026-10-28 — PR #36 fusionada + Msg 13 a Giovanni
+- **Fase:** coordinación / seguridad
+- **Qué:** Merge de `r2/audit-cierre-2026-10-28` → `main` (`8d8d785`). Msg 13
+  en buzón R4 avisando que el cierre lote 1 ya está en `main`.
+- **Por qué:** Giovanni pidió no fusionar hasta corregir GH-05; ya corregido y
+  mergeado con CI verde.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
