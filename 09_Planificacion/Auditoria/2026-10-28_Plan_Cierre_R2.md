@@ -11,8 +11,9 @@ Fuente: `auditoria_2026-10-28_2008_QA.pdf` (no subir el PDF a Git).
 | 3 | AWS-01 | SG lab (`sg-075ba623ce876bced`): UDP 500/4500 solo WAN MX; quitado HTTP 80 a `0.0.0.0/0` | **hecho** |
 | 4 | AWS-04 | VPC Flow Logs `fl-0ea862831cc0f80ea` → `/netenforcer/vpc-flow-logs` (90d) | **hecho** |
 | 5 | AWS-07 | Política contraseñas IAM: 14+, complejidad, age 90, reuse 5 | **hecho** |
-| 6 | AWS-12 | Budget `NetEnforcer-Creditos` 100 USD/mes | **hecho** (falta suscriptor email 40/80 % — confirmar correo) |
-| 7 | GH-05 / GH-08 | `.secrets.baseline` generado (62 hallazgos, mayoría `ssm-sync-*.json` base64) | **en rama** `r2/audit-cierre-2026-10-28` |
+| 6 | AWS-12 | Budget `NetEnforcer-Creditos` 100 USD/mes + alertas 40/80 % a `gi.borzone@duocuc.cl` | **hecho** (faltan correos Duoc del resto del equipo) |
+| 7 | GH-05 | Password Postgres fuera de Git + rotada en QA; baseline sin esas líneas | **hecho** (PR #36) |
+| 7b | GH-08 | `.secrets.baseline` (entropía `ssm-sync-*.json`, etc.) | **en rama** |
 | 8 | GH-06 | `.github/CODEOWNERS` por rol | **en rama** |
 | 9 | AWS-10 / AWS-11 | Rotar/documentar keys `cristian`; uso de `Cursor` | manual / reunión |
 | 10 | AWS-09 | MFA consola (Constanza, Isidora, Cursor) | equipo |

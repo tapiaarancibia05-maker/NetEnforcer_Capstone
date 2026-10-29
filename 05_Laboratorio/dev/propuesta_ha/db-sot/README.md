@@ -17,11 +17,16 @@ Enlace Containerlab: `fw1:eth5` ↔ `db-sot:eth1`.
 ## Credenciales (lab)
 
 Usuario/BD por defecto del contenedor: `netenforcer` / `sot_history`.
-Password de imagen: `lab-only-change-me` (solo laboratorio). En la EC2,
-pon el DSN real en `/opt/netenforcer/app/.env` (nunca en Git):
+
+La contraseña **no va en Git**. En la EC2:
+
+1. Definir `NE_POSTGRES_PASSWORD` en `/etc/netenforcer/secretos.env` (modo `600`).
+2. Containerlab la inyecta en `lab.clab.yml` vía `${NE_POSTGRES_PASSWORD}`.
+3. Armar el DSN en `/opt/netenforcer/app/.env` (nunca en Git):
 
 ```bash
-SOT_HISTORY_DSN=postgresql://netenforcer:lab-only-change-me@172.20.20.42:5432/sot_history
+# Sustituye <secreto> por el valor de NE_POSTGRES_PASSWORD (solo en la EC2).
+SOT_HISTORY_DSN=postgresql://netenforcer:<secreto>@172.20.20.42:5432/sot_history
 ```
 
 Si `SOT_HISTORY_DSN` está vacío, el promote **no falla**: solo omite el registro.

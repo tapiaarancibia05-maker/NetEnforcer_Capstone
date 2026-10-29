@@ -2554,6 +2554,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{recolector_ec2,reglas}.py`,
   `tests/`; `Mensajes_Equipo/Cristian_R2.md`; bitácora.
 
+### 2026-10-28 — GH-05 Postgres + AWS-12 budget (respuesta Msg 20)
+- **Fase:** 7 / seguridad
+- **Qué:** Sacada la password de Postgres del repo (`${NE_POSTGRES_PASSWORD}` en
+  `lab.clab.yml`; README y `.env.example` solo marcadores). Rotada en sandbox QA
+  (SCRAM: nueva OK, antigua rechazada); secretos solo en EC2. Baseline sin esas
+  dos entradas. Deploy exige el env. Budget: notificaciones 40/80 % a
+  `gi.borzone@duocuc.cl`. Msg 12 a Giovanni; Msg 20 → `leído`.
+- **Por qué:** el baseline no puede ocultar un secreto real (Msg 20 / GH-05).
+- **Archivos:** `propuesta_ha/lab.clab.yml`, `db-sot/README.md`, `.env.example`,
+  `deploy-lab-merged-ec2.sh`, `.secrets.baseline`, `Mensajes_Equipo/*`, bitácora.
+- **Notas:** faltan correos Duoc del resto del equipo en el budget; 443 QA intacta.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -525,3 +525,47 @@ Saludos,
 ---
 
 *Fin del mensaje 11.*
+
+---
+
+## Mensaje 12 — GH-05 corregido (Postgres) + budget 40/80; PR #36 lista para re-revisar
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu Msg 20 — password Postgres fuera de Git, rotada en QA |
+
+### Hola Giovanni
+
+Atendí tu **Msg 20**. Resumen:
+
+### GH-05 (bloqueante de la PR #36)
+
+1. `lab.clab.yml` usa `${NE_POSTGRES_PASSWORD}` (sin valor en Git).
+2. README de db-sot y `.env.example` solo muestran marcadores.
+3. En sandbox: password **rotada** (SCRAM: nueva OK, antigua rechazada); valor solo en
+   `/etc/netenforcer/secretos.env` + `SOT_HISTORY_DSN` del `.env` de la app.
+4. Quitadas del `.secrets.baseline` las dos entradas de Postgres.
+5. `deploy-lab-merged-ec2.sh` exige `NE_POSTGRES_PASSWORD` antes del `clab deploy`.
+
+### AWS-12
+
+Alertas **40 %** y **80 %** del budget `NetEnforcer-Creditos` → `gi.borzone@duocuc.cl`
+(confirmación por correo de AWS). Pásame los **correos Duoc** de Constanza, Isidora y el mío
+si quieres que los agregue al mismo budget.
+
+### Sin tocar (como pediste)
+
+- Regla **443** del SG de QA (hasta 02/12).
+- AWS-10/11 (perfil `cursor` vs `cristian`) → charla **30/10**.
+
+Cuando puedas, re-revisa la **PR #36** (ya sin el baseline que ocultaba GH-05).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 12.*
