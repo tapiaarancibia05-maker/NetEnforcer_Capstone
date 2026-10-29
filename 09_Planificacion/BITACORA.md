@@ -2683,6 +2683,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Disco sandbox ya tenía el promote antes del sync GitHub; ambos
   alineados. MX/MS sin otro drift al recheck.
 
+### 2026-10-28 — Actualizar `TAREAS_R2_Cristian.md` (estado real)
+- **Fase:** coordinación / backlog R2
+- **Qué:** T4 sigue como tarea activa. Se corrige F6 (completada en QA, no
+  «diferida»), T8 parcial, T10 Meraki blind spot cerrada, regla promote Meraki
+  (`--force` + ticket), buzón `nuevo` (12/15/18/19/21) y Msg 18 como paralelo.
+- **Por qué:** el archivo contradecía bitácora y el trabajo de esta noche.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

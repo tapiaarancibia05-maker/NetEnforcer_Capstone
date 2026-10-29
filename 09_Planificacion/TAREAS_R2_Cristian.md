@@ -16,6 +16,7 @@
 | **Prioridad** | P1 |
 | **Hecho cuando** | Isidora deja de ver «No identificado» en Usuario/IP; `changes[]` en attribution |
 | **Cómo arrancar** | Preguntar *«¿qué tarea tengo?»* → el asistente prioriza T4 |
+| **Paralelo (si R3 no llega)** | Msg 18 — API `change-control` (expediente BD); no bloquear T4 |
 
 ---
 
@@ -23,10 +24,10 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Actualizada** | 2026-10-28 |
-| **Origen** | Isidora Msg 5; Giovanni Msg 6–9 |
+| **Actualizada** | 2026-10-28 (noche Chile) |
+| **Origen** | Isidora Msg 5; Giovanni Msg 6–9 (+ auditoría Msg 19/21) |
 | **Estado** | `en_curso` — **siguiente: T4** |
-| **Reglas de equipo** | Nada directo a `main` (solo PR); sin `Co-authored-by: Cursor`; credenciales propias |
+| **Reglas de equipo** | Primero QA → luego PRD; nada directo/`--force` a `main` (solo PR); CI verde + cobertura ≥80 %; sin `Co-authored-by: Cursor`; credenciales propias |
 
 ### Orden sugerido (prioridad)
 
@@ -37,10 +38,11 @@
 | **T3** | P1 | Desplegar `main` en **QA** (sandbox), validar motor, luego **PRD** (lab) | R4 #9 | `completada` — 2026-10-25 SSM 21/21 QA+PRD; smoke CLI/API OK |
 | **T4** | P1 | API atribución **por línea** (`changes[]`: user, sourceIp, ts, …) | R3 #5 | **`pendiente` — próxima sesión** |
 | **T5** | P1 | Responder buzón Giovanni: OK despliegue PRD; Meraki key RO; `-AwsProfile` | R4 #6/#8/#9/#10/#11 | `completada` respuesta — msgs 6/8/9/10/11 `leído` + seguimiento; PR #10 motor ×3 OK |
-| **T6** | P2 | Dashboard HTTPS (+ auth nginx); empezar QA con SG separado | R4 #8 | Propuesta acordada con Isidora; piloto QA |
-| **T7** | P2 | IPsec SG solo WAN MX (cuando IP estable / sync automático) | R4 #6 | UDP 500/4500 no `0.0.0.0/0` |
-| **T8** | P2 | Primera «foto» SoT + línea base (cuando R4 avise topología/auditorías) | R4 #9 | SoT actualizada; drift de prueba real en QA/PRD |
-| **T9** | P3 | IAM propio (no `Cursor`); MFA; 2FA Meraki org | R4 #6 | CloudTrail atribuye a tu usuario |
+| **T6** | P2 | Dashboard HTTPS (+ auth nginx); empezar QA con SG separado | R4 #8 | Propuesta acordada con Isidora; piloto QA — **abierta** |
+| **T7** | P2 | IPsec SG solo WAN MX (cuando IP estable / sync automático) | R4 #6 | UDP 500/4500 no `0.0.0.0/0` — **abierta** |
+| **T8** | P2 | Primera «foto» SoT + línea base (cuando R4 avise topología/auditorías) | R4 #9 | `parcial` — baseline QA 27/10 + Meraki dhcp/storm/alerts 28/10 (`qa/sot`); PRD/`main` SoT cuando el equipo decida |
+| **T9** | P3 | IAM propio (no `Cursor`); MFA; 2FA Meraki org | R4 #6 / #21 | CloudTrail atribuye a tu usuario; MFA Cursor + rotar key `cristian` (Msg 21) — **abierta** |
+| **T10** | P1 | Extractor Meraki: DHCP guard / storm / alerts (blind spot Msg 19 §6.3) | R4 #19 | `completada` — PR #46 + promote `qa/sot` `49bf89a` (ticket `QA-MERAKI-BLINDSPOT-20261028`) |
 
 ### Detalle T1 — black (rápido)
 
@@ -82,11 +84,30 @@ sudo cp "11_Diseño_Dashboard/NetEnforcer_Dashboard.html" /var/www/netenforcer-d
 | **Entrega** | Tests `pytest` + PR a `main` (no push directo). Coordinar con Isidora (R3) cuando el contrato esté en `main` |
 | **Ambiente** | Desarrollar/probar en **QA** (`netenforcer-sandbox`) |
 
+### Detalle T10 — Meraki blind spot (cerrada 2026-10-28)
+
+| Campo | Valor |
+|-------|--------|
+| **Estado** | `completada` |
+| **Código** | PR #46 → `main` (`switch/dhcpServerPolicy`, `stormControl`, `alerts/settings`) |
+| **SoT QA** | Promote + push `origin/qa/sot` (`49bf89a`); disco sandbox sync OK; recheck `netenforcer meraki` exit 0 |
+
 ### En espera / no bloquear
 
-- **SoT foto (T8):** la dispara Giovanni cuando topología + auditorías estén listas.  
+- **SoT foto (T8):** baseline QA ya actualizada; promover `qa/sot` → `main` solo con acuerdo del equipo.  
 - **F6 rollback:** `completada` en QA (2026-10-28) — módulo + dashboard + `change_control_events`.  
-- **Promote baseline:** `completada` (2026-10-17).
+- **Promote baseline (CLI/demo):** `completada` (2026-10-17); promotes QA posteriores documentados en bitácora.  
+- **Msg 18 (change-control API):** plan B si Isidora no expone el expediente en Bitácora/Eventos; **no** sustituye T4.
+
+### Buzón `nuevo` (revisar al arrancar)
+
+| Msg | De | Asunto (corto) |
+|-----|-----|----------------|
+| 12 | Giovanni | Borrador v4 Informe Final — revisión rol R2 + horas + capturas (antes 30/10) |
+| 15 | Giovanni | Meraki 27/10 (WAN DHCP, AP, Wi-Fi prueba) — informativo |
+| 18 | Cristian (borrador) | Plan B API `change-control` |
+| 19 | Giovanni | Auditoría QA + reglas obligatorias + pendientes R2 |
+| 21 | Giovanni | GH-05/08 cerrados; AWS-06/11 aceptados; AWS-09 MFA abierta; rotar key |
 
 ---
 
@@ -95,16 +116,16 @@ sudo cp "11_Diseño_Dashboard/NetEnforcer_Dashboard.html" /var/www/netenforcer-d
 | Campo | Valor |
 |-------|--------|
 | **Registrada** | 2026-09-02 |
-| **Actualizada** | 2026-10-17 |
-| **Fase** | 5 (GitOps / SoT) — **sin** remediación F6 |
-| **Estado** | `completada` — demo e2e lab 2026-10-17 (`CHG-PROMOTE-20261017` en r1) |
-| **Prioridad** | Media — demo capstone + cierre ciclo GitOps (promote) |
+| **Actualizada** | 2026-10-28 |
+| **Fase** | 5 (GitOps / SoT) |
+| **Estado** | `completada` — demo e2e lab 2026-10-17 (`CHG-PROMOTE-20261017` en r1); promotes QA posteriores OK |
+| **Prioridad** | Media — ciclo GitOps (promote) operativo |
 
 ### Contexto (qué problema resuelve)
 
 Hoy NetEnforcer detecta **drift** (lab ≠ SoT en Git) y atribuye quién cambió.
-Eso sirve para cambios **no autorizados**. Falta el otro camino legítimo del
-ciclo GitOps:
+Eso sirve para cambios **no autorizados**. El otro camino legítimo del ciclo
+GitOps:
 
 > Cuando hay un **cambio planificado y aprobado** por red/arquitectura, no debe
 > quedar como error para siempre: la **nueva SoT en Git** debe actualizarse
@@ -112,10 +133,10 @@ ciclo GitOps:
 
 | Situación | Significado del drift | Acción correcta |
 |-----------|----------------------|-----------------|
-| Cambio **no autorizado** | Desviación vs política | Alerta + atribución (+ rollback **solo si** el cliente lo aprueba; F6 diferida) |
+| Cambio **no autorizado** | Desviación vs política | Alerta + atribución (+ rollback si el cliente lo aprueba; F6 en QA) |
 | Cambio **planificado y aprobado** | Lab correcto; Git desactualizado | **Incorporar a SoT** (promote baseline) |
 
-La aprobación formal vive en **Git** (commit/PR/merge a `main`), no en el router.
+La aprobación formal vive en **Git** (commit/PR/merge; en QA → rama `qa/sot`).
 
 ### Flujo objetivo
 
@@ -127,7 +148,7 @@ Aplicar config en lab (operador)
 Extract (netenforcer extract / pipeline)
         ↓
 ¿Coincide con lo aprobado?
-        ├─ Sí → Promover a SoT → commit + push main → EC2 sync → diff: sync
+        ├─ Sí → Promover a SoT → commit + push (qa/sot o main) → EC2 sync → diff: sync
         └─ No → drift real → investigar / rollback
 ```
 
@@ -135,16 +156,18 @@ Extract (netenforcer extract / pipeline)
 
 | Pieza | Estado |
 |-------|--------|
-| SoT en GitHub `04_Source_of_Truth/` | ✅ |
+| SoT en GitHub `04_Source_of_Truth/` | ✅ (`main` PRD; `qa/sot` QA) |
 | Sync EC2 (`sync-sot-github-ec2.sh`) | ✅ |
 | Extract + diff + atribución | ✅ |
-| Docs promote en `04_Source_of_Truth/README.md` | ✅ (2026-09-25) |
-| CLI `netenforcer sot promote` | ✅ (2026-09-25) |
+| Docs promote en `04_Source_of_Truth/README.md` | ✅ |
+| CLI `netenforcer sot promote` | ✅ |
 | Tests `tests/sot/test_promote.py` | ✅ |
 | Bloqueo Meraki demo (salvo `--force`) | ✅ |
 | Demo end-to-end en lab (r1 → promote → sync) | ✅ 2026-10-17 |
+| Promote Meraki QA (dhcp/storm/alerts) | ✅ 2026-10-28 (`--force` + ticket) |
+| Historial / expediente `change_control_events` | ✅ (escritura); lectura API Msg 18 pendiente |
 | Ventana / `drift_planned` | ❌ opcional |
-| Rollback (lab ← SoT) / botón Auto-Remediar | ⏸️ **Fase 6 diferida** (acuerdo cliente) |
+| Rollback (lab ← SoT) / Auto-Remediar | ✅ en **QA** (2026-10-28) |
 | API `POST .../promote-sot` | ❌ opcional (Isidora) |
 
 ### Uso
@@ -152,17 +175,20 @@ Extract (netenforcer extract / pipeline)
 ```powershell
 netenforcer sot promote r1 --ticket CHG-042 --dry-run
 netenforcer sot promote r1 --ticket CHG-042
+# Meraki: solo con --force y ticket de cambio planificado / baseline
+netenforcer sot promote meraki --ticket QA-… --force
 ```
 
-**No** promover `meraki` para borrar el drift de demo (VLAN / `PRUEBANET_ENFORCER`)
-— mensaje R1 2026-09-25.
+**Regla Meraki:** el bloqueo sin `--force` evita borrar drift de **demo** por
+error. Sí se puede promover con `--force` cuando es **baseline planificada**
+(ticket explícito), como `QA-MERAKI-BLINDSPOT-20261028`.
 
 ### Entregables
 
 1. ~~Documentación~~
 2. ~~CLI~~
 3. ~~Tests~~
-4. **Demo lab** — r1 cambio planificado → promote → push → sync API
+4. ~~Demo lab~~ — r1 cambio planificado → promote → push → sync API
 5. Opcional: `drift_planned` / API UI
 
 ### Referencias
@@ -172,25 +198,25 @@ netenforcer sot promote r1 --ticket CHG-042
 
 ---
 
-## Decisión — Fase 6 (remediación / rollback) al final
+## Fase 6 (remediación / rollback) — estado en QA
 
 | Campo | Valor |
 |-------|--------|
-| **Fecha** | 2026-10-14 |
-| **Quién** | Cristian (R2), acuerdo con cliente pendiente |
-| **Estado** | `diferida` |
+| **Fecha decisión original** | 2026-10-14 (diferida hasta acuerdo cliente) |
+| **Actualizada** | 2026-10-28 |
+| **Estado** | `completada` en **QA** (sandbox) — motor + dashboard + expediente BD |
+| **PRD** | No asumir desplegado en `netenforcer-lab` salvo sync explícito |
 
-No implementar todavía el endpoint de rollback ni el botón Auto-Remediar.
-El cliente aún no decide si el producto se queda en **alertas** (detectar +
-notificar + atribución) o si además lleva **rollback** desde el dashboard.
-Hasta ese acuerdo, R2 prioriza Fase 5 (API estable, promote demo, alertas si
-aplica) y pruebas; F6 queda al cierre.
+Implementado en QA: rollback FRR/L2/iptables/Meraki MS, extract post-rollback,
+pipeline refresh, botones NOC y registro en `change_control_events`.
 
-La UI puede mostrar el botón deshabilitado / “próximamente” sin backend.
+La decisión de producto con el cliente (solo alertas vs alertas + rollback en
+producción) sigue siendo un tema de cierre; el código piloto ya está en QA.
 
 ---
 
 ## Cómo marcar completada
 
-Cuando la demo end-to-end esté hecha, cambia `Estado` a `completada`, añade
-fecha y entradas en `BITACORA.md`. Si hay API, avisar a Isidora.
+Cuando una tarea del backlog pase a hecha: cambia `Estado` a `completada`,
+añade fecha, actualiza la tabla de prioridad y deja entrada en `BITACORA.md`.
+Si cambia contrato API, avisar a Isidora.
