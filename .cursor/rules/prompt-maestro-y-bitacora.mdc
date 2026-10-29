@@ -26,3 +26,5 @@ alwaysApply: true
 - No inventar cambios en la bitácora: solo registrar lo efectivamente hecho.
 - No commitear secretos; la bitácora no debe incluir tokens, IPs reales ni passwords.
 - Si el usuario pide “ayúdame con la fase X”, alinear entregables con el roadmap del prompt maestro.
+- **Hora Chile** (`America/Santiago`) en fechas/horas nuevas de bitácora y chat
+  (ver `.cursor/rules/hora-chile.mdc`). No reescribir historial antiguo.

@@ -1,0 +1,30 @@
+# Zona horaria — Chile (obligatorio)
+
+## Zona canónica
+
+- **Siempre** usar hora de Chile: `America/Santiago` (CLT/CLST; hoy UTC−3 o UTC−4 según horario de verano).
+- En chat, bitácora, mensajes de equipo, commits/PR bodies y reportes al usuario: **hora Chile**, no UTC crudo.
+
+## Cómo citar marcas de tiempo
+
+| Fuente (API / sistema) | Cómo mostrarla |
+|------------------------|----------------|
+| GitHub (`gh`, merges, Actions) | Convertir a Chile; opcional `(UTC …)` entre paréntesis |
+| AWS CloudTrail / SSM | Igual: Chile primero |
+| Reloj del asistente / “ahora” | Fecha y hora Chile |
+
+Formato preferido al hablar de un instante:
+
+- `28-10-2026 ~22:14 (Chile)`  
+- Si hace falta trazabilidad: `28-10-2026 ~22:14 Chile (29-10 01:14 UTC)`
+
+## Entradas nuevas (bitácora / mensajes)
+
+- Campo **Fecha** = día calendario en Chile (`YYYY-MM-DD`).
+- Si se anota hora, debe ser hora Chile (no UTC sin convertir).
+- **No** reescribir fechas históricas ya publicadas solo por esta regla.
+
+## Prohibido
+
+- Informar solo “01:14 UTC” sin equivalente Chile cuando el equipo está en Chile.
+- Asumir que “día en GitHub UTC” = “día local del equipo” sin convertir.
