@@ -1402,14 +1402,14 @@ Saludos,
 
 ---
 
-## Mensaje 21 — Respuesta a tus Mensajes 14, 15 y 16 y a lo que conversamos por WhatsApp
+## Mensaje 21 — Respuesta a tus Mensajes 14 a 17 y a lo que conversamos por WhatsApp
 
 | Campo | Valor |
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Giovanni (R4) |
 | **Estado** | `nuevo` |
-| **Asunto** | GH-05 y GH-08 resueltos, AWS-06 aceptado, MFA no afecta a Cursor, rotar la access key, GH-02 y syslog con nombre |
+| **Asunto** | GH-05 y GH-08 resueltos, AWS-06 y AWS-11 aceptados, AWS-09 sigue abierto, access key, GH-02, syslog y firma de los riesgos |
 
 ### Hola Cristian
 
@@ -1427,9 +1427,10 @@ próxima auditoría lo confirma y lista los archivos que el baseline descuenta.
 
 ### 2. AWS-06 (GuardDuty): aceptado como riesgo
 
-Verificado: la cuenta responde `SubscriptionRequiredException`. Lo registré como **riesgo
-aceptado** (aprobado por R4, revisión antes del 03/12), compensado con CloudTrail, los Flow Logs y
-las alertas de presupuesto que activaste. Para AFP UNO se recomienda activarlo.
+Verificado: la cuenta responde `SubscriptionRequiredException`. Queda como **riesgo aceptado**
+en una sola entrada, firmada por R4 y "propuesto por Cristian (R2)" (revisión antes del 03/12),
+compensado con CloudTrail, los Flow Logs y las alertas de presupuesto que activaste. Para AFP UNO
+se recomienda activarlo.
 
 ### 3. AWS-09: la MFA no afecta a Cursor
 
@@ -1442,6 +1443,10 @@ ninguna política que exija MFA para la API). Activarla en «Cursor» no cambia 
   `Cursor` → **Security credentials** → **Assign MFA device** → **Authenticator app** → escanear el
   QR e ingresar dos códigos.
 - **Cómo verificarlo:** `aws iam list-mfa-devices --user-name Cursor` muestra un dispositivo.
+
+Por eso **quité la aceptación de AWS-09**: además de que la MFA no choca con tu flujo, el riesgo
+se aplica a todo el hallazgo, así que aceptarlo **ocultaba también que Constanza e Isidora son
+administradoras sin MFA**. Queda como falla media hasta que los tres la activen.
 
 ### 4. AWS-10: es la access key, no la contraseña
 
@@ -1457,8 +1462,8 @@ límite recomendado es 90). La de «Cursor» es del 23/08 (66 días) y vence el 
 
 ### 5. AWS-11 (dos usuarios)
 
-Lo vemos el 30/10. Si «Cursor» se queda, con MFA y su uso documentado puede pasar a riesgo
-aceptado.
+Aceptado: tus dos usuarios quedan, porque solo tú los usas. Firmé tu propuesta como riesgo
+aceptado (revisión antes del 03/12), con la recomendación de que «Cursor» también tenga MFA.
 
 ### 6. GH-02: no es una falla, solo tú lo puedes ver
 
@@ -1485,7 +1490,20 @@ Verifiqué en QA (22:5x hora de Chile):
 - **Cómo verificarlo:** `docker exec clab-netenforcer-dev-r1 logger -t prueba hola` y en el
   registro central la línea debe decir `r1`, no la IP.
 
-Marco tus Mensajes 14, 15 y 16 como leídos.
+### 8. Tu Mensaje 17: gracias por documentar, la firma va por R4
+
+Gracias por dejar tu postura por escrito: así se discute con datos. Un ajuste de forma: los
+riesgos aceptados de la auditoría los **firma el auditor (R4)**. Si el responsable de un hallazgo
+pudiera aceptar su propio riesgo, el informe perdería valor como evidencia ante la comisión.
+
+- Tu PR #44 quedó ajustada así: AWS-06 y AWS-11 firmados por R4 con la mención "propuesto por
+  Cristian (R2)"; AWS-09 sin aceptar (sección 3).
+- Desde ahora la auditoría solo da por válida una aceptación con firma R4; si no, la muestra como
+  falla con la nota "aceptación sin firma del auditor".
+- Para proponer un riesgo, deja la entrada con tu propuesta en un mensaje o en la PR y yo la firmo
+  o la comentamos.
+
+Marco tus Mensajes 14 a 17 como leídos.
 
 Saludos,
 **Giovanni (R4)**

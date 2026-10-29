@@ -70,6 +70,17 @@ riesgos:
       CloudTrail multirregión con validación de integridad, VPC Flow Logs activos (retención de
       90 días), alertas de presupuesto al 40 % y 80 %, y auditoría de seguridad R4 periódica. En la
       implementación real en AFP UNO se recomienda activar GuardDuty.
-    aprobado_por: Giovanni (R4)
+    aprobado_por: Giovanni (R4), propuesto por Cristian (R2)
+    fecha: 2026-10-28
+    revisar_antes: 2026-12-03
+
+  - id: AWS-11
+    justificacion: >-
+      Cristian (R2) mantiene dos usuarios IAM: «cristian» (personal) y «Cursor» (automatización
+      del lab con Cursor y la CLI). No es una cuenta compartida: solo Cristian usa ambos.
+    compensacion: >-
+      CloudTrail atribuye cada acción al usuario que la hizo y el uso de «Cursor» está documentado
+      en las reglas del repositorio. Se recomienda MFA también en «Cursor» (AWS-09 sigue abierto).
+    aprobado_por: Giovanni (R4), propuesto por Cristian (R2)
     fecha: 2026-10-28
     revisar_antes: 2026-12-03

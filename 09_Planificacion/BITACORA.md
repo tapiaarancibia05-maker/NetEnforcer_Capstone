@@ -2628,6 +2628,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** GH-08 pedía registrar cadenas de alta entropía (ssm-sync / tests).
 - **Archivos:** `.secrets.baseline`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Riesgos aceptados AWS-06 / AWS-09 / AWS-11 + Msg 17 Gio
+- **Fase:** 7 / seguridad
+- **Qué:** Añadidos a `riesgos_aceptados.yaml` (GuardDuty de pago; MFA Cursor no;
+  dos usuarios IAM deliberados). Msg 17 a Giovanni con la postura R2.
+- **Por qué:** documentar decisiones del piloto para que la auditoría no las trate
+  como fallas abiertas sin justificación.
+- **Archivos:** `riesgos_aceptados.yaml`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ### 2026-10-28 — Mensaje 21 a Cristian y AWS-06 aceptado como riesgo
 - **Fase:** coordinación / Fase 7 — Testing (auditorías de R4)
 - **Qué:** respuesta a los Mensajes 14, 15 y 16 de Cristian y a sus respuestas por WhatsApp,
@@ -2640,6 +2648,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cerrar cada hallazgo con evidencia y dejar por escrito lo que se acepta y por qué.
 - **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
   `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`; bitácora.
+
+### 2026-10-28 — Riesgos aceptados: solo valen con firma del auditor (R4)
+- **Fase:** Fase 7 — Testing (auditorías de R4)
+- **Qué:** la PR #44 aceptó AWS-06, AWS-09 y AWS-11 firmados por el responsable de esos
+  hallazgos. Ajuste (decisión de Giovanni, R4): AWS-06 en una sola entrada y AWS-11 firmados por R4
+  ("propuesto por Cristian (R2)"); AWS-09 (MFA) sin aceptar, porque la MFA no afecta a la CLI y
+  aceptarlo ocultaba también a dos administradoras sin MFA. La auditoría ahora solo da por válida
+  una aceptación firmada por R4; si no, la falla se mantiene con la nota "aceptación sin firma del
+  auditor". Mensaje 21 actualizado con la respuesta al Mensaje 17; Mensaje 17 leído.
+- **Por qué:** que nadie acepte su propio riesgo sin que se note; la auditoría debe ser evidencia
+  confiable.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/{riesgos_aceptados.yaml,ne_auditoria/riesgos.py,
+  tests/test_riesgos.py}`, `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`; bitácora.
 
 ## Historial de fases (marcar al completar)
 
