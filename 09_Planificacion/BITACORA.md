@@ -2567,6 +2567,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `deploy-lab-merged-ec2.sh`, `.secrets.baseline`, `Mensajes_Equipo/*`, bitácora.
 - **Notas:** faltan correos Duoc de Constanza e Isidora; 443 QA intacta.
 
+### 2026-10-28 — Mensajes 11 y 12 de R2 revisados; PR #36 aprobada por R4
+- **Fase:** coordinación / planificación (Scrum Master, R4)
+- **Qué:** mensajes 11 y 12 de Cristian (respuesta a la auditoría QA y al Mensaje 20) revisados
+  y verificados contra los equipos reales: GH-05 corregido (contraseña de Postgres en variable de
+  entorno, fuera del repo y del baseline) y AWS-12 (alertas de presupuesto al 40 % y 80 %). PR
+  #36 aprobada por R4 y fusionada por R2. Ambos mensajes marcados `leído`.
+- **Por qué:** cerrar el ciclo auditoría → corrección → verificación con evidencia.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
