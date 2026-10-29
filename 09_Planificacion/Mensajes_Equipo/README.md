@@ -16,6 +16,8 @@ Buzón de mensajes **entre roles**. Cada persona lee su archivo en el IDE que us
 
 - Un archivo por destinatario: `Nombre_Rol.md` (ej. `Isidora_R3.md`).
 - Cada mensaje lleva **fecha**, **de quién** y **estado** (`nuevo` / `leído`).
+- **Fecha = día en Chile** (`America/Santiago`). Si se indica hora, también Chile
+  (no UTC sin convertir). Ver `.cursor/rules/hora-chile.mdc`.
 - No incluir secretos (IPs reales de prod, passwords, tokens).
 - Al agregar un mensaje nuevo, actualizar `BITACORA.md` y, si aplica, la regla
   en `.cursor/rules/mensajes-equipo.mdc` (Cursor / R2).
