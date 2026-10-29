@@ -61,39 +61,26 @@ riesgos:
     fecha: 2026-10-27
     revisar_antes: 2026-12-03
 
-  # --- Cuenta AWS / lab (decisión R2 Cristian, 28-10-2026) ---
   - id: AWS-06
     justificacion: >-
-      GuardDuty es de pago y el laboratorio opera con créditos AWS limitados hasta el cierre del
-      piloto; no se habilita en esta cuenta de desarrollo.
+      La cuenta AWS del proyecto (créditos educativos) no tiene suscripción a GuardDuty: la API
+      responde SubscriptionRequiredException (verificado el 28-10-2026). Activarlo tiene un costo
+      fuera del presupuesto del piloto.
     compensacion: >-
-      CloudTrail activo, VPC Flow Logs en vpc-netenforcer (90 días) y revisiones de SG/auditoría
-      periódica de R4. En AFP UNO real sí se evaluaría GuardDuty o equivalente.
-    aprobado_por: Cristian (R2)
-    fecha: 2026-10-28
-    revisar_antes: 2026-12-03
-
-  - id: AWS-09
-    justificacion: >-
-      Exigir MFA en el usuario IAM «Cursor» (y perfiles de consola del lab) choca con el flujo
-      diario de automatización R2 en Cursor/CLI sobre esta cuenta de laboratorio; no se activa
-      MFA en esas identidades durante el piloto.
-    compensacion: >-
-      Acceso restringido al equipo del proyecto, keys solo en ~/.aws local (nunca en Git),
-      presupuesto con alertas 40/80 %, y operaciones de lab por SSM/perfil documentado. MFA de
-      consola personal queda para la charla del 30-10 si el equipo lo acuerda.
-    aprobado_por: Cristian (R2)
+      CloudTrail multirregión con validación de integridad, VPC Flow Logs activos (retención de
+      90 días), alertas de presupuesto al 40 % y 80 %, y auditoría de seguridad R4 periódica. En la
+      implementación real en AFP UNO se recomienda activar GuardDuty.
+    aprobado_por: Giovanni (R4), propuesto por Cristian (R2)
     fecha: 2026-10-28
     revisar_antes: 2026-12-03
 
   - id: AWS-11
     justificacion: >-
-      R2 mantiene dos usuarios IAM (identidad personal «cristian» y «Cursor» para automatización
-      del lab). No es cuenta compartida entre personas; es separación deliberada de usos en el
-      piloto.
+      Cristian (R2) mantiene dos usuarios IAM: «cristian» (personal) y «Cursor» (automatización
+      del lab con Cursor y la CLI). No es una cuenta compartida: solo Cristian usa ambos.
     compensacion: >-
-      Perfil CLI canónico «cursor» documentado en reglas del repo; CloudTrail permite atribuir
-      acciones por usuario. Unificar o retirar «Cursor» se revisa el 30-10 con R4.
-    aprobado_por: Cristian (R2)
+      CloudTrail atribuye cada acción al usuario que la hizo y el uso de «Cursor» está documentado
+      en las reglas del repositorio. Se recomienda MFA también en «Cursor» (AWS-09 sigue abierto).
+    aprobado_por: Giovanni (R4), propuesto por Cristian (R2)
     fecha: 2026-10-28
     revisar_antes: 2026-12-03

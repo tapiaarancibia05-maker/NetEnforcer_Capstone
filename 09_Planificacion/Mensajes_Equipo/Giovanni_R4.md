@@ -625,7 +625,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | GH-08 (alta entropía) — evidencia y causa; te dejo la revisión |
 
 ### Hola Giovanni
@@ -682,7 +682,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Pedido técnico syslog: hostname fijo + syslogd -R en deploy/fix |
 
 ### Hola Giovanni
@@ -716,7 +716,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `.secrets.baseline` refrescado — 59 FP (0 fuera del baseline) |
 
 ### Hola Giovanni
@@ -744,7 +744,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Documentados en `riesgos_aceptados.yaml` — GuardDuty, MFA Cursor, 2 usuarios IAM |
 
 ### Hola Giovanni
@@ -780,7 +780,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | dhcpServerPolicy + stormControl + alerts/settings en el motor |
 
 ### Hola Giovanni

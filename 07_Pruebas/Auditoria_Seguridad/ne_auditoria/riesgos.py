@@ -3,6 +3,10 @@
 Una falla aceptada no desaparece del informe: pasa a "riesgo_aceptado", conserva su severidad y
 muestra la justificación, la compensación, quién la aprobó y hasta cuándo vale. Al vencer la fecha
 de revisión vuelve a ser falla, para que nadie la olvide.
+
+Solo vale la aceptación firmada por el auditor (R4): si la firma otra persona (por ejemplo, el
+responsable del propio hallazgo), la falla se mantiene con la nota "aceptación sin firma del
+auditor", para que nadie acepte su propio riesgo sin que se note.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import yaml
 from .modelo import Hallazgo
 
 RIESGOS = Path(__file__).resolve().parents[1] / "riesgos_aceptados.yaml"
+FIRMA_AUDITOR = "(R4)"  # rol que firma las aceptaciones (acuerdo del equipo, 28-10-2026)
 CAMPOS = ("id", "justificacion", "compensacion", "aprobado_por", "fecha", "revisar_antes")
 
 
@@ -56,7 +61,9 @@ def aplicar(
             f"Aprobado por {riesgo['aprobado_por']} el {riesgo['fecha']}; "
             f"revisar antes del {revisar.isoformat()}."
         )
-        if revisar < hoy:
+        if FIRMA_AUDITOR not in str(riesgo["aprobado_por"]):
+            salida.append(replace(h, aceptacion=f"Aceptación sin firma del auditor (R4): {texto}"))
+        elif revisar < hoy:
             salida.append(replace(h, aceptacion=f"Aceptación VENCIDA: {texto}"))
         else:
             salida.append(replace(h, estado="riesgo_aceptado", aceptacion=texto))

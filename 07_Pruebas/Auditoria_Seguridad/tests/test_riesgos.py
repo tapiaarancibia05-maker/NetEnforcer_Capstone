@@ -180,3 +180,17 @@ def test_mrk23_fin_de_soporte(datos_lab):
 
     assert h["MRK-23-MX100"].severidad == esperada(date(2027, 2, 1))
     assert h["MRK-23-MS120-24"].severidad == esperada(date(2030, 3, 28))
+
+
+def test_aceptacion_sin_firma_del_auditor_sigue_en_falla():
+    firmado_por_otro = {**ACEPTA_MRK08, "aprobado_por": "Cristian (R2)"}
+    (h,) = riesgos.aplicar([_falla()], [firmado_por_otro], date(2026, 10, 28))
+    assert h.estado == "falla" and h.aceptacion.startswith("Aceptación sin firma del auditor")
+    propuesto = {**ACEPTA_MRK08, "aprobado_por": "Giovanni (R4), propuesto por Cristian (R2)"}
+    (h,) = riesgos.aplicar([_falla()], [propuesto], date(2026, 10, 28))
+    assert h.estado == "riesgo_aceptado"
+
+
+def test_aws09_mfa_no_esta_aceptado():
+    ids = {r["id"] for r in riesgos.cargar()}
+    assert "AWS-09" not in ids and {"AWS-06", "AWS-11"} <= ids

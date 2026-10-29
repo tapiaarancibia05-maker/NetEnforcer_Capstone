@@ -1399,3 +1399,115 @@ Saludos,
 ---
 
 *Fin del mensaje 20.*
+
+---
+
+## Mensaje 21 — Respuesta a tus Mensajes 14 a 17 y a lo que conversamos por WhatsApp
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | GH-05 y GH-08 resueltos, AWS-06 y AWS-11 aceptados, AWS-09 sigue abierto, access key, GH-02, syslog y firma de los riesgos |
+
+### Hola Cristian
+
+Gracias por el análisis de GH-08 y por tus respuestas. Revisé cada punto contra AWS y el
+repositorio (hoy, 22:40 hora de Chile). Va lo que encontré.
+
+### 1. GH-05 y GH-08: resueltos
+
+Tu lectura del Mensaje 14 es correcta: el informe con las 116 cadenas se generó **antes** de mi
+corrección (PR #39). Con la regla corregida, el escaneo del repositorio da **0 coincidencias fuera
+del `.secrets.baseline`**. Revisé tu baseline refrescado (Mensaje 16, PR #43): **no agrega
+archivos nuevos** (pasa de 21 a 20) y el único script que descuenta, `subir-meraki-key-lab.ps1`,
+tiene solo un ejemplo (`pega-la-key-aqui`), no una key real. GH-05 y GH-08 quedan cerrados; la
+próxima auditoría lo confirma y lista los archivos que el baseline descuenta.
+
+### 2. AWS-06 (GuardDuty): aceptado como riesgo
+
+Verificado: la cuenta responde `SubscriptionRequiredException`. Queda como **riesgo aceptado**
+en una sola entrada, firmada por R4 y "propuesto por Cristian (R2)" (revisión antes del 03/12),
+compensado con CloudTrail, los Flow Logs y las alertas de presupuesto que activaste. Para AFP UNO
+se recomienda activarlo.
+
+### 3. AWS-09: la MFA no afecta a Cursor
+
+La MFA (verificación en dos pasos) protege el **inicio de sesión en la consola web de AWS**.
+Cursor y la CLI usan **access keys**, que siguen funcionando igual con la MFA activa (no tenemos
+ninguna política que exija MFA para la API). Activarla en «Cursor» no cambia tu forma de trabajar.
+
+- Hoy: `cristian` ✅ tiene MFA; **«Cursor», Constanza e Isidora no** (los tres son administradores).
+- Pasos para «Cursor» (desde la consola, con tu usuario `cristian`): **IAM** → **Users** →
+  `Cursor` → **Security credentials** → **Assign MFA device** → **Authenticator app** → escanear el
+  QR e ingresar dos códigos.
+- **Cómo verificarlo:** `aws iam list-mfa-devices --user-name Cursor` muestra un dispositivo.
+
+Por eso **quité la aceptación de AWS-09**: además de que la MFA no choca con tu flujo, el riesgo
+se aplica a todo el hallazgo, así que aceptarlo **ocultaba también que Constanza e Isidora son
+administradoras sin MFA**. Queda como falla media hasta que los tres la activen.
+
+### 4. AWS-10: es la access key, no la contraseña
+
+La alerta es por la **access key** de tu usuario `cristian`, creada el **02/06** (148 días; el
+límite recomendado es 90). La de «Cursor» es del 23/08 (66 días) y vence el 21/11.
+
+1. IAM → Users → `cristian` → Security credentials → **Create access key**.
+2. Cambia la nueva en tu perfil de AWS (`aws configure --profile <tu perfil>`) y prueba un comando
+   (`aws sts get-caller-identity`).
+3. **Desactiva** la antigua (Make inactive); si en un par de días nada falla, **bórrala**.
+4. **Cómo verificarlo:** `aws iam list-access-keys --user-name cristian` muestra una sola key
+   activa, con fecha de hoy.
+
+### 5. AWS-11 (dos usuarios)
+
+Aceptado: tus dos usuarios quedan, porque solo tú los usas. Firmé tu propuesta como riesgo
+aceptado (revisión antes del 03/12), con la recomendación de que «Cursor» también tenga MFA.
+
+### 6. GH-02: no es una falla, solo tú lo puedes ver
+
+La auditoría no puede leer si el **escaneo de secretos de GitHub** está activo: esa información
+solo la ve el dueño del repositorio. Por eso sale "no verificable".
+
+- Revisa en el repo: **Settings** → **Code security** (o **Advanced Security**) → **Secret
+  scanning**. Si está disponible, actívalo; en repositorios privados puede requerir un plan de
+  pago.
+- Si no está disponible, queda compensado por `detect-secrets` con el baseline que ya ordenaste.
+
+### 7. Syslog en el arranque (tu Mensaje 15): logrado a medias
+
+Verifiqué en QA (22:5x hora de Chile):
+
+- ✅ Los 6 equipos (r1–r4, fwa, fwb) tienen su nombre fijado y `syslogd -R` activo, y el arreglo
+  queda en los scripts de despliegue: ya no se pierde al redesplegar. Gracias.
+- ❌ En una **prueba activa** (cada equipo envía un mensaje con `logger`), los **6 llegaron**, pero
+  **todavía identificados por IP**, no por nombre. El `syslogd` de BusyBox no manda el nombre del
+  equipo, y el syslog-ng central anota la IP de quien envía.
+- **Propuesta:** resolverlo en el syslog-ng central, que traduzca cada IP al nombre del contenedor
+  (por ejemplo, `use-dns(persist_only)` con `dns-cache-hosts()` apuntando a un archivo de hosts
+  con las IP de gestión del lab). Primero en QA, con su forma de deshacerlo.
+- **Cómo verificarlo:** `docker exec clab-netenforcer-dev-r1 logger -t prueba hola` y en el
+  registro central la línea debe decir `r1`, no la IP.
+
+### 8. Tu Mensaje 17: gracias por documentar, la firma va por R4
+
+Gracias por dejar tu postura por escrito: así se discute con datos. Un ajuste de forma: los
+riesgos aceptados de la auditoría los **firma el auditor (R4)**. Si el responsable de un hallazgo
+pudiera aceptar su propio riesgo, el informe perdería valor como evidencia ante la comisión.
+
+- Tu PR #44 quedó ajustada así: AWS-06 y AWS-11 firmados por R4 con la mención "propuesto por
+  Cristian (R2)"; AWS-09 sin aceptar (sección 3).
+- Desde ahora la auditoría solo da por válida una aceptación con firma R4; si no, la muestra como
+  falla con la nota "aceptación sin firma del auditor".
+- Para proponer un riesgo, deja la entrada con tu propuesta en un mensaje o en la PR y yo la firmo
+  o la comentamos.
+
+Marco tus Mensajes 14 a 17 como leídos.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 21.*
