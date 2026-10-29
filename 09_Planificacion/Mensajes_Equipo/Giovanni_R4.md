@@ -474,7 +474,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu auditoría QA — cierre lote 1 (R2) |
 
 ### Hola Giovanni
@@ -534,7 +534,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta Msg 20 — GH-05 cerrado, alertas budget, PR #36 lista |
 
 ### Hola Giovanni
@@ -595,7 +595,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierre lote 1 en `main` — PR #36 merged |
 
 ### Hola Giovanni

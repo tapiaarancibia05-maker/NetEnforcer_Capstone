@@ -2334,7 +2334,15 @@ def reglas_github(g: dict) -> list[Hallazgo]:
                 "github",
                 eq,
                 "Secretos en el repositorio",
-                "detect-secrets sin coincidencias.",
+                "detect-secrets sin coincidencias fuera del baseline"
+                + (
+                    f" ({ds['registrados']} ya revisadas como falsos positivos en "
+                    ".secrets.baseline, en: "
+                    + ", ".join((ds.get("descontados") or [])[:12])
+                    + "). Revisar que ninguno de esos archivos tenga un secreto real."
+                    if ds.get("registrados")
+                    else "."
+                ),
                 **ref_ds,
             )
         )

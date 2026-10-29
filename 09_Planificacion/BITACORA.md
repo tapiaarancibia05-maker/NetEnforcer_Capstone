@@ -2584,6 +2584,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `hora-chile.mdc`, `prompt-maestro-y-bitacora.mdc`,
   `Mensajes_Equipo/README.md`; bitácora.
 
+### 2026-10-28 — Mensajes 11, 12 y 13 de R2 revisados; PR #36 aprobada por R4
+- **Fase:** coordinación / planificación (Scrum Master, R4)
+- **Qué:** mensajes 11, 12 y 13 de Cristian (respuesta a la auditoría QA, al Mensaje 20 y aviso de la PR #36 en `main`) revisados
+  y verificados contra los equipos reales: GH-05 corregido (contraseña de Postgres en variable de
+  entorno, fuera del repo y del baseline) y AWS-12 (alertas de presupuesto al 40 % y 80 %). PR
+  #36 aprobada por R4 y fusionada por R2. Los tres mensajes marcados `leído`.
+- **Por qué:** cerrar el ciclo auditoría → corrección → verificación con evidencia.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
+### 2026-10-28 — Auditoría: GH-05 respeta el baseline sin dejar de vigilarlo
+- **Fase:** Fase 7 — Testing (auditorías de R4)
+- **Qué:** la auditoría QA de las 22:22 mostró 9 hallazgos corregidos y 0 nuevos (3 → 1 alta);
+  su única alta (GH-05) era un falso positivo: el detector corría sin descontar
+  `.secrets.baseline` y contaba el propio archivo. Ahora descuenta lo registrado, no escanea el
+  baseline y la evidencia lista los archivos descontados para que un secreto real no quede
+  oculto. Probado contra el repositorio: 0 secretos fuera del baseline (59 ya revisados).
+- **Por qué:** la auditoría debe distinguir un secreto real de un falso positivo ya revisado,
+  sin que el baseline sirva para esconder uno real.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{github,reglas}.py`, `tests/`;
+  bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

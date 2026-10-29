@@ -163,3 +163,30 @@ def test_logrotate_del_host_para_la_carpeta_montada(tmp_path):
     assert r["dias"] == 90 and r["periodo"] == "daily" and r["archivo"].endswith("syslog")
     assert recolector_ec2.logrotate_host("/sin/rotacion", str(tmp_path)) is None
     assert recolector_ec2.retencion_logrotate("weekly\nrotate 4\n") == (28, "weekly")
+
+
+def test_detect_secrets_descuenta_el_baseline(tmp_path, monkeypatch):
+    from ne_auditoria import github
+
+    # Hashes inventados (no son secretos): marcados para que detect-secrets no los cuente.
+    base = {"results": {r"tests\falso.py": [{"hashed_secret": "h1"}]}}  # pragma: allowlist secret
+    (tmp_path / ".secrets.baseline").write_text(json.dumps(base), encoding="utf-8")
+    tipo = "Secret Keyword"
+    falso = {"type": tipo, "line_number": 3, "hashed_secret": "h1"}  # pragma: allowlist secret
+    real = {"type": tipo, "line_number": 9, "hashed_secret": "h2"}  # pragma: allowlist secret
+    escaneo = {"results": {r"tests\falso.py": [falso], "lab.yml": [real]}}
+    llamadas = []
+
+    class P:
+        stdout = json.dumps(escaneo)
+        stderr = ""
+
+    def correr(cmd, **kw):
+        llamadas.append(cmd)
+        return P()
+
+    monkeypatch.setattr(github.subprocess, "run", correr)
+    r = github.detect_secrets(tmp_path, "detect-secrets")
+    assert r["registrados"] == 1 and r["descontados"] == ["tests/falso.py"]
+    assert [h["archivo"] for h in r["hallazgos"]] == ["lab.yml"]  # el real no se descuenta
+    assert ".secrets" in llamadas[0][-1]  # el propio baseline no se escanea
