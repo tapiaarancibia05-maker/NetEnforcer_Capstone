@@ -2613,6 +2613,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** GH-08 es de la herramienta de auditoría (R4); R2 aporta diagnóstico.
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Syslog boot: hostname + reenvío durable (Msg 19 §6.1)
+- **Fase:** 2 / lab
+- **Qué:** Deploy y fix fijan hostname del nodo y `syslogd -R`; reapply al final
+  del deploy. Aplicado en caliente en sandbox. Msg 15 a Giovanni.
+- **Por qué:** tras cold boot los nodos dejaban de reenviar y solo se veían por IP.
+- **Archivos:** `deploy-lab-merged-ec2.sh`, `fix-merged-lab-ec2.sh`,
+  `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

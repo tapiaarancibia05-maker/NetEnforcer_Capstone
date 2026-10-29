@@ -69,6 +69,24 @@ sleep 4
 chmod +x "${LAB}/aaa/auth/ne-auth-vtysh.sh"
 sed -i 's/\r$//' "${LAB}/aaa/auth/ne-auth-vtysh.sh"
 
+# Msg 19 R4: hostname + syslogd -R (mismo criterio que deploy-lab-merged-ec2.sh).
+SYSLOG_REMOTO="${SOT}/../syslog-remoto"
+if [ -f "${SYSLOG_REMOTO}" ]; then
+  DEST="$(head -1 "${SYSLOG_REMOTO}")"
+  echo "=== SYSLOG REMOTO ==="
+  for n in r1 r2 r3 r4 sw1 fwa fwb; do
+    C="${PREFIX}-${n}"
+    docker inspect "${C}" >/dev/null 2>&1 || continue
+    if docker exec "${C}" sh -c \
+      "printf '%s\n' '${n}' > /etc/hostname; hostname '${n}' 2>/dev/null || true; \
+       pkill syslogd 2>/dev/null || true; syslogd -R ${DEST} -L"; then
+      echo "  ${n}: hostname=${n} syslog → ${DEST}"
+    else
+      echo "  AVISO: ${n} sin reenvío de syslog"
+    fi
+  done
+fi
+
 docker exec "${PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
 if [ -n "${NE_RADIUS_SECRET:-}" ] && [ -n "${NE_USER:-}" ] && [ -n "${NE_PASS:-}" ]; then
   docker exec "${RAD}" radtest "${NE_USER}" "${NE_PASS}" 127.0.0.1 0 "${NE_RADIUS_SECRET}" 2>&1 | tail -2

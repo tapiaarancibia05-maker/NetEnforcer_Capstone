@@ -174,15 +174,29 @@ for f in "${SOT_FW}"/*.rules; do
   fi
 done
 
-# Registro centralizado (opcional: ${SOT_FRR}/../syslog-remoto con "host:puerto"): cada equipo gestionado
-# reenvía su syslog local (FRR "log syslog") al servidor syslog por el plano de datos. Los isp quedan fuera.
+# Registro centralizado (Msg 19 R4): hostname del nodo + syslogd -R al syslog del lab.
+# Sin hostname fijo, en el collector solo se ve la IP. Se reaplica al final del deploy
+# porque reinicios de contenedores (p. ej. RADIUS) pueden tumbar syslogd.
 SYSLOG_REMOTO="${SOT_FRR}/../syslog-remoto"
-if [ -f "${SYSLOG_REMOTO}" ]; then
-  DEST="$(head -1 "${SYSLOG_REMOTO}")"
+ne_enable_syslog_forward() {
+  local dest="$1" n c
+  [ -n "${dest}" ] || return 0
   for n in ${SOT_NODES}; do
-    docker exec "${CLAB_PREFIX}-${n}" sh -c "pkill syslogd 2>/dev/null; syslogd -R ${DEST} -L" \
-      && echo "  ${n}: syslog → ${DEST}" || echo "  AVISO: ${n} sin reenvío de syslog"
+    c="${CLAB_PREFIX}-${n}"
+    docker inspect "${c}" >/dev/null 2>&1 || continue
+    # BusyBox: fijar nombre visible en syslog remoto; luego reenvío UDP.
+    if docker exec "${c}" sh -c \
+      "printf '%s\n' '${n}' > /etc/hostname; hostname '${n}' 2>/dev/null || true; \
+       pkill syslogd 2>/dev/null || true; syslogd -R ${dest} -L"; then
+      echo "  ${n}: hostname=${n} syslog → ${dest}"
+    else
+      echo "  AVISO: ${n} sin reenvío de syslog"
+    fi
   done
+}
+if [ -f "${SYSLOG_REMOTO}" ]; then
+  echo "=== SYSLOG REMOTO ==="
+  ne_enable_syslog_forward "$(head -1 "${SYSLOG_REMOTO}")"
 fi
 sleep 3
 for n in ${FRR_NODES}; do docker exec "${CLAB_PREFIX}-${n}" vtysh -b; done
@@ -255,6 +269,12 @@ fi
 echo "=== AUTH SCRIPT ==="
 mkdir -p "${LAB_ROOT}/aaa/auth"
 chmod +x "${LAB_ROOT}/aaa/auth/ne-auth-vtysh.sh"
+
+# Reaplicar syslog al cierre (tras reinicios de RADIUS/veth) — Msg 19 R4.
+if [ -f "${SYSLOG_REMOTO}" ]; then
+  echo "=== SYSLOG REMOTO (reapply) ==="
+  ne_enable_syslog_forward "$(head -1 "${SYSLOG_REMOTO}")"
+fi
 
 echo "=== CHECKS ==="
 docker ps --format '{{.Names}} {{.Status}}' | grep netenforcer-dev
