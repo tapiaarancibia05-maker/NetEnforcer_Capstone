@@ -183,9 +183,19 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   encendida. No tiene login: quien tenga el enlace ve el lab. Script:
   `05_Laboratorio/Scripts_Setup/publicar-dashboard-ec2.sh`. La CLI web sigue
   en `127.0.0.1:7680`.
+- **Demostración en la defensa (2026-10-29, instrucción del docente guía):**
+  sin pruebas en vivo. Todo el funcionamiento se muestra en un **video de
+  máximo 3 minutos**, embebido en la presentación de la defensa y grabado en
+  PRD (`netenforcer-lab`) cuando el equipo esté conforme y las mejoras de QA
+  ya estén en PRD. Para grabarlo sin esperar el ciclo de 5 min, la consola R4
+  (pestaña 9) corre el pipeline al instante o lo deja cada 1 min por un plazo
+  fijo, con vuelta automática.
+- **Pruebas de drift (2026-10-29, R4):** catálogo completo en QA (21
+  escenarios, Meraki incluido): 18/18 detectados, 0 falsos positivos, 21/21
+  restaurados; detección de 270 s promedio con el cron de 5 min. Resultados en
+  `07_Pruebas/Resultados/`.
 - **Pendiente:** atribución en la UI (R3), alertas Slack/Teams, pruebas de
-  drift: lab de QA hechas (opción 9); faltan las de Meraki y la medición con
-  el cron (R4). **Remediación/rollback (Fase 6, R2): al final**, pendiente
+  drift en PRD antes del video (R4). **Remediación/rollback (Fase 6, R2): al final**, pendiente
   de decisión del cliente (solo alertas vs alertas + rollback). Documento
   Word de cambios nuevos de Constanza: aún no adjunto.
 

@@ -330,7 +330,7 @@ TITULOS = {
     "firewalls": "Firewalls (iptables + sysctl)",
     "frr": "Routers FRR (OSPF, BGP)",
     "syslog": "Reenvío de syslog",
-    "secretos": "Permisos de secretos",
+    "secretos": "Permisos de secretos",  # pragma: allowlist secret (etiqueta, no es un secreto)
     "dashboard": "Dashboard HTTPS + inicio de sesión",
     "meraki_m4": "Recolector de eventos de Meraki (cron)",
 }

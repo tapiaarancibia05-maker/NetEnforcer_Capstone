@@ -819,7 +819,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 23:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Piloto HTTPS QA estable tras bind-dashboard |
 
 ### Hola Giovanni

@@ -112,7 +112,9 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "titulo": "Pruebas de drift",
         "que": "Inyecta cambios controlados del catálogo (BGP, OSPF, VRRP, firewalls, L2 y "
         "Meraki), espera a verlos en el NOC, los revierte y mide el tiempo de detección y de "
-        "restauración. Los controles negativos verifican que no haya falsos positivos.",
+        "restauración. Los controles negativos verifican que no haya falsos positivos. El ciclo "
+        "del motor permite correr el pipeline ahora o dejarlo cada 1 min por un plazo fijo (modo "
+        "demo, con vuelta automática), también en PRD, para grabar el video sin esperar 5 min.",
         "por_que": "Es la evidencia de que NetEnforcer detecta cambios no autorizados (métricas "
         "del sprint y del informe). Todo cambio deja su reversión antes de inyectarse.",
         "normas": "MITRE ATT&CK (técnicas de cambio de configuración); MANRS (seguridad del "
