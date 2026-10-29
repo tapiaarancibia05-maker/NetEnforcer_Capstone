@@ -31,6 +31,19 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
                             "login_log": "login success user=operador1",
                             "config_log": "config change by=operador1",
                             "notes": "test",
+                            "source_ip": "10.2.10.10",
+                            "changes": [
+                                {
+                                    "operation": "added",
+                                    "line": "description NO_AUTORIZADO",
+                                    "user": "operador1",
+                                    "sourceIp": "10.2.10.10",
+                                    "ts": "2026-10-12 10:05:00",
+                                    "channel": "ssh",
+                                    "confidence": "high",
+                                    "evidence": "device-config …",
+                                }
+                            ],
                         },
                     }
                 ],
@@ -53,6 +66,10 @@ def test_list_attribution(client: TestClient) -> None:
     assert len(data) == 1
     assert data[0]["user"] == "operador1"
     assert data[0]["confidence"] == "high"
+    assert data[0]["sourceIp"] == "10.2.10.10"
+    assert len(data[0]["changes"]) == 1
+    assert data[0]["changes"][0]["operation"] == "added"
+    assert data[0]["changes"][0]["channel"] == "ssh"
 
 
 def test_get_attribution_device(client: TestClient) -> None:

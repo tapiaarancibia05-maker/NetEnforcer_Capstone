@@ -46,7 +46,8 @@ Detalle + diff completo para el visor.
 
 Generada por `netenforcer pipeline` en EC2 o `GET ?refresh=true`.
 
-Hosts con atribucion: **r1, r2** (login via `ne-auth-vtysh.sh`).
+Hosts con atribucion: **r1, r2** (login via `ne-auth-vtysh.sh`) y **meraki**
+(change log Dashboard API).
 
 ### `GET /api/attribution`
 
@@ -59,16 +60,35 @@ Hosts con atribucion: **r1, r2** (login via `ne-auth-vtysh.sh`).
     "confidence": "high",
     "loginLog": "Sep  2 02:02:30 r1 device-auth: login success user=operador1 ...",
     "configLog": "Sep  2 02:03:05 r1 device-config: config change via vtysh by=operador1 ...",
-    "notes": "Usuario identificado: login RADIUS + device-config en syslog."
+    "notes": "Usuario identificado: login RADIUS + device-config en syslog.",
+    "changes": [
+      {
+        "operation": "added",
+        "line": "description NO_AUTORIZADO",
+        "user": "operador1",
+        "sourceIp": "10.2.10.10",
+        "ts": "2026-10-12 10:05:00",
+        "channel": "ssh",
+        "confidence": "high",
+        "evidence": "… device-config: …"
+      }
+    ]
   }
 ]
 ```
+
+`changes[]` (T4): una entrada por línea de drift emparejable con el diff de
+`GET /api/devices/{id}` (`operation` = `added`|`removed`). Canal `ssh` (syslog)
+o `meraki` (change log Dashboard). Si no hay evidencia para esa línea, no se
+incluye (el NOC muestra «No identificado»).
+
+Hosts: **r1, r2** (RADIUS/syslog) y **meraki** (configurationChanges).
 
 ### `GET /api/devices/{device_id}/attribution`
 
 Mismo objeto que un elemento de la lista anterior. `404` si no hay datos.
 
-Query opcional: `?refresh=true` — relee syslog del contenedor lab y recalcula.
+Query opcional: `?refresh=true` — relee syslog del lab / Meraki y recalcula.
 
 ## Topología en vivo
 

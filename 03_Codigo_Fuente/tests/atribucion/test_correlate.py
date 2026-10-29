@@ -13,6 +13,7 @@ import pytest
 from netenforcer.atribucion.correlate import (
     build_reports,
     correlate_host,
+    correlate_meraki_host,
     default_attribution_hosts,
     diff_hosts,
     latest_extract,
@@ -34,6 +35,14 @@ LOGIN_FAIL = (
 )
 CONFIG_CHANGE = (
     "Oct 12 10:05:00 r1 device-config: by=operador1 cmd=interface " "at=2026-10-12T10:05:00Z"
+)
+CONFIG_WITH_LINE = (
+    "Oct 12 10:05:00 r1 device-config: by=operador1 "
+    "cmd='description NO_AUTORIZADO' from=10.2.10.10 at=2026-10-12T10:05:00Z"
+)
+LOGIN_WITH_IP = (
+    "Oct 12 10:00:00 r1 device-auth: user=operador1 result=success "
+    "from=10.2.10.10 at=2026-10-12T10:00:00Z"
 )
 
 
@@ -138,6 +147,25 @@ def test_correlate_high_confidence_with_login_and_config() -> None:
     assert att["failed_logins_recent"] == 1
     assert "Usuario identificado" in att["notes"]
     assert report.diff["changes"][0]["operation"] == "insert"
+    # T4: hereda usuario del host en cada línea (syslog genérico sin cmd exacto).
+    assert att["changes"]
+    assert all(c["operation"] == "added" for c in att["changes"])
+    assert all(c["user"] == "operador1" for c in att["changes"])
+    assert all(c["channel"] == "ssh" for c in att["changes"])
+
+
+def test_correlate_line_match_raises_confidence_and_source_ip() -> None:
+    """Si device-config menciona la línea, confidence=high y trae sourceIp."""
+    events = parse_syslog("\n".join([LOGIN_WITH_IP, CONFIG_WITH_LINE]))
+
+    report = correlate_host("r1", _diff(), events)
+
+    line_rows = report.attribution["changes"]
+    hit = next(c for c in line_rows if "NO_AUTORIZADO" in c["line"])
+    assert hit["confidence"] == "high"
+    assert hit["sourceIp"] == "10.2.10.10"
+    assert hit["ts"] == "2026-10-12 10:05:00"
+    assert hit["evidence"] == CONFIG_WITH_LINE
 
 
 def test_correlate_skips_login_after_change_and_other_users() -> None:
@@ -245,6 +273,16 @@ def test_build_reports_end_to_end(workspace: Settings) -> None:
     extracts = workspace.extracted_configs_dir
     (extracts / "r1_20261012T100000Z.txt").write_text(RUNNING_R1_DRIFT, encoding="utf-8")
     (extracts / "r2_20261012T100000Z.txt").write_text("hostname r2\n", encoding="utf-8")
+    (workspace.sot_root / "meraki").mkdir()
+    (workspace.sot_root / "meraki" / "netenforcer_duoc.txt").write_text(
+        "organization demo\n", encoding="utf-8"
+    )
+    (extracts / "meraki").mkdir()
+    (extracts / "meraki" / "latest.txt").write_text("organization demo\n", encoding="utf-8")
+    (extracts / "meraki" / "latest.json").write_text(
+        json.dumps({"organizations": [{"configuration_changes": []}]}),
+        encoding="utf-8",
+    )
 
     reports = build_reports(
         "\n".join([LOGIN_OK, CONFIG_CHANGE]),
@@ -253,14 +291,44 @@ def test_build_reports_end_to_end(workspace: Settings) -> None:
     )
 
     by_host = {r.host: r for r in reports}
-    assert set(by_host) == {"r1", "r2"}
+    assert set(by_host) == {"r1", "r2", "meraki"}
     assert by_host["r1"].attribution["confidence"] == "high"
     assert by_host["r2"].has_drift is False
+    assert by_host["meraki"].has_drift is False
 
 
-def test_default_attribution_hosts_are_radius_routers() -> None:
-    """Solo r1 y r2 tienen login RADIUS en el lab."""
-    assert default_attribution_hosts() == ["r1", "r2"]
+def test_default_attribution_hosts_include_meraki() -> None:
+    """r1/r2 (RADIUS) + meraki (change log Dashboard)."""
+    assert default_attribution_hosts() == ["r1", "r2", "meraki"]
+
+
+def test_correlate_meraki_matches_change_log_to_line() -> None:
+    """Change log Meraki → changes[] con channel=meraki y adminEmail."""
+    sot = "organization demo\nvlan 10\n name CORP\n"
+    running = sot + "vlan 66\n name LAB\n"
+    diff = compare_configs("meraki", sot, running, kind="meraki")
+    events = [
+        {
+            "ts": "2026-10-28T20:00:00.000000Z",
+            "adminEmail": "gio@example.com",
+            "page": "VLANs",
+            "label": "Added VLAN 66 LAB",
+            "newValue": "66",
+        }
+    ]
+
+    report = correlate_meraki_host(diff, change_events=events)
+
+    assert report.has_drift is True
+    assert report.attribution["user"] == "gio@example.com"
+    rows = report.attribution["changes"]
+    assert rows
+    assert all(c["channel"] == "meraki" for c in rows)
+    hit = next(c for c in rows if "66" in c["line"] or "LAB" in c["line"])
+    assert hit["user"] == "gio@example.com"
+    assert hit["confidence"] == "high"
+    assert hit["sourceIp"] is None
+    assert hit["ts"] == "2026-10-28 20:00:00"
 
 
 # --- render_text / write_json_report ----------------------------------------

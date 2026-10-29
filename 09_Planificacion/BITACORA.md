@@ -2691,6 +2691,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** el archivo contradecía bitácora y el trabajo de esta noche.
 - **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`; bitácora.
 
+### 2026-10-28 — T4: atribución por línea (`changes[]` en `/api/attribution`)
+- **Fase:** 5 — Alertas + UI / motor
+- **Qué:** `GET /api/attribution` entrega `changes[]` por línea de drift
+  (`operation` added|removed, user, sourceIp, ts, channel ssh|meraki,
+  confidence, evidence). SSH: match fino si syslog menciona la línea; si no,
+  hereda usuario del host. Meraki: change log Dashboard. Hosts r1/r2/meraki.
+  Tests + API.md; TAREAS T4 → completada.
+- **Por qué:** contrato R3 (Eventos → Usuario/IP); sin `changes[]` el NOC
+  mostraba «No identificado».
+- **Archivos:** `atribucion/correlate.py`, `dashboard/attribution_service.py`,
+  `pipeline/run.py`, `dashboard/API.md`, tests; `TAREAS_R2_Cristian.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

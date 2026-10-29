@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from netenforcer.atribucion import build_reports, default_attribution_hosts, write_json_report
 from netenforcer.atribucion.syslog_lab import fetch_lab_syslog
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class AttributionView:
-    """Vista de atribucion para la API REST."""
+    """Vista de atribucion para la API REST (contrato dashboard R3)."""
 
     host: str
     has_drift: bool
@@ -25,9 +26,11 @@ class AttributionView:
     login_log: str | None
     config_log: str | None
     notes: str | None
+    changes: list[dict[str, Any]] = field(default_factory=list)
+    source_ip: str | None = None
 
     def to_dict(self) -> dict:
-        return {
+        payload: dict[str, Any] = {
             "host": self.host,
             "hasDrift": self.has_drift,
             "user": self.user,
@@ -35,11 +38,18 @@ class AttributionView:
             "loginLog": self.login_log,
             "configLog": self.config_log,
             "notes": self.notes,
+            "changes": self.changes,
         }
+        if self.source_ip is not None:
+            payload["sourceIp"] = self.source_ip
+        return payload
 
 
 def _report_to_view(data: dict) -> AttributionView:
     att = data.get("attribution", {})
+    changes = att.get("changes")
+    if not isinstance(changes, list):
+        changes = data.get("changes") if isinstance(data.get("changes"), list) else []
     return AttributionView(
         host=data.get("host", ""),
         has_drift=bool(data.get("has_drift")),
@@ -48,6 +58,8 @@ def _report_to_view(data: dict) -> AttributionView:
         login_log=att.get("login_log"),
         config_log=att.get("config_log"),
         notes=att.get("notes"),
+        changes=[c for c in changes if isinstance(c, dict)],
+        source_ip=att.get("source_ip"),
     )
 
 
@@ -60,17 +72,18 @@ def _load_cached(path: Path) -> list[AttributionView]:
 
 
 def refresh_attribution(settings: Settings | None = None) -> list[AttributionView]:
-    """Recalcula atribucion desde syslog del lab y persiste JSON."""
+    """Recalcula atribucion desde syslog del lab (y Meraki) y persiste JSON."""
     settings = settings or get_settings()
     try:
         syslog_text = fetch_lab_syslog(settings)
     except (RuntimeError, FileNotFoundError) as exc:
         logger.warning("Atribucion no disponible: %s", exc)
-        return []
-    if not syslog_text.strip():
-        return []
+        # Meraki puede correlacionarse sin syslog.
+        syslog_text = ""
     hosts = default_attribution_hosts()
     reports = build_reports(syslog_text, hosts, settings)
+    if not reports:
+        return []
     write_json_report(reports, settings.attribution_json_path)
     return [
         AttributionView(
@@ -81,6 +94,8 @@ def refresh_attribution(settings: Settings | None = None) -> list[AttributionVie
             login_log=r.attribution.get("login_log"),
             config_log=r.attribution.get("config_log"),
             notes=r.attribution.get("notes"),
+            changes=list(r.attribution.get("changes") or []),
+            source_ip=r.attribution.get("source_ip"),
         )
         for r in reports
     ]

@@ -1161,3 +1161,37 @@ Saludos,
 ---
 
 *Fin del mensaje 18.*
+
+---
+
+## Mensaje 19 — T4 lista: `changes[]` en `/api/attribution`
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 23:36 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Atribución por línea en la API (Eventos → Usuario / IP) |
+
+### Hola Isidora
+
+Quedó implementado el contrato de **Atribución por línea** (tu Msg 5 / README del
+dashboard):
+
+- `GET /api/attribution` y `GET /api/devices/{id}/attribution` traen `changes[]`
+  con `operation` (`added`|`removed`), `line`, `user`, `sourceIp`, `ts`,
+  `channel` (`ssh`|`meraki`), `confidence`, `evidence`.
+- **Lab (r1/r2):** syslog + RADIUS. Si el log no menciona la línea exacta, se
+  hereda el usuario del host (el AAA actual no registra cada comando vtysh).
+- **Meraki:** change log Dashboard (`adminEmail`); `sourceIp` suele ir vacío.
+- Docs: `03_Codigo_Fuente/src/netenforcer/dashboard/API.md`.
+
+Cuando la PR esté en `main` y el código en QA, en Eventos deberías dejar de ver
+«No identificado» en filas con evidencia. Si algo no calza con el HTML, avísame.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 19.*
