@@ -2703,6 +2703,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `atribucion/correlate.py`, `dashboard/attribution_service.py`,
   `pipeline/run.py`, `dashboard/API.md`, tests; `TAREAS_R2_Cristian.md`; bitácora.
 
+### 2026-10-28 — T6: HTTPS + auth nginx persistente en QA
+- **Fase:** 5 / seguridad acceso NOC
+- **Qué:** Tras un `bind-dashboard` el NOC de sandbox había vuelto a HTTP sin
+  login. Se reaplicó `https-qa.sh` (301→HTTPS, 401 sin credencial, fail2ban).
+  `bind-dashboard.sh` llama a `https-qa.sh`; script
+  `ensure-https-qa-ec2.sh`; drop-in systemd intacto. SG QA ya era
+  `security-netenforcer-qa` (443 temporal abierto).
+- **Por qué:** T6 (Msg R4 #8) — piloto QA estable antes de llevar HTTPS a PRD.
+- **Archivos:** `Scripts_Setup/{ensure-https-qa-ec2,publicar-dashboard-ec2}.sh`,
+  `qa_ec2/README.md`, `TAREAS_R2_Cristian.md`; bitácora.
+- **Notas:** Cert/htpasswd solo en EC2 (no Git). Credencial demo por WhatsApp.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

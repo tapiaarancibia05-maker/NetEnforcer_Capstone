@@ -15,6 +15,14 @@ certificado, la clave TLS y el archivo de usuarios del dashboard existen solo en
 
 ## Instalar (en QA; en PRD solo con acuerdo del equipo)
 
+Atajo R2 (T6): desde el repo en la EC2:
+
+```bash
+sudo bash /opt/netenforcer/app/05_Laboratorio/Scripts_Setup/ensure-https-qa-ec2.sh
+```
+
+Manual (equivalente):
+
 ```bash
 sudo install -m 750 https-qa.sh /opt/netenforcer/dashboard/https-qa.sh
 sudo install -m 755 pipeline-con-candado.sh /opt/netenforcer/pipeline-con-candado.sh
@@ -22,6 +30,9 @@ sudo cp -r netenforcer-dashboard.service.d netenforcer-lab-boot.service.d /etc/s
 sudo sed -i 's|/opt/netenforcer/netenforcer-pipeline-ec2.sh|/opt/netenforcer/pipeline-con-candado.sh|' /etc/cron.d/netenforcer-pipeline
 sudo systemctl daemon-reload && sudo systemctl restart netenforcer-dashboard
 ```
+
+`bind-dashboard.sh` (y `publicar-dashboard-ec2.sh`) también llaman a `https-qa.sh` al
+final si el script existe, para que un bind manual no deje el NOC otra vez en HTTP.
 
 En PRD el certificado debe ser de una CA (Certificate Authority, autoridad certificadora) real, no
 autofirmado.
