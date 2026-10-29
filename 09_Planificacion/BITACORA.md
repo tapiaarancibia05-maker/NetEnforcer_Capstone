@@ -2722,6 +2722,48 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** dejar el backlog alineado con lo ejecutado hoy antes de cerrar.
 - **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`; bitácora.
 
+### 2026-10-29 — Isidora: expediente de control de cambios en la Bitácora del NOC (Msg 17)
+- **Fase:** 5 — Dashboard / control de cambios
+- **Qué:** Isidora expuso en la API `GET /api/change-control` y
+  `GET /api/devices/{id}/change-control` (lectura de `change_control_events` vía
+  `list_change_control_events`) y cableó en `api.py` las rutas que el HTML ya usaba pero
+  no estaban en `main`: `GET /api/sot`, `POST …/sot/refresh` y `POST …/rollback`
+  (errores de validación → 400). En el NOC, la pestaña Bitácora muestra arriba el
+  **Expediente de control de cambios** (Actualizar SoT / Rollback con operador, ticket,
+  nota, `auditId`, commit SoT y verificación) y abajo los eventos de la sesión; se
+  relee al abrir la pestaña, en cada refresco y tras cada acción.
+- **Por qué:** Msg 17 de Cristian: el expediente durable quedaba en Postgres pero no
+  se veía en el NOC. Además, con el `main` actual el dashboard local no podía usar los
+  botones porque `api.py` no publicaba las rutas de `actions.py`.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `API.md`;
+  `03_Codigo_Fuente/tests/dashboard/test_change_control_api.py`;
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; buzón R3; bitácora.
+- **Notas:** 228 pruebas OK, cobertura 83,27 %, Black y flake8 limpios. Para QA/PRD
+  hay que desplegar la API nueva y publicar el HTML con `merge-dashboard-actions.py`
+  (Msg 14); con una API antigua la pestaña avisa que el expediente no está publicado.
+
+### 2026-10-29 — Isidora: KPI de sincronía y gráfico de AP en el NOC
+- **Fase:** 5 — Dashboard
+- **Qué:** Isidora unificó el criterio de estado de KPI y gráficos (`opState`: drift,
+  conforme, en línea sin SoT, caído/offline, sin datos). "En sincronía" suma conformes +
+  equipos en línea sin SoT, y aparece un KPI "Caídos / sin datos" solo si hay alguno.
+  El gráfico AP reconoce `kind: meraki-ap` (antes buscaba `ap` y quedaba en 0) y muestra
+  En línea / Offline; "Host" pasa a "Hosts y servicios" (incluye radius, syslog, db-sot).
+- **Por qué:** en QA el NOC mostraba Total 27 / En sincronía 18 / Drift 0: los 2 AP y
+  los 7 hosts/servicios sin SoT no se contaban. Con datos reales de QA ahora da 27/27.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** solo local (no publicado en la sandbox). Los AP no tienen SoT en el motor,
+  así que hoy no pueden marcar drift; el gráfico ya lo mostraría si el motor lo reporta.
+
+### 2026-10-29 — Isidora responde mensajes de Cristian y Giovanni
+- **Fase:** coordinación
+- **Qué:** Isidora dejó el Msg 22 a Cristian (Msg 13–17 y 19: expediente BD en el NOC,
+  rutas de acciones faltantes en `api.py`, promote Meraki con `host_id=meraki`, KPI y AP)
+  y el Msg 20 a Giovanni (Msg 18 y 12: reglas, MFA, topología al recargar, ramas `r3/*`).
+  Buzón R3 al día (mensajes 3–19 leídos).
+- **Por qué:** cerrar el ciclo de los pedidos ya implementados en local antes de la PR.
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
