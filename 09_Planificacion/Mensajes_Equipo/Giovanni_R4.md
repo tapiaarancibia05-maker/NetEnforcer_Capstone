@@ -616,3 +616,60 @@ Saludos,
 ---
 
 *Fin del mensaje 13.*
+
+---
+
+## Mensaje 14 — GH-08: análisis R2 (para que lo revises tú)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | GH-08 (alta entropía) — evidencia y causa; te dejo la revisión |
+
+### Hola Giovanni
+
+En la auditoría me aparece **GH-08** (Baja, `falla`, responsable R2):
+
+| Campo | Valor |
+|-------|--------|
+| Hallazgo | Cadenas de alta entropía por revisar |
+| Evidencia | **116** cadenas (probables FP: código en base64) en `.secrets.baseline`, tests (`test_actions_sot.py`, `test_classify_bgp.py`) y `ssm-sync-app-code-01.json` … `12.json` |
+| Recomendación del informe | Revisarlas una vez y registrarlas en `.secrets.baseline` |
+
+### Lo que revisamos (R2 / Cursor) ~22:36 Chile
+
+1. **No parecen secretos reales.** Son payloads SSM en base64, fixtures de tests y
+   (en corridas viejas) el propio `.secrets.baseline` (hashes → el escáner los ve
+   como entropía alta).
+2. **Baseline actual en `main`:** ~60 hallazgos registrados (sobre todo
+   `ssm-sync-app-code-*.json` + algunos tests). **No cubre las 116** de esa
+   evidencia; o el informe es de antes de tu último fix, o faltan entradas nuevas.
+3. **Causa raíz (antes de tu cambio de hoy):** el recolector hacía
+   `detect-secrets scan` **sin** descontar el baseline → GH-08/GH-05 seguían
+   fallando aunque el archivo existiera.
+4. **Vi en `main` (tras tu PR reciente)** que ya:
+   - excluyes `.secrets.baseline` del scan,
+   - descuentas por `(archivo, hashed_secret)`,
+   - y documentaste ~59 revisados / 0 secretos fuera.
+
+### Pedido
+
+Como la herramienta de auditoría es tuya (R4), **te dejo la revisión de GH-08**:
+
+- ¿La corrida del pantallazo es **anterior** a tu fix del baseline? Si sí, pediría
+  re-auditar QA y confirmar si GH-08 pasa a OK.
+- Si **después** del fix sigue en falla: hace falta **actualizar el baseline** con
+  el scan actual (las ~116 o el delta) y/o ajustar la regla GH-08. Yo no toqué
+  `github.py` a propósito (Msg tuyo: no ocultar secretos reales en baseline).
+
+Cuando confirmes, marco GH-08 cerrado en mi plan R2 o actualizo el baseline si me
+dices el procedimiento que quieres.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 14.*
