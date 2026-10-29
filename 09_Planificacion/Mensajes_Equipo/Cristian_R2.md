@@ -1511,3 +1511,53 @@ Saludos,
 ---
 
 *Fin del mensaje 21.*
+
+---
+
+## Mensaje 22 — Auditoría de QA del 29/10: RADIUS al reiniciar (RAD-01) y un falso positivo en la bitácora (GH-05)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-29 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | RAD-01 nuevo (alta) tras el reinicio de QA; GH-05 cerrado (aviso de un cambio en `.secrets.baseline`); T6 verificado |
+
+### Hola Cristian
+
+Hoy encendí la sandbox de pruebas (QA = Quality Assurance) y corrí la auditoría completa
+(15:27, hora de Chile). Tu T6 está bien: verifiqué tras el reinicio que HTTP (HyperText Transfer
+Protocol) redirige a HTTPS (HTTP Secure), que sin credenciales responde 401 y que `fail2ban` está
+activo. Gracias. Queda un punto para ti y un aviso; el detalle va en el informe que comparto por
+WhatsApp.
+
+### 1. RAD-01 (alta, nuevo): el endurecimiento de RADIUS no sobrevive un reinicio
+
+- **Qué pasa:** en QA, el `clients.conf` del contenedor RADIUS (Remote Authentication Dial-In
+  User Service) volvió al secreto de ejemplo de FreeRADIUS en los clientes `localhost`. El
+  contenedor arrancó hoy con la sandbox, así que la configuración endurecida se pierde al
+  reiniciar. Es el mismo tipo de problema que resolviste en el T6 para HTTPS.
+- **Qué corregir:** que la configuración endurecida de RADIUS se aplique en cada arranque
+  (por ejemplo, desde el arranque del lab o montando el archivo), con el secreto solo en la EC2.
+- **Cómo verificarlo:** reiniciar la sandbox y correr la auditoría: RAD-01 debe salir `cumple`.
+  En PRD (`netenforcer-lab`) pasaría lo mismo: conviene llevar la corrección junto con el resto.
+
+### 2. Aviso: GH-05 cerrado, con una entrada nueva en tu `.secrets.baseline`
+
+- **Qué pasaba:** el escaneo de secretos (`detect-secrets`) marcaba dos falsos positivos por la
+  palabra "secret": la etiqueta `"secretos"` en `linea_base.py` (consola R4, mía) y la línea de tu
+  entrada del 28/10 en `BITACORA.md` que menciona `.secrets.baseline`. Ninguna es una contraseña.
+- **Qué hice:** marqué la línea de la consola con `# pragma: allowlist secret` y **agregué una sola
+  entrada** a `.secrets.baseline` para la línea de la bitácora (solo su hash, como las demás). No
+  toqué el resto del baseline.
+- **Ojo:** el hallazgo solo aparece con Python en modo UTF-8 (`PYTHONUTF8=1`), como en la
+  Integración Continua (CI = Continuous Integration) de GitHub; en Windows sin ese modo no se ve.
+- **Cómo verificarlo:** la auditoría de GitHub da GH-05 `cumple` (60 falsos positivos
+  registrados, 0 fuera del baseline). Va en mi próxima PR (Pull Request).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 22.*
