@@ -407,8 +407,15 @@ def collect_snapshot(
             if "switch" in products:
                 # Puertos y STP de los MS de la red: la línea base de puertos (AP, usuarios,
                 # servidores y sin uso) también es configuración que el motor debe vigilar.
+                # DHCP guard / storm (Msg 19 R4): sin esto el dashboard no ve drift de etapa C.
                 switch = {
                     "switch_stp": client.get_optional(f"/networks/{net_id}/switch/stp"),
+                    "switch_dhcp_server_policy": client.get_optional(
+                        f"/networks/{net_id}/switch/dhcpServerPolicy"
+                    ),
+                    "switch_storm_control": client.get_optional(
+                        f"/networks/{net_id}/switch/stormControl"
+                    ),
                     "switch_ports": {
                         device["serial"]: client.get_optional(
                             f"/devices/{device['serial']}/switch/ports"
@@ -439,6 +446,8 @@ def collect_snapshot(
                     "static_routes": client.get_optional(
                         f"/networks/{net_id}/appliance/staticRoutes"
                     ),
+                    # Alertas de red (Msg 19): desactivar una alerta no debe quedar invisible.
+                    "alerts_settings": client.get_optional(f"/networks/{net_id}/alerts/settings"),
                     **switch,
                 }
             )
@@ -741,15 +750,78 @@ def _appliance_port_lines(ports: Any) -> list[str]:
     ]
 
 
+def _dhcp_guard_lines(policy: Any) -> list[str]:
+    """DHCP Server Policy (DHCP guard) de la red switch.
+
+    Args:
+        policy: Respuesta de ``/networks/{id}/switch/dhcpServerPolicy``.
+
+    Returns:
+        Líneas estables de política, servidores y alerta por correo.
+    """
+    if not isinstance(policy, dict):
+        return []
+    lines = [f"switch-dhcp-guard policy {policy.get('defaultPolicy')}"]
+    for mac in sorted(str(m).lower() for m in (policy.get("allowedServers") or [])):
+        lines.append(f"switch-dhcp-guard allow-server {mac}")
+    for mac in sorted(str(m).lower() for m in (policy.get("blockedServers") or [])):
+        lines.append(f"switch-dhcp-guard block-server {mac}")
+    alerts = policy.get("alerts") if isinstance(policy.get("alerts"), dict) else {}
+    email = alerts.get("email") if isinstance(alerts.get("email"), dict) else {}
+    lines.append(f"switch-dhcp-guard alert-email {_onoff(email.get('enabled'))}")
+    return lines
+
+
+def _storm_control_lines(storm: Any) -> list[str]:
+    """Control de tormentas L2 de la red switch.
+
+    Args:
+        storm: Respuesta de ``/networks/{id}/switch/stormControl``.
+
+    Returns:
+        Una línea por umbral (broadcast / multicast / unknown-unicast).
+    """
+    if not isinstance(storm, dict):
+        return []
+    return [
+        f"switch-storm broadcast {storm.get('broadcastThreshold')}",
+        f"switch-storm multicast {storm.get('multicastThreshold')}",
+        f"switch-storm unknown-unicast {storm.get('unknownUnicastThreshold')}",
+    ]
+
+
+def _alerts_settings_lines(settings: Any) -> list[str]:
+    """Alertas de la red (Dashboard → Network-wide → Alerts).
+
+    Args:
+        settings: Respuesta de ``/networks/{id}/alerts/settings``.
+
+    Returns:
+        Una línea por tipo de alerta, ordenada por ``type``.
+    """
+    if not isinstance(settings, dict):
+        return []
+    alerts = settings.get("alerts")
+    if not isinstance(alerts, list):
+        return []
+    lines: list[str] = []
+    for alert in sorted(
+        (a for a in alerts if isinstance(a, dict)),
+        key=lambda a: str(a.get("type") or ""),
+    ):
+        lines.append(f"alert {alert.get('type')} {_onoff(alert.get('enabled'))}")
+    return lines
+
+
 def _switch_lines(net: dict[str, Any], names: dict[str, str]) -> list[str]:
-    """STP y puertos de los switches MS de la red.
+    """STP, DHCP guard, storm y puertos de los switches MS de la red.
 
     Args:
         net: Red del snapshot (con ``switch_stp`` y ``switch_ports`` si tiene switches).
         names: Serial → nombre del equipo, para que el diff diga qué switch cambió.
 
     Returns:
-        Líneas de STP y una línea por puerto (estado, modo, VLAN, voz y protección STP).
+        Líneas de STP/DHCP/storm y una línea por puerto.
     """
     lines: list[str] = []
     stp = net.get("switch_stp")
@@ -760,6 +832,8 @@ def _switch_lines(net: dict[str, Any], names: dict[str, str]) -> list[str]:
                 lines.append(
                     f"switch-stp priority {names.get(serial, serial)} {item.get('stpPriority')}"
                 )
+    lines.extend(_dhcp_guard_lines(net.get("switch_dhcp_server_policy")))
+    lines.extend(_storm_control_lines(net.get("switch_storm_control")))
     ports_by_serial = net.get("switch_ports") or {}
     for serial in sorted(ports_by_serial, key=lambda s: names.get(s, s)):
         ports = ports_by_serial[serial]
@@ -812,6 +886,7 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
             lines.extend(_l7_lines(net.get("l7_firewall_rules")))
             lines.extend(_appliance_port_lines(net.get("appliance_ports")))
             lines.extend(_switch_lines(net, names))
+            lines.extend(_alerts_settings_lines(net.get("alerts_settings")))
             lines.extend(_static_route_lines(net.get("static_routes")))
             lines.extend(_vpn_lines(net.get("site_to_site_vpn"), net.get("third_party_vpn_peers")))
         lines.extend(_vpn_lines(None, org.get("third_party_vpn_peers")))
