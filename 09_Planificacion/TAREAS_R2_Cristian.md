@@ -11,12 +11,10 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **T4** — API atribución **por línea** |
-| **Estado** | `pendiente` — retomar al abrir la próxima sesión |
-| **Prioridad** | P1 |
-| **Hecho cuando** | Isidora deja de ver «No identificado» en Usuario/IP; `changes[]` en attribution |
-| **Cómo arrancar** | Preguntar *«¿qué tarea tengo?»* → el asistente prioriza T4 |
-| **Paralelo (si R3 no llega)** | Msg 18 — API `change-control` (expediente BD); no bloquear T4 |
+| **Tarea** | **Msg 18** — API `change-control` (expediente BD) *o* **T6** HTTPS |
+| **Estado** | `pendiente` — T4 cerrada; elegir al abrir |
+| **Prioridad** | P1 / P2 |
+| **Cómo arrancar** | Preguntar *«¿qué tarea tengo?»* → Msg 18 si Isidora no toma el expediente |
 
 ---
 
@@ -24,9 +22,9 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Actualizada** | 2026-10-28 (noche Chile) |
+| **Actualizada** | 2026-10-28 (noche Chile, post-T4) |
 | **Origen** | Isidora Msg 5; Giovanni Msg 6–9 (+ auditoría Msg 19/21) |
-| **Estado** | `en_curso` — **siguiente: T4** |
+| **Estado** | `en_curso` — **T4 completada**; siguiente Msg 18 / T6 |
 | **Reglas de equipo** | Primero QA → luego PRD; nada directo/`--force` a `main` (solo PR); CI verde + cobertura ≥80 %; sin `Co-authored-by: Cursor`; credenciales propias |
 
 ### Orden sugerido (prioridad)
@@ -36,7 +34,7 @@
 | **T1** | P0 | CI verde: `black` en 3 archivos tuyos + PR | R4 #7 | `completada` — PR #11 mergeada (`2adb9cb`) |
 | **T2** | P0 | Publicar NOC nuevo en **lab** (`index.html`) | R3 #5 | `completada` — 2026-10-25 en `/var/www/.../index.html` |
 | **T3** | P1 | Desplegar `main` en **QA** (sandbox), validar motor, luego **PRD** (lab) | R4 #9 | `completada` — 2026-10-25 SSM 21/21 QA+PRD; smoke CLI/API OK |
-| **T4** | P1 | API atribución **por línea** (`changes[]`: user, sourceIp, ts, …) | R3 #5 | **`pendiente` — próxima sesión** |
+| **T4** | P1 | API atribución **por línea** (`changes[]`: user, sourceIp, ts, …) | R3 #5 | `completada` — 2026-10-28 (`changes[]` ssh+meraki en `/api/attribution`) |
 | **T5** | P1 | Responder buzón Giovanni: OK despliegue PRD; Meraki key RO; `-AwsProfile` | R4 #6/#8/#9/#10/#11 | `completada` respuesta — msgs 6/8/9/10/11 `leído` + seguimiento; PR #10 motor ×3 OK |
 | **T6** | P2 | Dashboard HTTPS (+ auth nginx); empezar QA con SG separado | R4 #8 | Propuesta acordada con Isidora; piloto QA — **abierta** |
 | **T7** | P2 | IPsec SG solo WAN MX (cuando IP estable / sync automático) | R4 #6 | UDP 500/4500 no `0.0.0.0/0` — **abierta** |
@@ -74,15 +72,14 @@ sudo cp "11_Diseño_Dashboard/NetEnforcer_Dashboard.html" /var/www/netenforcer-d
 3. Con OK → mismo despliegue en **lab** (tú como integración, salvo que delegues a R4).  
 4. Documentar en bitácora; avisar Isidora si cambia contrato API.
 
-### Detalle T4 — atribución por línea (motor) ← **próxima sesión**
+### Detalle T4 — atribución por línea (motor) ← **completada**
 
 | Campo | Valor |
 |-------|--------|
-| **Estado** | `pendiente` (2026-10-28: aparcada para la siguiente sesión) |
+| **Estado** | `completada` 2026-10-28 |
 | **Contrato** | `11_Diseño_Dashboard/README.md` («Atribución por línea») |
-| **Alcance** | Extender `GET /api/attribution` (o refresh por device) con lista `changes[]` por línea de drift: `user`, `sourceIp`, `ts`, `channel`, `confidence`, `evidence` |
-| **Entrega** | Tests `pytest` + PR a `main` (no push directo). Coordinar con Isidora (R3) cuando el contrato esté en `main` |
-| **Ambiente** | Desarrollar/probar en **QA** (`netenforcer-sandbox`) |
+| **Entrega** | `correlate.py` + `AttributionView.changes`; canal `ssh` (syslog) y `meraki` (change log); API.md; tests |
+| **Nota** | Syslog AAA actual no trae cada comando: si no hay match fino, se hereda el usuario del host. `sourceIp` solo si el log trae `from=`/`ip=`/… |
 
 ### Detalle T10 — Meraki blind spot (cerrada 2026-10-28)
 

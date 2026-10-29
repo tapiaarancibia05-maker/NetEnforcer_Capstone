@@ -61,17 +61,23 @@ def _run_diff(settings: Settings) -> dict[str, object]:
 
 
 def _run_attribution(settings: Settings) -> Path | None:
-    """Correlaciona drift con syslog del lab."""
+    """Correlaciona drift con syslog del lab y change log Meraki."""
     try:
         syslog_text = fetch_lab_syslog(settings)
     except (RuntimeError, FileNotFoundError) as exc:
         logger.warning("No se pudo leer syslog: %s", exc)
-        return None
+        syslog_text = ""
+    meraki_snap = settings.extracted_configs_dir / "meraki" / "latest.json"
     if not syslog_text.strip():
-        logger.warning("Syslog vacio (sin eventos device-auth/device-config)")
-        return None
+        logger.warning(
+            "Syslog vacio (sin device-auth/device-config); se intenta Meraki igual"
+        )
+        if not meraki_snap.is_file():
+            return None
     hosts = default_attribution_hosts()
     reports = build_reports(syslog_text, hosts, settings)
+    if not reports:
+        return None
     out_path = settings.attribution_json_path
     write_json_report(reports, out_path)
     logger.info("Informe atribucion: %s", out_path)
