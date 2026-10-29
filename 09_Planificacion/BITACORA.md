@@ -2715,6 +2715,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `qa_ec2/README.md`, `TAREAS_R2_Cristian.md`; bitácora.
 - **Notas:** Cert/htpasswd solo en EC2 (no Git). Credencial demo por WhatsApp.
 
+### 2026-10-28 — TAREAS_R2: resumen sesión nocturna (T4/T6/T10)
+- **Fase:** coordinación / backlog R2
+- **Qué:** `TAREAS_R2_Cristian.md` con bloque «Sesión 2026-10-28», PRs #46–#50,
+  T4/T6/T10 cerradas, Msg 18 como próxima, buzón y criterios de arranque.
+- **Por qué:** dejar el backlog alineado con lo ejecutado hoy antes de cerrar.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
