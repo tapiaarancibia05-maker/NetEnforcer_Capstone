@@ -11,9 +11,9 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Msg 18** — API `change-control` (expediente BD) *o* **T6** HTTPS |
-| **Estado** | `pendiente` — T4 cerrada; elegir al abrir |
-| **Prioridad** | P1 / P2 |
+| **Tarea** | **Msg 18** — API `change-control` (expediente BD) |
+| **Estado** | `pendiente` — T4 y T6 cerradas |
+| **Prioridad** | P1 |
 | **Cómo arrancar** | Preguntar *«¿qué tarea tengo?»* → Msg 18 si Isidora no toma el expediente |
 
 ---
@@ -22,9 +22,9 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Actualizada** | 2026-10-28 (noche Chile, post-T4) |
+| **Actualizada** | 2026-10-28 (noche Chile, post-T6) |
 | **Origen** | Isidora Msg 5; Giovanni Msg 6–9 (+ auditoría Msg 19/21) |
-| **Estado** | `en_curso` — **T4 completada**; siguiente Msg 18 / T6 |
+| **Estado** | `en_curso` — **T4 y T6 completadas**; siguiente Msg 18 |
 | **Reglas de equipo** | Primero QA → luego PRD; nada directo/`--force` a `main` (solo PR); CI verde + cobertura ≥80 %; sin `Co-authored-by: Cursor`; credenciales propias |
 
 ### Orden sugerido (prioridad)
@@ -36,7 +36,7 @@
 | **T3** | P1 | Desplegar `main` en **QA** (sandbox), validar motor, luego **PRD** (lab) | R4 #9 | `completada` — 2026-10-25 SSM 21/21 QA+PRD; smoke CLI/API OK |
 | **T4** | P1 | API atribución **por línea** (`changes[]`: user, sourceIp, ts, …) | R3 #5 | `completada` — 2026-10-28 (`changes[]` ssh+meraki en `/api/attribution`) |
 | **T5** | P1 | Responder buzón Giovanni: OK despliegue PRD; Meraki key RO; `-AwsProfile` | R4 #6/#8/#9/#10/#11 | `completada` respuesta — msgs 6/8/9/10/11 `leído` + seguimiento; PR #10 motor ×3 OK |
-| **T6** | P2 | Dashboard HTTPS (+ auth nginx); empezar QA con SG separado | R4 #8 | Propuesta acordada con Isidora; piloto QA — **abierta** |
+| **T6** | P2 | Dashboard HTTPS (+ auth nginx); empezar QA con SG separado | R4 #8 | `completada` — 2026-10-28: SG `security-netenforcer-qa`; HTTPS+auth restaurado y persistente (`https-qa.sh` + bind) |
 | **T7** | P2 | IPsec SG solo WAN MX (cuando IP estable / sync automático) | R4 #6 | UDP 500/4500 no `0.0.0.0/0` — **abierta** |
 | **T8** | P2 | Primera «foto» SoT + línea base (cuando R4 avise topología/auditorías) | R4 #9 | `parcial` — baseline QA 27/10 + Meraki dhcp/storm/alerts 28/10 (`qa/sot`); PRD/`main` SoT cuando el equipo decida |
 | **T9** | P3 | IAM propio (no `Cursor`); MFA; 2FA Meraki org | R4 #6 / #21 | CloudTrail atribuye a tu usuario; MFA Cursor + rotar key `cristian` (Msg 21) — **abierta** |
@@ -80,6 +80,16 @@ sudo cp "11_Diseño_Dashboard/NetEnforcer_Dashboard.html" /var/www/netenforcer-d
 | **Contrato** | `11_Diseño_Dashboard/README.md` («Atribución por línea») |
 | **Entrega** | `correlate.py` + `AttributionView.changes`; canal `ssh` (syslog) y `meraki` (change log); API.md; tests |
 | **Nota** | Syslog AAA actual no trae cada comando: si no hay match fino, se hereda el usuario del host. `sourceIp` solo si el log trae `from=`/`ip=`/… |
+
+### Detalle T6 — HTTPS + auth QA (cerrada 2026-10-28)
+
+| Campo | Valor |
+|-------|--------|
+| **Estado** | `completada` |
+| **SG** | `security-netenforcer-qa` (ya asignado; 443 temporal a `0.0.0.0/0` hasta cierre créditos) |
+| **NOC** | TLS autofirmado + `auth_basic` + fail2ban; HTTP→301 HTTPS |
+| **Persistencia** | `https-qa.sh` tras `bind-dashboard`; `ensure-https-qa-ec2.sh`; drop-in systemd |
+| **Verify** | `http=301`, `https_noauth=401` en sandbox |
 
 ### Detalle T10 — Meraki blind spot (cerrada 2026-10-28)
 

@@ -810,3 +810,36 @@ Saludos,
 ---
 
 *Fin del mensaje 18.*
+
+---
+
+## Mensaje 19 — T6: HTTPS+auth QA restaurado y persistente
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 23:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Piloto HTTPS QA estable tras bind-dashboard |
+
+### Hola Giovanni
+
+Cerré **T6** en sandbox:
+
+1. **SG** `security-netenforcer-qa` — ya estaba (punto 1 de tu Msg 8/9).
+2. **HTTPS + auth:** un `bind-dashboard` reciente había dejado el NOC otra vez en
+   HTTP sin login. Reapliqué `https-qa.sh` → `http=301`, `https_noauth=401`,
+   fail2ban `nginx-http-auth` activo.
+3. **Persistencia:** `bind-dashboard.sh` llama a `https-qa.sh`; script nuevo
+   `05_Laboratorio/Scripts_Setup/ensure-https-qa-ec2.sh`; drop-in systemd OK.
+   Cert/htpasswd siguen solo en la EC2.
+
+PRD no se tocó. Cuando acordemos con Isidora el paquete HTTPS en lab, usamos el
+mismo patrón (CA real en PRD).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 19.*
