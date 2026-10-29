@@ -673,3 +673,37 @@ Saludos,
 ---
 
 *Fin del mensaje 14.*
+
+---
+
+## Mensaje 15 — Syslog en boot: hostname + reenvío durable (Msg 19 §6.1)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Pedido técnico syslog: hostname fijo + syslogd -R en deploy/fix |
+
+### Hola Giovanni
+
+Avancé tu pedido del **Msg 19 §6.1** (reenvío de syslog que se perdía al redesplegar
+y nodos solo identificados por IP).
+
+### Cambio
+
+- `deploy-lab-merged-ec2.sh`: fija `/etc/hostname` + `hostname <nodo>`, arranca
+  `syslogd -R` (desde `syslog-remoto`) y **lo reaplica al final** del deploy
+  (tras reinicios de RADIUS/veth).
+- `fix-merged-lab-ec2.sh`: mismo criterio para r1–r4 / fwa / fwb / sw1 si existen.
+- Aplicado en caliente en sandbox QA (~22:41 Chile) sobre r1–r4, fwa, fwb.
+
+Cuando puedas, verifica en el syslog central que llegan con nombre (`r1`, `fwa`, …)
+y no solo IP. Enlace de la PR en el aviso de merge / GitHub (`r2/syslog-hostname-boot`).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 15.*
