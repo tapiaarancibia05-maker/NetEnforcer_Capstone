@@ -169,7 +169,9 @@ def _line_attribution_ssh(
         api_op = _OP_TO_API.get(change.operation)
         if api_op is None:
             continue
-        matched = next((e for e in reversed(config_ev) if _event_mentions_line(e, change.line)), None)
+        matched = next(
+            (e for e in reversed(config_ev) if _event_mentions_line(e, change.line)), None
+        )
         if matched is not None:
             rows.append(
                 {
@@ -277,9 +279,7 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
         )
         if matched is not None:
             admin = matched.get("adminEmail") or matched.get("adminName") or latest_admin
-            evidence = (
-                f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
-            )
+            evidence = f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
             rows.append(
                 {
                     "operation": api_op,
@@ -436,13 +436,10 @@ def correlate_meraki_host(
         if user:
             user = str(user)
             confidence = "medium" if diff.has_drift else "none"
-            evidence = (
-                f"{last.get('ts')} {user} {last.get('page')} — {last.get('label')}"
-            ).strip()
+            evidence = (f"{last.get('ts')} {user} {last.get('page')} — {last.get('label')}").strip()
 
     diff_changes = [
-        {"operation": c.operation, "line": c.line, "severity": c.severity}
-        for c in diff.changes
+        {"operation": c.operation, "line": c.line, "severity": c.severity} for c in diff.changes
     ]
     return AttributionReport(
         generated_at=datetime.now(timezone.utc).isoformat(),
@@ -519,9 +516,7 @@ def build_reports(
     reports: list[AttributionReport] = []
     for host, diff in diffs:
         if host == "meraki":
-            reports.append(
-                correlate_meraki_host(diff, change_events=meraki_events)
-            )
+            reports.append(correlate_meraki_host(diff, change_events=meraki_events))
         else:
             reports.append(correlate_host(host, diff, events))
     return reports

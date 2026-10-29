@@ -69,9 +69,7 @@ def _run_attribution(settings: Settings) -> Path | None:
         syslog_text = ""
     meraki_snap = settings.extracted_configs_dir / "meraki" / "latest.json"
     if not syslog_text.strip():
-        logger.warning(
-            "Syslog vacio (sin device-auth/device-config); se intenta Meraki igual"
-        )
+        logger.warning("Syslog vacio (sin device-auth/device-config); se intenta Meraki igual")
         if not meraki_snap.is_file():
             return None
     hosts = default_attribution_hosts()
