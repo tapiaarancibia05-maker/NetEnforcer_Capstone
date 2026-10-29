@@ -2640,7 +2640,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Fase:** 3 / motor
 - **Qué:** `collect_snapshot` / `snapshot_to_text` leen y vuelcan
   `switch/dhcpServerPolicy`, `switch/stormControl` y `alerts/settings`. Tests
-  actualizados. Msg 18 a Giovanni. SoT `qa/sot` pendiente de promote post-extract.
+  actualizados. Msg 18 a Giovanni. Promote post-extract: ver entrada siguiente.
 - **Por qué:** sin esos recursos el dashboard no detecta drift de etapa C / alertas.
 - **Archivos:** `extractor/meraki.py`, `tests/test_meraki.py`,
   `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
@@ -2670,6 +2670,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   confiable.
 - **Archivos:** `07_Pruebas/Auditoria_Seguridad/{riesgos_aceptados.yaml,ne_auditoria/riesgos.py,
   tests/test_riesgos.py}`, `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`; bitácora.
+
+### 2026-10-28 — QA: promote Meraki dhcp/storm/alerts → `qa/sot`
+- **Fase:** 3/4 — Extractor + SoT QA
+- **Qué:** En sandbox: sync `meraki.py` (PR #46), `netenforcer meraki` live → 43
+  líneas nuevas (DHCP guard, storm 30/30/30, 36 alerts). Promote
+  `QA-MERAKI-BLINDSPOT-20261028 --force`; recheck exit 0. Push SoT a
+  `origin/qa/sot` (`49bf89a`) y `sync-sot-github-ec2.sh` en disco QA.
+- **Por qué:** cerrar el blind spot también en la baseline GitOps de QA.
+- **Archivos:** `04_Source_of_Truth/meraki/netenforcer_duoc.txt` (rama `qa/sot`);
+  bitácora.
+- **Notas:** Disco sandbox ya tenía el promote antes del sync GitHub; ambos
+  alineados. MX/MS sin otro drift al recheck.
 
 ## Historial de fases (marcar al completar)
 
