@@ -100,7 +100,8 @@ topology:
       binds:
         - /opt/netenforcer/lab/syslog/logs:/var/log
     # Histórico auxiliar de promotes SoT (Git sigue siendo la SoT). Plano de datos detrás de fw1.
-    # Credencial lab-only: cambiar en EC2 vía env / secret; no usar en producción real.
+    # Password: variable de entorno NE_POSTGRES_PASSWORD (EC2 /etc/netenforcer/secretos.env).
+    # Containerlab sustituye ${NE_POSTGRES_PASSWORD} al desplegar; nunca hardcodear el valor.
     db-sot:
       kind: linux
       image: postgres:16-alpine
@@ -108,7 +109,7 @@ topology:
       labels: {ne-kind: database, ne-role: "Historial promote SoT · auxiliar", ne-layer: servicios}
       env:
         POSTGRES_USER: netenforcer
-        POSTGRES_PASSWORD: lab-only-change-me
+        POSTGRES_PASSWORD: ${NE_POSTGRES_PASSWORD}
         POSTGRES_DB: sot_history
         PGDATA: /var/lib/postgresql/data/pgdata
       binds:

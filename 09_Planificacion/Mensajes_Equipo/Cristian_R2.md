@@ -1343,7 +1343,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierre lote 1: qué verifiqué, qué falta en GH-05, correos de presupuesto y un usuario por persona |
 
 ### Hola Cristian

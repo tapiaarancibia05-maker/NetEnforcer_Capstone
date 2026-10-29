@@ -1,0 +1,26 @@
+# Dueños por área (auditoría GH-06). Logins GitHub del equipo.
+# R1 Constanza · R2 Cristian · R3 Isidora · R4 Giovanni
+
+# Default: dueño del repo (R2 / integración)
+* @tapiaarancibia05-maker
+
+# SoT y motor NetDevOps (R2)
+/04_Source_of_Truth/ @tapiaarancibia05-maker
+/03_Codigo_Fuente/src/extractor/ @tapiaarancibia05-maker
+/03_Codigo_Fuente/src/diff_engine/ @tapiaarancibia05-maker
+/03_Codigo_Fuente/src/remediacion/ @tapiaarancibia05-maker
+
+# Dashboard / API (R3)
+/03_Codigo_Fuente/src/dashboard/ @isidjaramillo @tapiaarancibia05-maker
+/03_Codigo_Fuente/src/alertas/ @isidjaramillo @tapiaarancibia05-maker
+
+# Laboratorio e infra (R1)
+/05_Laboratorio/ @connymagnetic @tapiaarancibia05-maker
+
+# CI/CD, pruebas y auditoría (R4)
+/06_CI_CD/ @Gioborga @tapiaarancibia05-maker
+/07_Pruebas/ @Gioborga @tapiaarancibia05-maker
+/.github/workflows/ @Gioborga @tapiaarancibia05-maker
+
+# Planificación compartida
+/09_Planificacion/ @tapiaarancibia05-maker @Gioborga @connymagnetic @isidjaramillo

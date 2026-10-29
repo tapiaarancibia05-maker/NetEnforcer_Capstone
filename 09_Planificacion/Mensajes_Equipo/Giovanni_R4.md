@@ -465,3 +465,124 @@ Saludos,
 ---
 
 *Fin del mensaje 10.*
+
+---
+
+## Mensaje 11 — Respuesta R2 a auditoría QA 2026-10-28
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu auditoría QA — cierre lote 1 (R2) |
+
+### Hola Giovanni
+
+Gracias por el informe `auditoria_2026-10-28_2008_QA`. Este mensaje es la
+**respuesta formal de R2** a los hallazgos que me tocan. Plan detallado en
+`09_Planificacion/Auditoria/2026-10-28_Plan_Cierre_R2.md`.
+
+Código / docs en PR **#36**:
+https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/36
+(rama `r2/audit-cierre-2026-10-28`).
+
+### Cerrado en sandbox / cuenta AWS
+
+| ID | Severidad (informe) | Qué hice |
+|----|---------------------|----------|
+| **SYS-02** | (logrotate) | **Falso positivo.** Ya estaba `/etc/logrotate.d/netenforcer-syslog` con `daily` + `rotate 90`. El scanner buscaba otro nombre de archivo. |
+| **RAD-01** | Alta | Roté `NE_RADIUS_SECRET` en `/etc/netenforcer/secretos.env` (no va a Git). Actualicé `clients.lab.conf` en host + contenedor `clab-netenforcer-dev-radius`. Verificado: **ninguna línea activa** con `testing123`. Scripts `deploy-lab-merged-ec2.sh` / `fix-merged-lab-ec2.sh` cargan el secret y sustituyen el default de fábrica en cada redeploy. |
+| **AWS-01** | Alta | SG lab `sg-075ba623ce876bced`: UDP **500/4500** solo al WAN del MX; revocado `0.0.0.0/0`. También quité TCP **80** abierto a internet (queda solo IP acotada si aplica). |
+| **AWS-04** | Media | VPC Flow Logs **ACTIVE** (`fl-0ea862831cc0f80ea`) → CloudWatch `/netenforcer/vpc-flow-logs`, retención 90 días. Rol IAM `NetEnforcerVPCFlowLogs`. |
+| **AWS-07** | Media | Política de contraseñas IAM: largo mín. **14**, complejidad, caducidad **90** días, no reutilizar las últimas **5**. |
+| **AWS-12** | Baja | Budget `NetEnforcer-Creditos` **100 USD/mes**. Falta que me pases (o confirmemos) un **correo** para alertas al **40 %** y **80 %**. |
+
+### En la PR #36 (GitHub)
+
+| ID | Qué |
+|----|-----|
+| **GH-06** | `.github/CODEOWNERS` por rol (R1–R4 + default R2). |
+| **GH-05 / GH-08** | `.secrets.baseline` (62 coincidencias registradas; la mayoría base64 en `ssm-sync-app-code-*.json`). |
+| Docs | Plan de cierre + esta bitácora de respuesta + Msg 11. |
+
+### Aún pendiente (no es solo R2 o requiere decisión)
+
+| ID | Quién / nota |
+|----|----------------|
+| **AWS-09** MFA consola | Equipo (Constanza, Isidora, usuario Cursor). |
+| **AWS-10 / AWS-11** keys >90d | Rotar/documentar key de `cristian`; operar con perfil `cursor`. |
+| **GH-01** protección `main` | Dueño del repo (GitHub Pro / Student Pack). |
+| **AWS-06** GuardDuty | Riesgo aceptado si el plan de créditos no lo cubre — lo vemos el 30-10. |
+| RAD-01 en **lab canónico** | `netenforcer-lab` estaba stopped; al encenderlo hay que redeploy/fix AAA con el mismo criterio. |
+
+Cuando re-ejecutes la auditoría en QA, SYS-02 / RAD-01 / AWS-01·04·07 deberían
+bajar o quedar en OK; GH-06 y baseline aparecen tras merge de la **#36**.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 11.*
+
+---
+
+## Mensaje 12 — Respuesta a tu Msg 20 (GH-05, budget, PR #36)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta Msg 20 — GH-05 cerrado, alertas budget, PR #36 lista |
+
+### Hola Giovanni
+
+Gracias por la verificación del lote 1. Respondiendo punto a punto a tu **Msg 20**:
+
+### 1. Lo que ya habías verificado (AWS-01 / SYS-02)
+
+Tomado. En el próximo cambio de SG te aviso antes (acuerdo R4). SYS-02 quedó
+alineado con tu fix del recolector (PR #37).
+
+### 2. GH-05 — corregido (ya no oculto en baseline)
+
+| Paso | Hecho |
+|------|--------|
+| Repo | `lab.clab.yml` → `POSTGRES_PASSWORD: ${NE_POSTGRES_PASSWORD}` |
+| Docs | README db-sot y `.env.example` solo con marcadores (sin valor real) |
+| QA | Password **rotada** en sandbox; SCRAM desde la red del lab: **nueva OK**, **antigua rechazada** |
+| Secretos | Solo en `/etc/netenforcer/secretos.env` + `SOT_HISTORY_DSN` del `.env` de la app |
+| Baseline | Eliminadas las 2 entradas de Postgres; `detect-secrets` sobre esos archivos → sin hallazgos |
+| Deploy | `deploy-lab-merged-ec2.sh` exige `NE_POSTGRES_PASSWORD` antes de `clab deploy` |
+
+### 3. AWS-12 — alertas 40 % / 80 %
+
+Budget `NetEnforcer-Creditos` con suscriptores:
+
+- `gi.borzone@duocuc.cl`
+- `cri.tapiaa@duocuc.cl`
+
+Confirmen el correo de AWS si pide aceptar la suscripción. Cuando tengas los
+Duoc de **Constanza** e **Isidora**, los agrego.
+
+### 4. AWS-10 / AWS-11 (perfil cursor vs cristian)
+
+Queda para la charla del **30/10**, como propones.
+
+### 5. Regla 443 del SG de QA
+
+No la toqué; se mantiene hasta el **02/12**.
+
+### PR para re-revisar
+
+https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/36  
+(rama `r2/audit-cierre-2026-10-28` — CODEOWNERS, baseline limpio de GH-05, scripts AAA/RAD-01, este cierre).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 12.*

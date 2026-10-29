@@ -2516,6 +2516,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Auditoria_Seguridad/`,
   `05_Laboratorio/Scripts_Setup/meraki-eventos-syslog.py`; bitácora.
 
+### 2026-10-28 — Cierre hallazgos auditoría R2 (lote 1)
+- **Fase:** 7 / seguridad + cuenta AWS
+- **Qué:** Plan en `09_Planificacion/Auditoria/2026-10-28_Plan_Cierre_R2.md`.
+  SYS-02 evidenciado (logrotate 90d `netenforcer-syslog`, FP de nombre).
+  RAD-01: rotación `NE_RADIUS_SECRET` en sandbox + sin `testing123` activo;
+  deploy/fix cargan secretos.env y sustituyen el default. AWS-01: SG lab
+  IPsec solo MX, sin HTTP 80 abierto al mundo. AWS-04 Flow Logs ACTIVE,
+  AWS-07 password policy IAM, AWS-12 budget mensual. Repo: CODEOWNERS +
+  `.secrets.baseline` en rama `r2/audit-cierre-2026-10-28` (PR **#36**).
+- **Por qué:** respuesta al informe QA 2026-10-28 de Giovanni (ítems R2).
+- **Archivos:** `CODEOWNERS`, `.secrets.baseline`, `deploy-lab-merged-ec2.sh`,
+  `fix-merged-lab-ec2.sh`, plan Auditoria, bitácora; cambios AWS en cuenta
+  (no Git).
+- **Notas:** pendiente email en Budgets 40/80 %; MFA/GH-01/keys/GuardDuty;
+  repetir RAD-01 en lab canónico al encenderlo.
+
+### 2026-10-28 — Msg 11 Giovanni: respuesta formal a auditoría QA
+- **Fase:** coordinación / seguridad
+- **Qué:** Mensaje 11 en buzón R4 con tabla de hallazgos R2 cerrados,
+  PR #36 y pendientes de equipo (MFA, GH-01, GuardDuty, email Budgets).
+- **Por qué:** Giovanni necesita trazabilidad de qué se corrigió tras su
+  informe del 28-10.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ### 2026-10-28 — Auditoría: SYS-02 lee la rotación del servidor; respuesta a Cristian (Mensaje 20)
 - **Fase:** Fase 7 — Testing (auditorías de R4)
 - **Qué:** SYS-02 marcaba falla aunque la rotación de registros existe en el servidor
@@ -2529,6 +2553,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   secreto real deja de ser evidencia confiable.
 - **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{recolector_ec2,reglas}.py`,
   `tests/`; `Mensajes_Equipo/Cristian_R2.md`; bitácora.
+
+### 2026-10-28 — GH-05 Postgres + AWS-12 budget (respuesta Msg 20)
+- **Fase:** 7 / seguridad
+- **Qué:** Sacada la password de Postgres del repo (`${NE_POSTGRES_PASSWORD}` en
+  `lab.clab.yml`; README y `.env.example` solo marcadores). Rotada en sandbox QA
+  (SCRAM: nueva OK, antigua rechazada); secretos solo en EC2. Baseline sin esas
+  dos entradas. Deploy exige el env. Budget: notificaciones 40/80 % a
+  `gi.borzone@duocuc.cl` y `cri.tapiaa@duocuc.cl`. Msg 12 a Giovanni (respuesta
+  formal al Msg 20); Msg 20 → `leído`.
+- **Por qué:** el baseline no puede ocultar un secreto real (Msg 20 / GH-05).
+- **Archivos:** `propuesta_ha/lab.clab.yml`, `db-sot/README.md`, `.env.example`,
+  `deploy-lab-merged-ec2.sh`, `.secrets.baseline`, `Mensajes_Equipo/*`, bitácora.
+- **Notas:** faltan correos Duoc de Constanza e Isidora; 443 QA intacta.
 
 ## Historial de fases (marcar al completar)
 

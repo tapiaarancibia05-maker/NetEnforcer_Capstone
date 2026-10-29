@@ -17,6 +17,18 @@ echo "=== DB-SOT HOST DIR (historial promotes) ==="
 mkdir -p "${LAB_ROOT}/db-sot/data" "${LAB_ROOT}/db-sot/init"
 chown -R 999:999 "${LAB_ROOT}/db-sot/data" 2>/dev/null || true
 
+# GH-05: password Postgres solo desde secretos.env (Containerlab expande ${NE_POSTGRES_PASSWORD}).
+if [ -z "${NE_POSTGRES_PASSWORD:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
+  # shellcheck disable=SC1091
+  NE_POSTGRES_PASSWORD="$(grep -E '^NE_POSTGRES_PASSWORD=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
+  export NE_POSTGRES_PASSWORD
+fi
+if [ -z "${NE_POSTGRES_PASSWORD:-}" ]; then
+  echo "ERROR: define NE_POSTGRES_PASSWORD en /etc/netenforcer/secretos.env (GH-05)" >&2
+  exit 1
+fi
+export NE_POSTGRES_PASSWORD
+
 echo "=== CLAB DEPLOY ==="
 cd "$LAB_ROOT"
 containerlab deploy -t "$LAB_ROOT/lab.clab.yml" --reconfigure
@@ -194,6 +206,15 @@ sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
 sed -i '/authorize\.lab/d' /tmp/authorize
 echo '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
 echo '$INCLUDE authorize.lab' >> /tmp/authorize
+# RAD-01: reemplazar secreto de fábrica del localhost (testing123).
+if [ -z "${NE_RADIUS_SECRET:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
+  # shellcheck disable=SC1091
+  NE_RADIUS_SECRET="$(grep -E '^NE_RADIUS_SECRET=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
+  export NE_RADIUS_SECRET
+fi
+if [ -n "${NE_RADIUS_SECRET:-}" ]; then
+  sed -i "s/testing123/${NE_RADIUS_SECRET}/g" /tmp/clients.conf
+fi
 docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
 docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
 docker restart "${RAD}"
