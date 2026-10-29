@@ -152,3 +152,14 @@ def test_eventos_meraki_syslog_cuenta_las_lineas(monkeypatch):
     )
     ev = recolector_ec2.eventos_meraki_syslog("clab-netenforcer-dev-syslog")
     assert ev == {"lineas": 2, "horas_ultimo": 0.3}
+
+
+def test_logrotate_del_host_para_la_carpeta_montada(tmp_path):
+    (tmp_path / "netenforcer-syslog").write_text(
+        "/opt/netenforcer/lab/syslog/logs/messages {\n    daily\n    rotate 90\n}\n"
+    )
+    (tmp_path / "otro").write_text("/var/log/otro {\n    weekly\n    rotate 4\n}\n")
+    r = recolector_ec2.logrotate_host("/opt/netenforcer/lab/syslog/logs", str(tmp_path))
+    assert r["dias"] == 90 and r["periodo"] == "daily" and r["archivo"].endswith("syslog")
+    assert recolector_ec2.logrotate_host("/sin/rotacion", str(tmp_path)) is None
+    assert recolector_ec2.retencion_logrotate("weekly\nrotate 4\n") == (28, "weekly")
