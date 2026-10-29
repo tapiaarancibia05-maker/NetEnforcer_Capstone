@@ -707,3 +707,31 @@ Saludos,
 ---
 
 *Fin del mensaje 15.*
+
+---
+
+## Mensaje 16 — GH-08: baseline actualizado (falsos positivos registrados)
+
+| Campo | Valor |
+|-------|--------|
+| **Fecha** | 2026-10-28 |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `.secrets.baseline` refrescado — 59 FP (0 fuera del baseline) |
+
+### Hola Giovanni
+
+Tras el Msg 14, actualicé `.secrets.baseline` con un `detect-secrets scan`
+(excluyendo el propio baseline). Resultado local: **59** hallazgos registrados
+(54 base64 + 2 hex + 3 keyword en tests/script Meraki), **0 fuera** del baseline.
+
+Son los FP de `ssm-sync-app-code-*.json` y tests — no secretos reales.
+Con tu recolector que descuenta el baseline, **GH-08** debería quedar OK en la
+próxima auditoría.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 16.*

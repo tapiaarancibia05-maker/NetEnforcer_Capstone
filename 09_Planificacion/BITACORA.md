@@ -2621,6 +2621,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `deploy-lab-merged-ec2.sh`, `fix-merged-lab-ec2.sh`,
   `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — GH-08: refresh `.secrets.baseline` (59 FP, 0 fuera)
+- **Fase:** 7 / seguridad
+- **Qué:** Regenerado baseline con detect-secrets (sin escanear el baseline).
+  59 falsos positivos registrados; verificación local 0 fuera. Msg 16 a Giovanni.
+- **Por qué:** GH-08 pedía registrar cadenas de alta entropía (ssm-sync / tests).
+- **Archivos:** `.secrets.baseline`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
