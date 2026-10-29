@@ -60,3 +60,16 @@ riesgos:
     aprobado_por: Giovanni (R4)
     fecha: 2026-10-27
     revisar_antes: 2026-12-03
+
+  - id: AWS-06
+    justificacion: >-
+      La cuenta AWS del proyecto (créditos educativos) no tiene suscripción a GuardDuty: la API
+      responde SubscriptionRequiredException (verificado el 28-10-2026). Activarlo tiene un costo
+      fuera del presupuesto del piloto.
+    compensacion: >-
+      CloudTrail multirregión con validación de integridad, VPC Flow Logs activos (retención de
+      90 días), alertas de presupuesto al 40 % y 80 %, y auditoría de seguridad R4 periódica. En la
+      implementación real en AFP UNO se recomienda activar GuardDuty.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-10-28
+    revisar_antes: 2026-12-03
