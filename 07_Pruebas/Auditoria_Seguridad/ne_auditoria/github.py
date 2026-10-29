@@ -48,11 +48,27 @@ def repo_desde_git(raiz: Path) -> str | None:
     return m.group(1) if m else None
 
 
+def baseline_conocidos(raiz: Path) -> set[tuple[str, str]]:
+    """(archivo, hash) de los falsos positivos ya revisados y registrados en .secrets.baseline."""
+    try:
+        datos = json.loads((raiz / ".secrets.baseline").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {
+        (f.replace("\\", "/"), s.get("hashed_secret", ""))
+        for f, lista in datos.get("results", {}).items()
+        for s in lista
+    }
+
+
 def detect_secrets(raiz: Path, ejecutable: str | None) -> dict:
+    """Escanea el repo y descuenta lo registrado en .secrets.baseline (ya revisado como falso
+    positivo); el propio baseline no se escanea. Un secreto real no debe ir al baseline."""
     if not ejecutable:
         return {"ok": False, "error": "detect-secrets no instalado"}
+    excluir = r"(^|/)(Local_NoGit|venv|\.venv|node_modules)/|(^|/)\.secrets\.baseline$"
     p = subprocess.run(
-        [ejecutable, "scan", "--exclude-files", r"(^|/)(Local_NoGit|venv|\.venv|node_modules)/"],
+        [ejecutable, "scan", "--exclude-files", excluir],
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -63,13 +79,22 @@ def detect_secrets(raiz: Path, ejecutable: str | None) -> dict:
         resultados = json.loads(p.stdout).get("results", {})
     except json.JSONDecodeError:
         return {"ok": False, "error": p.stderr.strip()[:200]}
+    conocidos = baseline_conocidos(raiz)
+    hallazgos, registrados, descontados = [], 0, set()
+    for f, lista in resultados.items():
+        for s in lista:
+            archivo = f.replace("\\", "/")
+            if (archivo, s.get("hashed_secret", "")) in conocidos:
+                registrados += 1
+                descontados.add(archivo)
+                continue
+            hallazgos.append({"archivo": f, "tipo": s.get("type"), "linea": s.get("line_number")})
+    # Los archivos descontados se informan: el baseline no debe esconder un secreto real.
     return {
         "ok": True,
-        "hallazgos": [
-            {"archivo": f, "tipo": s.get("type"), "linea": s.get("line_number")}
-            for f, lista in resultados.items()
-            for s in lista
-        ],
+        "hallazgos": hallazgos,
+        "registrados": registrados,
+        "descontados": sorted(descontados),
     }
 
 

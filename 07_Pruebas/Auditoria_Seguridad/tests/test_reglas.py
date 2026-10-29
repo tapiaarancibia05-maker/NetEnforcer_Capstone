@@ -322,3 +322,14 @@ def test_sys02_retencion_corta_es_falla(datos_lab):
     }
     h = _por_id(evaluar(datos_lab))
     assert h["SYS-02-syslog"].estado == "falla" and h["SYS-02-syslog"].severidad == "Media"
+
+
+def test_gh05_cumple_y_muestra_lo_que_descuenta_el_baseline(datos_lab):
+    datos_lab["github"]["detect_secrets"] = {
+        "ok": True,
+        "hallazgos": [],
+        "registrados": 4,
+        "descontados": ["03_Codigo_Fuente/tests/test_meraki.py"],
+    }
+    h = _por_id(evaluar(datos_lab))
+    assert h["GH-05"].estado == "cumple" and "test_meraki.py" in h["GH-05"].evidencia

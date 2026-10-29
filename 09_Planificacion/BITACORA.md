@@ -2584,6 +2584,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cerrar el ciclo auditoría → corrección → verificación con evidencia.
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Auditoría: GH-05 respeta el baseline sin dejar de vigilarlo
+- **Fase:** Fase 7 — Testing (auditorías de R4)
+- **Qué:** la auditoría QA de las 22:22 mostró 9 hallazgos corregidos y 0 nuevos (3 → 1 alta);
+  su única alta (GH-05) era un falso positivo: el detector corría sin descontar
+  `.secrets.baseline` y contaba el propio archivo. Ahora descuenta lo registrado, no escanea el
+  baseline y la evidencia lista los archivos descontados para que un secreto real no quede
+  oculto. Probado contra el repositorio: 0 secretos fuera del baseline (59 ya revisados).
+- **Por qué:** la auditoría debe distinguir un secreto real de un falso positivo ya revisado,
+  sin que el baseline sirva para esconder uno real.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{github,reglas}.py`, `tests/`;
+  bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
