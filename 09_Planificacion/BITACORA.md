@@ -2560,11 +2560,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `lab.clab.yml`; README y `.env.example` solo marcadores). Rotada en sandbox QA
   (SCRAM: nueva OK, antigua rechazada); secretos solo en EC2. Baseline sin esas
   dos entradas. Deploy exige el env. Budget: notificaciones 40/80 % a
-  `gi.borzone@duocuc.cl`. Msg 12 a Giovanni; Msg 20 → `leído`.
+  `gi.borzone@duocuc.cl` y `cri.tapiaa@duocuc.cl`. Msg 12 a Giovanni (respuesta
+  formal al Msg 20); Msg 20 → `leído`.
 - **Por qué:** el baseline no puede ocultar un secreto real (Msg 20 / GH-05).
 - **Archivos:** `propuesta_ha/lab.clab.yml`, `db-sot/README.md`, `.env.example`,
   `deploy-lab-merged-ec2.sh`, `.secrets.baseline`, `Mensajes_Equipo/*`, bitácora.
-- **Notas:** faltan correos Duoc del resto del equipo en el budget; 443 QA intacta.
+- **Notas:** faltan correos Duoc de Constanza e Isidora; 443 QA intacta.
 
 ## Historial de fases (marcar al completar)
 

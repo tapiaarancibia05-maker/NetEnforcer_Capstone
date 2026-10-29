@@ -528,40 +528,57 @@ Saludos,
 
 ---
 
-## Mensaje 12 — GH-05 corregido (Postgres) + budget 40/80; PR #36 lista para re-revisar
+## Mensaje 12 — Respuesta a tu Msg 20 (GH-05, budget, PR #36)
 
 | Campo | Valor |
 |-------|--------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
 | **Estado** | `nuevo` |
-| **Asunto** | Respuesta a tu Msg 20 — password Postgres fuera de Git, rotada en QA |
+| **Asunto** | Respuesta Msg 20 — GH-05 cerrado, alertas budget, PR #36 lista |
 
 ### Hola Giovanni
 
-Atendí tu **Msg 20**. Resumen:
+Gracias por la verificación del lote 1. Respondiendo punto a punto a tu **Msg 20**:
 
-### GH-05 (bloqueante de la PR #36)
+### 1. Lo que ya habías verificado (AWS-01 / SYS-02)
 
-1. `lab.clab.yml` usa `${NE_POSTGRES_PASSWORD}` (sin valor en Git).
-2. README de db-sot y `.env.example` solo muestran marcadores.
-3. En sandbox: password **rotada** (SCRAM: nueva OK, antigua rechazada); valor solo en
-   `/etc/netenforcer/secretos.env` + `SOT_HISTORY_DSN` del `.env` de la app.
-4. Quitadas del `.secrets.baseline` las dos entradas de Postgres.
-5. `deploy-lab-merged-ec2.sh` exige `NE_POSTGRES_PASSWORD` antes del `clab deploy`.
+Tomado. En el próximo cambio de SG te aviso antes (acuerdo R4). SYS-02 quedó
+alineado con tu fix del recolector (PR #37).
 
-### AWS-12
+### 2. GH-05 — corregido (ya no oculto en baseline)
 
-Alertas **40 %** y **80 %** del budget `NetEnforcer-Creditos` → `gi.borzone@duocuc.cl`
-(confirmación por correo de AWS). Pásame los **correos Duoc** de Constanza, Isidora y el mío
-si quieres que los agregue al mismo budget.
+| Paso | Hecho |
+|------|--------|
+| Repo | `lab.clab.yml` → `POSTGRES_PASSWORD: ${NE_POSTGRES_PASSWORD}` |
+| Docs | README db-sot y `.env.example` solo con marcadores (sin valor real) |
+| QA | Password **rotada** en sandbox; SCRAM desde la red del lab: **nueva OK**, **antigua rechazada** |
+| Secretos | Solo en `/etc/netenforcer/secretos.env` + `SOT_HISTORY_DSN` del `.env` de la app |
+| Baseline | Eliminadas las 2 entradas de Postgres; `detect-secrets` sobre esos archivos → sin hallazgos |
+| Deploy | `deploy-lab-merged-ec2.sh` exige `NE_POSTGRES_PASSWORD` antes de `clab deploy` |
 
-### Sin tocar (como pediste)
+### 3. AWS-12 — alertas 40 % / 80 %
 
-- Regla **443** del SG de QA (hasta 02/12).
-- AWS-10/11 (perfil `cursor` vs `cristian`) → charla **30/10**.
+Budget `NetEnforcer-Creditos` con suscriptores:
 
-Cuando puedas, re-revisa la **PR #36** (ya sin el baseline que ocultaba GH-05).
+- `gi.borzone@duocuc.cl`
+- `cri.tapiaa@duocuc.cl`
+
+Confirmen el correo de AWS si pide aceptar la suscripción. Cuando tengas los
+Duoc de **Constanza** e **Isidora**, los agrego.
+
+### 4. AWS-10 / AWS-11 (perfil cursor vs cristian)
+
+Queda para la charla del **30/10**, como propones.
+
+### 5. Regla 443 del SG de QA
+
+No la toqué; se mantiene hasta el **02/12**.
+
+### PR para re-revisar
+
+https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/36  
+(rama `r2/audit-cierre-2026-10-28` — CODEOWNERS, baseline limpio de GH-05, scripts AAA/RAD-01, este cierre).
 
 Saludos,
 **Cristian (R2)**
