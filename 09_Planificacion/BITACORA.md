@@ -2605,6 +2605,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{github,reglas}.py`, `tests/`;
   bitácora.
 
+### 2026-10-28 — Msg 14 Giovanni: análisis GH-08 para revisión R4
+- **Fase:** coordinación / seguridad
+- **Qué:** Mensaje 14 a Giovanni con el pantallazo GH-08 (116 cadenas / FP), causa
+  (scan sin baseline vs fix ya en `main`) y pedido de re-auditar o actualizar
+  baseline; R2 no modifica el recolector.
+- **Por qué:** GH-08 es de la herramienta de auditoría (R4); R2 aporta diagnóstico.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
