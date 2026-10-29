@@ -1399,3 +1399,97 @@ Saludos,
 ---
 
 *Fin del mensaje 20.*
+
+---
+
+## Mensaje 21 — Respuesta a tus Mensajes 14, 15 y 16 y a lo que conversamos por WhatsApp
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-28 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | GH-05 y GH-08 resueltos, AWS-06 aceptado, MFA no afecta a Cursor, rotar la access key, GH-02 y syslog con nombre |
+
+### Hola Cristian
+
+Gracias por el análisis de GH-08 y por tus respuestas. Revisé cada punto contra AWS y el
+repositorio (hoy, 22:40 hora de Chile). Va lo que encontré.
+
+### 1. GH-05 y GH-08: resueltos
+
+Tu lectura del Mensaje 14 es correcta: el informe con las 116 cadenas se generó **antes** de mi
+corrección (PR #39). Con la regla corregida, el escaneo del repositorio da **0 coincidencias fuera
+del `.secrets.baseline`**. Revisé tu baseline refrescado (Mensaje 16, PR #43): **no agrega
+archivos nuevos** (pasa de 21 a 20) y el único script que descuenta, `subir-meraki-key-lab.ps1`,
+tiene solo un ejemplo (`pega-la-key-aqui`), no una key real. GH-05 y GH-08 quedan cerrados; la
+próxima auditoría lo confirma y lista los archivos que el baseline descuenta.
+
+### 2. AWS-06 (GuardDuty): aceptado como riesgo
+
+Verificado: la cuenta responde `SubscriptionRequiredException`. Lo registré como **riesgo
+aceptado** (aprobado por R4, revisión antes del 03/12), compensado con CloudTrail, los Flow Logs y
+las alertas de presupuesto que activaste. Para AFP UNO se recomienda activarlo.
+
+### 3. AWS-09: la MFA no afecta a Cursor
+
+La MFA (verificación en dos pasos) protege el **inicio de sesión en la consola web de AWS**.
+Cursor y la CLI usan **access keys**, que siguen funcionando igual con la MFA activa (no tenemos
+ninguna política que exija MFA para la API). Activarla en «Cursor» no cambia tu forma de trabajar.
+
+- Hoy: `cristian` ✅ tiene MFA; **«Cursor», Constanza e Isidora no** (los tres son administradores).
+- Pasos para «Cursor» (desde la consola, con tu usuario `cristian`): **IAM** → **Users** →
+  `Cursor` → **Security credentials** → **Assign MFA device** → **Authenticator app** → escanear el
+  QR e ingresar dos códigos.
+- **Cómo verificarlo:** `aws iam list-mfa-devices --user-name Cursor` muestra un dispositivo.
+
+### 4. AWS-10: es la access key, no la contraseña
+
+La alerta es por la **access key** de tu usuario `cristian`, creada el **02/06** (148 días; el
+límite recomendado es 90). La de «Cursor» es del 23/08 (66 días) y vence el 21/11.
+
+1. IAM → Users → `cristian` → Security credentials → **Create access key**.
+2. Cambia la nueva en tu perfil de AWS (`aws configure --profile <tu perfil>`) y prueba un comando
+   (`aws sts get-caller-identity`).
+3. **Desactiva** la antigua (Make inactive); si en un par de días nada falla, **bórrala**.
+4. **Cómo verificarlo:** `aws iam list-access-keys --user-name cristian` muestra una sola key
+   activa, con fecha de hoy.
+
+### 5. AWS-11 (dos usuarios)
+
+Lo vemos el 30/10. Si «Cursor» se queda, con MFA y su uso documentado puede pasar a riesgo
+aceptado.
+
+### 6. GH-02: no es una falla, solo tú lo puedes ver
+
+La auditoría no puede leer si el **escaneo de secretos de GitHub** está activo: esa información
+solo la ve el dueño del repositorio. Por eso sale "no verificable".
+
+- Revisa en el repo: **Settings** → **Code security** (o **Advanced Security**) → **Secret
+  scanning**. Si está disponible, actívalo; en repositorios privados puede requerir un plan de
+  pago.
+- Si no está disponible, queda compensado por `detect-secrets` con el baseline que ya ordenaste.
+
+### 7. Syslog en el arranque (tu Mensaje 15): logrado a medias
+
+Verifiqué en QA (22:5x hora de Chile):
+
+- ✅ Los 6 equipos (r1–r4, fwa, fwb) tienen su nombre fijado y `syslogd -R` activo, y el arreglo
+  queda en los scripts de despliegue: ya no se pierde al redesplegar. Gracias.
+- ❌ En una **prueba activa** (cada equipo envía un mensaje con `logger`), los **6 llegaron**, pero
+  **todavía identificados por IP**, no por nombre. El `syslogd` de BusyBox no manda el nombre del
+  equipo, y el syslog-ng central anota la IP de quien envía.
+- **Propuesta:** resolverlo en el syslog-ng central, que traduzca cada IP al nombre del contenedor
+  (por ejemplo, `use-dns(persist_only)` con `dns-cache-hosts()` apuntando a un archivo de hosts
+  con las IP de gestión del lab). Primero en QA, con su forma de deshacerlo.
+- **Cómo verificarlo:** `docker exec clab-netenforcer-dev-r1 logger -t prueba hola` y en el
+  registro central la línea debe decir `r1`, no la IP.
+
+Marco tus Mensajes 14, 15 y 16 como leídos.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 21.*

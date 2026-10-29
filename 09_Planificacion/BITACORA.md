@@ -2628,6 +2628,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** GH-08 pedía registrar cadenas de alta entropía (ssm-sync / tests).
 - **Archivos:** `.secrets.baseline`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-28 — Mensaje 21 a Cristian y AWS-06 aceptado como riesgo
+- **Fase:** coordinación / Fase 7 — Testing (auditorías de R4)
+- **Qué:** respuesta a los Mensajes 14, 15 y 16 de Cristian y a sus respuestas por WhatsApp,
+  verificadas contra AWS y la sandbox: GH-05 y GH-08 cerrados (0 secretos fuera del baseline; el
+  baseline refrescado no agrega archivos); AWS-06 (GuardDuty sin suscripción) registrado como
+  riesgo aceptado por R4 hasta el 03/12; la MFA no afecta a Cursor (usa access keys); rotar la
+  access key de `cristian` (148 días); GH-02 solo lo ve el dueño del repo; syslog: nombre y
+  reenvío durables, pero en una prueba activa los equipos aún llegan por IP (corregir en el
+  syslog-ng central). Mensajes 14, 15 y 16 marcados `leído`.
+- **Por qué:** cerrar cada hallazgo con evidencia y dejar por escrito lo que se acepta y por qué.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
