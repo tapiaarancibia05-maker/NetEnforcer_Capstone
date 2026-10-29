@@ -2757,6 +2757,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** la auditoría espera los **nombres** de la org y la red de Meraki (`--meraki-org`,
   `--meraki-red`), no sus IDs; sus valores por defecto ya son los de la org nueva.
 
+### 2026-10-29 — Mensajes de cierre a Constanza (16) e Isidora (20)
+- **Fase:** coordinación / Fase 7 — Testing y cierre
+- **Qué:** revisión del avance de cada rol frente a la entrega del 18/11 (Informe Final,
+  presentación y video, 35 % de la nota) y la defensa ante la comisión del 03/12. Mensaje 16 a
+  Constanza y Mensaje 20 a Isidora con sus pendientes priorizados, los mensajes `nuevo` de su
+  buzón que más importan y las fechas propuestas (congelamiento del código 08/11, grabación del
+  video 09–12/11, secciones del informe y horas antes del 05/11), a acordar en la reunión de hoy
+  a las 19:00.
+- **Por qué:** sus buzones acumulaban 15 y 17 mensajes sin leer; ordenar el cierre con tiempo.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3}.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
