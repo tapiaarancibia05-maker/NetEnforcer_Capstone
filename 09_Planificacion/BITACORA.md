@@ -2879,6 +2879,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** destrabar las PR pendientes antes de la revisión de avance del 02/11.
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
+### 2026-10-30 — R4: PR #58 al día, DHCP guard de Meraki corregido y SoT de QA
+- **Fase:** 6 — Remediación / línea base de seguridad (QA)
+- **Qué:** con autorización de Cristian, Giovanni (R4) pasó `black` y puso al día con `main`
+  la PR (Pull Request, solicitud de integración) #58, y la fusionó con la CI (Integración
+  Continua) en verde. Comparó el código de la sandbox (QA, ambiente de pruebas) con `main`:
+  `main` lo contiene todo. Encontró que el DHCP guard (protección contra servidores DHCP,
+  Dynamic Host Configuration Protocol, no autorizados) de la línea base Meraki (etapa C,
+  28/10) permitía solo las MAC físicas de los MX, mientras el MX en respaldo en caliente
+  (warm spare) responde con su MAC virtual: los clientes nuevos detrás de los switches
+  quedaban sin dirección IP (el AP1, punto de acceso Wi-Fi, estuvo 17 h offline). Se agregó
+  la MAC virtual en Meraki (con respaldo y reversión), el motor detectó el cambio como drift
+  de una línea en los 4 equipos y, con acuerdo del equipo, se actualizó `qa/sot`
+  (commit `0bf1fb7`). Mensaje 24 a Cristian.
+- **Por qué:** destrabar la #58 y la publicación de Isidora en QA, y devolver el DHCP a la red
+  Meraki sin perder la protección de la línea base.
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`; bitácora (`qa/sot`:
+  `04_Source_of_Truth/meraki/netenforcer_duoc.txt`).
+- **Notas:** el botón "Actualizar SoT" en QA escribe solo en el disco de la EC2 y
+  `sync-sot-github-ec2.sh` lo pisa cada 5 min (pregunta abierta a Cristian). Corregido también
+  `07_Pruebas/Consola_R4/consola_r4/meraki_lb.py`: con respaldo en caliente activo, el DHCP guard
+  permite la MAC virtual del MX primario (3 pruebas nuevas; 151 OK; contra el Meraki real, sin
+  brechas en la etapa C).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
