@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NetEnforcer · Acceso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<!--
+  Pantalla de acceso del NOC.
+  Contrato con la API (módulo auth):
+    POST /api/auth/login {username, password, otp?, recordar?}
+      200 → sesión creada (cookie HttpOnly) · 401 {detail, mfaRequired?, mfaEnroll?} · 423 cuenta bloqueada
+    POST /api/auth/password {currentPassword, newPassword} → 204 (obligatorio tras una clave temporal)
+    GET  /api/auth/me → 200 si ya hay sesión (se salta el formulario)
+  ?next=/ruta     vuelve ahí tras entrar (solo rutas del mismo sitio)
+  ?motivo=salida | inactividad | expirada  → mensaje informativo
+-->
+<style>
+  :root{
+    color-scheme: dark;
+    --login-bg:#090D12;
+    --login-glow-brand:rgba(44,195,179,0.16);
+    --login-glow-purple:rgba(162,61,196,0.20);
+    --login-glow-sky:rgba(77,182,236,0.17);
+    --login-card:rgba(18,25,34,0.92);
+    --login-border:#263241;
+    --login-input:rgba(23,32,44,0.85);
+    --login-shadow:0 24px 60px -20px rgba(0,0,0,0.7);
+    --topbar-bg:#000000;
+    --topbar-line:linear-gradient(90deg, #2CC3B3, #5B9BEA);
+    --topbar-text:#FFFFFF;
+    --topbar-muted:#9AA3AF;
+    --brand:#2CC3B3;
+    --brand-soft:rgba(44,195,179,0.14);
+    --brand-line:rgba(44,195,179,0.28);
+    --btn:#1BA597;
+    --on-btn:#FFFFFF;
+    --text:#E5ECF2;
+    --text-muted:#93A0B1;
+    --text-faint:#637287;
+    --ok:#2CC3B3;
+    --err:#F0625E;
+    --warn:#F78D3F;
+    --font-ui:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0;}
+  body{height:100vh; height:100dvh; overflow:hidden; display:flex; flex-direction:column;
+    background:var(--login-bg); color:var(--text); font-family:var(--font-ui); -webkit-font-smoothing:antialiased;}
+  button,input{font-family:inherit;}
+  [hidden]{display:none !important;}
+
+  /* ---------- Barra superior ---------- */
+  .topbar{position:relative; flex:none; height:64px; padding:0 20px; display:flex; align-items:center; gap:10px; background:var(--topbar-bg);}
+  .topbar::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--topbar-line);}
+  .topbar svg{width:24px; height:24px; flex:none;}
+  .topbar h1{margin:0; font-size:18px; font-weight:700; color:var(--topbar-text); letter-spacing:0.01em; line-height:1.2;}
+  .topbar p{margin:1px 0 0; font-size:11px; color:var(--topbar-muted);}
+
+  /* ---------- Área principal ---------- */
+  main{position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:24px 0; overflow-y:auto;
+    background:
+      radial-gradient(760px 520px at 50% 42%, var(--login-glow-brand), transparent 70%),
+      radial-gradient(760px 560px at 85% 10%, var(--login-glow-purple), transparent 65%),
+      radial-gradient(860px 600px at 10% 100%, var(--login-glow-sky), transparent 65%),
+      var(--login-bg);}
+  .net{position:absolute; top:50%; transform:translateY(-50%); height:min(560px, 90%);
+    width:min(320px, calc((100% - 380px) / 2 - 32px)); pointer-events:none;}
+  .net.left{left:24px;}
+  .net.right{right:24px;}
+  .net line{stroke:var(--brand); stroke-opacity:0.10; stroke-width:1;}
+  .net circle{fill:var(--brand); fill-opacity:0.18;}
+  @media (max-width: 759px){ .net{display:none;} }
+
+  /* ---------- Tarjeta ---------- */
+  .card{position:relative; width:380px; max-width:calc(100% - 32px); margin:auto; border-radius:12px;
+    background:var(--login-card); border:1px solid var(--login-border); box-shadow:var(--login-shadow);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+  .card-body{padding:22px 24px;}
+  .mark{display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:9px;
+    background:var(--brand-soft); border:1px solid var(--brand-line);}
+  .mark svg{width:22px; height:22px;}
+  .card h2{margin:16px 0 0; font-size:19px; font-weight:700; color:var(--text); line-height:1.3;}
+  .sub{margin:8px 0 0; font-size:13px; color:var(--text-muted); line-height:1.55;}
+
+  .msg{margin-top:20px; padding:10px 12px; border-radius:7px; font-size:13px; line-height:1.45; color:var(--text);
+    background:color-mix(in srgb, var(--ok) 8%, transparent); border:1px solid color-mix(in srgb, var(--ok) 45%, transparent);}
+  .msg.err{background:color-mix(in srgb, var(--err) 8%, transparent); border-color:color-mix(in srgb, var(--err) 45%, transparent);}
+
+  label{display:block; margin:16px 0 7px; font-size:12.5px; font-weight:600; color:var(--text);}
+  .input{display:block; width:100%; height:40px; padding:0 12px; border-radius:7px; font-size:14px; color:var(--text);
+    background:var(--login-input); border:1px solid var(--login-border);}
+  .input::placeholder{color:var(--text-faint);}
+  .input:focus{border-color:var(--brand);}
+  .input.otp{font-family:var(--font-mono); font-size:20px; letter-spacing:0.35em; text-align:center;}
+  .pass{position:relative;}
+  .pass .input{padding-right:42px;}
+  .reveal{position:absolute; right:5px; top:50%; transform:translateY(-50%); width:32px; height:32px; display:flex; align-items:center; justify-content:center;
+    border:none; border-radius:6px; background:transparent; cursor:pointer; padding:0;}
+  .reveal svg{width:18px; height:18px;}
+  .reveal:hover{background:rgba(255,255,255,0.06);}
+  .hint{display:block; margin-top:6px; font-size:11.5px; color:var(--text-faint); line-height:1.5;}
+  .recordar{display:flex; align-items:flex-start; gap:8px; margin:14px 0 0; font-size:12.5px; font-weight:400; color:var(--text-muted); line-height:1.45; cursor:pointer;}
+  .recordar input{flex:none; width:15px; height:15px; margin:1px 0 0; accent-color:var(--btn);}
+  .qr{display:flex; justify-content:center; margin-top:16px;}
+  .qr svg{display:block; border-radius:6px;}
+  .llave{display:block; margin-top:8px; font-family:var(--font-mono); font-size:11.5px; text-align:center; word-break:break-all; color:var(--text-muted);}
+  .caps{display:block; margin-top:6px; font-size:11.5px; color:var(--warn);}
+
+  .btn{display:flex; align-items:center; justify-content:center; width:100%; height:42px; margin-top:14px; border:none; border-radius:7px;
+    background:var(--btn); color:var(--on-btn); font-size:14px; font-weight:600; cursor:pointer; transition:filter 0.15s;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn:disabled{opacity:0.6; cursor:default; filter:none;}
+  .link{display:inline-block; margin-top:12px; border:none; background:none; padding:0; font-size:12.5px; color:var(--text-muted); text-decoration:underline; cursor:pointer;}
+  .link:hover{color:var(--text);}
+
+  .input:focus-visible, .btn:focus-visible, .reveal:focus-visible, .link:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+  .input:focus{outline:2px solid var(--brand); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#2CC3B3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
+  <div><h1>NetEnforcer</h1><p>GitOps Network Governance</p></div>
+</header>
+
+<main>
+  <!-- Textura de red a los costados (decorativa) -->
+  <svg class="net left" viewBox="0 0 320 560" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+    <line x1="40" y1="90" x2="150" y2="150"/><line x1="150" y1="150" x2="90" y2="260"/><line x1="150" y1="150" x2="250" y2="210"/>
+    <line x1="90" y1="260" x2="200" y2="330"/><line x1="250" y1="210" x2="200" y2="330"/><line x1="200" y1="330" x2="120" y2="420"/>
+    <line x1="120" y1="420" x2="230" y2="480"/><line x1="90" y1="260" x2="30" y2="350"/><line x1="30" y1="350" x2="120" y2="420"/>
+    <circle cx="40" cy="90" r="3"/><circle cx="150" cy="150" r="4"/><circle cx="250" cy="210" r="3"/><circle cx="90" cy="260" r="4"/>
+    <circle cx="200" cy="330" r="4"/><circle cx="30" cy="350" r="3"/><circle cx="120" cy="420" r="4"/><circle cx="230" cy="480" r="3"/>
+  </svg>
+  <svg class="net right" viewBox="0 0 320 560" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+    <line x1="280" y1="70" x2="180" y2="140"/><line x1="180" y1="140" x2="240" y2="240"/><line x1="180" y1="140" x2="80" y2="200"/>
+    <line x1="240" y1="240" x2="130" y2="300"/><line x1="80" y1="200" x2="130" y2="300"/><line x1="130" y1="300" x2="210" y2="390"/>
+    <line x1="210" y1="390" x2="100" y2="460"/><line x1="240" y1="240" x2="295" y2="330"/><line x1="295" y1="330" x2="210" y2="390"/>
+    <circle cx="280" cy="70" r="3"/><circle cx="180" cy="140" r="4"/><circle cx="80" cy="200" r="3"/><circle cx="240" cy="240" r="4"/>
+    <circle cx="130" cy="300" r="4"/><circle cx="295" cy="330" r="3"/><circle cx="210" cy="390" r="4"/><circle cx="100" cy="460" r="3"/>
+  </svg>
+
+  <section class="card" aria-labelledby="titulo">
+    <div class="card-body">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2CC3B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
+      </span>
+      <h2 id="titulo">Acceso a NetEnforcer Monitoreo</h2>
+      <p class="sub" id="subtitulo">Ingresa con tu usuario del equipo para ver el estado de la red.</p>
+
+      <div id="aviso" class="msg" role="status" hidden></div>
+      <div id="error" class="msg err" role="alert" hidden></div>
+
+      <form id="form" novalidate>
+        <div id="paso-clave">
+          <label for="usuario">Usuario</label>
+          <input class="input" id="usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+
+          <label for="clave">Clave</label>
+          <div class="pass">
+            <input class="input" id="clave" name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="reveal" id="ver" aria-label="Mostrar clave" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#93A0B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <span id="caps" class="caps" hidden>Bloq Mayús está activado.</span>
+        </div>
+
+        <div id="paso-mfa" hidden>
+          <div id="enrolar" hidden>
+            <span class="hint">Primer ingreso: escanea este QR con Google o Microsoft Authenticator. Es solo tuyo; no lo compartas.</span>
+            <div class="qr" id="qr"></div>
+            <code class="llave" id="llave"></code>
+          </div>
+          <label for="otp">Código de verificación</label>
+          <input class="input otp" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+          <span class="hint">Abre tu app de autenticación (Google o Microsoft Authenticator) e ingresa los 6 dígitos de NetEnforcer.</span>
+          <label class="recordar" for="recordar"><input type="checkbox" id="recordar"><span>Recordar este dispositivo por 30 días. Úsalo solo en tu equipo personal.</span></label>
+        </div>
+
+        <button class="btn" id="entrar" type="submit">Ingresar</button>
+        <button class="link" id="volver" type="button" hidden>Usar otro usuario</button>
+      </form>
+
+      <form id="form-clave" novalidate hidden>
+        <label for="clave-actual">Clave actual</label>
+        <input class="input" id="clave-actual" type="password" autocomplete="current-password" required>
+        <label for="clave-nueva">Clave nueva</label>
+        <input class="input" id="clave-nueva" type="password" autocomplete="new-password" required>
+        <span class="hint">Mínimo 10 caracteres.</span>
+        <label for="clave-repite">Repite la clave nueva</label>
+        <input class="input" id="clave-repite" type="password" autocomplete="new-password" required>
+        <button class="btn" id="guardar" type="submit">Guardar y entrar</button>
+      </form>
+    </div>
+
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  // Solo se vuelve a rutas del mismo sitio (evita redirecciones abiertas: //otro.com, https://…).
+  const next = (() => { const n = params.get('next') || '/'; return /^\/(?!\/)/.test(n) && !n.includes('\\') ? n : '/'; })();
+  const MOTIVOS = {
+    salida: 'Cerraste sesión correctamente.',
+    inactividad: 'Tu sesión se cerró por inactividad. Vuelve a ingresar.',
+    expirada: 'Tu sesión expiró. Vuelve a ingresar.',
+  };
+  const SUB = 'Ingresa con tu usuario del equipo para ver el estado de la red.';
+  if (MOTIVOS[params.get('motivo')]) { $('aviso').textContent = MOTIVOS[params.get('motivo')]; $('aviso').hidden = false; }
+
+  // Si ya hay sesión, no mostrar el formulario.
+  fetch('/api/auth/me', { cache:'no-store', credentials:'same-origin' })
+    .then(async r => { if (r.ok) { const u = await r.json(); if (u.mustChangePassword) pedirClaveNueva(''); else location.replace(next); } })
+    .catch(() => {});
+
+  let pideMfa = false, ocupado = false;
+
+  function pedirClaveNueva(actual){
+    $('form').hidden = true; $('form-clave').hidden = false;
+    $('titulo').textContent = 'Crea tu clave';
+    $('subtitulo').textContent = 'Tu clave es temporal: debes cambiarla para continuar.';
+    $('clave-actual').value = actual;
+    $(actual ? 'clave-nueva' : 'clave-actual').focus();
+  }
+  function mostrarError(texto){ $('error').textContent = texto; $('error').hidden = !texto; }
+  function etiquetaBoton(){ return pideMfa ? 'Verificar' : 'Ingresar'; }
+  function pasoMfa(on){
+    pideMfa = on;
+    $('paso-mfa').hidden = !on; $('volver').hidden = !on; $('paso-clave').hidden = on;
+    $('subtitulo').textContent = on ? `Verificación en dos pasos para ${$('usuario').value.trim()}.` : SUB;
+    $('entrar').textContent = etiquetaBoton();
+    (on ? $('otp') : $('clave')).focus();
+  }
+
+  $('ver').addEventListener('click', () => {
+    const on = $('clave').type === 'password';
+    $('clave').type = on ? 'text' : 'password';
+    $('ver').setAttribute('aria-pressed', String(on));
+    $('ver').setAttribute('aria-label', on ? 'Ocultar clave' : 'Mostrar clave');
+  });
+  $('clave').addEventListener('keyup', e => { $('caps').hidden = !(e.getModifierState && e.getModifierState('CapsLock')); });
+  $('otp').addEventListener('input', () => { $('otp').value = $('otp').value.replace(/\D/g, '').slice(0, 6); });
+  $('volver').addEventListener('click', () => { $('otp').value = ''; $('clave').value = ''; $('recordar').checked = false; mostrarError(''); pasoMfa(false); });
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (ocupado) return;
+    const username = $('usuario').value.trim(), password = $('clave').value, otp = $('otp').value.trim();
+    if (!username || !password) { mostrarError('Ingresa usuario y clave.'); return; }
+    if (pideMfa && otp.length !== 6) { mostrarError('El código tiene 6 dígitos.'); return; }
+    ocupado = true; mostrarError(''); $('aviso').hidden = true;
+    const btn = $('entrar');
+    btn.disabled = true; btn.textContent = pideMfa ? 'Verificando…' : 'Ingresando…';
+    try {
+      const r = await fetch('/api/auth/login', {
+        method:'POST', cache:'no-store', credentials:'same-origin',
+        headers:{ 'Content-Type':'application/json', 'X-Requested-With':'NetEnforcer' },
+        body:JSON.stringify(pideMfa ? { username, password, otp, recordar:$('recordar').checked } : { username, password }),
+      });
+      let data = null; try { data = await r.json(); } catch (er) {}
+      if (r.ok) { $('clave').value = ''; if (data && data.mustChangePassword) pedirClaveNueva(password); else location.replace(next); return; }
+      if (r.status === 401 && data && data.mfaRequired) {
+        $('enrolar').hidden = !data.mfaEnroll;
+        if (data.mfaEnroll) { $('qr').innerHTML = data.mfaQr; $('llave').textContent = data.mfaSecret; }
+        if (!pideMfa) pasoMfa(true);
+        else { $('otp').value = ''; mostrarError(data.detail || 'Código incorrecto.'); $('otp').focus(); }
+      } else {
+        mostrarError((data && data.detail) || (r.status === 423 ? 'Cuenta bloqueada temporalmente.' : 'No se pudo iniciar sesión.'));
+        if (pideMfa && r.status !== 401) pasoMfa(false);
+        if (!pideMfa) { $('clave').value = ''; $('clave').focus(); }
+      }
+    } catch (er) {
+      mostrarError('No hay conexión con el servidor de NetEnforcer.');
+    } finally {
+      ocupado = false; btn.disabled = false; btn.textContent = etiquetaBoton();
+    }
+  });
+
+  $('form-clave').addEventListener('submit', async e => {
+    e.preventDefault();
+    const nueva = $('clave-nueva').value;
+    if (nueva.length < 10) { mostrarError('La clave nueva debe tener al menos 10 caracteres.'); return; }
+    if (nueva !== $('clave-repite').value) { mostrarError('Las claves nuevas no coinciden.'); return; }
+    mostrarError(''); $('guardar').disabled = true;
+    try {
+      const r = await fetch('/api/auth/password', {
+        method:'POST', cache:'no-store', credentials:'same-origin',
+        headers:{ 'Content-Type':'application/json', 'X-Requested-With':'NetEnforcer' },
+        body:JSON.stringify({ currentPassword:$('clave-actual').value, newPassword:nueva }),
+      });
+      if (r.ok) { location.replace(next); return; }
+      let data = null; try { data = await r.json(); } catch (er) {}
+      mostrarError((data && data.detail) || 'No se pudo cambiar la clave.');
+    } catch (er) {
+      mostrarError('No hay conexión con el servidor de NetEnforcer.');
+    } finally { $('guardar').disabled = false; }
+  });
+
+  $('usuario').focus();
+})();
+</script>
+</body>
+</html>

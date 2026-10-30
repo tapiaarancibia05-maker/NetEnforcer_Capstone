@@ -162,3 +162,37 @@ Mismo contrato, filtrado por equipo. Lo consume la pestaña **Bitácora** del NO
 
 Frontend: `03_Codigo_Fuente/dashboard-frontend/src/App.jsx`  
 Isidora puede anadir panel de atribucion leyendo `/api/devices/{id}/attribution`.
+
+## Acceso (`AUTH_PROVIDER`)
+
+Sin `AUTH_PROVIDER`, la API funciona sin login y `/api/auth/*` y `/api/users*` responden 404.
+Con `local`, toda `/api/*` exige sesión. `radius` queda reservado: responde 503 hasta que exista.
+
+Variables en `.env`: `AUTH_PROVIDER`, `AUTH_SECRET_KEY` (clave Fernet para cifrar los secretos MFA),
+`AUTH_DSN` (opcional; por defecto, `SOT_HISTORY_DSN`) y `AUTH_COOKIE_SECURE`. Toda escritura debe
+enviar la cabecera `X-Requested-With: NetEnforcer`.
+
+| Ruta | Permiso | Respuesta |
+|------|---------|-----------|
+| `POST /api/auth/login` `{username, password, otp?, recordar?}` | público | 200, 401 (`mfaRequired`, `mfaEnroll` con QR), 403, 423, 503 |
+| `POST /api/auth/logout` | sesión | 204 |
+| `GET /api/auth/me` | sesión | 200 |
+| `POST /api/auth/ping` | sesión | 204 |
+| `POST /api/auth/password` `{currentPassword, newPassword}` | sesión | 204, 400 |
+| `POST /api/auth/mfa-switch` `{enabled, reason?, otp?}` | admin | 200, 400 (apagar exige motivo y código; se reactiva a las 24 h) |
+| `GET`, `POST /api/users` | admin | lista; 201 con `tempPassword` |
+| `PATCH`, `DELETE /api/users/{usuario}` | admin | 200, 204, 400, 404 |
+| `POST /api/users/{usuario}/reset-password`, `reset-mfa`, `unlock`, `forget-devices` | admin | 200 |
+| `POST /api/devices/{id}/rollback` | operador, admin | 403 sin permiso |
+| `POST /api/devices/{id}/sot/refresh` | admin | 403 sin permiso |
+
+Todos los roles usan MFA. `GET /api/auth/me` informa `mfaOff` mientras esté apagado. Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequired`. Base no
+disponible: 503, nunca se deja pasar. Con sesión activa, el operador de las acciones es el de la
+sesión.
+
+Procesos locales (consola R4): `GET` con la cabecera `X-Service-Token`, solo directo a
+`127.0.0.1:8000`. El token vive en un archivo de root (`AUTH_SERVICE_TOKEN_FILE`). No sirve a través
+de nginx, ni para escribir, ni en `/api/users` o `/api/auth/*`.
+
+Crear una cuenta en el servidor (la clave temporal se muestra una sola vez):
+`python -m netenforcer.dashboard.auth.bootstrap <usuario> "<nombre>" <rol>`

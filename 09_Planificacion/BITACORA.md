@@ -20,6 +20,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 | Fecha | Fase | Resumen |
 |-------|------|---------|
+| 2026-10-30 | 5 | Dashboard: login real con roles, MFA por persona y proveedor intercambiable |
 | 2026-10-30 | 5 | Dashboard: topología de AP por puerto del switch, gráficos y nombres |
 | 2026-10-15 | 5 | Topología dinámica: nuevos equipos Meraki se integran automáticamente |
 | 2026-10-15 | 5 | Motor de extracción verificado funcional con nueva org Meraki (Net_EnforcerDuoc_2) |
@@ -2986,6 +2987,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** dejar trazable cómo se resuelve el control DSH-01 de la auditoría R4.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+
+### 2026-10-30 — Dashboard: login real con roles, MFA por persona y proveedor intercambiable
+- **Fase:** 5 — Alertas + UI
+- **Qué:** módulo `dashboard/auth` (clave Argon2, MFA con QR propio, sesiones, dispositivo recordado
+  30 días, bloqueo por intentos y clave temporal obligatoria de cambiar). Roles validados en el
+  backend: Rollback para operador y admin, Actualizar SoT solo para admin; el operador del
+  Expediente sale de la sesión. Migración `03_auth.sql` con tablas nuevas.
+- **Por qué:** QA solo tenía `auth_basic`, sin identidad ni roles. El login es parte del rol R3.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/auth/`, `dashboard/api.py`,
+  `config/settings.py`, `tests/dashboard/test_auth.py`, `requirements.txt`, `pyproject.toml`,
+  `05_Laboratorio/dev/propuesta_ha/db-sot/init/03_auth.sql`, `11_Diseño_Dashboard/login.html` y
+  `NetEnforcer_Dashboard.html`.
+- **Notas:** sin `AUTH_PROVIDER` no se activa nada. Migración validada en `db-sot` de QA con
+  transacción revertida. La aprobación de SoT con segundo MFA va en otra PR, tras GH-01 y la deploy
+  key. Usuario1, 2 y 3 son cuentas de QA y video: en PRD se desactivan o se documentan como demostración.
 
 ## Historial de fases (marcar al completar)
 
