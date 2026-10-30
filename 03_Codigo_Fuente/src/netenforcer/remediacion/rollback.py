@@ -1,13 +1,19 @@
-"""Rollback de lab FRR/fw y Meraki MS: reaplica la SoT al equipo.
+"""Rollback de lab FRR/fw y Meraki: reaplica la SoT al equipo.
 
 Fase 6 — remediación manual desde el dashboard. FRR/fw: docker exec + ``vtysh -b``
-(sin frrinit ni ``docker restart``). Meraki: Dashboard API (puertos MS); los hijos
+(sin frrinit ni ``docker restart``). Meraki: Dashboard API (MS + mx-port); los hijos
 ``meraki-<serial>`` usan la SoT canónica ``meraki``.
+
+La SoT FRR guarda marcadores (``${OSPF_KEY}``, ``${BGP_PASSWORD}``); al aplicar
+rollback hay que renderizarlos con ``/etc/netenforcer/secretos.env`` (igual que
+``deploy-lab-merged-ec2.sh``). Sin eso, ospfd recibe el literal y pierde adyacencias.
 """
 
 from __future__ import annotations
 
 import logging
+import os
+import re
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -26,6 +32,9 @@ from netenforcer.remediacion.meraki_rollback import (
 logger = logging.getLogger(__name__)
 
 _CLAB_PREFIX = "clab-netenforcer-dev"
+_SECRETOS_ENV_DEFAULT = Path("/etc/netenforcer/secretos.env")
+_SOT_SECRET_MARKERS = ("${OSPF_KEY}", "${BGP_PASSWORD}")
+_ENV_LINE_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 
 
 @dataclass(frozen=True)
@@ -58,6 +67,76 @@ def _git_sot_commit(sot_root: Path) -> str:
         return out.strip() or "local"
     except (OSError, subprocess.SubprocessError):
         return "local"
+
+
+def _load_lab_secrets(secrets_path: Path | None = None) -> dict[str, str]:
+    """Lee secretos del lab (archivo + override por variables de entorno).
+
+    Args:
+        secrets_path: Ruta a ``secretos.env``; por defecto la canónica en EC2.
+
+    Returns:
+        Mapa nombre→valor (sin comillas externas).
+    """
+    path = secrets_path or _SECRETOS_ENV_DEFAULT
+    out: dict[str, str] = {}
+    if path.is_file():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            match = _ENV_LINE_RE.match(line)
+            if not match:
+                continue
+            key, value = match.group(1), match.group(2)
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            out[key] = value
+    for key in ("OSPF_KEY", "BGP_PASSWORD"):
+        env_val = os.environ.get(key)
+        if env_val:
+            out[key] = env_val
+    return out
+
+
+def _render_frr_sot_secrets(
+    sot_text: str,
+    *,
+    secrets_path: Path | None = None,
+) -> str:
+    """Sustituye marcadores de la SoT por claves reales antes de empujar a FRR.
+
+    Args:
+        sot_text: Contenido del ``.conf`` en Git (con ``${OSPF_KEY}``, etc.).
+        secrets_path: Override de ``secretos.env`` (tests).
+
+    Returns:
+        Config lista para ``/etc/frr/frr.conf``.
+
+    Raises:
+        RollbackError: Si queda un marcador sin valor en secretos/entorno.
+    """
+    if not any(marker in sot_text for marker in _SOT_SECRET_MARKERS):
+        return sot_text
+    secrets = _load_lab_secrets(secrets_path)
+    rendered = sot_text
+    for marker in _SOT_SECRET_MARKERS:
+        name = marker[2:-1]  # OSPF_KEY / BGP_PASSWORD
+        if marker not in rendered:
+            continue
+        value = secrets.get(name, "").strip()
+        if not value:
+            raise RollbackError(
+                f"Falta {name} en /etc/netenforcer/secretos.env para renderizar "
+                f"la SoT FRR (rollback no puede empujar el marcador {marker})"
+            )
+        rendered = rendered.replace(marker, value)
+    leftovers = [m for m in _SOT_SECRET_MARKERS if m in rendered]
+    if leftovers:
+        raise RollbackError(
+            "Quedaron marcadores sin sustituir en la SoT FRR: " + ", ".join(leftovers)
+        )
+    return rendered
 
 
 def _frr_no_shutdown_cmds(sot_text: str) -> str:
@@ -95,10 +174,22 @@ def _frr_no_shutdown_cmds(sot_text: str) -> str:
     return f"vtysh {quoted}"
 
 
-def _apply_frr_sot(host_id: str, sot_path: Path) -> None:
-    """Copia SoT al contenedor FRR y recarga con ``vtysh -b`` (sin frrinit)."""
+def _apply_frr_sot(
+    host_id: str,
+    sot_path: Path,
+    *,
+    secrets_path: Path | None = None,
+) -> None:
+    """Copia SoT al contenedor FRR y recarga con ``vtysh -b`` (sin frrinit).
+
+    Renderiza ``${OSPF_KEY}`` / ``${BGP_PASSWORD}`` desde ``secretos.env`` antes
+    del ``docker cp`` (mismo contrato que el deploy del lab).
+    """
     container = f"{_CLAB_PREFIX}-{host_id}"
-    rendered = sot_path.read_text(encoding="utf-8")
+    rendered = _render_frr_sot_secrets(
+        sot_path.read_text(encoding="utf-8"),
+        secrets_path=secrets_path,
+    )
     tmp = Path(f"/tmp/ne-rollback-{host_id}.conf")
     tmp.write_text(rendered, encoding="utf-8")
     cleanup = _frr_no_shutdown_cmds(rendered)

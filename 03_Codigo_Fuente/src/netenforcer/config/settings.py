@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     meraki_base_url: str = "https://api.meraki.com/api/v1"
     # Si se define (MERAKI_ORG_ID), el extractor solo lee esa organización (evita mezclar orgs).
     meraki_org_id: str = ""
+    # Red Meraki del lab (MERAKI_NETWORK_ID); usada p. ej. en rollback de mx-port.
+    meraki_network_id: str = ""
     # "api" sin túnel (QA, plan C): el dashboard muestra el estado de la lectura por API.
     meraki_modo: str = ""
     # Ritmo y tope del cliente Meraki: la org admite 10 req/s compartidas por todas las apps.

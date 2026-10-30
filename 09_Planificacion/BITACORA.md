@@ -2833,6 +2833,34 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   implementación» y «Criterios de aceptación, reversión y control de cambios», y Conclusión
   corregida; las capturas pendientes van resaltadas en verde); bitácora.
 
+### 2026-10-29 (~21:15 CL) — Rollback Meraki: soporte `mx-port` (LAN MX)
+- **Fase:** 6 — Remediación
+- **Qué:** El rollback Meraki solo cubría `switch-port` (MS); al hacer drift en
+  LAN del MX (`mx-port 2 disabled`) el dashboard fallaba. Se añadió
+  `MxPortDesired` + plan/apply vía
+  `PUT /networks/{id}/appliance/ports/{n}` (requiere `MERAKI_NETWORK_ID`).
+  Tests 8/8; sync a sandbox QA; rollback live
+  `meraki-q2jn-stxx-jb35` → `puertos_ms=0 mx_ports=1`, verificación `sync`,
+  puerto 2 `enabled=True`.
+- **Por qué:** demo de remediación Meraki sobre el mismo drift que detecta el
+  diff engine (MX LAN, no solo MS).
+- **Archivos:** `remediacion/meraki_rollback.py`, `config/settings.py`,
+  `tests/remediacion/test_meraki_rollback.py`, `.env.ec2.example`; bitácora.
+- **Notas:** Verificado en sandbox QA. Rama `r2/meraki-mx-frr-rollback`.
+
+### 2026-10-29 (~21:30 CL) — OSPF r2: causa + fix + prevención rollback FRR
+- **Fase:** 6 — Remediación / lab QA
+- **Qué:** r2 quedó con 0 vecinos OSPF. Causa: `POST /api/devices/r2/rollback`
+  (00:03 UTC) empujó la SoT con marcador literal `${OSPF_KEY}` (el diff no lo
+  ve porque `ocultar_secretos` normaliza ambos lados). Se re-aplicó SoT
+  renderizada con `/etc/netenforcer/secretos.env` → r2 Full con r1/fwa/fwb.
+  Parche en `_apply_frr_sot`: `_render_frr_sot_secrets` antes del `docker cp`.
+- **Por qué:** el deploy del lab sí sustituye la key; el rollback FRR no — bug
+  de contrato SoT↔runtime.
+- **Archivos:** `remediacion/rollback.py`, `tests/remediacion/test_rollback_frr_fw.py`;
+  bitácora.
+- **Notas:** Prevención: nunca empujar SoT FRR sin render; post-rollback verificar
+  `show ip ospf neighbor`. Sandbox con parche API.
 ### 2026-10-30 — Isidora responde el Mensaje 20 de Giovanni (cierre del proyecto)
 - **Fase:** coordinación / cierre
 - **Qué:** Isidora marcó como leído el Msg 20 de Giovanni y le dejó el Msg 21: calendario y

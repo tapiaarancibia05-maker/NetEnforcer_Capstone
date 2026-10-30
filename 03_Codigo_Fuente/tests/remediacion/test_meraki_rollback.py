@@ -7,9 +7,12 @@ from unittest.mock import MagicMock
 import pytest
 
 from netenforcer.remediacion.meraki_rollback import (
+    MxPortDesired,
     SwitchPortDesired,
     apply_meraki_sot,
+    parse_mx_port_line,
     parse_switch_port_line,
+    plan_mx_port_rollbacks,
     plan_switch_port_rollbacks,
     serial_from_host_id,
     sot_host_for,
@@ -103,7 +106,7 @@ def test_apply_meraki_sot_puts_and_refreshes() -> None:
         settings=settings,
         client=client,
     )
-    assert detail == "puertos_restaurados=1"
+    assert detail == "puertos_ms=1 mx_ports=0"
     client.put.assert_called_once()
     path, body = client.put.call_args[0]
     assert path == "/devices/Q2DX-XLMJ-7GGD/switch/ports/2"
@@ -113,8 +116,51 @@ def test_apply_meraki_sot_puts_and_refreshes() -> None:
 def test_apply_meraki_sot_rejects_when_only_non_port_drift() -> None:
     sot = "organization Lab\nvlan 10 name LAN\n"
     running = "organization Lab\nvlan 10 name LAN\nvlan 99 name DRIFT\n"
-    with pytest.raises(ValueError, match="switch-port"):
+    with pytest.raises(ValueError, match="switch-port ni mx-port"):
         apply_meraki_sot("meraki", sot, running, client=MagicMock())
+
+
+def test_parse_and_plan_mx_port() -> None:
+    sot_line = "mx-port 2 enabled trunk vlan None allowed all"
+    run_line = "mx-port 2 disabled trunk vlan None allowed all"
+    port = parse_mx_port_line(sot_line)
+    assert port is not None
+    assert port.number == 2
+    assert port.enabled is True
+    assert port.api_body()["enabled"] is True
+    planned = plan_mx_port_rollbacks([sot_line], [run_line])
+    assert len(planned) == 1
+    assert planned[0].enabled is True
+
+
+def test_apply_meraki_sot_restores_mx_port_for_mx_child() -> None:
+    sot = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "mx-port 2 enabled trunk vlan None allowed all\n"
+    )
+    running = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "mx-port 2 disabled trunk vlan None allowed all\n"
+    )
+    client = MagicMock()
+    settings = MagicMock()
+    settings.meraki_api_key = "k"
+    settings.meraki_base_url = "https://api.meraki.com/api/v1"
+    settings.meraki_max_rps = 0
+    settings.meraki_max_requests = 50
+    settings.meraki_network_id = "L_TESTNET"
+    detail = apply_meraki_sot(
+        "meraki-q2jn-stxx-jb35",
+        sot,
+        running,
+        settings=settings,
+        client=client,
+    )
+    assert detail == "puertos_ms=0 mx_ports=1"
+    client.put.assert_called_once()
+    path, body = client.put.call_args[0]
+    assert path == "/networks/L_TESTNET/appliance/ports/2"
+    assert body["enabled"] is True
 
 
 def test_switch_port_desired_equality() -> None:
@@ -125,3 +171,6 @@ def test_switch_port_desired_equality() -> None:
         "Perimetral 1", "2", True, "trunk", 100, None, "40,50,100", "bpdu guard", "SCL01-AP"
     )
     assert a == b
+    assert MxPortDesired(2, True, "trunk", None, "all") == MxPortDesired(
+        2, True, "trunk", None, "all"
+    )
