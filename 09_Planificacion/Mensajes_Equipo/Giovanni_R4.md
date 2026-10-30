@@ -819,7 +819,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 23:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Piloto HTTPS QA estable tras bind-dashboard |
 
 ### Hola Giovanni
@@ -867,8 +867,8 @@ o bajo 80 %. Lo de hoy va en la rama `r3/isidora-bitacora-expediente`, con CI lo
 
 ### 2. MFA
 
-Ya activé el MFA de Cisco (Meraki). El MFA de mi usuario IAM de AWS todavía **no** aparece
-(lo revisé hoy); lo dejo como siguiente paso y te aviso cuando esté.
+Activé el MFA de Cisco (Meraki) y el de mi usuario IAM de AWS (dispositivo activo desde el
+29/10 a las 18:23, hora de Chile). En tu próxima auditoría ya no debería aparecer en AWS-09.
 
 ### 3. Topología "fantasma" al recargar: revisado
 

@@ -343,7 +343,13 @@ const VISTAS = {
          <select id="drift-modo"><option value="f">Pipeline forzado (segundos)</option><option value="c">Cron (métrica real, ≤ 5 min)</option></select>
          <label class="casilla"><input type="checkbox" id="drift-pausa"> Pausa para mirar el NOC</label>
          <button class="btn primario" data-accion="drift">▶ Preparar prueba</button>`,
-        '<p class="sub">Cada escenario deja su reversión antes de inyectarse y se revierte al final.</p>');
+        `<p class="sub">Cada escenario deja su reversión antes de inyectarse y se revierte al final.</p>
+         <p class="sub">Ciclo del motor (QA o PRD, sin inyectar nada):
+         <button class="btn chico" data-accion="pipeline-ahora">⟳ Correr pipeline ahora</button>
+         <select id="ciclo-minutos"><option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select>
+         <button class="btn chico" data-accion="ciclo-demo">Modo demo (cada 1 min)</button>
+         <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
+         <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></p>`);
     },
     alMostrar(v) { if (!E.catalogo.length) cargarCatalogo(); },
   },
@@ -581,6 +587,10 @@ const ACCIONES = {
     pintarDriftResultado(t.resultado);
     marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : 'ok');
   },
+  'pipeline-ahora'() { return conPlan('pipeline_ahora', {}, tareasDe('drift')); },
+  'ciclo-demo'() { return conPlan('ciclo_demo', { minutos: Number($('#ciclo-minutos').value) }, tareasDe('drift')); },
+  'ciclo-volver'() { return conPlan('ciclo_volver', {}, tareasDe('drift')); },
+  'ciclo-estado'() { return lectura('ciclo_estado', {}, tareasDe('drift')); },
 
   // resumen
   exportar() { descargar(`resumen_consola_r4_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.md`, taparIp(resumenMd())); },

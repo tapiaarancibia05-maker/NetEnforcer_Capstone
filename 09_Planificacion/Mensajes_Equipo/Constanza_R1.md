@@ -904,3 +904,68 @@ Saludos,
 ---
 
 *Fin del mensaje 15.*
+
+---
+
+## Mensaje 16 — Cierre del proyecto: tus pendientes priorizados hasta la entrega del 18/11
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-29 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Calendario de cierre (entrega 18/11, defensa 03/12) y lo que te toca, en orden de prioridad |
+
+### Hola Constanza
+
+Te escribo para que tengas en un solo lugar lo que falta de tu parte. Lo vemos hoy en la
+reunión de las **19:00**, antes de la clase de avances de las 20:30.
+
+### 1. Fechas que mandan
+
+El 18/11 y el 03/12 son fijos. Las fechas marcadas como **propuesta** las revisamos y acordamos hoy en la reunión.
+
+| Fecha | Qué pasa |
+|---|---|
+| **08/11** (propuesta) | **Congelamiento del código**: desde ahí solo correcciones, para grabar el video en producción (PRD = `netenforcer-lab`) |
+| 09–12/11 (propuesta) | Grabación del video (máx. 3 min) en PRD |
+| **18/11** | **Entrega para calificación**: Informe Final + presentación + video (**35 % de la nota**) |
+| **03/12** | **Defensa ante la comisión** (sin pruebas en vivo; se usa el video) |
+
+Llevamos un **7,0** en las dos entregas anteriores; la idea es mantenerlo.
+
+### 2. Lo primero: ponerte al día con el buzón
+
+Tienes **15 mensajes en estado `nuevo`** en `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`
+(desde el 14/10). Los importantes para el cierre son el **6** (adoptar en PRD la topología de
+QA = Quality Assurance, la sandbox), el **8** (revisión del borrador v4 del Informe Final) y el
+**15** (tus correcciones de la auditoría, con opciones). Cuando los leas, márcalos como `leído`.
+
+### 3. Tus pendientes, en orden
+
+1. **Llevar a PRD la topología de QA** (alta disponibilidad), junto con Cristian, **antes del
+   08/11**. Sin esto no se puede grabar el video.
+2. **Correcciones de la auditoría a tu cargo** (detalle en el Mensaje 15 y en el informe por
+   WhatsApp): servidor EC2 (EC2-05, 08, 09, 10 y 12) y routers FRR (FRR-03 contraseña local de
+   `vtysh`, FRR-04 aviso legal de acceso, FRR-05 versión). Para cada una: corregir o proponer
+   aceptarla como riesgo, con su razón. **Cómo verificarlo:** la próxima auditoría las muestra en
+   `cumple` o como riesgo aceptado.
+3. **MFA (verificación en dos pasos)** en tu usuario de AWS (Amazon Web Services).
+4. **Tu rama del túnel IPsec**: tiene 5 commits que no están en `main`; súbelos por PR (Pull
+   Request) o dinos si se descartan.
+5. **Entregables de tu rol que faltan** (están vacíos en el repositorio):
+   - diagramas de red en `02_Arquitectura_Diseno/Diagramas_Red/`;
+   - manual de operación del laboratorio en `01_Documentacion/Manuales/`.
+6. **Tu sección del Informe Final** (laboratorio, topología y plan de direccionamiento IP) y
+   **tus horas semanales promedio**, **antes del 05/11** (fecha propuesta, a acordar hoy).
+
+### 4. Cómo te ayudo
+
+Si algo de la lista no te calza o necesitas apoyo, dímelo hoy en la reunión y lo reordenamos.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 16.*

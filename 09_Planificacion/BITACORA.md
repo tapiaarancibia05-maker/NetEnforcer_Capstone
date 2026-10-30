@@ -2722,6 +2722,52 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** dejar el backlog alineado con lo ejecutado hoy antes de cerrar.
 - **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`; bitácora.
 
+### 2026-10-29 — Verificación R4 del T6 (HTTPS en QA) y Mensaje 19 leído
+- **Fase:** Fase 7 — Testing (verificación de R4)
+- **Qué:** con la sandbox de pruebas (QA = Quality Assurance, `netenforcer-sandbox`) recién
+  encendida, R4 comprobó por AWS Systems Manager (SSM) y con comandos de solo lectura el
+  Mensaje 19 de Cristian: HTTP (HyperText Transfer Protocol) responde 301 hacia HTTPS (HTTP
+  Secure), HTTPS sin credenciales responde 401 (también 60 s después del arranque), `nginx`
+  activo y la regla `nginx-http-auth` de `fail2ban` activa. El HTTPS con inicio de sesión de QA
+  se mantiene tras un reinicio. Mensaje 19 marcado `leído`.
+- **Por qué:** cerrar el T6 con evidencia propia antes de llevar el mismo patrón a producción
+  (PRD = `netenforcer-lab`).
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
+### 2026-10-29 — Catálogo de drift completo en QA, ciclo del motor en la consola R4 y auditoría
+- **Fase:** Fase 7 — Testing (pruebas de drift y auditoría de R4)
+- **Qué:** (1) Los 21 escenarios de `drift_qa.yaml` corridos en QA: 18/18 drift detectados con la
+  línea exacta, 0/3 falsos positivos, 21/21 restaurados; BGP (Border Gateway Protocol) con el
+  pipeline cada 5 min (detección promedio 270 s) y el resto con el pipeline forzado (10 s);
+  Meraki verificado igual al respaldo tras revertir. Registro en
+  `07_Pruebas/Resultados/2026-10-29_drift_QA_catalogo_completo.md`. (2) Consola R4, pestaña 9:
+  «Correr pipeline ahora» y «Modo demo» (pipeline cada 1 min por 10–60 min, con vuelta automática
+  programada en la EC2 con `systemd-run` antes de tocar el cron), «Volver al ciclo normal» y «Ver
+  ciclo»; QA o PRD (palabra PRD). Probados en QA real, incluida la vuelta automática.
+  (3) Auditoría de QA (15:27): Alta 2 · Media 14 · Baja 14; nuevo RAD-01 (RADIUS, Remote
+  Authentication Dial-In User Service, pierde el endurecimiento al reiniciar) para R2; GH-05
+  cerrado (`pragma: allowlist secret` en la consola y una entrada en `.secrets.baseline` para un
+  falso positivo de la bitácora). Mensaje 22 a Cristian.
+- **Por qué:** dejar evidencia de detección para el informe y preparar la grabación del video de
+  la demo (máx. 3 min, en PRD) sin esperar el ciclo de 5 min.
+- **Archivos:** `07_Pruebas/Consola_R4/{consola_r4/ciclo.py,consola_r4/linea_base.py,web/*,
+  tests/test_ciclo.py}`, `07_Pruebas/Resultados/`, `.secrets.baseline`,
+  `Mensajes_Equipo/Cristian_R2.md`, `PROMPT_MAESTRO.md` (demo = video de 3 min en PRD, por
+  instrucción del docente guía); bitácora.
+- **Notas:** la auditoría espera los **nombres** de la org y la red de Meraki (`--meraki-org`,
+  `--meraki-red`), no sus IDs; sus valores por defecto ya son los de la org nueva.
+
+### 2026-10-29 — Mensajes de cierre a Constanza (16) e Isidora (20)
+- **Fase:** coordinación / Fase 7 — Testing y cierre
+- **Qué:** revisión del avance de cada rol frente a la entrega del 18/11 (Informe Final,
+  presentación y video, 35 % de la nota) y la defensa ante la comisión del 03/12. Mensaje 16 a
+  Constanza y Mensaje 20 a Isidora con sus pendientes priorizados, los mensajes `nuevo` de su
+  buzón que más importan y las fechas propuestas (congelamiento del código 08/11, grabación del
+  video 09–12/11, secciones del informe y horas antes del 05/11), a acordar en la reunión de hoy
+  a las 19:00.
+- **Por qué:** sus buzones acumulaban 15 y 17 mensajes sin leer; ordenar el cierre con tiempo.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3}.md`; bitácora.
+
 ### 2026-10-29 — Isidora: expediente de control de cambios en la Bitácora del NOC (Msg 17)
 - **Fase:** 5 — Dashboard / control de cambios
 - **Qué:** Isidora expuso en la API `GET /api/change-control` y
@@ -2757,7 +2803,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 ### 2026-10-29 — Isidora responde mensajes de Cristian y Giovanni
 - **Fase:** coordinación
-- **Qué:** Isidora dejó el Msg 22 a Cristian (Msg 13–17 y 19: expediente BD en el NOC,
+- **Qué:** Isidora dejó el Msg 23 a Cristian (Msg 13–17 y 19: expediente BD en el NOC,
   rutas de acciones faltantes en `api.py`, promote Meraki con `host_id=meraki`, KPI y AP)
   y el Msg 20 a Giovanni (Msg 18 y 12: reglas, MFA, topología al recargar, ramas `r3/*`).
   Buzón R3 al día (mensajes 3–19 leídos).

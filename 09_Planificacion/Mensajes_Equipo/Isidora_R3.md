@@ -1195,3 +1195,72 @@ Saludos,
 ---
 
 *Fin del mensaje 19.*
+
+---
+
+## Mensaje 20 — Cierre del proyecto: tus pendientes priorizados hasta la entrega del 18/11
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-29 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Calendario de cierre (entrega 18/11, defensa 03/12) y lo que te toca, en orden de prioridad |
+
+### Hola Isidora
+
+Te escribo para que tengas en un solo lugar lo que falta de tu parte. Lo vemos hoy en la
+reunión de las **19:00**, antes de la clase de avances de las 20:30.
+
+### 1. Fechas que mandan
+
+El 18/11 y el 03/12 son fijos. Las fechas marcadas como **propuesta** las revisamos y acordamos hoy en la reunión.
+
+| Fecha | Qué pasa |
+|---|---|
+| **08/11** (propuesta) | **Congelamiento del código**: desde ahí solo correcciones, para grabar el video en producción (PRD = `netenforcer-lab`) |
+| 09–12/11 (propuesta) | Grabación del video (máx. 3 min) en PRD; tu NOC (centro de operaciones de red) es lo que más se ve |
+| **18/11** | **Entrega para calificación**: Informe Final + presentación + video (**35 % de la nota**) |
+| **03/12** | **Defensa ante la comisión** (sin pruebas en vivo; se usa el video) |
+
+Llevamos un **7,0** en las dos entregas anteriores; la idea es mantenerlo.
+
+### 2. Lo primero: ponerte al día con el buzón
+
+Tienes **17 mensajes en estado `nuevo`** en `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`
+(el primero es del 02/09). Los importantes para el cierre son el **17** (botones de SoT y
+rollback con el expediente de la base de datos), el **19** (atribución por línea lista en la
+API), el **10** (revisión del borrador v4 del Informe Final) y el **18** (MFA y tus ramas
+antiguas). Cuando los leas, márcalos como `leído`.
+
+### 3. Tus pendientes, en orden
+
+1. **NOC, antes del congelamiento del código:**
+   - mostrar en Eventos la **atribución por línea** (quién y desde qué IP), que la API ya entrega
+     en `changes[]` (Mensaje 19 de Cristian);
+   - mostrar en la Bitácora el **expediente de cambios** (promote y rollback), coordinado con
+     Cristian, que prepara la API `change-control`.
+2. **HTTPS (conexión cifrada) en PRD** con un certificado real, con el mismo patrón que Cristian
+   ya dejó funcionando en QA (Quality Assurance, la sandbox).
+3. **MFA (verificación en dos pasos)** en tu usuario de AWS (Amazon Web Services) y en Meraki:
+   pendiente desde el 14/10 (Mensaje 5).
+4. **Pruebas de conmutación por falla de Meraki** (failover): necesitamos que estés en el centro
+   de datos para desconectar cables mientras medimos. Propongo coordinar un día entre el 05 y el 08/11 (a acordar hoy).
+5. **Entregables de tu rol que faltan**:
+   - manual de usuario del dashboard en `01_Documentacion/Manuales/` (está vacío);
+   - módulo de alertas (Slack/Teams): la división de roles lo deja en R3; lo confirmamos hoy en la
+     reunión.
+6. **Tu sección del Informe Final** (NOC, interfaz y capturas) y **tus horas semanales
+   promedio**, **antes del 05/11** (fecha propuesta, a acordar hoy). Además, sube por PR (Pull Request) o descarta tus ramas
+   antiguas (Mensaje 18).
+
+### 4. Cómo te ayudo
+
+Si algo de la lista no te calza o necesitas apoyo, dímelo hoy en la reunión y lo reordenamos.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 20.*
