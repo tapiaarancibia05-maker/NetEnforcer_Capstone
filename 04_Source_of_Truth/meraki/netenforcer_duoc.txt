@@ -105,6 +105,7 @@ switch-stp priority Perimetral 2 8192
 switch-dhcp-guard policy block
 switch-dhcp-guard allow-server ac:17:c8:a2:67:b0
 switch-dhcp-guard allow-server ac:17:c8:a2:6e:88
+switch-dhcp-guard allow-server cc:03:d9:a2:67:b0
 switch-dhcp-guard alert-email enabled
 switch-storm broadcast 30
 switch-storm multicast 30
