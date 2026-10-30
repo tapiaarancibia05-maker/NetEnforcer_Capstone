@@ -143,6 +143,63 @@
   .kpi.bad{background:color-mix(in srgb, var(--topbar-bad) 15%, transparent); border-color:color-mix(in srgb, var(--topbar-bad) 40%, transparent); color:var(--topbar-bad);}
   .kpi.bad b{color:var(--topbar-bad);}
   .topbar-actions{display:flex; align-items:center; gap:8px;}
+  .topbar .profile-btn[aria-expanded="true"]{background:var(--topbar-hover); border-color:var(--topbar-logo);}
+  .profile-btn svg{color:var(--topbar-logo);}
+  /* ---------- Configuración · Administrar usuarios ---------- */
+  .adm-tools{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .adm-tools .search{min-width:220px;}
+  .adm-np .panel-head{border-bottom:1px solid var(--border);}
+  .adm-np .np-side{max-height:none;}
+  table.grid.users-list tbody tr:focus-visible{outline:2px solid var(--focus); outline-offset:-2px;}
+  table.grid.users-list tbody tr.sel td{background:color-mix(in srgb, var(--brand) 10%, var(--surface));}
+  table.grid.users-list tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
+  table.grid.perm-grid tbody tr{cursor:default;}
+  table.grid.perm-grid tbody tr:hover td{background:transparent;}
+  .adm-side-actions{display:flex; flex-direction:column; gap:6px;}
+  .adm-side-btn{width:100%; justify-content:flex-start;}
+  .adm-side-btn svg{width:16px; height:16px;}
+  .adm-side-btn.warn{color:var(--sev-alto);}
+  .adm-side-btn.danger{color:var(--sev-critico); border-color:color-mix(in srgb, var(--sev-critico) 40%, var(--border)); background:transparent;}
+  .adm-side-btn.danger:hover{background:color-mix(in srgb, var(--sev-critico) 10%, transparent); filter:none;}
+  .u-cell{display:flex; align-items:center; gap:10px; min-width:0;}
+  .np-side-head .u-avatar{width:34px; height:34px;}
+  .u-avatar{flex:none; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--brand); background:color-mix(in srgb, var(--brand) 14%, transparent); text-transform:uppercase;}
+  .u-name{font-weight:600;}
+  .u-sub{font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint);}
+  .u-you{margin-left:6px; font-size:10.5px; font-weight:600; padding:1px 7px; border-radius:999px; background:var(--surface-3); color:var(--text-muted); font-family:var(--font-ui);}
+  .perm-grid td, .perm-grid th{text-align:center;}
+  .perm-grid td:first-child, .perm-grid th:first-child{text-align:left;}
+  .perm-yes{color:var(--sev-sync); font-weight:700;}
+  .perm-no{color:var(--text-faint);}
+  .role-opts{display:flex; flex-direction:column; gap:6px;}
+  .role-opt{display:flex; gap:10px; align-items:flex-start; padding:9px 11px; border:1px solid var(--border); border-radius:8px; cursor:pointer; background:var(--surface-2);}
+  .role-opt:has(input:checked){border-color:var(--brand); background:color-mix(in srgb, var(--brand) 8%, var(--surface-2));}
+  .role-opt input{margin-top:3px; accent-color:var(--brand);}
+  .role-opt b{font-size:13px;}
+  .role-opt span{display:block; font-size:12px; color:var(--text-muted); margin-top:1px;}
+  .check-row{display:flex; align-items:center; gap:8px; font-size:13px;}
+  .check-row input{accent-color:var(--brand);}
+  .cred{display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:8px; background:var(--code-bg); border:1px solid var(--border);}
+  .cred code{flex:1; font-family:var(--font-mono); font-size:14px; letter-spacing:0.04em; word-break:break-all;}
+  .cred-warn{font-size:12px; color:var(--sev-alto);}
+  .profile-pop{position:fixed; z-index:50; width:280px; max-width:calc(100vw - 32px); background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; font-size:13px;}
+  .profile-pop .pp-head{display:flex; align-items:center; gap:11px; padding:14px 16px;}
+  .profile-pop .pp-avatar{flex:none; width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; color:var(--brand); background:color-mix(in srgb, var(--brand) 14%, transparent); border:1px solid color-mix(in srgb, var(--brand) 28%, transparent);}
+  .profile-pop .pp-avatar svg{width:18px; height:18px;}
+  .profile-pop .pp-name{font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .profile-pop .pp-sub{font-size:11.5px; color:var(--text-faint); margin-top:2px;}
+  .profile-pop dl{margin:0; padding:10px 16px 12px; display:grid; grid-template-columns:auto 1fr; gap:8px 14px; border-top:1px solid var(--border);}
+  .profile-pop dt{color:var(--text-muted); font-size:12px;}
+  .profile-pop dd{margin:0; text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .profile-pop .pp-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 16px; border-top:1px solid var(--border);}
+  .profile-pop .pp-row .lbl{display:flex; align-items:center; gap:8px; color:var(--text-muted); font-size:12.5px;}
+  .profile-pop .pp-row .lbl svg{width:16px; height:16px;}
+  .profile-pop .pp-note{padding:10px 16px; border-top:1px solid var(--border); font-size:12px; color:var(--text-faint); line-height:1.5;}
+  .profile-pop .pp-foot{padding:10px 12px 12px; border-top:1px solid var(--border);}
+  .profile-pop .pp-logout{width:100%; justify-content:center; color:var(--sev-critico); border-color:color-mix(in srgb, var(--sev-critico) 40%, var(--border)); background:transparent;}
+  .profile-pop .pp-logout:hover{background:color-mix(in srgb, var(--sev-critico) 10%, transparent); filter:none;}
+  .field .readonly{display:flex; align-items:center; gap:8px; font-size:13px; padding:8px 10px; border-radius:7px; background:var(--surface-3); border:1px dashed var(--border);}
+  .field .readonly svg{width:15px; height:15px; color:var(--brand);}
   .live-chip{display:inline-flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono); padding:0 4px;}
   .live-dot{width:8px; height:8px; border-radius:50%; background:var(--text-faint);}
   .live-dot.on{background:var(--live-green); box-shadow:0 0 0 0 color-mix(in srgb, var(--live-green) 60%, transparent); animation:pulse 1.8s infinite;}
@@ -345,8 +402,9 @@
   .legend span{display:flex; align-items:center; gap:6px;}
   .sw{width:10px; height:10px; border-radius:3px; flex:none;}
 
-  .tabstrip{display:flex; gap:2px; border-bottom:1px solid var(--border); margin-bottom:16px; overflow-x:auto;}
-  .tab-btn{display:flex; align-items:center; gap:7px; flex:none; padding:10px 14px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--text-muted); font-size:13px; font-weight:500; cursor:pointer; margin-bottom:-1px;}
+  /* La línea inferior es una sombra interior: la pestaña activa la tapa sin desbordar (sin barra de desplazamiento falsa). */
+  .tabstrip{display:flex; gap:2px; box-shadow:inset 0 -1px 0 var(--border); margin-bottom:16px; overflow-x:auto;}
+  .tab-btn{display:flex; align-items:center; gap:7px; flex:none; padding:10px 14px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--text-muted); font-size:13px; font-weight:500; cursor:pointer;}
   .tab-btn:hover{color:var(--text);}
   .tab-btn.active{color:var(--text); background:var(--surface); border-color:var(--border);}
   .tab-btn .badge{font-family:var(--font-mono); font-size:11px; padding:0 7px; border-radius:999px; background:var(--surface-3); color:var(--text-muted);}
@@ -935,6 +993,16 @@
     sun: () => icon([['circle',{cx:'12',cy:'12',r:'4'}],['path',{d:'M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8'}]]),
     moon: () => icon([['path',{d:'M21 12.8A9 9 0 1 1 11.2 3a7.2 7.2 0 0 0 9.8 9.8Z'}]]),
     list: () => icon([['path',{d:'M8 6h13M8 12h13M8 18h13'}],['circle',{cx:'3.5',cy:'6',r:'1',fill:'currentColor'}],['circle',{cx:'3.5',cy:'12',r:'1',fill:'currentColor'}],['circle',{cx:'3.5',cy:'18',r:'1',fill:'currentColor'}]]),
+    gear: () => icon([['circle',{cx:'12',cy:'12',r:'3'}],['path',{d:'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'}]]),
+    users: () => icon([['circle',{cx:'9',cy:'8',r:'3.5'}],['path',{d:'M2.5 20a6.5 6.5 0 0 1 13 0'}],['path',{d:'M16 4.3a3.5 3.5 0 0 1 0 6.9'}],['path',{d:'M18.5 14a6.5 6.5 0 0 1 3 6'}]]),
+    userPlus: () => icon([['circle',{cx:'10',cy:'8',r:'4'}],['path',{d:'M2 21a8 8 0 0 1 13.3-6'}],['path',{d:'M19 14v6M16 17h6'}]]),
+    key: () => icon([['circle',{cx:'7.5',cy:'15.5',r:'4.5'}],['path',{d:'M10.7 12.3 21 2'}],['path',{d:'M16 7l3 3'}],['path',{d:'M18.5 4.5l2 2'}]]),
+    pencil: () => icon([['path',{d:'M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z'}]]),
+    trash: () => icon([['path',{d:'M3 6h18'}],['path',{d:'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'}],['path',{d:'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'}]]),
+    power: () => icon([['path',{d:'M12 2v10'}],['path',{d:'M18.4 6.6a9 9 0 1 1-12.8 0'}]]),
+    unlock: () => icon([['rect',{x:'5',y:'11',width:'14',height:'10',rx:'2'}],['path',{d:'M8 11V7a4 4 0 0 1 7.8-1.2'}]]),
+    user: () => icon([['circle',{cx:'12',cy:'8',r:'4'}],['path',{d:'M4 21a8 8 0 0 1 16 0'}]]),
+    logout: () => icon([['path',{d:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'}],['path',{d:'M16 17l5-5-5-5'}],['path',{d:'M21 12H9'}]]),
     lock: () => icon([['rect',{x:'5',y:'11',width:'14',height:'10',rx:'2'}],['path',{d:'M8 11V7a4 4 0 0 1 8 0v4'}]]),
     wifi: () => icon([['path',{d:'M2 8.5a16 16 0 0 1 20 0'}],['path',{d:'M5.5 12.2a11 11 0 0 1 13 0'}],['path',{d:'M9 15.8a6 6 0 0 1 6 0'}],['circle',{cx:'12',cy:'19',r:'0.9',fill:'currentColor'}]]),
     download: () => icon([['path',{d:'M12 3v12M7 10l5 5 5-5'}],['path',{d:'M4 20h16'}]]),
@@ -950,9 +1018,52 @@
   const pill = (sev, text, solid) => el('span', { class:'pill' + (solid ? ' solid' : ''), style:`--pc:${sevColor(sev)}` }, [text]);
   const pillVar = (cssVar, text, solid) => el('span', { class:'pill' + (solid ? ' solid' : ''), style:`--pc:var(${cssVar})` }, [text]);
 
+  /* ------------------------------ Sesión ------------------------------ */
+  // La API con módulo auth responde /api/auth/me (200 con el usuario, 401 sin sesión).
+  // Una API sin ese módulo (404) deja el NOC como antes: sin inicio de sesión propio.
+  // Los permisos aquí solo ocultan botones: la API vuelve a validar cada acción.
+  const auth = { enabled:false, user:null, idleMs:15 * 60 * 1000 };
+  const ROLE_LABEL = { lector:'Lector', auditor:'Auditor', operador:'Operador', admin:'Administrador' };
+  const can = perm => !auth.enabled || !!(auth.user && (auth.user.permissions || []).includes(perm));
+  const CSRF = { 'X-Requested-With':'NetEnforcer' };
+  let leavingTo = null;
+  function goLogin(motivo){
+    if (leavingTo) return;
+    leavingTo = 'login.html?' + (motivo ? 'motivo=' + motivo + '&' : '') + 'next=' + encodeURIComponent(location.pathname + location.search + location.hash);
+    location.replace(leavingTo);
+  }
+  async function loadSession(){
+    try {
+      const r = await fetch(API_BASE + '/api/auth/me', { cache:'no-store', credentials:'same-origin' });
+      if (r.status === 401) { auth.enabled = true; goLogin(); return false; }
+      if (!r.ok) return true;   // API sin módulo auth (404) o con error: modo anterior
+      auth.enabled = true; auth.user = await r.json();
+      if (auth.user.mustChangePassword) { location.replace('/login.html'); return; }
+      if (auth.user.idleMinutes) auth.idleMs = auth.user.idleMinutes * 60 * 1000;
+    } catch (e) {}
+    return true;
+  }
+  async function logout(motivo){
+    try { await fetch(API_BASE + '/api/auth/logout', { method:'POST', cache:'no-store', credentials:'same-origin', headers:CSRF }); } catch (e) {}
+    goLogin(motivo || 'salida');
+  }
+  // Inactividad: el sondeo automático cada 8 s no cuenta como uso. Solo la actividad real
+  // del usuario renueva la sesión (ping a la API como máximo una vez por minuto).
+  let lastActivity = Date.now(), lastPing = Date.now();
+  ['pointerdown','keydown','wheel','touchstart'].forEach(ev => document.addEventListener(ev, () => {
+    lastActivity = Date.now();
+    if (auth.enabled && Date.now() - lastPing > 60000) {
+      lastPing = Date.now();
+      fetch(API_BASE + '/api/auth/ping', { method:'POST', cache:'no-store', credentials:'same-origin', headers:CSRF })
+        .then(r => { if (r.status === 401) goLogin('expirada'); }).catch(() => {});
+    }
+  }, { passive:true }));
+  setInterval(() => { if (auth.enabled && Date.now() - lastActivity > auth.idleMs) logout('inactividad'); }, 15000);
+
   /* ------------------------------ Datos (API) ------------------------------ */
   async function getJSON(path){
-    const r = await fetch(API_BASE + path, { cache:'no-store' });
+    const r = await fetch(API_BASE + path, { cache:'no-store', credentials:'same-origin' });
+    if (r.status === 401 && auth.enabled) { goLogin('expirada'); throw new Error('Sesión expirada'); }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
@@ -1066,9 +1177,20 @@
   // El modal vive fuera de #app: render() reconstruye #app en cada refresco y
   // borraría lo que el operador está escribiendo.
   async function postJSON(path, payload){
-    const r = await fetch(API_BASE + path, { method:'POST', cache:'no-store', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(payload) });
+    const r = await fetch(API_BASE + path, { method:'POST', cache:'no-store', credentials:'same-origin', headers:{ 'Content-Type':'application/json', ...CSRF }, body:JSON.stringify(payload) });
     let data = null;
     try { data = await r.json(); } catch (e) {}
+    if (r.status === 401 && auth.enabled) { goLogin('expirada'); throw new Error('Tu sesión expiró'); }
+    if (r.status === 403) throw new Error((data && data.detail) || 'Tu rol no permite esta acción');
+    if (!r.ok) throw new Error((data && data.detail) || 'HTTP ' + r.status);
+    return data;
+  }
+  async function sendJSON(method, path, payload){
+    const r = await fetch(API_BASE + path, { method, cache:'no-store', credentials:'same-origin',
+      headers:{ 'Content-Type':'application/json', ...CSRF }, body:payload === undefined ? undefined : JSON.stringify(payload) });
+    let data = null;
+    if (r.status !== 204) { try { data = await r.json(); } catch (e) {} }
+    if (r.status === 401 && auth.enabled) { goLogin('expirada'); throw new Error('Tu sesión expiró'); }
     if (!r.ok) throw new Error((data && data.detail) || 'HTTP ' + r.status);
     return data;
   }
@@ -1122,6 +1244,7 @@
   const iconButton = (cls, icon, label, onclick, why) => el('button', {class:`btn btn-icon tip ${cls}${why ? ' is-off' : ''}`,
     'aria-label':label, 'aria-disabled':why ? 'true' : null, 'data-tip':why ? `${label} · ${why}` : label, onclick}, [icon]);
   function actionButton(d, kind, cls, icon, label, open){
+    if (!can(kind === 'sot' ? 'sot' : 'acciones')) return null;
     if (kind === 'rollback' ? d.status !== 'drift' : d.status !== 'drift' && d.status !== 'sync') return null;
     return iconButton(cls, icon, label, () => open(d.id), actionBlock(d, kind));
   }
@@ -1135,14 +1258,15 @@
     const d = invById(id), why = actionBlock(d, cfg.kind);
     if (why) { showToast(why); return; }
     const seen = d.lastCheck, snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
-    let operator = ''; try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {}
+    const sessionUser = auth.enabled && auth.user ? auth.user.username : null;
+    let operator = sessionUser || ''; if (!sessionUser) { try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {} }
     const f = { operator, reason:'', confirm:'', error:null, done:null };
     const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm === d.label;
 
     async function run(paint){
       modal.busy = true; f.error = null; paint();
       try {
-        try { localStorage.setItem(OPERATOR_KEY, f.operator.trim()); } catch (e) {}
+        if (!sessionUser) { try { localStorage.setItem(OPERATOR_KEY, f.operator.trim()); } catch (e) {} }
         f.done = await postJSON('/api/devices/' + encodeURIComponent(id) + cfg.path, {
           trigger:'manual', confirm:id, operator:f.operator.trim(), reason:f.reason.trim(),
           expectedLastCheck:seen, ...snap.payload });
@@ -1180,9 +1304,12 @@
       return { title, body:[
         el('div', {class:'modal-warn', role:'alert'}, [ICONS.warning(), el('span', {}, [el('b', {}, ['Atención: ']), cfg.warn(d)])]),
         ...snap.sections,
-        el('div', {class:'field'}, [el('label', {for:'ac-op'}, ['Usuario']), input('operator', {id:'ac-op', autocomplete:'username', 'data-autofocus':'', placeholder:'usuario'})]),
+        sessionUser
+          ? el('div', {class:'field'}, [el('label', {}, ['Usuario']), el('div', {class:'readonly'}, [ICONS.lock(), el('span', {class:'mono'}, [sessionUser])]),
+              el('span', {class:'hint'}, ['La acción queda registrada a nombre de tu sesión.'])])
+          : el('div', {class:'field'}, [el('label', {for:'ac-op'}, ['Usuario']), input('operator', {id:'ac-op', autocomplete:'username', 'data-autofocus':'', placeholder:'usuario'})]),
         el('div', {class:'field'}, [el('label', {for:'ac-why'}, ['Nota']),
-          input('reason', {tag:'textarea', id:'ac-why', placeholder:'Ej.: CHG-051 · cambio no autorizado en la descripción de eth1'}),
+          input('reason', {tag:'textarea', id:'ac-why', 'data-autofocus':sessionUser ? '' : null, placeholder:'Ej.: CHG-051 · cambio no autorizado en la descripción de eth1'}),
           el('span', {class:'hint'}, ['Queda en el registro histórico de acciones. Mínimo 10 caracteres.'])]),
         el('div', {class:'field'}, [el('label', {for:'ac-ok'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [d.label])]),
           input('confirm', {id:'ac-ok', class:'mono', autocomplete:'off', spellcheck:'false'})]),
@@ -1275,10 +1402,71 @@
       el('div', {class:'kpi bad'}, [el('span', {}, ['Desviados', el('br'), '(drift)']), el('b', {}, [String(nDrift)])]),
       nOther ? el('div', {class:'kpi warn', title:`${c.down} caídos u offline · ${c.nodata} sin datos del motor`}, [el('span', {}, ['Caídos /', el('br'), 'sin datos']), el('b', {}, [String(nOther)])]) : null,
     ]);
-    const theme = el('button', {class:'btn btn-icon', 'aria-label': state.theme === 'light' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro', title:'Cambiar tema', onclick:toggleTheme},
-      [state.theme === 'light' ? ICONS.moon() : ICONS.sun()]);
-    return el('header', {class:'topbar'}, [brand, el('div', {class:'topbar-spacer'}), kpis, el('div', {class:'topbar-actions'}, [liveChip(), theme])]);
+    const profileBtn = el('button', {class:'btn btn-icon profile-btn', id:'profile-btn', title:'Cuenta', 'aria-label':'Cuenta y preferencias',
+      'aria-haspopup':'dialog', 'aria-expanded':profile.node ? 'true' : 'false', onclick:e => toggleProfile(e.currentTarget)}, [ICONS.user()]);
+    return el('header', {class:'topbar'}, [brand, el('div', {class:'topbar-spacer'}), kpis, el('div', {class:'topbar-actions'}, [liveChip(), profileBtn])]);
   }
+
+  /* ---- Recuadro de cuenta (botón de perfil) ----
+     Vive fuera de #app, como el modal: render() reconstruye la barra en cada refresco
+     y lo cerraría. Se cierra con Escape, clic fuera, al cambiar el tamaño o al salir. */
+  const ROLE_HINT = { lector:'Solo lectura del NOC', auditor:'Lectura, revisión y evidencia', operador:'Incluye Rollback y Actualizar SoT', admin:'Acceso total y gestión de usuarios' };
+  const profile = { node:null };
+  function profileContent(){
+    const u = auth.enabled && auth.user;
+    const dark = state.theme !== 'light';
+    const themeSwitch = el('button', {class:'switch' + (dark ? ' on' : ''), role:'switch', 'aria-checked':dark ? 'true' : 'false', 'aria-label':'Modo oscuro',
+      onclick:() => { toggleTheme(); paintProfile(); }}, [el('span', {class:'trk'})]);
+    return [
+      el('div', {class:'pp-head'}, [
+        el('span', {class:'pp-avatar'}, [ICONS.user()]),
+        el('div', {style:'min-width:0'}, [
+          el('div', {class:'pp-name', id:'pp-title'}, [u ? (u.name || u.username) : 'Sin sesión']),
+          el('div', {class:'pp-sub'}, [u ? 'Sesión activa en este navegador' : 'Este ambiente no exige inicio de sesión']),
+        ]),
+      ]),
+      u ? el('dl', {}, [
+        el('dt', {}, ['Usuario']), el('dd', {class:'mono'}, [u.username]),
+        el('dt', {}, ['Perfil']), el('dd', {}, [u.name || '—']),
+        el('dt', {}, ['Rol']), el('dd', {title:ROLE_HINT[u.role] || ''}, [pillVar('--brand', ROLE_LABEL[u.role] || u.role)]),
+      ]) : null,
+      u && ROLE_HINT[u.role] ? el('div', {class:'pp-note'}, [ROLE_HINT[u.role], '.']) : null,
+      el('div', {class:'pp-row'}, [el('span', {class:'lbl'}, [dark ? ICONS.moon() : ICONS.sun(), 'Modo oscuro']), themeSwitch]),
+      u ? el('div', {class:'pp-foot'}, [el('button', {class:'btn pp-logout', onclick:() => { closeProfile(); logout('salida'); }}, [ICONS.logout(), 'Cerrar sesión'])]) : null,
+    ];
+  }
+  function paintProfile(){
+    if (!profile.node) return;
+    const focusSwitch = document.activeElement && document.activeElement.getAttribute('role') === 'switch';
+    profile.node.innerHTML = '';
+    profileContent().forEach(c => { if (c) profile.node.appendChild(c); });
+    if (focusSwitch) { const sw = profile.node.querySelector('[role="switch"]'); if (sw) sw.focus(); }
+  }
+  function placeProfile(btn){
+    // Alineado al borde derecho del botón, pero siempre dentro de la pantalla (16 px de margen):
+    // en móvil la barra se reacomoda y el botón puede quedar a la izquierda.
+    const r = btn.getBoundingClientRect(), w = profile.node.offsetWidth, vw = document.documentElement.clientWidth;
+    profile.node.style.top = Math.round(r.bottom + 8) + 'px';
+    profile.node.style.left = Math.round(Math.min(Math.max(16, r.right - w), vw - w - 16)) + 'px';
+  }
+  function setProfileExpanded(on){ const b = document.getElementById('profile-btn'); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function openProfile(btn){
+    profile.node = el('div', {class:'profile-pop', role:'dialog', 'aria-labelledby':'pp-title'});
+    document.body.appendChild(profile.node);
+    paintProfile(); placeProfile(btn); setProfileExpanded(true);
+    const first = profile.node.querySelector('button'); if (first) first.focus();
+  }
+  function closeProfile(returnFocus){
+    if (!profile.node) return;
+    profile.node.remove(); profile.node = null; setProfileExpanded(false);
+    if (returnFocus) { const b = document.getElementById('profile-btn'); if (b) b.focus(); }
+  }
+  function toggleProfile(btn){ profile.node ? closeProfile(true) : openProfile(btn); }
+  document.addEventListener('pointerdown', e => {
+    if (profile.node && !profile.node.contains(e.target) && !e.target.closest('#profile-btn')) closeProfile(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && profile.node) { closeProfile(true); e.neHandled = true; } });
+  window.addEventListener('resize', () => closeProfile(false));
 
   /* --------------------------- Panel lateral --------------------------- */
   const NAV_ITEMS = [
@@ -1287,10 +1475,11 @@
     { id:'eventos', label:'Eventos de auditoría', icon:'warning', count:true },
     { id:'conectividad', label:'Conectividad', icon:'wifi' },
     { id:'vpn', label:'VPN Site-to-Site', icon:'lock' },
+    { id:'config', label:'Configuración', icon:'gear', perm:'usuarios' },
   ];
   function panelItems(){
     const n = pendingAlerts().length;
-    return NAV_ITEMS.map(item => ({ ...item, badge: item.count ? n : 0,
+    return NAV_ITEMS.filter(item => !item.perm || (auth.enabled && can(item.perm))).map(item => ({ ...item, badge: item.count ? n : 0,
       active: item.id === 'inventario' ? (state.view === 'inventario' || state.view === 'dispositivo') : state.view === item.id,
       go:() => { if (item.id === 'eventos') { state.evScope = null; state.evFilter = 'todos'; } state.view = item.id; render(true); } }));
   }
@@ -1426,8 +1615,267 @@
     else if (v === 'conectividad') inner.appendChild(renderConectividad());
     else if (v === 'eventos') inner.appendChild(renderEventos());
     else if (v === 'vpn') inner.appendChild(renderVpn());
+    else if (v === 'config') inner.appendChild(renderConfig());
     else renderDispositivo(invById(state.selectedId)).forEach(n => n && inner.appendChild(n));
     return el('main', {class:'main'}, [inner]);
+  }
+
+  /* ---------------------- Configuración · Usuarios ----------------------
+     Solo para el rol admin (permiso "usuarios"). La API vuelve a validar cada operación
+     y protege: nadie cambia su propio rol, ni se deshabilita o elimina a sí mismo, y
+     siempre queda un admin activo. Las claves temporales y secretos MFA se muestran
+     una sola vez, al crearlos o restablecerlos. */
+  const ROLES = ['lector', 'auditor', 'operador', 'admin'];
+  const ROLE_VAR = { lector:'--blue', auditor:'--purple', operador:'--sev-alto', admin:'--brand' };
+  const MFA_REQUIRED = { operador:true, admin:true };
+  const PERM_COLS = [['ver','Ver el NOC'], ['revisar','Marcar revisadas'], ['exportar','Exportar evidencia'], ['acciones','Rollback'], ['sot','Actualizar SoT'], ['usuarios','Gestionar usuarios']];
+  const ROLE_PERMS = { lector:['ver'], auditor:['ver','revisar','exportar'], operador:['ver','revisar','exportar','acciones'], admin:['ver','revisar','exportar','acciones','sot', 'usuarios'] };
+  const adm = { users:null, error:null, loading:false, q:'', sel:null };
+  const rolePill = r => pillVar(ROLE_VAR[r] || '--text-faint', ROLE_LABEL[r] || r);
+
+  async function loadUsers(){
+    if (adm.loading) return;
+    adm.loading = true;
+    try { adm.users = await getJSON('/api/users'); adm.error = null; }
+    catch (e) { adm.error = e.message; }
+    adm.loading = false;
+    if (state.view === 'config') render();
+  }
+  const isMe = u => auth.user && u.username === auth.user.username;
+  const fmtIso = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? fmtDT(d) : '—'; };
+
+  function renderConfig(){
+    if (!(auth.enabled && can('usuarios'))) return el('div', {class:'empty-scope'}, [ICONS.lock(), el('h2', {}, ['Acceso restringido']),
+      el('p', {}, ['Solo un administrador puede ver la configuración del NOC.'])]);
+    if (adm.users === null && !adm.loading && !adm.error) loadUsers();
+    return el('div', {}, [
+      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Configuración']), el('div', {class:'sub'}, ['Administración del NOC · solo administradores'])])]),
+      el('div', {class:'tabstrip', role:'tablist'}, [el('button', {class:'tab-btn active', role:'tab', 'aria-selected':'true'}, [ICONS.users(), 'Administrar usuarios'])]),
+      renderUsersAdmin(),
+    ]);
+  }
+
+  function renderUsersAdmin(){
+    const all = adm.users || [];
+    if (adm.sel && !all.some(u => u.username === adm.sel)) adm.sel = null;   // eliminado
+    const q = adm.q.trim().toLowerCase();
+    const list = all.filter(u => !q || `${u.username} ${u.name} ${ROLE_LABEL[u.role] || u.role}`.toLowerCase().includes(q));
+    const search = el('input', {id:'adm-search', class:'search', type:'search', placeholder:'Buscar por usuario, nombre o rol', value:adm.q, 'aria-label':'Buscar usuarios'});
+    search.addEventListener('input', e => { adm.q = e.target.value; const pos = e.target.selectionStart; render(); const n = document.getElementById('adm-search'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } });
+
+    const pick = u => { adm.sel = adm.sel === u.username ? null : u.username; render(); };
+    const rows = list.map(u => el('tr', {class:adm.sel === u.username ? 'sel' : null, tabindex:'0', 'aria-selected':adm.sel === u.username ? 'true' : 'false',
+      onclick:() => pick(u), onkeydown:e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(u); } }}, [
+      el('td', {}, [el('div', {class:'u-cell'}, [el('span', {class:'u-avatar', 'aria-hidden':'true'}, [(u.name || u.username).trim().slice(0, 2)]),
+        el('div', {style:'min-width:0'}, [el('div', {class:'u-name'}, [u.name, isMe(u) ? el('span', {class:'u-you'}, ['Tú']) : null]), el('div', {class:'u-sub'}, [u.username])])])]),
+      el('td', {}, [rolePill(u.role)]),
+      el('td', {}, [userMfaPill(u)]),
+      el('td', {}, [userStatusPill(u)]),
+      el('td', {class:'mono'}, [fmtIso(u.lastLogin)]),
+    ]));
+    const empty = adm.error ? `No se pudo leer la lista de usuarios (${adm.error}).` : adm.users === null ? 'Cargando usuarios…' : q ? 'Ningún usuario coincide con la búsqueda.' : 'No hay usuarios.';
+    const selUser = adm.sel ? all.find(u => u.username === adm.sel) : null;
+
+    const listPane = el('div', {class:'np-canvas'}, [
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.users(), `Usuarios del NOC (${all.length})`]),
+        el('div', {class:'adm-tools'}, [search, el('button', {class:'btn btn-brand btn-sm', onclick:() => openUserForm(null)}, [ICONS.userPlus(), 'Nuevo usuario'])])]),
+      el('div', {class:'table-wrap'}, [el('table', {class:'grid users-list'}, [
+        el('thead', {}, [el('tr', {}, ['Usuario', 'Rol', 'MFA', 'Estado', 'Último acceso'].map(h => el('th', {}, [h])))]),
+        el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'5', style:'text-align:center; color:var(--text-faint); padding:28px'}, [empty])])]),
+      ])]),
+      selUser ? null : el('p', {class:'np-note', style:'padding:10px 16px 14px'}, ['Selecciona un usuario para ver su detalle y administrarlo.']),
+    ]);
+    const users = el('section', {class:'np adm-np'}, [el('div', {class:'np-body' + (selUser ? '' : ' no-side')}, [listPane, selUser ? renderUserSide(selUser) : null])]);
+
+    const matrix = el('section', {class:'panel'}, [
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.shield(), 'Roles y permisos']), el('span', {}, ['La API valida cada permiso; el NOC solo oculta lo que no corresponde'])]),
+      el('div', {class:'table-wrap'}, [el('table', {class:'grid perm-grid'}, [
+        el('thead', {}, [el('tr', {}, [el('th', {}, ['Rol']), ...PERM_COLS.map(c => el('th', {}, [c[1]])), el('th', {}, ['MFA'])])]),
+        el('tbody', {}, ROLES.map(r => el('tr', {}, [el('td', {}, [rolePill(r)]),
+          ...PERM_COLS.map(c => el('td', {}, [ROLE_PERMS[r].includes(c[0]) ? el('span', {class:'perm-yes', 'aria-label':'sí'}, ['✓']) : el('span', {class:'perm-no', 'aria-label':'no'}, ['—'])])),
+          el('td', {}, [MFA_REQUIRED[r] ? 'Obligatorio' : 'Opcional'])]))),
+      ])]),
+    ]);
+    return el('div', {class:'stack'}, [users, matrix]);
+  }
+
+  const userStatusPill = u => !u.active ? pillVar('--text-faint', 'Acceso bloqueado') : u.locked ? pillVar('--sev-alto', 'Bloqueo por intentos') : pillVar('--sev-sync', 'Activo');
+  const userMfaPill = u => u.mfa ? pillVar('--sev-sync', 'Activo') : MFA_REQUIRED[u.role] ? pillVar('--sev-critico', 'Falta') : el('span', {class:'muted'}, ['No requerido']);
+  const userColor = u => !u.active ? 'var(--text-faint)' : u.locked ? 'var(--sev-alto)' : `var(${ROLE_VAR[u.role] || '--brand'})`;
+
+  // Panel derecho del usuario seleccionado (mismo formato que el detalle de la Topología).
+  function renderUserSide(u){
+    const me = isMe(u), col = userColor(u);
+    const kv = (k, v) => el('div', {class:'np-kv'}, [el('span', {class:'k'}, [k]), el('span', {class:'v'}, [v])]);
+    const sideBtn = (icon, label, fn, opts) => el('button', {class:'btn adm-side-btn' + (opts && opts.cls ? ' ' + opts.cls : ''), disabled:!!(opts && opts.why),
+      title:opts && opts.why ? opts.why : null, onclick:fn}, [icon, label]);
+    const mfaApplies = u.mfa || MFA_REQUIRED[u.role];
+    return el('aside', {class:'np-side', style:`--np-sel:${col}`, 'aria-label':`Detalle de ${u.username}`}, [
+      el('div', {class:'np-side-head'}, [
+        el('span', {class:'u-avatar', style:`color:${col}; background:color-mix(in srgb, ${col} 16%, transparent)`, 'aria-hidden':'true'}, [(u.name || u.username).trim().slice(0, 2)]),
+        el('div', {class:'t'}, [el('h3', {}, [u.username]), el('p', {}, [`${u.name} · ${ROLE_LABEL[u.role] || u.role}`])]),
+        el('button', {class:'x', 'aria-label':'Cerrar detalle', onclick:() => { adm.sel = null; render(); }}, [ICONS.x()]),
+      ]),
+      el('div', {class:'np-sec'}, [el('h4', {}, ['Cuenta']),
+        kv('Usuario', u.username),
+        kv('Nombre visible', u.name),
+        kv('Rol', rolePill(u.role)),
+        kv('Estado', userStatusPill(u)),
+        kv('Creado', fmtIso(u.createdAt)),
+        kv('Último acceso', fmtIso(u.lastLogin)),
+        kv('Sesiones abiertas', String(u.sessions || 0)),
+      ]),
+      el('div', {class:'np-sec'}, [el('h4', {}, ['Seguridad']),
+        kv('Verificación en dos pasos', userMfaPill(u)),
+        kv('MFA para este rol', MFA_REQUIRED[u.role] ? 'Obligatorio' : 'Opcional'),
+        kv('Bloqueo por intentos', u.locked ? el('span', {class:'s-warn'}, ['Sí (5 fallos)']) : 'No'),
+        kv('Dispositivos recordados', String(u.trustedDevices || 0)),
+      ]),
+      el('div', {class:'np-sec adm-side-actions'}, [el('h4', {}, ['Administrar']),
+        sideBtn(ICONS.pencil(), 'Editar nombre y rol', () => openUserForm(u)),
+        sideBtn(ICONS.key(), 'Restablecer clave', () => openUserReset(u, 'password')),
+        sideBtn(ICONS.shield(), 'Restablecer MFA', () => openUserReset(u, 'mfa'), { why:mfaApplies ? null : 'Este rol no usa MFA' }),
+        u.trustedDevices ? sideBtn(ICONS.shield(), 'Olvidar dispositivos', () => userOp(u, 'POST', '/forget-devices', undefined, `Dispositivos de ${u.username} olvidados`)) : null,
+        u.locked ? sideBtn(ICONS.unlock(), 'Quitar bloqueo por intentos', () => userOp(u, 'POST', '/unlock', undefined, `Cuenta ${u.username} desbloqueada`)) : null,
+        sideBtn(u.active ? ICONS.lock() : ICONS.unlock(), u.active ? 'Bloquear acceso' : 'Restablecer acceso', () => openUserToggle(u),
+          { why:me ? 'No puedes bloquear tu propia cuenta' : null, cls:u.active ? 'warn' : '' }),
+        sideBtn(ICONS.trash(), 'Eliminar usuario', () => openUserDelete(u), { why:me ? 'No puedes eliminar tu propia cuenta' : null, cls:'danger' }),
+        me ? el('p', {class:'np-note', style:'margin-top:4px'}, ['Es tu cuenta: tu rol, el bloqueo y la eliminación los gestiona otro administrador.']) : null,
+      ]),
+    ]);
+  }
+
+  // Muestra una credencial una sola vez, con botón para copiar.
+  function credBox(label, value){
+    const btn = el('button', {class:'btn btn-icon btn-sm', 'aria-label':`Copiar ${label.toLowerCase()}`, title:'Copiar', onclick:async () => {
+      try { await navigator.clipboard.writeText(value); showToast(`${label} copiada`); } catch (e) { showToast('No se pudo copiar; selecciónala a mano'); }
+    }}, [ICONS.copy()]);
+    return el('div', {class:'field'}, [el('label', {}, [label]), el('div', {class:'cred'}, [el('code', {}, [value]), btn])]);
+  }
+  function credScreen(title, u, res, intro){
+    return { title, body:[
+      el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [intro])]),
+      res.tempPassword ? credBox('Clave temporal', res.tempPassword) : null,
+      res.mfaSecret ? credBox('Clave de configuración MFA', res.mfaSecret) : null,
+      res.mfaSecret ? el('p', {class:'np-note'}, ['En Google o Microsoft Authenticator: + → Ingresar clave de configuración → Basada en el tiempo.']) : null,
+      el('p', {class:'cred-warn'}, ['Entrégala por un canal seguro (no por correo ni chat del equipo). No se volverá a mostrar.']),
+    ], foot:[el('button', {class:'btn btn-brand', 'data-autofocus':'', onclick:() => closeModal()}, ['Listo'])] };
+  }
+  async function userOp(u, method, suffix, payload, okMsg){
+    try { const r = await sendJSON(method, '/api/users/' + encodeURIComponent(u.username) + suffix, payload); showToast(okMsg); await loadUsers(); return r; }
+    catch (e) { showToast(`No se aplicó: ${e.message}`); return null; }
+  }
+
+  // Crear (u = null) o editar un usuario.
+  function openUserForm(u){
+    const editing = !!u, me = editing && isMe(u);
+    const f = { username:u ? u.username : '', name:u ? u.name : '', role:u ? u.role : 'lector', mfa:u ? u.mfa : false, error:null, done:null };
+    const validUser = () => /^[a-z][a-z0-9._-]{2,31}$/.test(f.username.trim());
+    const valid = () => (editing || validUser()) && f.name.trim().length >= 2;
+    async function save(paint){
+      modal.busy = true; f.error = null; paint();
+      try {
+        if (editing) {
+          const body = { name:f.name.trim() };
+          if (!me && f.role !== u.role) body.role = f.role;
+          const r = await sendJSON('PATCH', '/api/users/' + encodeURIComponent(u.username), body);
+          if (r && r.mfaSecret) f.done = r; else { modal.busy = false; closeModal(true); showToast(`Usuario ${u.username} actualizado`); loadUsers(); return; }
+        } else {
+          f.done = await sendJSON('POST', '/api/users', { username:f.username.trim().toLowerCase(), name:f.name.trim(), role:f.role });
+        }
+        loadUsers();
+      } catch (e) { f.error = e.message; }
+      modal.busy = false; paint();
+    }
+    openModal(paint => {
+      if (f.done) return editing
+        ? credScreen([ICONS.shield(), `MFA para ${u.username}`], u, f.done, `El nuevo rol exige MFA. Entrega a ${f.name} su clave de configuración.`)
+        : credScreen([ICONS.userPlus(), 'Usuario creado'], f.done.user, f.done, `${f.done.user.name} (${f.done.user.username}) ya puede iniciar sesión como ${ROLE_LABEL[f.done.user.role]}.`);
+      const go = el('button', {class:'btn btn-brand', disabled:modal.busy || !valid(), onclick:() => save(paint)}, [modal.busy ? spinIcon() : editing ? ICONS.check() : ICONS.userPlus(), editing ? 'Guardar cambios' : 'Crear usuario']);
+      const input = (key, attrs) => {
+        const n = el('input', { ...attrs, disabled:modal.busy || attrs.disabled });
+        n.value = f[key];
+        n.addEventListener('input', () => { f[key] = n.value; go.disabled = modal.busy || !valid(); });
+        return n;
+      };
+      const roleOpts = el('div', {class:'role-opts', role:'radiogroup', 'aria-label':'Rol'}, ROLES.map(r => {
+        const radio = el('input', {type:'radio', name:'u-role', value:r, disabled:modal.busy || me});
+        radio.checked = f.role === r;
+        radio.addEventListener('change', () => { f.role = r; paint(); const n = document.querySelector(`input[name="u-role"][value="${r}"]`); if (n) n.focus(); });
+        return el('label', {class:'role-opt'}, [radio, el('div', {}, [el('b', {}, [ROLE_LABEL[r]]), el('span', {}, [ROLE_HINT[r] + (MFA_REQUIRED[r] ? ' · MFA obligatorio' : '')])])]);
+      }));
+      const mfaForced = !!MFA_REQUIRED[f.role];
+      return { title:[editing ? ICONS.pencil() : ICONS.userPlus(), editing ? `Editar ${u.username}` : 'Nuevo usuario'], body:[
+        editing ? null : el('div', {class:'field'}, [el('label', {for:'u-user'}, ['Usuario']),
+          input('username', {id:'u-user', class:'mono', autocomplete:'off', spellcheck:'false', 'data-autofocus':'', placeholder:'ej.: cristian'}),
+          el('span', {class:'hint'}, ['3 a 32 caracteres: minúsculas, números, punto, guion o guion bajo. Empieza con letra. No se puede cambiar después.'])]),
+        el('div', {class:'field'}, [el('label', {for:'u-name'}, ['Nombre visible']),
+          input('name', {id:'u-name', autocomplete:'off', 'data-autofocus':editing ? '' : null, placeholder:'ej.: Cristian (R2)'})]),
+        el('div', {class:'field'}, [el('label', {}, ['Rol y permisos']), roleOpts,
+          me ? el('span', {class:'hint'}, ['No puedes cambiar tu propio rol: pídeselo a otro administrador.']) : null]),
+        mfaForced ? el('p', {class:'np-note'}, ['Este rol exige MFA: el usuario escaneará su QR en el primer ingreso.']) : null,
+        editing ? null : el('p', {class:'np-note'}, ['Se generará una clave temporal que verás una sola vez al crear el usuario.']),
+        f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), f.error]) : null,
+      ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
+    });
+  }
+
+  // Restablecer clave o MFA: invalida las sesiones del usuario y muestra la credencial nueva.
+  function openUserReset(u, what){
+    const isPwd = what === 'password', st = { error:null, done:null };
+    openModal(paint => {
+      if (st.done) return credScreen([isPwd ? ICONS.key() : ICONS.shield(), isPwd ? 'Clave restablecida' : 'MFA restablecido'], u, st.done,
+        isPwd ? `Nueva clave temporal para ${u.name} (${u.username}).` : `MFA restablecido para ${u.name}. Escaneará un QR nuevo en su próximo ingreso.`);
+      const go = el('button', {class:'btn btn-brand', disabled:modal.busy, onclick:async () => {
+        modal.busy = true; paint();
+        try { st.done = await sendJSON('POST', '/api/users/' + encodeURIComponent(u.username) + (isPwd ? '/reset-password' : '/reset-mfa')); loadUsers(); }
+        catch (e) { st.error = e.message; }
+        modal.busy = false; paint();
+      }}, [modal.busy ? spinIcon() : isPwd ? ICONS.key() : ICONS.shield(), isPwd ? 'Restablecer clave' : 'Restablecer MFA']);
+      return { title:[isPwd ? ICONS.key() : ICONS.shield(), `${isPwd ? 'Restablecer clave' : 'Restablecer MFA'} de ${u.username}`], body:[
+        el('p', {}, [isPwd ? 'Se generará una clave temporal nueva y la actual dejará de funcionar.' : 'El código de la app actual dejará de servir. En su próximo ingreso, el usuario escaneará un QR nuevo.']),
+        isMe(u) ? null : el('p', {class:'np-note'}, ['Las sesiones abiertas de este usuario se cerrarán.']),
+        st.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), st.error]) : null,
+      ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
+    });
+  }
+
+  function openUserToggle(u){
+    const st = { error:null }, off = u.active;
+    openModal(paint => {
+      const go = el('button', {class:'btn ' + (off ? 'btn-danger' : 'btn-brand'), disabled:modal.busy, onclick:async () => {
+        modal.busy = true; paint();
+        try { await sendJSON('PATCH', '/api/users/' + encodeURIComponent(u.username), { active:!off }); modal.busy = false; closeModal(true);
+          showToast(`Acceso de ${u.username} ${off ? 'bloqueado' : 'restablecido'}`); loadUsers(); return; }
+        catch (e) { st.error = e.message; }
+        modal.busy = false; paint();
+      }}, [off ? ICONS.lock() : ICONS.unlock(), off ? 'Bloquear acceso' : 'Restablecer acceso']);
+      return { title:[off ? ICONS.lock() : ICONS.unlock(), `${off ? 'Bloquear acceso de' : 'Restablecer acceso de'} ${u.username}`], body:[
+        el('p', {}, [off ? `${u.name} no podrá iniciar sesión y se cerrarán sus sesiones abiertas. Su historial se conserva y puedes restablecer el acceso cuando quieras.` : `${u.name} podrá volver a iniciar sesión con su clave actual.`]),
+        st.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), st.error]) : null,
+      ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
+    }, off);
+  }
+
+  function openUserDelete(u){
+    const f = { confirm:'', error:null };
+    openModal(paint => {
+      const go = el('button', {class:'btn btn-danger', disabled:modal.busy || f.confirm.trim() !== u.username, onclick:async () => {
+        modal.busy = true; paint();
+        try { await sendJSON('DELETE', '/api/users/' + encodeURIComponent(u.username)); modal.busy = false; closeModal(true);
+          showToast(`Usuario ${u.username} eliminado`); loadUsers(); return; }
+        catch (e) { f.error = e.message; }
+        modal.busy = false; paint();
+      }}, [ICONS.trash(), 'Eliminar usuario']);
+      const inp = el('input', {id:'u-del', class:'mono', autocomplete:'off', spellcheck:'false', 'data-autofocus':'', disabled:modal.busy});
+      inp.value = f.confirm;
+      inp.addEventListener('input', () => { f.confirm = inp.value; go.disabled = modal.busy || f.confirm.trim() !== u.username; });
+      return { title:[ICONS.trash(), `Eliminar a ${u.username}`], body:[
+        el('div', {class:'modal-warn', role:'alert'}, [ICONS.warning(), el('span', {}, [el('b', {}, ['Atención: ']), 'esta acción no se puede deshacer. Si solo quieres quitarle el acceso por un tiempo, usa Bloquear acceso.'])]),
+        el('div', {class:'field'}, [el('label', {for:'u-del'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [u.username])]), inp]),
+        f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), f.error]) : null,
+      ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
+    }, true);
   }
 
   /* ---------------------------- Dispositivo ---------------------------- */
@@ -1448,7 +1896,7 @@
       el('div', {class:'head-actions', 'data-ne-actions':'device'}, [
         actionButton(d, 'sot', 'btn-purple', ICONS.git(), 'Actualizar SoT', openSotUpdate),
         actionButton(d, 'rollback', 'btn-danger', ICONS.undo(), 'Rollback', openRollback),
-        d.status === 'drift' ? iconButton(
+        d.status === 'drift' && can('revisar') ? iconButton(
           'btn-brand', ICONS.check(),
           (ev && ev.status === 'revisado') ? 'Quitar marca de revisada' : 'Marcar como revisada',
           () => {
@@ -1456,7 +1904,7 @@
             (ev && ev.status === 'revisado') ? unacknowledge(e.id) : acknowledge(e.id);
           },
         ) : null,
-        d.status === 'drift' ? iconButton('btn-cyan', ICONS.download(), 'Exportar evidencia', () => exportEvidence(d.id)) : null,
+        d.status === 'drift' && can('exportar') ? iconButton('btn-cyan', ICONS.download(), 'Exportar evidencia', () => exportEvidence(d.id)) : null,
       ]),
     ]);
     const nEv = buildEvents().filter(e => e.device === d.id).length;
@@ -2455,6 +2903,10 @@
 
   /* ------------------------------ Arranque ------------------------------ */
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.topoSel) { state.topoSel = null; render(); } });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.neHandled || state.view !== 'config' || !adm.sel || (e.target.closest && e.target.closest('.modal-back'))) return;
+    adm.sel = null; render();
+  });
   // Sondeo del motor (se pausa con la pestaña oculta).
   setInterval(() => { if (!document.hidden) refreshAll(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
@@ -2471,8 +2923,7 @@
   const h = location.hash.replace('#', '');
   if (NAV_ITEMS.some(i => i.id === h)) state.view = h;
   else if (h.startsWith('equipo/')) { state.view = 'dispositivo'; state.selectedId = decodeURIComponent(h.slice(7)); }
-  render();
-  refreshAll();
+  loadSession().then(ok => { if (!ok) return; render(); refreshAll(); });
 })();
 
 </script>

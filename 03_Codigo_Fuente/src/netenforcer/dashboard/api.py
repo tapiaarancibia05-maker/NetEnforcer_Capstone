@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from netenforcer.config.settings import get_settings
@@ -17,6 +17,8 @@ from netenforcer.dashboard.actions import (
     apply_sot_refresh,
     sot_git_info,
 )
+from netenforcer.dashboard.auth.routes import auth_middleware, router as auth_router
+from netenforcer.dashboard.auth.routes import session_operator
 from netenforcer.dashboard.attribution_service import get_attribution, list_attribution
 from netenforcer.dashboard.service import DeviceDetail, get_device, list_devices
 from netenforcer.dashboard.topology_service import build_topology
@@ -33,6 +35,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(auth_middleware)
+app.include_router(auth_router)
 
 
 def _summary(device: DeviceDetail) -> dict:
@@ -106,19 +110,19 @@ def api_sot() -> dict:
 
 
 @app.post("/api/devices/{device_id}/sot/refresh")
-def api_sot_refresh(device_id: str, body: dict[str, Any] = Body(...)) -> dict:
+def api_sot_refresh(request: Request, device_id: str, body: dict[str, Any] = Body(...)) -> dict:
     """Botón Actualizar SoT: incorpora el running actual a la SoT del equipo."""
     try:
-        return apply_sot_refresh(device_id, body)
+        return apply_sot_refresh(device_id, session_operator(request, body))
     except PromoteError as exc:
         raise HTTPException(status_code=400, detail=action_error_detail(exc)) from exc
 
 
 @app.post("/api/devices/{device_id}/rollback")
-def api_rollback(device_id: str, body: dict[str, Any] = Body(...)) -> dict:
+def api_rollback(request: Request, device_id: str, body: dict[str, Any] = Body(...)) -> dict:
     """Botón Rollback: vuelve el equipo a su SoT y verifica con el pipeline."""
     try:
-        return apply_rollback(device_id, body)
+        return apply_rollback(device_id, session_operator(request, body))
     except RollbackError as exc:
         raise HTTPException(status_code=400, detail=action_error_detail(exc)) from exc
 

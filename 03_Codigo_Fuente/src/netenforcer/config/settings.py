@@ -58,6 +58,14 @@ class Settings(BaseSettings):
     # DSN Postgres del historial auxiliar de promotes (db-sot detrás de fw1).
     # Vacío = no registrar. Ejemplo lab: postgresql://netenforcer:...@172.20.20.42:5432/sot_history
     sot_history_dsn: str = ""
+    # Acceso al dashboard. Vacío = sin login; "local" = clave en db-sot; "radius" = módulo AAA.
+    auth_provider: str = ""
+    # Base de usuarios; vacío = misma de sot_history_dsn.
+    auth_dsn: str = ""
+    # Clave Fernet para cifrar los secretos MFA. Solo en .env, nunca en Git.
+    auth_secret_key: str = ""
+    # False solo para probar por HTTP en localhost.
+    auth_cookie_secure: bool = True
 
     @property
     def attribution_json_path(self) -> Path:

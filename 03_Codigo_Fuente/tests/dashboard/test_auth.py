@@ -1,0 +1,493 @@
+"""Acceso al dashboard: login, MFA, roles y protección de la API (datos simulados)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Any, Iterator
+
+import pyotp
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+from netenforcer.config.settings import Settings
+from netenforcer.dashboard import api as api_module
+from netenforcer.dashboard.auth import bootstrap, routes, security
+from netenforcer.dashboard.auth.providers import LocalProvider, RadiusProvider, get_provider
+from netenforcer.dashboard.auth.store import AuthStore, StoreUnavailable
+
+HEADERS = {"X-Requested-With": "NetEnforcer"}
+PASSWORD = "clave-de-prueba-1"
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class FakeStore:
+    """Reemplaza a Postgres en las pruebas."""
+
+    def __init__(self) -> None:
+        self.users: dict[str, dict[str, Any]] = {}
+        self.sessions: dict[str, dict[str, Any]] = {}
+        self.devices: dict[str, dict[str, Any]] = {}
+        self.events: list[tuple[str, str]] = []
+        self.down = False
+
+    def _check(self) -> None:
+        if self.down:
+            raise StoreUnavailable("caida")
+
+    def get_user(self, username: str) -> dict[str, Any] | None:
+        self._check()
+        user = self.users.get(username)
+        return dict(user) if user else None
+
+    def list_users(self) -> list[dict[str, Any]]:
+        return [
+            {
+                **u,
+                "sessions": sum(s["username"] == n for s in self.sessions.values()),
+                "trusted_devices": sum(d["username"] == n for d in self.devices.values()),
+            }
+            for n, u in sorted(self.users.items())
+        ]
+
+    def create_user(self, username: str, name: str, role: str, password_hash: str) -> None:
+        self.users[username] = {
+            "username": username,
+            "display_name": name,
+            "role": role,
+            "password_hash": password_hash,
+            "mfa_secret_enc": None,
+            "mfa_enrolled": False,
+            "mfa_last_step": None,
+            "active": True,
+            "failed_attempts": 0,
+            "locked_until": None,
+            "created_at": _now(),
+            "last_login_at": None,
+            "must_change_password": True,
+        }
+
+    def update_user(self, username: str, **fields: Any) -> None:
+        self.users[username].update(fields)
+
+    def delete_user(self, username: str) -> None:
+        self.users.pop(username)
+
+    def active_admins(self, excluding: str) -> int:
+        return sum(
+            u["role"] == "admin" and u["active"] and n != excluding for n, u in self.users.items()
+        )
+
+    def add_session(self, token_hash: str, username: str, expires_at: Any) -> None:
+        self.sessions[token_hash] = {
+            "token_hash": token_hash,
+            "username": username,
+            "expires_at": expires_at,
+            "last_activity_at": _now(),
+        }
+
+    def get_session(self, token_hash: str) -> dict[str, Any] | None:
+        self._check()
+        return self.sessions.get(token_hash)
+
+    def touch_session(self, token_hash: str) -> None:
+        self.sessions[token_hash]["last_activity_at"] = _now()
+
+    def delete_session(self, token_hash: str) -> None:
+        self.sessions.pop(token_hash, None)
+
+    def delete_user_sessions(self, username: str, keep: str | None = None) -> None:
+        for key in [k for k, s in self.sessions.items() if s["username"] == username and k != keep]:
+            self.sessions.pop(key)
+
+    def add_device(self, token_hash: str, username: str, expires_at: Any) -> None:
+        self.devices[token_hash] = {"username": username, "expires_at": expires_at}
+
+    def device_valid(self, token_hash: str, username: str) -> bool:
+        device = self.devices.get(token_hash)
+        return bool(device and device["username"] == username and device["expires_at"] > _now())
+
+    def delete_devices(self, username: str) -> None:
+        for key in [k for k, d in self.devices.items() if d["username"] == username]:
+            self.devices.pop(key)
+
+    def add_event(self, event: str, username: str, actor: Any, ip: Any, detail: str = "") -> None:
+        self.events.append((event, username))
+
+
+@pytest.fixture
+def store() -> Iterator[FakeStore]:
+    fake = FakeStore()
+    routes.set_runtime(
+        routes.Runtime(
+            provider=LocalProvider(),
+            store=fake,
+            box=security.SecretBox(Fernet.generate_key().decode()),
+            cookie_secure=False,
+        )
+    )
+    yield fake
+    routes.set_runtime(None)
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(api_module.app)
+
+
+def _add(store: FakeStore, username: str, role: str, must_change: bool = False) -> None:
+    store.create_user(username, username.title(), role, security.hash_password(PASSWORD))
+    store.users[username]["must_change_password"] = must_change
+
+
+def _code(store: FakeStore, username: str, offset: int = 0) -> str:
+    box = routes.get_runtime().box  # type: ignore[union-attr]
+    secret = box.decrypt(store.users[username]["mfa_secret_enc"])
+    totp = pyotp.TOTP(secret)
+    return totp.at(_now().timestamp() + offset * totp.interval)
+
+
+def _login(client: TestClient, username: str, **extra: Any) -> Any:
+    body = {"username": username, "password": PASSWORD, **extra}
+    return client.post("/api/auth/login", json=body, headers=HEADERS)
+
+
+def _enter(client: TestClient, store: FakeStore, username: str) -> None:
+    """Sesión iniciada, enrolando el MFA si el rol lo exige."""
+    response = _login(client, username)
+    if response.status_code == 401:
+        response = _login(client, username, otp=_code(store, username))
+    assert response.status_code == 200
+
+
+def test_sin_proveedor_la_api_queda_como_antes(client: TestClient) -> None:
+    routes.set_runtime(None)
+    assert client.get("/api/auth/me").status_code == 404
+    assert client.get("/api/users").status_code == 404
+    assert client.get("/api/sot").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("GET", "/api/devices"),
+        ("GET", "/api/topology"),
+        ("GET", "/api/change-control"),
+        ("GET", "/api/users"),
+        ("POST", "/api/devices/r1/rollback"),
+        ("POST", "/api/devices/r1/sot/refresh"),
+    ],
+)
+def test_sin_sesion_responde_401(
+    store: FakeStore, client: TestClient, method: str, path: str
+) -> None:
+    kwargs = {"headers": HEADERS, "json": {}} if method == "POST" else {}
+    assert client.request(method, path, **kwargs).status_code == 401
+
+
+def test_post_sin_cabecera_del_noc_se_rechaza(store: FakeStore, client: TestClient) -> None:
+    response = client.post("/api/auth/login", json={"username": "x", "password": "y"})
+    assert response.status_code == 403
+
+
+def test_clave_incorrecta_no_revela_si_existe(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    existe = client.post(
+        "/api/auth/login", json={"username": "lector1", "password": "mala"}, headers=HEADERS
+    )
+    no_existe = client.post(
+        "/api/auth/login", json={"username": "nadie", "password": "mala"}, headers=HEADERS
+    )
+    assert existe.status_code == no_existe.status_code == 401
+    assert existe.json() == no_existe.json()
+
+
+def test_lector_entra_sin_mfa_y_ve_pero_no_actua(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    assert _login(client, "lector1").status_code == 200
+    assert client.get("/api/auth/me").json()["permissions"] == ["ver"]
+    assert client.get("/api/sot").status_code == 200
+    assert client.get("/api/users").status_code == 403
+    rollback = client.post("/api/devices/r1/rollback", json={}, headers=HEADERS)
+    assert rollback.status_code == 403
+    assert ("denegado", "lector1") in store.events
+
+
+def test_primer_ingreso_enrola_mfa_propio_con_qr(store: FakeStore, client: TestClient) -> None:
+    _add(store, "ana", "admin")
+    _add(store, "beto", "admin")
+    ana = _login(client, "ana").json()
+    beto = _login(client, "beto").json()
+    assert ana["mfaEnroll"] and "<svg" in ana["mfaQr"] and ana["mfaUri"].startswith("otpauth://")
+    assert ana["mfaSecret"] != beto["mfaSecret"]
+    assert ana["mfaSecret"] not in store.users["ana"]["mfa_secret_enc"]
+    assert _login(client, "ana").json()["mfaSecret"] == ana["mfaSecret"]
+    assert _login(client, "ana", otp="000000").status_code == 401
+    assert _login(client, "ana", otp=_code(store, "ana")).status_code == 200
+    assert store.users["ana"]["mfa_enrolled"]
+    assert "mfaEnroll" not in _login(client, "ana").json()
+
+
+def test_codigo_mfa_no_se_puede_reutilizar(store: FakeStore, client: TestClient) -> None:
+    _add(store, "ana", "admin")
+    _login(client, "ana")
+    code = _code(store, "ana")
+    assert _login(client, "ana", otp=code).status_code == 200
+    assert _login(client, "ana", otp=code).status_code == 401
+
+
+def test_cinco_fallos_bloquean_y_admin_desbloquea(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    bad = {"username": "lector1", "password": "mala"}
+    for _ in range(routes.MAX_FAILURES):
+        client.post("/api/auth/login", json=bad, headers=HEADERS)
+    assert _login(client, "lector1").status_code == 423
+    _add(store, "ana", "admin")
+    _enter(client, store, "ana")
+    assert client.get("/api/users").json()[1]["locked"] is True
+    assert client.post("/api/users/lector1/unlock", headers=HEADERS).status_code == 200
+    assert store.users["lector1"]["locked_until"] is None
+
+
+def test_dispositivo_recordado_por_usuario(store: FakeStore, client: TestClient) -> None:
+    _add(store, "ana", "admin")
+    _add(store, "beto", "admin")
+    _login(client, "ana")
+    response = _login(client, "ana", otp=_code(store, "ana"), recordar=True)
+    cookie = next(
+        c
+        for c in response.headers.get_list("set-cookie")
+        if c.startswith(routes.COOKIE_DEVICE + "ana=")
+    )
+    assert all(x in cookie for x in ("Max-Age=2592000", "HttpOnly", "Path=/api/auth/login"))
+    token = cookie.split(";")[0].split("=", 1)[1]
+    fresh = TestClient(api_module.app)
+    fresh.cookies.set(routes.COOKIE_DEVICE + "ana", token, path="/api/auth/login")
+    assert _login(fresh, "ana").status_code == 200
+    bad = {"username": "ana", "password": "mala"}
+    assert fresh.post("/api/auth/login", json=bad, headers=HEADERS).status_code == 401
+    other = TestClient(api_module.app)
+    other.cookies.set(routes.COOKIE_DEVICE + "beto", token, path="/api/auth/login")
+    assert _login(other, "beto").json().get("mfaRequired")
+    next(iter(store.devices.values()))["expires_at"] = _now() - timedelta(seconds=1)
+    assert _login(fresh, "ana").json().get("mfaRequired")
+
+
+def test_clave_temporal_obliga_a_cambiarla(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector", must_change=True)
+    assert _login(client, "lector1").json()["mustChangePassword"] is True
+    assert client.get("/api/devices").json()["passwordChangeRequired"] is True
+    change = "/api/auth/password"
+    assert (
+        client.post(
+            change, json={"currentPassword": "mala", "newPassword": "x" * 12}, headers=HEADERS
+        ).status_code
+        == 400
+    )
+    corta = {"currentPassword": PASSWORD, "newPassword": "corta"}
+    assert client.post(change, json=corta, headers=HEADERS).status_code == 400
+    igual = {"currentPassword": PASSWORD, "newPassword": PASSWORD}
+    assert client.post(change, json=igual, headers=HEADERS).status_code == 400
+    ok = {"currentPassword": PASSWORD, "newPassword": "una-clave-nueva-1"}
+    assert client.post(change, json=ok, headers=HEADERS).status_code == 204
+    assert client.get("/api/sot").status_code == 200
+
+
+def test_operador_hace_rollback_con_su_sesion_pero_no_actualiza_sot(
+    store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add(store, "op1", "operador")
+    _enter(client, store, "op1")
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(
+        api_module, "apply_rollback", lambda device_id, body: seen.update(body) or {"ok": True}
+    )
+    body = {"operator": "otra-persona", "confirm": "r1", "reason": "motivo de prueba"}
+    assert client.post("/api/devices/r1/rollback", json=body, headers=HEADERS).status_code == 200
+    assert seen["operator"] == "op1"
+    assert client.post("/api/devices/r1/sot/refresh", json=body, headers=HEADERS).status_code == 403
+
+
+def test_admin_actualiza_sot_con_su_sesion(
+    store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add(store, "ana", "admin")
+    _enter(client, store, "ana")
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(
+        api_module, "apply_sot_refresh", lambda device_id, body: seen.update(body) or {"ok": True}
+    )
+    body = {"operator": "otra-persona", "confirm": "r1", "reason": "motivo de prueba"}
+    assert client.post("/api/devices/r1/sot/refresh", json=body, headers=HEADERS).status_code == 200
+    assert seen["operator"] == "ana"
+
+
+def test_gestion_de_usuarios_y_sus_limites(store: FakeStore, client: TestClient) -> None:
+    _add(store, "ana", "admin")
+    _enter(client, store, "ana")
+    new = {"username": "nuevo", "name": "Nuevo", "role": "operador"}
+    created = client.post("/api/users", json=new, headers=HEADERS)
+    assert created.status_code == 201 and created.json()["tempPassword"]
+    assert "password_hash" not in created.json()["user"]
+    assert client.post("/api/users", json=new, headers=HEADERS).status_code == 409
+    for bad in (
+        {"username": "X", "name": "Nn", "role": "lector"},
+        {"username": "valido", "name": "N", "role": "lector"},
+        {"username": "valido", "name": "Nn", "role": "jefe"},
+    ):
+        assert client.post("/api/users", json=bad, headers=HEADERS).status_code == 400
+    assert (
+        client.patch("/api/users/ana", json={"role": "lector"}, headers=HEADERS).status_code == 400
+    )
+    assert (
+        client.patch("/api/users/ana", json={"active": False}, headers=HEADERS).status_code == 400
+    )
+    assert client.delete("/api/users/ana", headers=HEADERS).status_code == 400
+    assert client.patch("/api/users/nadie", json={}, headers=HEADERS).status_code == 404
+    edit = client.patch(
+        "/api/users/nuevo",
+        json={"name": "Otro", "role": "auditor", "active": False},
+        headers=HEADERS,
+    )
+    assert edit.json()["user"]["name"] == "Otro" and edit.json()["user"]["active"] is False
+    assert client.post("/api/users/nuevo/explotar", headers=HEADERS).status_code == 404
+    reset = client.post("/api/users/nuevo/reset-password", headers=HEADERS)
+    assert reset.json()["tempPassword"] and store.users["nuevo"]["must_change_password"]
+    store.users["nuevo"]["mfa_enrolled"] = True
+    assert client.post("/api/users/nuevo/reset-mfa", headers=HEADERS).json()["user"]["mfa"] is False
+    assert client.post("/api/users/nuevo/forget-devices", headers=HEADERS).status_code == 200
+    assert client.delete("/api/users/nuevo", headers=HEADERS).status_code == 204
+    assert client.delete("/api/users/nuevo", headers=HEADERS).status_code == 404
+
+
+def test_logout_cierra_la_sesion_y_vence_por_inactividad(
+    store: FakeStore, client: TestClient
+) -> None:
+    _add(store, "lector1", "lector")
+    _login(client, "lector1")
+    assert client.post("/api/auth/ping", headers=HEADERS).status_code == 204
+    next(iter(store.sessions.values()))["last_activity_at"] = _now() - timedelta(hours=1)
+    assert client.get("/api/auth/me").status_code == 401
+    _login(client, "lector1")
+    assert client.post("/api/auth/logout", headers=HEADERS).status_code == 204
+    assert not store.sessions
+
+
+def test_cuenta_deshabilitada_no_entra(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    store.users["lector1"]["active"] = False
+    assert _login(client, "lector1").status_code == 403
+
+
+def test_base_caida_no_deja_pasar(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    _login(client, "lector1")
+    store.down = True
+    assert client.get("/api/devices").status_code == 503
+    assert _login(client, "lector1").status_code == 503
+
+
+def test_radius_aun_no_concede_acceso(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    routes.get_runtime().provider = RadiusProvider()  # type: ignore[union-attr]
+    assert _login(client, "lector1").status_code == 503
+
+
+def test_configuracion_de_proveedor() -> None:
+    assert routes.build_runtime(Settings(auth_provider="", _env_file=None)) is None
+    with pytest.raises(ValueError):
+        routes.build_runtime(Settings(auth_provider="local", sot_history_dsn="", _env_file=None))
+    with pytest.raises(ValueError):
+        get_provider("otro")
+    runtime = routes.build_runtime(
+        Settings(
+            auth_provider="local",
+            auth_dsn="postgresql://x",
+            auth_secret_key=Fernet.generate_key().decode(),
+            _env_file=None,
+        )
+    )
+    assert runtime is not None and runtime.provider.name == "local" and runtime.cookie_secure
+
+
+def test_configuracion_invalida_no_deja_pasar(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    routes.set_runtime(None)
+    monkeypatch.setattr(
+        routes, "get_settings", lambda: Settings(auth_provider="local", _env_file=None)
+    )
+    assert client.get("/api/devices").status_code == 503
+    routes.set_runtime(None)
+
+
+def test_bootstrap_crea_y_no_sobrescribe(
+    store: FakeStore, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(bootstrap, "build_runtime", lambda _settings: routes.get_runtime())
+    assert bootstrap.main(["isidora", "Isidora", "admin"]) == 0
+    assert "clave temporal" in capsys.readouterr().out
+    assert store.users["isidora"]["must_change_password"] is True
+    assert bootstrap.main(["isidora", "Isidora", "admin"]) == 1
+
+
+class _Cursor:
+    description = ("x",)
+
+    def __init__(self, log: list[tuple[str, Any]], rows: list[dict[str, Any]]) -> None:
+        self.log, self.rows = log, rows
+
+    def __enter__(self) -> "_Cursor":
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        return None
+
+    def execute(self, sql: str, params: Any) -> None:
+        self.log.append((sql, params))
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return self.rows
+
+
+class _Conn(_Cursor):
+    def cursor(self) -> _Cursor:
+        return _Cursor(self.log, self.rows)
+
+
+def test_store_usa_parametros_y_rechaza_campos_ajenos(monkeypatch: pytest.MonkeyPatch) -> None:
+    import psycopg
+
+    log: list[tuple[str, Any]] = []
+    monkeypatch.setattr(psycopg, "connect", lambda *_a, **_k: _Conn(log, [{"n": 2, "ok": 1}]))
+    store = AuthStore("postgresql://x")
+    assert store.get_user("o'brien") == {"n": 2, "ok": 1}
+    assert store.list_users() and store.active_admins("x") == 2
+    assert store.get_session("h") and store.device_valid("h", "u")
+    store.create_user("u", "U", "lector", "hash")
+    store.update_user("u", active=False)
+    store.delete_user("u")
+    store.add_session("h", "u", _now())
+    store.touch_session("h")
+    store.delete_session("h")
+    store.delete_user_sessions("u")
+    store.add_device("h", "u", _now())
+    store.delete_devices("u")
+    store.add_event("e", "u", None, None)
+    assert all("o'brien" not in sql for sql, _ in log)
+    with pytest.raises(ValueError):
+        store.update_user("u", secreto="otro")
+
+
+def test_store_sin_base_informa_no_disponible(monkeypatch: pytest.MonkeyPatch) -> None:
+    import psycopg
+
+    def falla(*_a: Any, **_k: Any) -> None:
+        raise OSError("sin red")
+
+    monkeypatch.setattr(psycopg, "connect", falla)
+    with pytest.raises(StoreUnavailable):
+        AuthStore("postgresql://x").get_user("u")
