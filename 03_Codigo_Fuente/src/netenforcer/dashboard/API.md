@@ -123,9 +123,38 @@ Snapshot para `topologia.html` (auto-refresh ~8s). La API lo cachea 4 s
 | `confidence: high` | Login + device-config correlacionados |
 | `confidence: medium` | Evidencia parcial |
 
+## Acciones manuales y expediente
+
+### `GET /api/sot`
+
+Último commit de la SoT en Git (`commit`, `message`, `branch`, `author`, `committedAt`).
+
+### `POST /api/devices/{device_id}/sot/refresh` y `POST /api/devices/{device_id}/rollback`
+
+Botones **Actualizar SoT** y **Rollback** del NOC. Body JSON del modal:
+`operator`, `reason` (≥ 10 caracteres), `confirm` (= `device_id`), `expectedLastCheck`
+y opcional `reviewed`. Errores de validación → **400** con `detail` legible.
+Lógica en `dashboard/actions.py`.
+
+### `GET /api/change-control?limit=50&host_id=&action=`
+
+Expediente durable (`change_control_events` en db-sot), más reciente primero.
+`action` ∈ `promote` | `rollback`; `limit` 1–200. Sin `SOT_HISTORY_DSN` o con la BD
+caída responde `[]`.
+
+```json
+[{"id": 1, "createdAt": "2026-10-28 22:10:00+00", "auditId": "RB-r1-…",
+  "action": "rollback", "hostId": "r1", "status": "applied", "operator": "isidora",
+  "reason": "…", "ticket": "CHG-…", "verificationStatus": "sync",
+  "changeCount": 3, "sotCommit": "abc1234"}]
+```
+
+### `GET /api/devices/{device_id}/change-control?limit=50`
+
+Mismo contrato, filtrado por equipo. Lo consume la pestaña **Bitácora** del NOC.
+
 ## Pendiente (no implementado)
 
-- `POST /api/devices/{id}/rollback`
 - WebSocket / push de alertas
 - Auth en la API
 

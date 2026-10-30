@@ -211,7 +211,7 @@ No es bloqueante para lo que ya tienes; es mejora de demo.
 |-------|--------|
 | **Fecha** | 2026-09-02 |
 | **De** | Cristian Tapia (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Qué avanzó R2, qué puedes consumir ya y qué queda para R3 |
 
 ### Hola Isidora
@@ -335,7 +335,7 @@ GitHub (SoT main) ──► EC2 sync-sot-github-ec2.sh
 |-------|--------|
 | **Fecha** | 2026-09-25 |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ábrelo por Tailscale; tu pendiente sigue siendo la atribución |
 
 ### Hola Isidora
@@ -380,7 +380,7 @@ Para volver a subir un build: `05_Laboratorio/Scripts_Setup/publicar-dashboard-e
 |-------|-------|
 | **Fecha** | 2026-10-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dos ajustes de seguridad en tus cuentas (5 minutos) |
 
 ### Hola Isidora
@@ -417,7 +417,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-17 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `/api/devices` incluye hijos `meraki-<serial>` |
 
 ### Hola Isidora
@@ -462,7 +462,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-23 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Acuerdos de la reunión del 22-10 que quedan a tu cargo, con propuestas para facilitarlos |
 
 ### Hola Isidora
@@ -551,7 +551,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | HTTPS con inicio de sesión listo en QA (opción para PRD), dashboard publicado hasta el 29-10 y temas del NOC |
 
 ### Hola Isidora
@@ -606,7 +606,7 @@ Sigue en "License Required". Según el panel, el período de gracia llega hasta 
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dónde revisar la SoT de QA y cómo coordinar cambios en QA |
 
 ### Hola Isidora
@@ -651,7 +651,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-26 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Borrador v4 del Informe Final para revisión |
 
 Hola:
@@ -682,7 +682,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-26 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Meraki con línea base aplicada, pruebas de drift en QA y acceso al NOC de QA |
 
 Hola:
@@ -725,7 +725,7 @@ PRD = producción · QA = ambiente de pruebas
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Meraki 27/10: WAN por DHCP, AP de laboratorio y Wi-Fi de prueba aislado |
 
 Hola:
@@ -789,7 +789,7 @@ LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = produc
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `main` cambió de SHAs — alinea tu PC y ramas (`r3/...`) antes de push |
 
 ### Hola Isidora
@@ -849,7 +849,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Resumen para R3 — dashboard NOC y qué puedes reutilizar |
 
 ### Hola Isidora
@@ -907,7 +907,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (noche) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Complemento Msg 14 — ONLINE/OFFLINE y POST rollback con pipeline |
 
 ### Hola Isidora
@@ -943,7 +943,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (tarde) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Sandbox ON, pipeline sin drift; Gio audita |
 
 ### Hola Isidora
@@ -985,7 +985,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (noche) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Propuesta: Bitácora + Eventos desde `change_control_events` |
 
 ### Hola Isidora
@@ -1061,7 +1061,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Reglas obligatorias, activar MFA, corrección del NOC al recargar y ramas `r3/isidora-*` |
 
 ### Hola Isidora
@@ -1170,7 +1170,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-28 23:36 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Atribución por línea en la API (Eventos → Usuario / IP) |
 
 ### Hola Isidora

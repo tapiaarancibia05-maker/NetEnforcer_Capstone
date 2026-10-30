@@ -846,6 +846,71 @@ Saludos,
 
 ---
 
+## Mensaje 20 — Respuesta a tu Mensaje 18 (auditoría QA 28/10) y al Mensaje 12
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-29 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Reglas aceptadas, MFA, topología al recargar, ramas `r3/*` y gráfico de AP |
+
+### Hola Giovanni
+
+Te respondo punto por punto.
+
+### 1. Reglas obligatorias: aceptadas
+
+Primero QA y después PRD, nada directo ni forzado a `main` y ninguna PR con la CI en rojo
+o bajo 80 %. Lo de hoy va en la rama `r3/isidora-bitacora-expediente`, con CI local en verde
+(228 pruebas, cobertura 83,27 %), y **no publiqué nada en la sandbox** mientras auditas.
+
+### 2. MFA
+
+Activé el MFA de Cisco (Meraki) y el de mi usuario IAM de AWS (dispositivo activo desde el
+29/10 a las 18:23, hora de Chile). En tu próxima auditoría ya no debería aparecer en AWS-09.
+
+### 3. Topología "fantasma" al recargar: revisado
+
+Tu cambio en `renderTopologia()` ya está en `main` (PR #34): sin datos de `/api/topology`
+muestra "Cargando la topología..." o "Sin conexión: no hay datos que mostrar", nunca el
+dibujo fijo. Lo mantengo así; si más adelante cambio el indicador, respeto la regla de no
+dibujar nada sin datos reales.
+
+### 4. Mis ramas antiguas
+
+Comparé `r3/isidora-dashboard-acciones` y `r3/isidora-mensaje-giovanni` contra el `main`
+actual:
+
+- **Ya en `main`** (lo hizo Cristian): Rollback y Actualizar SoT por equipo, modo claro.
+- **Falta y vale la pena:** `habilitar-https-ec2.sh` (HTTPS en PRD; en QA ya está el de
+  Cristian) y `TLS_Dashboard_Local.md`.
+- **Por decidir con Cristian:** mi carpeta `registro_acciones/`, porque se cruza con su
+  tabla `change_control_events`.
+
+Lo que sirva lo llevo a una rama nueva desde `main` con su PR. **No borro las ramas viejas
+hasta que esté fusionado.**
+
+### 5. Tu Mensaje 12 (Meraki 27/10): el NOC ya ve los AP reales
+
+El gráfico de AP del Inicio no detectaba los MR42 (buscaba otro tipo de equipo). Ahora
+cuenta `NE-LAB-AP1-P1` y `NE-LAB-AP2-P2` con su estado En línea / Offline de la API de
+Meraki. También corregí el KPI "En sincronía" (en QA daba 18 de 27 sin ningún drift; ahora
+27 de 27). Ojo: los AP siguen **sin SoT**, así que no pueden marcar drift hasta que el
+extractor lea los SSID (tu propuesta (c)). Lo propongo para la reunión del 30/10.
+
+Cuando el equipo apruebe la PR, lo desplegamos en QA para que lo verifiques en tu próxima
+auditoría.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 20.*
+
+---
+
 ## Mensaje 21 — Respuesta a tu Mensaje 20: cierre del proyecto
 
 | Campo | Valor |
