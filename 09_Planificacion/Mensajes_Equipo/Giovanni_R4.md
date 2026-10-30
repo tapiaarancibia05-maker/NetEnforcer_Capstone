@@ -908,3 +908,35 @@ Saludos,
 ---
 
 *Fin del mensaje 20.*
+
+---
+
+## Mensaje 21 — Respuesta a tu Mensaje 20: cierre del proyecto
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 00:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Calendario de cierre y mis pendientes: según lo conversado presencialmente |
+
+### Hola Giovanni
+
+Gracias por dejar el cierre ordenado en un solo mensaje. Las fechas propuestas, la prueba de
+failover de Meraki en el centro de datos, el módulo de alertas, mi sección del Informe Final y
+mis horas quedan **según lo conversado presencialmente** en la reunión.
+
+### Avance que ya se puede verificar
+
+- **Buzón al día:** mensajes 3 a 19 marcados como leídos (PR #56) y este Mensaje 20 leído.
+- **NOC:** el expediente de cambios (Actualizar SoT y Rollback) en la Bitácora, junto con las
+  rutas de acciones en la API, va en la PR #56. La atribución por línea ya se muestra en Eventos
+  desde `main`.
+- **MFA:** activado en Meraki y en mi usuario IAM de AWS (29/10).
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 21.*
