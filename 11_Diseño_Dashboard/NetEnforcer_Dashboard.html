@@ -81,6 +81,7 @@
     --chart-drift: #F0625E;
     --chart-nodata: #4A586B;
     --chart-empty: var(--surface-3);
+    --chart-online: color-mix(in srgb, var(--chart-ok) 45%, var(--surface));
     --live-green: var(--chart-green);
 
     --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -711,6 +712,7 @@
        GET /api/sot                última versión de la SoT en Git (commit)
        POST /api/devices/{id}/sot/refresh  SoT del equipo a la última versión (botón Actualizar SoT)
        POST /api/devices/{id}/rollback     vuelve el equipo a su SoT (botón Rollback)
+       GET /api/devices/{id}/change-control  expediente durable (db-sot) de promote/rollback (Bitácora)
      Para apuntar a otra API: ?api=http://host  (o servir.py --api ...).
   ===================================================================== */
 
@@ -763,7 +765,7 @@
   };
 
   // Datos que vienen del motor.
-  const live = { devices:[], topo:null, attrib:[], details:{}, sot:null, lastOk:null, error:null, loading:false, sig:'' };
+  const live = { devices:[], topo:null, attrib:[], details:{}, cc:{}, sot:null, lastOk:null, error:null, loading:false, sig:'' };
   const liveEvents = [];           // transiciones detectadas mientras la vista está abierta
   let evSeq = 1;
   let topoDrag = false;
@@ -797,6 +799,26 @@
     return Array.from(map.values());
   }
   const invById = id => inventory().find(d => d.id === id);
+
+  // Estado para KPI y gráficos (un solo criterio en todo el dashboard):
+  //   drift   → el motor detectó diferencias con la SoT
+  //   sync    → conforme con su SoT
+  //   online  → sin SoT (AP, hosts, servicios) pero en línea / contenedor arriba
+  //   down    → AP offline o nodo caído
+  //   nodata  → el motor aún no tiene extract
+  // Así, sin drift ni caídas, "En sincronía" = total de equipos aunque se agreguen equipos nuevos.
+  function opState(d){
+    if (d.status === 'drift') return 'drift';
+    if (d.status === 'offline' || d.health === 'down') return 'down';
+    if (d.status === 'sync') return 'sync';
+    if (d.status === 'online' || (d.status === 'unmonitored' && d.health === 'up')) return 'online';
+    return 'nodata';
+  }
+  function opCounts(list){
+    const c = { drift:0, sync:0, online:0, down:0, nodata:0 };
+    list.forEach(d => { c[opState(d)]++; });
+    return c;
+  }
   const parseTs = raw => { if (!raw) return null; const d = new Date(String(raw).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? '' : 'Z')); return isNaN(d) ? null : d; };
   const attribOf = id => (live.attrib || []).find(a => a.host === id && a.hasDrift) || null;
   const diffLinesOf = id => { const det = live.details[id]; return det && det.diff ? det.diff.map(l => ({ t: l.type === 'added' ? 'a' : l.type === 'removed' ? 'r' : 'u', x:l.text })) : null; };
@@ -934,6 +956,14 @@
     if (state.view === 'dispositivo' && state.selectedId === id) render();
   }
 
+  // Expediente de control de cambios (Postgres change_control_events) de un equipo.
+  // Solo se pide con la Bitácora abierta; si la API es antigua (404) se avisa en la pestaña.
+  async function ensureChangeControl(id){
+    try { live.cc[id] = { rows: await getJSON('/api/devices/' + encodeURIComponent(id) + '/change-control'), error:null }; }
+    catch (e) { live.cc[id] = { rows:(live.cc[id] && live.cc[id].rows) || null, error:e.message }; }
+    if (state.view === 'dispositivo' && state.selectedId === id && state.deviceTab === 'bitacora') render();
+  }
+
   async function refreshAll(){
     if (live.loading) return;
     live.loading = true;
@@ -949,6 +979,7 @@
       // Detalle (diff) de los equipos con drift y del equipo abierto.
       const ids = new Set(inventory().filter(d => d.status === 'drift').map(d => d.id));
       if (state.view === 'dispositivo' && state.selectedId) ids.add(state.selectedId);
+      if (state.view === 'dispositivo' && state.selectedId && state.deviceTab === 'bitacora') await ensureChangeControl(state.selectedId);
       await Promise.all(Array.from(ids).map(async id => { try { live.details[id] = await getJSON('/api/devices/' + encodeURIComponent(id)); } catch (e) {} }));
     } else {
       live.error = (dv.reason && dv.reason.message) || (tp.reason && tp.reason.message) || 'sin respuesta';
@@ -959,7 +990,7 @@
     } finally {
       live.loading = false;
     }
-    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.sot, live.error]);
+    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.cc, live.sot, live.error]);
     if (sig !== live.sig) { live.sig = sig; if (!topoDrag) render(); }
   }
 
@@ -988,6 +1019,7 @@
     state.selectedId = id; state.view = 'dispositivo'; state.deviceTab = tab || 'comparacion';
     render(true);
     ensureDetail(id);
+    if (state.deviceTab === 'bitacora') ensureChangeControl(id);
   }
   function acknowledge(eventId){
     const ev = buildEvents().find(e => e.id === eventId); if (!ev || ev.kind !== 'config') return;
@@ -1119,6 +1151,7 @@
           await refreshAll();
           while (live.loading) await new Promise(r => setTimeout(r, 80));
           if (state.selectedId) await ensureDetail(state.selectedId);
+          if (state.selectedId) await ensureChangeControl(state.selectedId);
         } catch (e) { console.error('refreshAll post-acción', e); }
         render();
       } catch (e) { f.error = e.message; }
@@ -1225,14 +1258,16 @@
 
   function renderTopbar(){
     const all = inventory();
-    const nSync = all.filter(d => d.status === 'sync').length, nDrift = all.filter(d => d.status === 'drift').length;
+    const c = opCounts(all), nSync = c.sync + c.online, nDrift = c.drift, nOther = c.down + c.nodata;
+    const syncTip = `${c.sync} conformes con su SoT · ${c.online} en línea sin SoT (AP, hosts y servicios)`;
     const brand = el('button', {class:'brand-btn', title:'Ir al inicio', onclick:() => { state.view = 'home'; render(true); }}, [
       ICONS.pulse(), el('div', {}, [el('h1', {}, ['NetEnforcer']), el('p', {}, ['GitOps Network Governance'])]),
     ]);
     const kpis = el('div', {class:'kpis'}, [
       el('div', {class:'kpi'}, [el('span', {}, ['Total', el('br'), 'equipos']), el('b', {}, [String(all.length)])]),
-      el('div', {class:'kpi ok'}, [el('span', {}, ['En', el('br'), 'sincronía']), el('b', {}, [String(nSync)])]),
+      el('div', {class:'kpi ok', title:syncTip}, [el('span', {}, ['En', el('br'), 'sincronía']), el('b', {}, [String(nSync)])]),
       el('div', {class:'kpi bad'}, [el('span', {}, ['Desviados', el('br'), '(drift)']), el('b', {}, [String(nDrift)])]),
+      nOther ? el('div', {class:'kpi warn', title:`${c.down} caídos u offline · ${c.nodata} sin datos del motor`}, [el('span', {}, ['Caídos /', el('br'), 'sin datos']), el('b', {}, [String(nOther)])]) : null,
     ]);
     const theme = el('button', {class:'btn btn-icon', 'aria-label': state.theme === 'light' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro', title:'Cambiar tema', onclick:toggleTheme},
       [state.theme === 'light' ? ICONS.moon() : ICONS.sun()]);
@@ -1285,8 +1320,8 @@
     { id:'switch', label:'Switch', match:d => d.kind === 'switch' || d.kind === 'meraki-switch' },
     { id:'router', label:'Router', match:d => d.kind === 'router' },
     { id:'firewall', label:'Firewall', match:d => d.kind === 'firewall' || d.kind === 'meraki' },
-    { id:'ap', label:'AP', match:d => d.kind === 'ap' },
-    { id:'host', label:'Host', match:d => d.kind === 'host' },
+    { id:'ap', label:'AP', match:d => d.kind === 'ap' || d.kind === 'meraki-ap' },
+    { id:'host', label:'Hosts y servicios', match:d => d.kind === 'host' || d.kind === 'service' || d.kind === 'server' },
   ];
 
   // Los gráficos leen sus colores de las variables CSS del tema vigente; render() los
@@ -1325,12 +1360,15 @@
     ]);
   }
   function typeChart(t){
-    const devs = inventory().filter(t.match), nDrift = devs.filter(d => d.status === 'drift').length;
+    const devs = inventory().filter(t.match), c = opCounts(devs);
+    // Drift y Conformes siempre visibles; el resto solo si hay equipos en ese estado.
     const segs = [
-      { label:'Con drift', color:'--chart-drift', value:nDrift },
-      { label:'Conformes', color:'--chart-ok', value:devs.filter(d => d.status === 'sync').length },
-      { label:'Sin datos / sin SoT', color:'--chart-nodata', value:devs.filter(d => d.status !== 'drift' && d.status !== 'sync').length },
-    ];
+      { label:'Con drift', color:'--chart-drift', value:c.drift, keep:true },
+      { label:'Conformes', color:'--chart-ok', value:c.sync, keep:true },
+      { label:t.id === 'ap' ? 'En línea (sin SoT)' : 'En línea sin SoT', color:'--chart-online', value:c.online },
+      { label:t.id === 'ap' ? 'Offline' : 'Caídos / offline', color:'--sev-alto', value:c.down },
+      { label:'Sin datos', color:'--chart-nodata', value:c.nodata },
+    ].filter(sg => sg.keep || sg.value > 0);
     return el('button', {class:'panel chart-card small', title:`Ver eventos de drift de ${t.label}`, onclick:() => openDriftEvents(t.label, new Set(devs.map(d => d.id)))}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [t.label])]),
       el('div', {class:'chart-body col'}, [donut(segs, devs.length, devs.length === 1 ? 'equipo' : 'equipos', 120), legendList(segs)]),
@@ -1421,7 +1459,7 @@
     ];
     const strip = el('div', {class:'tabstrip', role:'tablist'}, tabs.map(t => el('button', {
       class:'tab-btn' + (state.deviceTab === t.id ? ' active' : ''), role:'tab',
-      onclick:() => { state.deviceTab = t.id; render(); },
+      onclick:() => { state.deviceTab = t.id; render(); if (t.id === 'bitacora') ensureChangeControl(d.id); },
     }, [t.icon, t.label, t.badge ? el('span', {class:'badge'}, [String(t.badge)]) : null])));
     const body = state.deviceTab === 'sot' ? renderSot(d) : state.deviceTab === 'detalle' ? renderDetalle(d) : state.deviceTab === 'bitacora' ? renderBitacora(d) : renderComparacion(d);
     return [head, strip, body];
@@ -1547,7 +1585,43 @@
     ]);
   }
 
+  // created_at de Postgres ("2026-10-28 22:10:00.123+00") → Date local del navegador.
+  const pgDate = t => { const x = new Date(String(t || '').replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')); return isNaN(x) ? null : x; };
+  const CC_ACTION = { promote:{ label:'Actualizar SoT', color:'var(--purple)' }, rollback:{ label:'Rollback', color:'var(--sev-alto)' } };
+
+  function renderExpediente(d){
+    const cc = live.cc[d.id];
+    let body;
+    if (!cc) body = el('p', {class:'np-note', style:'padding:18px 16px'}, ['Consultando el expediente en la base de datos…']);
+    else if (!cc.rows) body = el('p', {class:'np-note', style:'padding:18px 16px'}, [cc.error === 'HTTP 404'
+      ? 'La API de este ambiente aún no publica el expediente (/api/devices/{id}/change-control).'
+      : `No se pudo leer el expediente (${cc.error}).`]);
+    else if (!cc.rows.length) body = el('p', {class:'np-note', style:'padding:18px 16px'}, ['Sin acciones de Actualizar SoT ni Rollback registradas para este equipo.']);
+    else body = el('ul', {class:'tl'}, cc.rows.map(r => {
+      const a = CC_ACTION[r.action] || { label:r.action, color:'var(--cyan)' };
+      const when = pgDate(r.createdAt);
+      const meta = [`operador ${r.operator || '—'}`];
+      if (r.ticket) meta.push(`ticket ${r.ticket}`);
+      if (r.changeCount) meta.push(`${r.changeCount} ${r.changeCount === 1 ? 'línea' : 'líneas'}`);
+      if (r.sotCommit) meta.push(`SoT ${String(r.sotCommit).slice(0, 7)}`);
+      return el('li', {style:`--pc:${a.color}`}, [
+        el('span', {class:'mark'}),
+        el('div', {class:'t'}, [`${when ? fmtDT(when) : r.createdAt} · ${r.auditId || 'sin id'}`]),
+        el('div', {class:'m'}, [el('b', {}, [a.label]), ` (${r.status || '—'}): ${r.reason || 'sin nota'}`]),
+        el('div', {class:'s'}, [meta.join(' · '), r.verificationStatus ? ' · verificación ' : null, r.verificationStatus ? statusPill(r.verificationStatus) : null]),
+      ]);
+    }));
+    return el('section', {class:'panel'}, [
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.git(), 'Expediente de control de cambios']), el('span', {}, ['Registro durable en la BD (db-sot)'])]),
+      body,
+    ]);
+  }
+
   function renderBitacora(d){
+    return el('div', {class:'stack'}, [renderExpediente(d), renderSesion(d)]);
+  }
+
+  function renderSesion(d){
     const evs = buildEvents().filter(e => e.device === d.id).sort((a,b) => b.ts - a.ts);
     const items = evs.map(e => el('li', {style:`--pc:${e.kind === 'config' ? 'var(--sev-critico)' : 'var(--cyan)'}`}, [
       el('span', {class:'mark'}),
@@ -1556,7 +1630,7 @@
       el('div', {class:'s'}, [`${e.via}${e.author ? ' · usuario ' + e.author : ''} · ${e.status === 'nuevo' ? 'sin revisar' : 'revisado'}`]),
     ]));
     return el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), `Bitácora de ${d.label}`]), el('span', {}, ['Lo detectado por el motor y en esta sesión'])]),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), `Eventos de ${d.label}`]), el('span', {}, ['Lo detectado por el motor y en esta sesión'])]),
       items.length ? el('ul', {class:'tl'}, items) : el('p', {class:'np-note', style:'padding:18px 16px'}, ['Sin eventos registrados para este equipo.']),
     ]);
   }

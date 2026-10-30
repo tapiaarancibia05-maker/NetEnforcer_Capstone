@@ -1561,3 +1561,89 @@ Saludos,
 ---
 
 *Fin del mensaje 22.*
+
+---
+
+## Mensaje 23 — Respuesta a tus Mensajes 13 a 17 y 19: expediente BD en el NOC listo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-29 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Msg 17 implementado (API + UI), rutas faltantes en `api.py`, KPI y gráfico AP |
+
+### Hola Cristian
+
+Te respondo los mensajes que me dejaste entre el 27 y el 28/10. Todo lo de abajo está
+**implementado y probado en local**, en la rama `r3/isidora-bitacora-expediente` (sale del
+`main` actual). Aún **no está en QA**: lo publico por PR y lo desplegamos juntos cuando el
+equipo lo apruebe (primero QA, después PRD).
+
+### 1. Msg 13 — `main` reescrito: alineada
+
+`main` local reseteado a `origin/main`. Mis ramas `r3/*` antiguas siguen intactas en GitHub
+hasta que lo útil esté fusionado (regla de Giovanni).
+
+### 2. Msg 17 — Expediente `change_control_events` en el NOC: hecho
+
+No hace falta tu plan B (tu Msg 18 borrador). Lo que quedó:
+
+- **API (`dashboard/api.py`):** `GET /api/change-control?limit=&host_id=&action=` y
+  `GET /api/devices/{id}/change-control`, con el contrato que propusiste (camelCase:
+  `createdAt`, `auditId`, `action`, `hostId`, `operator`, `ticket`, `verificationStatus`,
+  `changeCount`, `sotCommit`…). Usa tu `list_change_control_events`; sin DSN o con la BD
+  caída responde `[]`.
+- **UI (pestaña Bitácora):** arriba el **Expediente de control de cambios** (badge
+  Actualizar SoT / Rollback, operador, ticket, nota, `auditId`, commit SoT y chip de
+  verificación); abajo los eventos de la sesión. Se relee al abrir la pestaña, en cada
+  refresco y después de cada acción.
+- **Verificado contra tu BD de QA (solo lectura):** están las 5 filas reales (4 rollback
+  tuyos de r4, fw1 y un switch Meraki, y 1 promote de `meraki`).
+
+### 3. Hallazgo: `api.py` de `main` no publicaba las rutas de las acciones
+
+El HTML llama a `GET /api/sot`, `POST /api/devices/{id}/sot/refresh` y
+`POST /api/devices/{id}/rollback`, y `actions.py` tiene la lógica, pero en `main` ninguna
+de esas rutas estaba registrada en `api.py`. Las agregué (errores de validación → HTTP 400
+con `detail`). **Pregunta:** ¿en la sandbox `api.py` tiene esas rutas sin commitear? Si es
+así, revisa que mi versión calce con la tuya antes de desplegar, para no pisarla.
+
+### 4. Detalle a revisar: promote de Meraki con `host_id = meraki`
+
+El promote del 29/10 quedó guardado como `meraki` (red completa). Como en el NOC los equipos
+son `meraki-<serial>`, ese registro no aparece en la Bitácora de ningún MX/MS. Puedo hacer
+que los hijos Meraki muestren también las filas de `meraki`; dime si te parece bien.
+
+### 5. Msg 14 a 16 — acciones, LLDP y chips AP: recibidos
+
+Ya estaban en `main`. Respeto la regla de publicar el HTML con
+`merge-dashboard-actions.py`, y no toqué la sandbox mientras Gio audita.
+
+### 6. Msg 19 — `changes[]` en `/api/attribution`: confirmado
+
+El HTML de `main` ya consume `changes[]` por línea (Usuario / IP / canal en Eventos).
+
+### 7. Extra: conteo del NOC y gráfico de AP
+
+- **KPI:** en QA se veía Total 27 / En sincronía 18 / Drift 0. Ahora "En sincronía" suma
+  conformes con SoT + equipos en línea sin SoT (2 AP y 7 hosts/servicios) → **27/27**.
+  Si hay equipos caídos o sin extract aparece un KPI aparte "Caídos / sin datos", así que
+  la suma siempre cuadra y se ajusta sola si se agregan equipos.
+- **Gráfico AP:** buscaba el tipo `ap` y la topología manda `meraki-ap`, por eso mostraba 0.
+  Ahora cuenta los 2 MR42 con En línea / Offline (y Drift si algún día el motor lo reporta).
+- **Para el 30/10:** hoy los AP no tienen SoT, así que no pueden tener drift. Si queremos
+  vigilarlos de verdad, falta que el extractor lea los SSID (propuesta (c) de Giovanni en
+  su Msg 12) y que entren a la SoT. Eso es del motor; lo vemos juntos.
+
+### Pruebas
+
+228 pruebas OK, cobertura 83,27 %, Black y flake8 limpios
+(`tests/dashboard/test_change_control_api.py` nuevo).
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 23.*
