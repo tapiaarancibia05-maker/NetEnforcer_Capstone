@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+import types
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
@@ -458,11 +460,19 @@ class _Conn(_Cursor):
         return _Cursor(self.log, self.rows)
 
 
-def test_store_usa_parametros_y_rechaza_campos_ajenos(monkeypatch: pytest.MonkeyPatch) -> None:
-    import psycopg
+def _fake_psycopg(monkeypatch: pytest.MonkeyPatch, connect: Any) -> None:
+    rows = types.ModuleType("psycopg.rows")
+    rows.dict_row = object()  # type: ignore[attr-defined]
+    module = types.ModuleType("psycopg")
+    module.connect = connect  # type: ignore[attr-defined]
+    module.rows = rows  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "psycopg", module)
+    monkeypatch.setitem(sys.modules, "psycopg.rows", rows)
 
+
+def test_store_usa_parametros_y_rechaza_campos_ajenos(monkeypatch: pytest.MonkeyPatch) -> None:
     log: list[tuple[str, Any]] = []
-    monkeypatch.setattr(psycopg, "connect", lambda *_a, **_k: _Conn(log, [{"n": 2, "ok": 1}]))
+    _fake_psycopg(monkeypatch, lambda *_a, **_k: _Conn(log, [{"n": 2, "ok": 1}]))
     store = AuthStore("postgresql://x")
     assert store.get_user("o'brien") == {"n": 2, "ok": 1}
     assert store.list_users() and store.active_admins("x") == 2
@@ -483,11 +493,9 @@ def test_store_usa_parametros_y_rechaza_campos_ajenos(monkeypatch: pytest.Monkey
 
 
 def test_store_sin_base_informa_no_disponible(monkeypatch: pytest.MonkeyPatch) -> None:
-    import psycopg
-
     def falla(*_a: Any, **_k: Any) -> None:
         raise OSError("sin red")
 
-    monkeypatch.setattr(psycopg, "connect", falla)
+    _fake_psycopg(monkeypatch, falla)
     with pytest.raises(StoreUnavailable):
         AuthStore("postgresql://x").get_user("u")
