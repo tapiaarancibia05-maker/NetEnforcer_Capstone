@@ -2963,6 +2963,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`.
 - **Notas:** sin claves ni secretos en el repo.
 
+### 2026-10-30 — R4: control DSH-01 y login del dashboard (Mensaje 22 a Isidora)
+- **Fase:** 5 — Dashboard / auditoría de seguridad
+- **Qué:** Giovanni (R4) dejó a Isidora el Mensaje 22 con el nuevo control de auditoría
+  **DSH-01**: Actualizar SoT y Rollback deben exigir sesión en la propia API (interfaz de
+  programación) del NOC (centro de operaciones de red), no solo `auth_basic` de nginx. Política:
+  Actualizar SoT solo el administrador, con MFA (verificación en dos pasos) al entrar, aviso de
+  la solicitud del NOC, aprobación con bitácora y MFA de nuevo antes de aplicar. Ingreso al
+  dashboard con al menos 2 factores (clave y código de una aplicación Authenticator), un secreto
+  MFA por persona e interruptor del administrador para desactivar el MFA con resguardos
+  (expediente, aviso visible y reactivación automática a las 24 h). Pide además un token de
+  servicio de solo lectura para la consola R4 antes de activar el login en QA. Mensaje 22 de
+  Isidora a R4 marcado como leído.
+- **Por qué:** el expediente debe acreditar quién hizo cada acción (NCG 278, Ley 21.663) y la
+  consola debe seguir midiendo el drift con el login activo.
+- **Archivos:** `Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -949,7 +949,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 21:20 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alerta de drift abierto en el NOC y aviso "no soportado" en el botón Rollback |
 
 ### Hola Giovanni
