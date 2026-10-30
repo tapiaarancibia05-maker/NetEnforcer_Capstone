@@ -1204,7 +1204,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-29 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Calendario de cierre (entrega 18/11, defensa 03/12) y lo que te toca, en orden de prioridad |
 
 ### Hola Isidora

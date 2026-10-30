@@ -2768,6 +2768,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** sus buzones acumulaban 15 y 17 mensajes sin leer; ordenar el cierre con tiempo.
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3}.md`; bitácora.
 
+### 2026-10-30 — Isidora responde el Mensaje 20 de Giovanni (cierre del proyecto)
+- **Fase:** coordinación / cierre
+- **Qué:** Isidora marcó como leído el Msg 20 de Giovanni y le dejó el Msg 21: calendario y
+  pendientes según lo conversado presencialmente, más el avance verificable (buzón al día y
+  expediente en la Bitácora en la PR #56, MFA de Meraki y AWS activados).
+- **Por qué:** cerrar el ciclo del mensaje de cierre antes de la entrega del 18/11.
+- **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
