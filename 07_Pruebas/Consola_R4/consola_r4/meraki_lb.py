@@ -175,7 +175,23 @@ def foto(cliente: Cliente, red: str, org: str) -> dict[str, Any]:
         "ms_puertos": puertos_ms,
         "dhcp_guard": cliente.get(f"{n}/switch/dhcpServerPolicy"),
         "storm": cliente.get(f"{n}/switch/stormControl"),
+        "warm_spare": cliente.get(f"{n}/appliance/warmSpare"),
     }
+
+
+def _mac_virtual_mx(f: dict[str, Any]) -> str | None:
+    """MAC virtual con que responde el MX primario cuando hay respaldo en caliente.
+
+    Meraki usa el prefijo ``cc:03:d9`` con los tres últimos octetos del primario
+    (verificado el 30/10 en los eventos ``dhcp_blocked`` del sitio).
+    """
+    ws = f.get("warm_spare") or {}
+    if not ws.get("enabled"):
+        return None
+    primario = next((d for d in f["equipos"] if d.get("serial") == ws.get("primarySerial")), None)
+    if not primario or not primario.get("mac"):
+        return None
+    return "cc:03:d9:" + str(primario["mac"]).lower()[-8:]
 
 
 def _sub(d: dict[str, Any], campos: tuple[str, ...] | list[str]) -> dict[str, Any]:
@@ -430,6 +446,9 @@ def _brechas_l2(f: dict[str, Any], c: dict[str, Any], red: str) -> list[Cambio]:
         )
         if guard["defaultPolicy"] == "block" and not macs:
             raise GuardaError("DHCP guard en bloqueo sin las MAC de los MX: se cortaría el DHCP.")
+        virtual = _mac_virtual_mx(f)
+        if virtual:
+            macs = sorted({*macs, virtual})
         permitidos = {str(m).lower() for m in actual.get("allowedServers") or []}
         correo = bool(((actual.get("alerts") or {}).get("email") or {}).get("enabled"))
         if (
@@ -441,7 +460,7 @@ def _brechas_l2(f: dict[str, Any], c: dict[str, Any], red: str) -> list[Cambio]:
                 Cambio(
                     "C",
                     "DHCP guard",
-                    f"{guard['defaultPolicy']}; permitidos: los {len(macs)} MX",
+                    f"{guard['defaultPolicy']}; permitidas: {len(macs)} MAC de los MX",
                     "PUT",
                     f"/networks/{red}/switch/dhcpServerPolicy",
                     {

@@ -199,6 +199,37 @@ def test_dhcp_guard_permite_las_mac_de_los_mx() -> None:
     assert guard.cuerpo["allowedServers"] == ["aa:00:00:00:00:01", "aa:00:00:00:00:02"]
 
 
+def test_dhcp_guard_con_respaldo_en_caliente_permite_la_mac_virtual() -> None:
+    f = _foto()
+    f["warm_spare"] = {"enabled": True, "primarySerial": "MX-1", "spareSerial": "MX-2"}
+    guard = next(c for c in meraki_lb.brechas(f, _lb(), ["C"]) if c.recurso == "DHCP guard")
+    assert guard.cuerpo["allowedServers"] == [
+        "aa:00:00:00:00:01",
+        "aa:00:00:00:00:02",
+        "cc:03:d9:00:00:01",
+    ]
+
+
+def test_dhcp_guard_detecta_la_falta_de_la_mac_virtual() -> None:
+    f = _foto()
+    f["warm_spare"] = {"enabled": True, "primarySerial": "MX-1"}
+    f["dhcp_guard"] = {
+        "defaultPolicy": "block",
+        "allowedServers": ["aa:00:00:00:00:01", "aa:00:00:00:00:02"],
+        "alerts": {"email": {"enabled": True}},
+    }
+    cambios = [c for c in meraki_lb.brechas(f, _lb(), ["C"]) if c.recurso == "DHCP guard"]
+    assert len(cambios) == 1
+    assert "cc:03:d9:00:00:01" in cambios[0].cuerpo["allowedServers"]
+
+
+def test_dhcp_guard_sin_respaldo_en_caliente_no_agrega_mac_virtual() -> None:
+    f = _foto()
+    f["warm_spare"] = {"enabled": False}
+    guard = next(c for c in meraki_lb.brechas(f, _lb(), ["C"]) if c.recurso == "DHCP guard")
+    assert guard.cuerpo["allowedServers"] == ["aa:00:00:00:00:01", "aa:00:00:00:00:02"]
+
+
 def test_dhcp_guard_sin_mac_de_mx_se_niega() -> None:
     f = _foto()
     f["equipos"] = [e for e in f["equipos"] if not e["model"].startswith("MX")]
