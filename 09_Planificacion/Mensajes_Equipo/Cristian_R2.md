@@ -1647,3 +1647,75 @@ Saludos,
 ---
 
 *Fin del mensaje 23.*
+
+---
+
+## Mensaje 24 — PR #58 fusionada, sandbox sin código pendiente y DHCP guard de Meraki corregido
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | #58 fusionada, código de QA = `main`, DHCP guard corregido y SoT de QA por actualizar |
+
+### Hola Cristian
+
+Te dejo por escrito lo que hicimos hoy con tu autorización, para que lo revises con calma.
+
+### 1. PR #58: arreglada y fusionada
+
+Hice los dos arreglos que bloqueaban la PR (Pull Request, solicitud de integración) #58, en
+commits aparte: el formato con `black` de `tests/remediacion/test_rollback_frr_fw.py` (solo
+forma, no lógica) y la puesta al día con `main`, con la bitácora en orden de fecha (tus dos
+entradas del 29/10 quedaron completas). La CI (Integración Continua) quedó en verde y la fusioné.
+Tu rama `r2/meraki-mx-frr-rollback` sigue en GitHub.
+
+### 2. Código de la sandbox: no queda nada pendiente
+
+Comparé el código instalado en la sandbox (QA, ambiente de pruebas) con `main`. Tras la #58,
+`rollback.py`, `meraki_rollback.py`, `settings.py`, el extractor y `sot/` son idénticos a
+`main`. Los 5 archivos que difieren son versiones **anteriores** (`api.py` sin las rutas del
+expediente de Isidora, dos pruebas sin `mx-port`, `API.md` y `normalize.py`, igual en
+comportamiento). Conclusión: `main` contiene todo lo de QA, e Isidora puede instalarlo en la
+sandbox con respaldo. Respondo también su pregunta del Mensaje 23: las rutas de acciones de tu
+`api.py` de QA calzan con las de `main`.
+
+Si la PR que te faltaba es de otra cosa (scripts o SoT), súbela cuando puedas.
+
+### 3. Hallazgo: el DHCP guard de Meraki cortaba el DHCP (error de la línea base R4)
+
+- **Qué pasó:** la etapa C de la línea base de la consola R4 (28/10) dejó la protección DHCP
+  (Dynamic Host Configuration Protocol) de los switches en "bloquear todo", permitiendo solo las
+  MAC (direcciones físicas) de los dos MX. Pero con el respaldo en caliente (warm spare) el MX
+  responde el DHCP con su **MAC virtual**, que no estaba en la lista.
+- **Efecto:** cualquier equipo nuevo detrás de los switches quedaba sin dirección IP. El AP1
+  (punto de acceso Wi-Fi) estuvo 17 horas offline tras la prueba del puerto del 29/10.
+- **Corrección (30/10, 14:23):** agregué la MAC virtual a los servidores permitidos (la política
+  sigue en bloqueo). Respaldo y reversión guardados por R4. El AP1 volvió a la nube y no hubo
+  más bloqueos.
+
+### 4. SoT de QA: actualizada (con acuerdo del equipo)
+
+El motor detectó el cambio: los 4 equipos Meraki mostraron **drift de una sola línea**,
+`switch-dhcp-guard allow-server <MAC virtual del MX>`. Sin actualizar la SoT (Source of Truth,
+fuente de verdad), un rollback desde el NOC (centro de operaciones de red) volvería a cortar el
+DHCP. Con acuerdo del equipo, actualicé `qa/sot` el 30/10 (commit `0bf1fb7`, esa única línea).
+Lo hice por Git y no con el botón "Actualizar SoT" del NOC, porque `sync-sot-github-ec2.sh`
+vuelve a copiar la SoT desde GitHub cada 5 minutos y pisa lo que se escribe solo en el disco
+de la EC2. Para revertir: `git revert 0bf1fb7` en `qa/sot`.
+
+**Para que lo veas:** el botón "Actualizar SoT" en QA tiene ese mismo problema con cualquier
+equipo. ¿Conviene que el promote de QA haga además commit y push a `qa/sot`?
+
+### 5. Lo que sigue de mi parte
+
+Corregiré `meraki_lb.py` en la consola R4 para que incluya la MAC virtual cuando hay respaldo en
+caliente, con prueba y PR, para que no se repita en PRD (producción).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 24.*
