@@ -5,15 +5,15 @@ After=network.target
 [Service]
 Type=simple
 # Limpiar reglas previas (ignorar error si no existen)
-ExecStartPre=-/sbin/iptables -D OUTPUT -p udp -d 186.106.64.154 --dport 4500 -j NFQUEUE --queue-num 100
-ExecStartPre=-/sbin/iptables -D INPUT  -p udp -s 186.106.64.154 --sport 500 --dport 4500 -j NFQUEUE --queue-num 101
+ExecStartPre=-/sbin/iptables -D OUTPUT -p udp -d __MERAKI_IP__ --dport 4500 -j NFQUEUE --queue-num 100
+ExecStartPre=-/sbin/iptables -D INPUT  -p udp -s __MERAKI_IP__ --sport 500 --dport 4500 -j NFQUEUE --queue-num 101
 # Insertar reglas NFQUEUE
-ExecStartPre=/sbin/iptables -I OUTPUT -p udp -d 186.106.64.154 --dport 4500 -j NFQUEUE --queue-num 100
-ExecStartPre=/sbin/iptables -I INPUT  -p udp -s 186.106.64.154 --sport 500 --dport 4500 -j NFQUEUE --queue-num 101
+ExecStartPre=/sbin/iptables -I OUTPUT -p udp -d __MERAKI_IP__ --dport 4500 -j NFQUEUE --queue-num 100
+ExecStartPre=/sbin/iptables -I INPUT  -p udp -s __MERAKI_IP__ --sport 500 --dport 4500 -j NFQUEUE --queue-num 101
 ExecStart=/usr/bin/python3 /opt/ike_nfq_proxy.py
 # Limpiar reglas al detener
-ExecStopPost=-/sbin/iptables -D OUTPUT -p udp -d 186.106.64.154 --dport 4500 -j NFQUEUE --queue-num 100
-ExecStopPost=-/sbin/iptables -D INPUT  -p udp -s 186.106.64.154 --sport 500 --dport 4500 -j NFQUEUE --queue-num 101
+ExecStopPost=-/sbin/iptables -D OUTPUT -p udp -d __MERAKI_IP__ --dport 4500 -j NFQUEUE --queue-num 100
+ExecStopPost=-/sbin/iptables -D INPUT  -p udp -s __MERAKI_IP__ --sport 500 --dport 4500 -j NFQUEUE --queue-num 101
 Restart=always
 RestartSec=5
 StandardOutput=journal
