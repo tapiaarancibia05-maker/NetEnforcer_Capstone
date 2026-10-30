@@ -189,5 +189,9 @@ Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequire
 disponible: 503, nunca se deja pasar. Con sesión activa, el operador de las acciones es el de la
 sesión.
 
+Procesos locales (consola R4): `GET` con la cabecera `X-Service-Token`, solo directo a
+`127.0.0.1:8000`. El token vive en un archivo de root (`AUTH_SERVICE_TOKEN_FILE`). No sirve a través
+de nginx, ni para escribir, ni en `/api/users` o `/api/auth/*`.
+
 Crear una cuenta en el servidor (la clave temporal se muestra una sola vez):
 `python -m netenforcer.dashboard.auth.bootstrap <usuario> "<nombre>" <rol>`

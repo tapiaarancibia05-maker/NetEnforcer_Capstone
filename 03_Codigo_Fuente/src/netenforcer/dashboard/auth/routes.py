@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import logging
 import re
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
+
+from pathlib import Path
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
@@ -57,9 +60,21 @@ class Runtime:
     store: Any
     box: security.SecretBox
     cookie_secure: bool
+    service_token: str = ""
 
 
 _runtime: Runtime | None = None
+
+
+def _read_service_token(path: str) -> str:
+    """Token de servicio desde un archivo de root; sin archivo, la opción queda apagada."""
+    if not path:
+        return ""
+    try:
+        return Path(path).read_text(encoding="utf-8").strip()
+    except OSError:
+        logger.warning("No se pudo leer el token de servicio: queda desactivado")
+        return ""
 
 
 def build_runtime(settings: Settings) -> Runtime | None:
@@ -78,6 +93,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         store=AuthStore(dsn),
         box=security.SecretBox(settings.auth_secret_key),
         cookie_secure=settings.auth_cookie_secure,
+        service_token=_read_service_token(settings.auth_service_token_file),
     )
 
 
@@ -190,6 +206,30 @@ def resolve_session(rt: Runtime, token: str) -> tuple[dict[str, Any], dict[str, 
     return user, session
 
 
+def _client_host(request: Request) -> str:
+    return request.client.host if request.client else ""
+
+
+def is_service_read(rt: Runtime, request: Request) -> bool:
+    """Lectura de un proceso local: GET, desde 127.0.0.1, directo a la API y con token válido.
+
+    Detrás de nginx todo llega desde 127.0.0.1, así que exigir que no haya cabeceras de proxy es
+    lo que deja fuera al tráfico externo. Nunca da acceso a usuarios ni a sesiones.
+    """
+    if not rt.service_token or request.method != "GET":
+        return False
+    path = request.url.path
+    if path.startswith("/api/users") or path.startswith("/api/auth/"):
+        return False
+    if _client_host(request) != "127.0.0.1":
+        return False
+    if "x-forwarded-for" in request.headers or "x-real-ip" in request.headers:
+        return False
+    return secrets.compare_digest(
+        request.headers.get("x-service-token", "").encode(), rt.service_token.encode()
+    )
+
+
 async def auth_middleware(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
@@ -208,7 +248,7 @@ async def auth_middleware(
         return await call_next(request)
     if request.method != "GET" and request.headers.get("x-requested-with") != "NetEnforcer":
         return _error(403, "Solicitud rechazada (origen no válido)")
-    if path in _PUBLIC:
+    if path in _PUBLIC or is_service_read(rt, request):
         return await call_next(request)
     try:
         resolved = resolve_session(rt, _session_token(request))

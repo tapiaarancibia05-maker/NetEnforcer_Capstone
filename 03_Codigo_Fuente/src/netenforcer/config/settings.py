@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     auth_secret_key: str = ""
     # False solo para probar por HTTP en localhost.
     auth_cookie_secure: bool = True
+    # Archivo de root con el token de lectura de procesos locales (consola R4). Nunca en Git.
+    auth_service_token_file: str = ""
 
     @property
     def attribution_json_path(self) -> Path:

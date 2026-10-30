@@ -398,6 +398,43 @@ def test_radius_aun_no_concede_acceso(store: FakeStore, client: TestClient) -> N
     assert _login(client, "lector1").status_code == 503
 
 
+def test_token_de_servicio_solo_lectura_local(
+    store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(routes, "_client_host", lambda _request: "127.0.0.1")
+    routes.get_runtime().service_token = "token-de-prueba"  # type: ignore[union-attr]
+    local = client
+    ok = {"X-Service-Token": "token-de-prueba"}
+    assert local.get("/api/sot", headers=ok).status_code == 200
+    assert local.get("/api/sot").status_code == 401
+    assert local.get("/api/sot", headers={"X-Service-Token": "otro"}).status_code == 401
+    assert local.get("/api/users", headers=ok).status_code == 401
+    assert local.get("/api/auth/me", headers=ok).status_code == 401
+    post = local.post("/api/devices/r1/rollback", json={}, headers={**ok, **HEADERS})
+    assert post.status_code == 401
+    proxied = local.get("/api/sot", headers={**ok, "X-Forwarded-For": "203.0.113.5"})
+    assert proxied.status_code == 401
+    assert local.get("/api/sot", headers={**ok, "X-Real-IP": "203.0.113.5"}).status_code == 401
+    monkeypatch.setattr(routes, "_client_host", lambda _request: "203.0.113.5")
+    assert local.get("/api/sot", headers=ok).status_code == 401
+
+
+def test_token_de_servicio_apagado_sin_archivo(
+    store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(routes, "_client_host", lambda _request: "127.0.0.1")
+    assert routes.get_runtime().service_token == ""  # type: ignore[union-attr]
+    assert client.get("/api/sot", headers={"X-Service-Token": ""}).status_code == 401
+
+
+def test_token_de_servicio_se_lee_del_archivo(tmp_path: Any) -> None:
+    archivo = tmp_path / "token"
+    archivo.write_text("desde-archivo\n", encoding="utf-8")
+    assert routes._read_service_token(str(archivo)) == "desde-archivo"
+    assert routes._read_service_token(str(tmp_path / "no-existe")) == ""
+    assert routes._read_service_token("") == ""
+
+
 def test_configuracion_de_proveedor() -> None:
     assert routes.build_runtime(Settings(auth_provider="", _env_file=None)) is None
     with pytest.raises(ValueError):
