@@ -23,6 +23,12 @@ _FRR_SOT = (
     " shutdown\n"
     "exit\n"
 )
+_FRR_SOT_CON_MARCADOR = (
+    "hostname r2\n"
+    "interface eth1\n"
+    " ip ospf message-digest-key 1 md5 ${OSPF_KEY}\n"
+    "exit\n"
+)
 _FW_SOT = "*filter\n:INPUT DROP [0:0]\n-A INPUT -i lo -j ACCEPT\nCOMMIT\n"
 
 
@@ -97,7 +103,22 @@ def test_no_shutdown_sin_interfaces_no_hace_nada() -> None:
     assert rb._frr_no_shutdown_cmds("hostname r1\nrouter ospf\n") == "true"
 
 
-# --- _apply_frr_sot / _apply_iptables_sot ----------------------------------
+# --- _render_frr_sot_secrets / _apply_frr_sot -----------------------------
+
+
+def test_render_frr_sustituye_marcadores(tmp_path: Path) -> None:
+    secretos = tmp_path / "secretos.env"
+    secretos.write_text("OSPF_KEY=aabbccddeeff0011\nBGP_PASSWORD=bgp-lab\n", encoding="utf-8")
+    out = rb._render_frr_sot_secrets(_FRR_SOT_CON_MARCADOR, secrets_path=secretos)
+    assert "${OSPF_KEY}" not in out
+    assert "aabbccddeeff0011" in out
+
+
+def test_render_frr_falla_sin_secreto(tmp_path: Path) -> None:
+    secretos = tmp_path / "secretos.env"
+    secretos.write_text("# vacio\n", encoding="utf-8")
+    with pytest.raises(RollbackError, match="OSPF_KEY"):
+        rb._render_frr_sot_secrets(_FRR_SOT_CON_MARCADOR, secrets_path=secretos)
 
 
 def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: Path) -> None:
@@ -112,6 +133,29 @@ def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: 
     script = ex.call_args[0][1][-1]
     assert "vtysh -b" in script and "no shutdown" in script
     assert not (tmp_redirect / "ne-rollback-r4.conf").exists()
+
+
+def test_apply_frr_renderiza_ospf_key_antes_de_copiar(
+    tmp_path: Path, tmp_redirect: Path
+) -> None:
+    sot = tmp_path / "r2.conf"
+    sot.write_text(_FRR_SOT_CON_MARCADOR, encoding="utf-8")
+    secretos = tmp_path / "secretos.env"
+    secretos.write_text("OSPF_KEY=deadbeefcafebabe\n", encoding="utf-8")
+    copied: list[str] = []
+
+    def _cp(cmd: list[str], **_kwargs: Any) -> None:
+        # docker cp <local> <container:remote>
+        local = Path(cmd[2])
+        copied.append(local.read_text(encoding="utf-8"))
+
+    with (
+        patch.object(rb.subprocess, "check_call", side_effect=_cp),
+        patch.object(rb, "extract_via_docker", return_value="OK"),
+    ):
+        rb._apply_frr_sot("r2", sot, secrets_path=secretos)
+    assert copied and "${OSPF_KEY}" not in copied[0]
+    assert "deadbeefcafebabe" in copied[0]
 
 
 def test_apply_iptables_restaura_y_borra_temporal(tmp_path: Path, tmp_redirect: Path) -> None:

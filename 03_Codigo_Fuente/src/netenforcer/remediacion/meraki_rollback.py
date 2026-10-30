@@ -1,8 +1,8 @@
-"""Rollback Meraki: reaplica puertos MS desde la SoT vía Dashboard API.
+"""Rollback Meraki: reaplica puertos MS y MX desde la SoT vía Dashboard API.
 
 Los hijos del dashboard (`meraki-<serial>`) comparten la SoT canónica `meraki`.
-Solo se revierten líneas ``switch-port`` (switches MS); firewall/MX quedan fuera
-de alcance hasta que exista apply dedicado.
+- ``switch-port`` → PUT ``/devices/{serial}/switch/ports/{id}`` (MS).
+- ``mx-port`` → PUT ``/networks/{net}/appliance/ports/{n}`` (LAN del MX).
 """
 
 from __future__ import annotations
@@ -30,6 +30,13 @@ _SWITCH_PORT_RE = re.compile(
     r"vlan\s+(?P<vlan>\S+)\s+voice\s+(?P<voice>\S+)\s+"
     r"allowed\s+(?P<allowed>\S+)\s+stp-guard\s+(?P<stp>.+?)\s+"
     r"name\s+(?P<port_name>.*)\s*$",
+    re.IGNORECASE,
+)
+
+# mx-port 2 enabled trunk vlan None allowed all
+_MX_PORT_RE = re.compile(
+    r"^mx-port\s+(?P<number>\S+)\s+(?P<enabled>enabled|disabled)\s+(?P<type>\S+)\s+"
+    r"vlan\s+(?P<vlan>\S+)\s+allowed\s+(?P<allowed>\S+)\s*$",
     re.IGNORECASE,
 )
 
@@ -67,6 +74,29 @@ class SwitchPortDesired:
         return body
 
 
+@dataclass(frozen=True)
+class MxPortDesired:
+    """Estado deseado de un puerto LAN del MX (``appliance/ports``)."""
+
+    number: int
+    enabled: bool
+    port_type: str
+    vlan: int | None
+    allowed_vlans: str | None
+
+    def api_body(self) -> dict[str, Any]:
+        """Cuerpo parcial para ``updateNetworkAppliancePort``."""
+        body: dict[str, Any] = {
+            "enabled": self.enabled,
+            "type": self.port_type,
+        }
+        if self.vlan is not None:
+            body["vlan"] = self.vlan
+        if self.allowed_vlans is not None and self.allowed_vlans.lower() != "none":
+            body["allowedVlans"] = self.allowed_vlans
+        return body
+
+
 def is_meraki_host_id(host_id: str) -> bool:
     """True si el id es la red Meraki o un hijo ``meraki-<serial>``."""
     return host_id == "meraki" or host_id.startswith("meraki-")
@@ -86,6 +116,15 @@ def serial_from_host_id(host_id: str) -> str | None:
     return None
 
 
+def _int_or_none(raw: str) -> int | None:
+    if raw.lower() in ("none", "", "null"):
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
 def parse_switch_port_line(line: str) -> SwitchPortDesired | None:
     """Parsea una línea ``switch-port …`` normalizada.
 
@@ -98,15 +137,6 @@ def parse_switch_port_line(line: str) -> SwitchPortDesired | None:
     match = _SWITCH_PORT_RE.match(line.strip())
     if match is None:
         return None
-
-    def _int_or_none(raw: str) -> int | None:
-        if raw.lower() in ("none", "", "null"):
-            return None
-        try:
-            return int(raw)
-        except ValueError:
-            return None
-
     return SwitchPortDesired(
         device_name=match.group("name").strip(),
         port_id=str(match.group("port")).strip(),
@@ -117,6 +147,30 @@ def parse_switch_port_line(line: str) -> SwitchPortDesired | None:
         allowed_vlans=match.group("allowed").strip(),
         stp_guard=match.group("stp").strip(),
         name=match.group("port_name").strip(),
+    )
+
+
+def parse_mx_port_line(line: str) -> MxPortDesired | None:
+    """Parsea una línea ``mx-port …`` normalizada.
+
+    Args:
+        line: Línea del snapshot Meraki.
+
+    Returns:
+        ``MxPortDesired`` o None si no coincide.
+    """
+    match = _MX_PORT_RE.match(line.strip())
+    if match is None:
+        return None
+    number = _int_or_none(match.group("number"))
+    if number is None:
+        return None
+    return MxPortDesired(
+        number=number,
+        enabled=match.group("enabled").lower() == "enabled",
+        port_type=match.group("type").strip(),
+        vlan=_int_or_none(match.group("vlan")),
+        allowed_vlans=match.group("allowed").strip(),
     )
 
 
@@ -133,10 +187,28 @@ def _ports_by_key(lines: list[str], device_name: str | None) -> dict[str, Switch
     return out
 
 
+def _mx_ports_by_number(lines: list[str]) -> dict[int, MxPortDesired]:
+    """Mapa número de puerto MX → estado deseado."""
+    out: dict[int, MxPortDesired] = {}
+    for line in lines:
+        port = parse_mx_port_line(line)
+        if port is not None:
+            out[port.number] = port
+    return out
+
+
 def _name_for_serial(lines: list[str], serial: str) -> str | None:
     """Nombre del equipo con ese serial en el snapshot."""
     device = devices_by_serial(lines).get(serial.upper())
     return device.name if device is not None else None
+
+
+def _is_mx_serial(lines: list[str], serial: str) -> bool:
+    """True si el serial corresponde a un appliance MX en el snapshot."""
+    device = devices_by_serial(lines).get(serial.upper())
+    if device is None:
+        return False
+    return str(device.model or "").upper().startswith("MX")
 
 
 def plan_switch_port_rollbacks(
@@ -182,12 +254,36 @@ def plan_switch_port_rollbacks(
     return planned
 
 
+def plan_mx_port_rollbacks(
+    sot_lines: list[str],
+    running_lines: list[str],
+) -> list[MxPortDesired]:
+    """Puertos LAN del MX a restaurar donde SoT ≠ running.
+
+    Args:
+        sot_lines: Snapshot SoT normalizado.
+        running_lines: Extract normalizado.
+
+    Returns:
+        Lista de ``MxPortDesired`` divergentes.
+    """
+    sot_ports = _mx_ports_by_number(sot_lines)
+    run_ports = _mx_ports_by_number(running_lines)
+    planned: list[MxPortDesired] = []
+    for number, desired in sorted(sot_ports.items()):
+        current = run_ports.get(number)
+        if current is not None and current == desired:
+            continue
+        planned.append(desired)
+    return planned
+
+
 def apply_meraki_switch_ports(
     planned: list[tuple[str, SwitchPortDesired]],
     *,
     client: MerakiDashboard,
 ) -> int:
-    """Aplica los PUTs de puerto. Devuelve cuántos se enviaron.
+    """Aplica los PUTs de puerto MS. Devuelve cuántos se enviaron.
 
     Args:
         planned: Salida de ``plan_switch_port_rollbacks``.
@@ -200,9 +296,45 @@ def apply_meraki_switch_ports(
         path = f"/devices/{serial}/switch/ports/{desired.port_id}"
         body = desired.api_body()
         logger.info(
-            "Meraki rollback puerto %s/%s → enabled=%s",
+            "Meraki rollback puerto MS %s/%s → enabled=%s",
             serial,
             desired.port_id,
+            desired.enabled,
+        )
+        client.put(path, body)
+    return len(planned)
+
+
+def apply_meraki_mx_ports(
+    planned: list[MxPortDesired],
+    *,
+    client: MerakiDashboard,
+    network_id: str,
+) -> int:
+    """Aplica los PUTs de puerto LAN del MX. Devuelve cuántos se enviaron.
+
+    Args:
+        planned: Salida de ``plan_mx_port_rollbacks``.
+        client: Cliente Dashboard.
+        network_id: Id de red Meraki (``L_…``).
+
+    Returns:
+        Cantidad de puertos actualizados.
+
+    Raises:
+        ValueError: Si falta ``network_id``.
+    """
+    if not network_id.strip():
+        raise ValueError(
+            "Falta MERAKI_NETWORK_ID para rollback de mx-port "
+            "(puertos LAN del MX son por red, no por serial)"
+        )
+    for desired in planned:
+        path = f"/networks/{network_id}/appliance/ports/{desired.number}"
+        body = desired.api_body()
+        logger.info(
+            "Meraki rollback mx-port %s → enabled=%s",
+            desired.number,
             desired.enabled,
         )
         client.put(path, body)
@@ -217,7 +349,7 @@ def apply_meraki_sot(
     settings: Settings | None = None,
     client: MerakiDashboard | None = None,
 ) -> str:
-    """Restaura puertos MS en drift vía API (sin re-extract).
+    """Restaura puertos MS/MX en drift vía API (sin re-extract).
 
     El extract + diff de **todos** los equipos lo hace ``apply_rollback``
     con ``run_pipeline`` tras aplicar, para no duplicar el pull Meraki.
@@ -226,11 +358,11 @@ def apply_meraki_sot(
         host_id: ``meraki`` o ``meraki-<serial>``.
         sot_text: Contenido del archivo SoT.
         running_text: Texto del último extract (``snapshot_to_text``).
-        settings: Settings con API key.
+        settings: Settings con API key / network id.
         client: Cliente inyectable (tests).
 
     Returns:
-        Detalle corto (p. ej. ``puertos_restaurados=1``).
+        Detalle corto (p. ej. ``puertos_ms=1 mx_ports=1``).
 
     Raises:
         MerakiApiError: Fallo HTTP.
@@ -240,12 +372,22 @@ def apply_meraki_sot(
     sot_lines = normalize_config(sot_text, kind="meraki")
     run_lines = normalize_config(running_text, kind="meraki")
     serial = serial_from_host_id(host_id)
-    planned = plan_switch_port_rollbacks(sot_lines, run_lines, serial=serial)
-    if not planned:
-        # Puede haber drift no-MS (firewall, VLAN…). No fingimos éxito.
+
+    planned_ms: list[tuple[str, SwitchPortDesired]] = []
+    planned_mx: list[MxPortDesired] = []
+    if serial is None:
+        planned_ms = plan_switch_port_rollbacks(sot_lines, run_lines)
+        planned_mx = plan_mx_port_rollbacks(sot_lines, run_lines)
+    elif _is_mx_serial(run_lines + sot_lines, serial):
+        # Hijo MX: los LAN del appliance son de la red (no por serial).
+        planned_mx = plan_mx_port_rollbacks(sot_lines, run_lines)
+    else:
+        planned_ms = plan_switch_port_rollbacks(sot_lines, run_lines, serial=serial)
+
+    if not planned_ms and not planned_mx:
         raise ValueError(
-            "No hay switch-port divergentes para restaurar "
-            "(rollback Meraki hoy solo cubre puertos MS)"
+            "No hay switch-port ni mx-port divergentes para restaurar "
+            "(rollback Meraki cubre puertos MS y LAN del MX)"
         )
 
     if client is None:
@@ -255,5 +397,12 @@ def apply_meraki_sot(
             max_rps=settings.meraki_max_rps,
             max_requests=settings.meraki_max_requests,
         )
-    n = apply_meraki_switch_ports(planned, client=client)
-    return f"puertos_restaurados={n}"
+    n_ms = apply_meraki_switch_ports(planned_ms, client=client) if planned_ms else 0
+    n_mx = 0
+    if planned_mx:
+        n_mx = apply_meraki_mx_ports(
+            planned_mx,
+            client=client,
+            network_id=settings.meraki_network_id,
+        )
+    return f"puertos_ms={n_ms} mx_ports={n_mx}"
