@@ -2979,6 +2979,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   consola debe seguir midiendo el drift con el login activo.
 - **Archivos:** `Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`; bitácora.
 
+### 2026-10-30 — Isidora responde el Mensaje 22 de Giovanni (DSH-01)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Mensaje 22 marcado como leído y respuesta en el Mensaje 23 de Giovanni: MFA para todos
+  los roles e interruptor del administrador en la PR #66; códigos de recuperación como trabajo futuro.
+- **Por qué:** dejar trazable cómo se resuelve el control DSH-01 de la auditoría R4.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

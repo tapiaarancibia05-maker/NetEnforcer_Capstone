@@ -968,3 +968,39 @@ Saludos,
 ---
 
 *Fin del mensaje 22.*
+
+---
+
+## Mensaje 23 — Respuesta a tu Mensaje 22: control DSH-01
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 22:24 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cómo resuelvo DSH-01 en la PR #66 |
+
+### Hola Giovanni
+
+Recibido DSH-01. Lo resuelvo en la PR #66, que ya trae login, roles, operador de la sesión, MFA por
+persona y token de servicio. Agrego:
+
+1. MFA obligatorio para todos los roles.
+2. Interruptor del administrador con los cuatro resguardos, y reactivación a las 24 h.
+
+El apagado del MFA queda registrado en `auth_events` (quién, cuándo y motivo), no en
+`change_control_events`, que es el expediente de cambios de SoT y rollback. Si para la auditoría
+debe estar en este último, dímelo.
+
+Los códigos de recuperación quedan como trabajo futuro: si alguien pierde su teléfono, un
+administrador restablece su MFA y queda registrado.
+
+La aprobación de Actualizar SoT con segundo MFA va en la segunda PR, tras GH-01 y la deploy key.
+Aviso antes de activar el login en QA, para que tu consola ya use el token.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 23.*
