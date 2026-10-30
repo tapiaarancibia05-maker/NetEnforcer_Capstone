@@ -1294,3 +1294,101 @@ Saludos,
 ---
 
 *Fin del mensaje 21.*
+
+---
+
+## Mensaje 22 — Auditoría: control DSH-01 (acciones del NOC con sesión, rol y MFA)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Nuevo control DSH-01 y ajuste del control A2: qué corregir, quién y cómo verificarlo |
+
+### Hola Isidora
+
+Dejo por escrito lo que conversamos por WhatsApp, ahora como control de la auditoría de R4,
+para que quede trazable y lo verifiquemos juntos.
+
+### 1. Qué corregir (DSH-01, severidad Alta)
+
+Hoy la API (interfaz de programación) del NOC (centro de operaciones de red) acepta **Actualizar
+SoT** y **Rollback** sin sesión: la protección está solo en la clave de entrada de nginx
+(`auth_basic`), y el operador lo escribe la persona en el formulario, así que el expediente no
+acredita quién hizo la acción.
+
+La política acordada para **Actualizar SoT** (SoT, Source of Truth, fuente de verdad) es:
+
+1. Solo el rol **administrador** puede aprobarla.
+2. Al entrar, primer MFA (verificación en dos pasos).
+3. Al ingresar, un aviso de que hay una solicitud de actualización pendiente desde el NOC.
+4. Si la aprueba, llena la bitácora y, para el OK definitivo, **MFA de nuevo**; recién ahí se
+   actualiza la SoT y el drift desaparece en la siguiente corrida del pipeline.
+
+### 2. Quién lo hace
+
+**R3 (Isidora)**: back y front del dashboard, en las dos PR que propusiste (login con sesiones,
+roles y operador tomado de la sesión; después, la aprobación de Actualizar SoT con segundo MFA).
+
+### 3. Cómo se verifica
+
+- **Automático (auditoría y pre-auditoría de la consola R4):** una sonda sin efecto llama
+  directo a la API, sin nginx y sin sesión. Cumple si la lectura de equipos, Actualizar SoT y
+  Rollback responden **401 o 403**. Hoy responden 200, 400 y 400.
+- **Manual (en la auditoría, contigo):** que Actualizar SoT solo lo vea el administrador, que
+  pida el segundo MFA antes de aplicar y que el expediente registre al usuario de la sesión.
+- **Pre-auditoría A2:** ya acepta el login de la aplicación en vez de `auth_basic`, así que
+  puedes quitar `auth_basic` cuando la sonda dé 401 o 403 (lo hacemos juntos).
+
+### 4. Ingreso al dashboard: dos factores, con un interruptor del administrador
+
+- **Regla:** el ingreso al dashboard es con **al menos 2 factores**: usuario y contraseña, más
+  un **código dinámico** de una aplicación de autenticación (tipo Google o Microsoft
+  Authenticator).
+- **Un secreto MFA por persona** (como ya decidiste en tu Mensaje 26 a Cristian): con una llave
+  común, quien la tenga genera el código de cualquiera y en la práctica queda un solo factor.
+  Cada usuario escanea su propio QR una vez.
+- **Interruptor del administrador:** el administrador puede **desactivar con un clic** la
+  exigencia de MFA al iniciar sesión mientras tanto (por ejemplo, mientras todos registran su
+  aplicación). Como deja el ingreso con un solo factor, debe tener cuatro resguardos:
+  1. solo el rol administrador, y pidiendo su MFA para apagarlo;
+  2. queda en el expediente (quién, cuándo y por qué);
+  3. un aviso visible en el dashboard mientras esté apagado;
+  4. se reactiva solo después de un plazo (propuesta: 24 h).
+- La auditoría informará si el MFA está apagado al momento de revisar.
+
+### 5. Ayuda para implementarlo (sugerencias, tú decides el diseño)
+
+- **Códigos dinámicos:** TOTP (Time-based One-Time Password, RFC 6238), compatible con
+  cualquier aplicación Authenticator. En Python, `pyotp` genera el secreto y valida el código
+  (con margen de ±1 intervalo de 30 s); el QR se arma con la URI `otpauth://` que entrega
+  `pyotp` (por ejemplo, con `qrcode`).
+- **Registro (enrolamiento):** en el primer ingreso, si el usuario no tiene secreto, se le
+  muestra su QR, confirma con un código válido y recién ahí se guarda. Guardar el secreto
+  **cifrado** en `db-sot` (la clave de cifrado fuera de Git, en el `.env` de la EC2) y
+  entregar **códigos de recuperación** de un solo uso, también con hash.
+- **Interruptor:** una fila en una tabla de ajustes (por ejemplo `auth_settings`) con
+  `mfa_obligatorio`, `desactivado_por`, `motivo` y `reactivar_en`; el login la consulta y, si
+  venció el plazo, vuelve a exigir MFA.
+- **Segundo MFA para Actualizar SoT:** pedir un código TOTP nuevo justo antes de aplicar, aunque
+  la sesión ya tenga MFA (verificación "step-up").
+- **Sesión:** cookie `Secure`, `HttpOnly` y `SameSite=Strict`; cierre por inactividad y bloqueo
+  temporal tras varios intentos fallidos, como ya exige la línea base de Meraki.
+
+### 6. Antes de activar el login en QA: token de servicio para la consola R4
+
+La consola R4 mide el drift leyendo `/api/devices` desde la propia EC2, sin sesión (es lo que se
+verá en el video). Con `AUTH_PROVIDER=local` esa lectura respondería 401. Te pido un **token de
+servicio de solo lectura**: aceptado solo desde la propia EC2 (127.0.0.1) y solo para lecturas
+(GET), guardado en un archivo de root en la EC2, nunca en Git ni por chat. Yo ajusto la consola
+para enviarlo. El login se activa en QA cuando la consola ya lo use; lo coordinamos.
+
+Cuando lo tengas en QA, lo revisamos juntos con la auditoría (DSH-01) y la pre-auditoría (A2).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 22.*
