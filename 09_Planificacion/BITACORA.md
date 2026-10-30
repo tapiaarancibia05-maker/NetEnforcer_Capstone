@@ -2902,6 +2902,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   permite la MAC virtual del MX primario (3 pruebas nuevas; 151 OK; contra el Meraki real, sin
   brechas en la etapa C).
 
+### 2026-10-30 — R4: rollback del NOC para todos los tipos de drift (mensajes 25 y 21)
+- **Fase:** 6 — Remediación / coordinación
+- **Qué:** Giovanni (R4) revisó qué restaura el botón Rollback del NOC (centro de operaciones
+  de red): routers FRR, firewalls iptables y puertos de switch o MX de Meraki. No restaura el
+  firewall L3 y L7 ni el nombre de VLAN (red virtual) de Meraki, ni los switches de acceso L2.
+  Mensaje 25 a Cristian (extender `remediacion/` antes del 08/11; prioridad: firewall L3 de
+  Meraki) y Mensaje 21 a Isidora (alerta para drift abierto, decisión suya, y aviso
+  "no soportado" en el botón mientras tanto).
+- **Por qué:** el video (máximo 4 min) mostrará drift inyectado desde la consola R4 y resuelto
+  desde el NOC.
+- **Archivos:** `Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
