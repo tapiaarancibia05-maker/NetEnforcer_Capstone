@@ -1303,7 +1303,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nuevo control DSH-01 y ajuste del control A2: qué corregir, quién y cómo verificarlo |
 
 ### Hola Isidora
