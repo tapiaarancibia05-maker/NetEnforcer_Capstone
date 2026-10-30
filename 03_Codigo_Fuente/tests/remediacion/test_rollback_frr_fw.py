@@ -24,10 +24,7 @@ _FRR_SOT = (
     "exit\n"
 )
 _FRR_SOT_CON_MARCADOR = (
-    "hostname r2\n"
-    "interface eth1\n"
-    " ip ospf message-digest-key 1 md5 ${OSPF_KEY}\n"
-    "exit\n"
+    "hostname r2\n" "interface eth1\n" " ip ospf message-digest-key 1 md5 ${OSPF_KEY}\n" "exit\n"
 )
 _FW_SOT = "*filter\n:INPUT DROP [0:0]\n-A INPUT -i lo -j ACCEPT\nCOMMIT\n"
 
@@ -135,9 +132,7 @@ def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: 
     assert not (tmp_redirect / "ne-rollback-r4.conf").exists()
 
 
-def test_apply_frr_renderiza_ospf_key_antes_de_copiar(
-    tmp_path: Path, tmp_redirect: Path
-) -> None:
+def test_apply_frr_renderiza_ospf_key_antes_de_copiar(tmp_path: Path, tmp_redirect: Path) -> None:
     sot = tmp_path / "r2.conf"
     sot.write_text(_FRR_SOT_CON_MARCADOR, encoding="utf-8")
     secretos = tmp_path / "secretos.env"
