@@ -1273,7 +1273,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alerta para drift abierto (tu decisión) y aviso "no soportado" en el botón Rollback |
 
 ### Hola Isidora
