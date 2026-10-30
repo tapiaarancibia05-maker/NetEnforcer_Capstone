@@ -1719,3 +1719,36 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Rollback desde el NOC: tipos de drift que aún no restaura
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Extender `remediacion/` a Meraki L3, L7 y VLAN y a los switches de acceso L2 |
+
+### Hola Cristian
+
+Para el video (máximo 4 min), queremos inyectar drift desde la consola R4 y resolverlo con el
+botón Rollback del NOC (centro de operaciones de red). Hoy el rollback restaura routers FRR,
+firewalls iptables y puertos de switch o MX de Meraki, pero responde "no soportado" en:
+
+1. **Meraki:** firewall L3, firewall L7 y nombre de VLAN (red virtual) (escenarios QA-MRK-01,
+   03 y 04 del catálogo de drift).
+2. **Switches de acceso L2:** acc1–acc3 y sw-transito-aaa.
+
+**Pedido:** ¿puedes extender `remediacion/` a esos tipos antes del congelamiento del 08/11?
+Prioridad: el **firewall L3 de Meraki**, que es el más demostrativo. Para probarlo en QA te
+ayudo: la consola deja el drift abierto con su respaldo y su reversión en disco, por si el
+rollback falla.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 25.*

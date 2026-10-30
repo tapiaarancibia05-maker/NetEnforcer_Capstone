@@ -1264,3 +1264,33 @@ Saludos,
 ---
 
 *Fin del mensaje 20.*
+
+---
+
+## Mensaje 21 — NOC: drift abierto sin resolver y Rollback de tipos no soportados
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alerta para drift abierto (tu decisión) y aviso "no soportado" en el botón Rollback |
+
+### Hola Isidora
+
+Dos cosas para el NOC (centro de operaciones de red), sin urgencia:
+
+1. Estoy agregando a la consola R4 una opción para dejar un drift abierto y resolverlo con tu
+   botón Rollback (para el video). ¿Qué quieres que pase si un drift queda abierto mucho rato?
+   ¿Una alerta en el NOC o por tu webhook después de X minutos? Es tu decisión, porque va con
+   tu módulo de alertas. Mientras tanto, la consola no revierte sola: solo lista los pendientes.
+2. Hoy el Rollback no soporta algunos tipos (Meraki L3, L7 y VLAN, y los switches de acceso
+   L2); se lo pedí a Cristian (su Mensaje 25). Mientras tanto, ¿puede el botón mostrar
+   "no soportado para este tipo de equipo" en vez de fallar?
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 21.*
