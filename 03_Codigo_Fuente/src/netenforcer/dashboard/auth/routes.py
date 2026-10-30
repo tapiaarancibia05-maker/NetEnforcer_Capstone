@@ -33,6 +33,8 @@ MAX_FAILURES = 5
 LOCK_MINUTES = 5
 DEVICE_DAYS = 30
 MIN_PASSWORD = 10
+MFA_OFF_HOURS = 24
+MIN_REASON = 10
 
 PERMISSIONS = {
     "lector": ["ver"],
@@ -40,11 +42,11 @@ PERMISSIONS = {
     "operador": ["ver", "revisar", "exportar", "acciones"],
     "admin": ["ver", "revisar", "exportar", "acciones", "sot", "usuarios"],
 }
-MFA_REQUIRED = ("operador", "admin")
 USERNAME_RE = re.compile(r"^[a-z][a-z0-9._-]{2,31}$")
 _ACTION_ROUTES = (
     (re.compile(r"^/api/devices/[^/]+/rollback$"), "acciones"),
     (re.compile(r"^/api/devices/[^/]+/sot/refresh$"), "sot"),
+    (re.compile(r"^/api/auth/mfa-switch$"), "usuarios"),
 )
 _PUBLIC = {"/api/auth/login"}
 _PASSWORD_CHANGE_ALLOWED = {"/api/auth/me", "/api/auth/logout", "/api/auth/password"}
@@ -265,7 +267,9 @@ async def auth_middleware(
         if path.startswith("/api/users") and "usuarios" not in permissions:
             _audit(rt, "denegado", user["username"], _ip(request), detail=path)
             return _error(403, "Solo un administrador puede gestionar usuarios")
-        rt.store.touch_session(session["token_hash"])
+        # El refresco automático del NOC son GET: solo cuenta como actividad lo que hace el usuario.
+        if request.method != "GET":
+            rt.store.touch_session(session["token_hash"])
     except StoreUnavailable:
         logger.exception("Base de usuarios no disponible")
         return _error(503, "Acceso no disponible")
@@ -278,6 +282,22 @@ def session_operator(request: Request, body: dict[str, Any]) -> dict[str, Any]:
     """Con acceso activo, el operador es el de la sesión, nunca el que envía el navegador."""
     user = getattr(request.state, "user", None)
     return {**body, "operator": user["username"]} if user else body
+
+
+def mfa_off_state(rt: Runtime) -> dict[str, Any] | None:
+    """Datos del apagado del MFA; None si es obligatorio. Vencido el plazo, se reactiva solo."""
+    row = rt.store.get_mfa_switch()
+    if not row or row["mfa_required"]:
+        return None
+    if row["reactivate_at"] <= _now():
+        rt.store.set_mfa_switch(True, None, None, None)
+        _audit(rt, "mfa_reactivado", row["disabled_by"] or "", "", "sistema", "venció el plazo")
+        return None
+    return {
+        "disabledBy": row["disabled_by"],
+        "reason": row["reason"],
+        "reactivateAt": _iso(row["reactivate_at"]),
+    }
 
 
 def _register_failure(rt: Runtime, user: dict[str, Any] | None) -> None:
@@ -347,7 +367,7 @@ def login(request: Request, body: dict[str, Any] = Body(...)) -> Response:
             _audit(rt, "deshabilitado", username, ip)
             return _error(403, "Cuenta deshabilitada. Contacta al administrador.")
         cookies: list[tuple[str, str, int, str]] = []
-        needs_mfa = user["role"] in MFA_REQUIRED or bool(user.get("mfa_enrolled"))
+        needs_mfa = mfa_off_state(rt) is None
         device_cookie = request.cookies.get(COOKIE_DEVICE + username, "")
         trusted = (
             needs_mfa
@@ -399,7 +419,12 @@ def logout(request: Request) -> Response:
 
 @router.get("/api/auth/me")
 def me(request: Request) -> dict[str, Any]:
-    return _public(request.state.user, request.state.session)
+    rt = get_runtime()
+    assert rt is not None
+    return {
+        **_public(request.state.user, request.state.session),
+        "mfaOff": mfa_off_state(rt),
+    }
 
 
 @router.post("/api/auth/ping")
@@ -430,6 +455,38 @@ def change_password(request: Request, body: dict[str, Any] = Body(...)) -> Respo
     rt.store.delete_devices(user["username"])
     _audit(rt, "clave_cambiada", user["username"], _ip(request))
     return Response(status_code=204)
+
+
+@router.post("/api/auth/mfa-switch")
+def mfa_switch(request: Request, body: dict[str, Any] = Body(...)) -> Response:
+    """Interruptor del admin: apagar el MFA exige motivo y su código, y vence solo."""
+    rt = get_runtime()
+    assert rt is not None
+    user = request.state.user
+    ip = _ip(request)
+    if body.get("enabled") is True:
+        rt.store.set_mfa_switch(True, None, None, None)
+        _audit(rt, "mfa_activado", user["username"], ip, user["username"])
+        return JSONResponse({"mfaOff": None})
+    reason = str(body.get("reason") or "").strip()
+    if len(reason) < MIN_REASON:
+        return _error(400, f"El motivo debe tener al menos {MIN_REASON} caracteres")
+    encrypted = user.get("mfa_secret_enc")
+    if not user.get("mfa_enrolled") or not encrypted:
+        return _error(400, "Debes tener tu MFA registrado para apagarlo")
+    step = security.totp_step(
+        rt.box.decrypt(encrypted), str(body.get("otp") or ""), user.get("mfa_last_step")
+    )
+    if step is None:
+        _register_failure(rt, user)
+        _audit(rt, "mfa_erroneo", user["username"], ip, detail="interruptor")
+        return _error(400, "Código de verificación incorrecto")
+    rt.store.update_user(user["username"], mfa_last_step=step)
+    rt.store.set_mfa_switch(
+        False, user["username"], reason, _now() + timedelta(hours=MFA_OFF_HOURS)
+    )
+    _audit(rt, "mfa_desactivado", user["username"], ip, user["username"], reason)
+    return JSONResponse({"mfaOff": mfa_off_state(rt)})
 
 
 @router.get("/api/users")

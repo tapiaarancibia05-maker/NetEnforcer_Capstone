@@ -1058,6 +1058,16 @@
         .then(r => { if (r.status === 401) goLogin('expirada'); }).catch(() => {});
     }
   }, { passive:true }));
+  // El aviso de MFA apagado debe verse también si otro administrador lo cambia.
+  setInterval(async () => {
+    if (!auth.enabled || !auth.user) return;
+    try {
+      const r = await fetch(API_BASE + '/api/auth/me', { cache:'no-store', credentials:'same-origin' });
+      if (!r.ok) return;
+      const u = await r.json();
+      if (JSON.stringify(u.mfaOff) !== JSON.stringify(auth.user.mfaOff)) { auth.user = u; render(); }
+    } catch (e) {}
+  }, 60000);
   setInterval(() => { if (auth.enabled && Date.now() - lastActivity > auth.idleMs) logout('inactividad'); }, 15000);
 
   /* ------------------------------ Datos (API) ------------------------------ */
@@ -1373,6 +1383,9 @@
     root.appendChild(renderTopbar());
     if (live.error) root.appendChild(el('div', {class:'np-banner'}, [`No se pudo leer la API (${live.error}). Revisa que el motor (API :8000) esté activo y que este servidor apunte a él (servir.py --api …). Sin conexión no se muestran datos.`]));
 
+    const mfaOff = auth.enabled && auth.user && auth.user.mfaOff;
+    if (mfaOff) root.appendChild(el('div', {class:'np-banner', role:'alert'}, [`MFA desactivado por ${mfaOff.disabledBy}: el ingreso queda con un solo factor. Se reactiva solo el ${fmtIso(mfaOff.reactivateAt)}. Motivo: ${mfaOff.reason}`]));
+
     const home = state.view === 'home';
     root.appendChild(el('div', {class:'layout'}, [
       renderSidebarRail(),
@@ -1627,7 +1640,7 @@
      una sola vez, al crearlos o restablecerlos. */
   const ROLES = ['lector', 'auditor', 'operador', 'admin'];
   const ROLE_VAR = { lector:'--blue', auditor:'--purple', operador:'--sev-alto', admin:'--brand' };
-  const MFA_REQUIRED = { operador:true, admin:true };
+  const MFA_REQUIRED = { lector:true, auditor:true, operador:true, admin:true };
   const PERM_COLS = [['ver','Ver el NOC'], ['revisar','Marcar revisadas'], ['exportar','Exportar evidencia'], ['acciones','Rollback'], ['sot','Actualizar SoT'], ['usuarios','Gestionar usuarios']];
   const ROLE_PERMS = { lector:['ver'], auditor:['ver','revisar','exportar'], operador:['ver','revisar','exportar','acciones'], admin:['ver','revisar','exportar','acciones','sot', 'usuarios'] };
   const adm = { users:null, error:null, loading:false, q:'', sel:null };
@@ -1696,7 +1709,16 @@
           el('td', {}, [MFA_REQUIRED[r] ? 'Obligatorio' : 'Opcional'])]))),
       ])]),
     ]);
-    return el('div', {class:'stack'}, [users, matrix]);
+    const off = auth.user && auth.user.mfaOff;
+    const mfaPanel = el('section', {class:'panel'}, [
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.shield(), 'Verificación en dos pasos al ingresar']),
+        off ? pillVar('--sev-critico', 'Desactivada') : pillVar('--sev-sync', 'Obligatoria')]),
+      el('div', {style:'padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap'}, [
+        el('span', {class:'muted'}, [off ? `Apagada por ${off.disabledBy}. Se reactiva sola el ${fmtIso(off.reactivateAt)}.` : 'Apagarla deja el ingreso con un solo factor. Se reactiva sola a las 24 horas y queda registrado.']),
+        el('button', {class:'btn btn-sm' + (off ? ' btn-brand' : ' btn-danger'), onclick:() => openMfaSwitch(off)}, [ICONS.shield(), off ? 'Reactivar MFA' : 'Desactivar MFA']),
+      ]),
+    ]);
+    return el('div', {class:'stack'}, [users, mfaPanel, matrix]);
   }
 
   const userStatusPill = u => !u.active ? pillVar('--text-faint', 'Acceso bloqueado') : u.locked ? pillVar('--sev-alto', 'Bloqueo por intentos') : pillVar('--sev-sync', 'Activo');
@@ -1855,6 +1877,33 @@
         st.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), st.error]) : null,
       ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
     }, off);
+  }
+
+  // Interruptor del MFA: apagarlo pide motivo y código del administrador.
+  function openMfaSwitch(off){
+    const f = { reason:'', otp:'', error:null };
+    openModal(paint => {
+      const ok = () => off || (f.reason.trim().length >= 10 && /^\d{6}$/.test(f.otp.trim()));
+      const go = el('button', {class:'btn ' + (off ? 'btn-brand' : 'btn-danger'), disabled:modal.busy || !ok(), onclick:async () => {
+        modal.busy = true; paint();
+        try {
+          const r = await sendJSON('POST', '/api/auth/mfa-switch', off ? { enabled:true } : { enabled:false, reason:f.reason.trim(), otp:f.otp.trim() });
+          auth.user.mfaOff = r.mfaOff; modal.busy = false; closeModal(true);
+          showToast(off ? 'MFA reactivado' : 'MFA desactivado por 24 horas'); render(); return;
+        } catch (e) { f.error = e.message; }
+        modal.busy = false; paint();
+      }}, [ICONS.shield(), off ? 'Reactivar MFA' : 'Desactivar MFA']);
+      const campo = (key, attrs) => { const n = el(attrs.tag || 'input', {...attrs, tag:null}); n.value = f[key]; n.addEventListener('input', () => { f[key] = n.value; go.disabled = modal.busy || !ok(); }); return n; };
+      return { title:[ICONS.shield(), off ? 'Reactivar MFA' : 'Desactivar MFA al ingresar'], body:off ? [
+        el('p', {}, ['Todos volverán a necesitar su código al iniciar sesión.']),
+        f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), f.error]) : null,
+      ] : [
+        el('div', {class:'modal-warn', role:'alert'}, [ICONS.warning(), el('span', {}, [el('b', {}, ['Atención: ']), 'el ingreso quedará con un solo factor. Se reactiva solo a las 24 horas y queda registrado con tu usuario.'])]),
+        el('div', {class:'field'}, [el('label', {for:'mfa-why'}, ['Motivo']), campo('reason', {tag:'textarea', id:'mfa-why', 'data-autofocus':''}), el('span', {class:'hint'}, ['Mínimo 10 caracteres.'])]),
+        el('div', {class:'field'}, [el('label', {for:'mfa-otp'}, ['Tu código de verificación']), campo('otp', {id:'mfa-otp', class:'mono', inputmode:'numeric', maxlength:'6', autocomplete:'one-time-code'})]),
+        f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se aplicó: ']), f.error]) : null,
+      ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
+    }, !off);
   }
 
   function openUserDelete(u){

@@ -179,13 +179,14 @@ enviar la cabecera `X-Requested-With: NetEnforcer`.
 | `GET /api/auth/me` | sesión | 200 |
 | `POST /api/auth/ping` | sesión | 204 |
 | `POST /api/auth/password` `{currentPassword, newPassword}` | sesión | 204, 400 |
+| `POST /api/auth/mfa-switch` `{enabled, reason?, otp?}` | admin | 200, 400 (apagar exige motivo y código; se reactiva a las 24 h) |
 | `GET`, `POST /api/users` | admin | lista; 201 con `tempPassword` |
 | `PATCH`, `DELETE /api/users/{usuario}` | admin | 200, 204, 400, 404 |
 | `POST /api/users/{usuario}/reset-password`, `reset-mfa`, `unlock`, `forget-devices` | admin | 200 |
 | `POST /api/devices/{id}/rollback` | operador, admin | 403 sin permiso |
 | `POST /api/devices/{id}/sot/refresh` | admin | 403 sin permiso |
 
-Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequired`. Base no
+Todos los roles usan MFA. `GET /api/auth/me` informa `mfaOff` mientras esté apagado. Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequired`. Base no
 disponible: 503, nunca se deja pasar. Con sesión activa, el operador de las acciones es el de la
 sesión.
 

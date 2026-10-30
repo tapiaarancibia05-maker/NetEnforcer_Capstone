@@ -35,6 +35,7 @@ class FakeStore:
         self.devices: dict[str, dict[str, Any]] = {}
         self.events: list[tuple[str, str]] = []
         self.down = False
+        self.switch: dict[str, Any] | None = None
 
     def _check(self) -> None:
         if self.down:
@@ -82,6 +83,17 @@ class FakeStore:
         return sum(
             u["role"] == "admin" and u["active"] and n != excluding for n, u in self.users.items()
         )
+
+    def get_mfa_switch(self) -> dict[str, Any] | None:
+        return self.switch
+
+    def set_mfa_switch(self, required: bool, by: Any, reason: Any, reactivate_at: Any) -> None:
+        self.switch = {
+            "mfa_required": required,
+            "disabled_by": by,
+            "reason": reason,
+            "reactivate_at": reactivate_at,
+        }
 
     def add_session(self, token_hash: str, username: str, expires_at: Any) -> None:
         self.sessions[token_hash] = {
@@ -207,9 +219,10 @@ def test_clave_incorrecta_no_revela_si_existe(store: FakeStore, client: TestClie
     assert existe.json() == no_existe.json()
 
 
-def test_lector_entra_sin_mfa_y_ve_pero_no_actua(store: FakeStore, client: TestClient) -> None:
+def test_lector_usa_mfa_y_ve_pero_no_actua(store: FakeStore, client: TestClient) -> None:
     _add(store, "lector1", "lector")
-    assert _login(client, "lector1").status_code == 200
+    assert _login(client, "lector1").json()["mfaRequired"] is True
+    _enter(client, store, "lector1")
     assert client.get("/api/auth/me").json()["permissions"] == ["ver"]
     assert client.get("/api/sot").status_code == 200
     assert client.get("/api/users").status_code == 403
@@ -280,7 +293,8 @@ def test_dispositivo_recordado_por_usuario(store: FakeStore, client: TestClient)
 
 def test_clave_temporal_obliga_a_cambiarla(store: FakeStore, client: TestClient) -> None:
     _add(store, "lector1", "lector", must_change=True)
-    assert _login(client, "lector1").json()["mustChangePassword"] is True
+    _login(client, "lector1")
+    assert _login(client, "lector1", otp=_code(store, "lector1")).json()["mustChangePassword"]
     assert client.get("/api/devices").json()["passwordChangeRequired"] is True
     change = "/api/auth/password"
     assert (
@@ -369,13 +383,62 @@ def test_logout_cierra_la_sesion_y_vence_por_inactividad(
     store: FakeStore, client: TestClient
 ) -> None:
     _add(store, "lector1", "lector")
-    _login(client, "lector1")
+    _enter(client, store, "lector1")
     assert client.post("/api/auth/ping", headers=HEADERS).status_code == 204
     next(iter(store.sessions.values()))["last_activity_at"] = _now() - timedelta(hours=1)
     assert client.get("/api/auth/me").status_code == 401
-    _login(client, "lector1")
+    assert _login(client, "lector1", otp=_code(store, "lector1", 1)).status_code == 200
     assert client.post("/api/auth/logout", headers=HEADERS).status_code == 204
     assert not store.sessions
+
+
+def test_refresco_automatico_no_cuenta_como_actividad(store: FakeStore, client: TestClient) -> None:
+    _add(store, "lector1", "lector")
+    _enter(client, store, "lector1")
+    session = next(iter(store.sessions.values()))
+    antes = _now() - timedelta(minutes=5)
+    session["last_activity_at"] = antes
+    assert client.get("/api/sot").status_code == 200
+    assert session["last_activity_at"] == antes
+    assert client.post("/api/auth/ping", headers=HEADERS).status_code == 204
+    assert session["last_activity_at"] > antes
+
+
+def test_interruptor_mfa_con_resguardos(store: FakeStore, client: TestClient) -> None:
+    _add(store, "ana", "admin")
+    _add(store, "lector1", "lector")
+    _enter(client, store, "ana")
+    url = "/api/auth/mfa-switch"
+    corto = {"enabled": False, "reason": "corto", "otp": _code(store, "ana", 1)}
+    assert client.post(url, json=corto, headers=HEADERS).status_code == 400
+    malo = {"enabled": False, "reason": "todos registran su app", "otp": "000000"}
+    assert client.post(url, json=malo, headers=HEADERS).status_code == 400
+    assert store.switch is None
+    ok = {"enabled": False, "reason": "todos registran su app", "otp": _code(store, "ana", 1)}
+    apagado = client.post(url, json=ok, headers=HEADERS).json()["mfaOff"]
+    assert apagado["disabledBy"] == "ana" and apagado["reason"] == ok["reason"]
+    assert client.post(url, json=ok, headers=HEADERS).status_code == 400  # código ya usado
+    assert ("mfa_desactivado", "ana") in store.events
+    assert client.get("/api/auth/me").json()["mfaOff"]["disabledBy"] == "ana"
+    otro = TestClient(api_module.app)
+    assert _login(otro, "lector1").status_code == 200
+    assert otro.post(url, json=ok, headers=HEADERS).status_code == 403
+    store.switch["reactivate_at"] = _now() - timedelta(seconds=1)  # type: ignore[index]
+    nuevo = TestClient(api_module.app)
+    assert _login(nuevo, "ana").json()["mfaRequired"] is True
+    assert store.switch["mfa_required"] is True  # type: ignore[index]
+    assert ("mfa_reactivado", "ana") in store.events
+    store.set_mfa_switch(False, "ana", "motivo de prueba", _now() + timedelta(hours=1))
+    assert client.post(url, json={"enabled": True}, headers=HEADERS).status_code == 200
+    assert store.switch["mfa_required"] is True  # type: ignore[index]
+
+
+def test_interruptor_exige_mfa_registrado(store: FakeStore, client: TestClient) -> None:
+    _add(store, "ana", "admin")
+    store.set_mfa_switch(False, "otro", "motivo de prueba", _now() + timedelta(hours=1))
+    assert _login(client, "ana").status_code == 200
+    body = {"enabled": False, "reason": "motivo de prueba", "otp": "123456"}
+    assert client.post("/api/auth/mfa-switch", json=body, headers=HEADERS).status_code == 400
 
 
 def test_cuenta_deshabilitada_no_entra(store: FakeStore, client: TestClient) -> None:
@@ -386,7 +449,7 @@ def test_cuenta_deshabilitada_no_entra(store: FakeStore, client: TestClient) -> 
 
 def test_base_caida_no_deja_pasar(store: FakeStore, client: TestClient) -> None:
     _add(store, "lector1", "lector")
-    _login(client, "lector1")
+    _enter(client, store, "lector1")
     store.down = True
     assert client.get("/api/devices").status_code == 503
     assert _login(client, "lector1").status_code == 503
@@ -517,6 +580,8 @@ def test_store_usa_parametros_y_rechaza_campos_ajenos(monkeypatch: pytest.Monkey
     store.create_user("u", "U", "lector", "hash")
     store.update_user("u", active=False)
     store.delete_user("u")
+    assert store.get_mfa_switch()
+    store.set_mfa_switch(True, None, None, None)
     store.add_session("h", "u", _now())
     store.touch_session("h")
     store.delete_session("h")

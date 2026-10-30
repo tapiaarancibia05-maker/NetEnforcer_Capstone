@@ -54,6 +54,16 @@ CREATE TABLE IF NOT EXISTS auth_events (
 CREATE INDEX IF NOT EXISTS idx_auth_events_created ON auth_events (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_auth_events_user ON auth_events (username, created_at DESC);
 
+-- Interruptor del MFA al ingresar: sin fila, el MFA es obligatorio.
+CREATE TABLE IF NOT EXISTS auth_settings (
+    id            INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    mfa_required  BOOLEAN NOT NULL DEFAULT TRUE,
+    disabled_by   TEXT,
+    reason        TEXT,
+    reactivate_at TIMESTAMPTZ,
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Solicitud de actualización de SoT: el operador la crea y un admin la resuelve con MFA.
 CREATE TABLE IF NOT EXISTS sot_update_requests (
     id            BIGSERIAL PRIMARY KEY,

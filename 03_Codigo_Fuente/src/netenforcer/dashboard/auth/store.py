@@ -86,6 +86,21 @@ class AuthStore:
         )
         return int(rows[0]["n"])
 
+    def get_mfa_switch(self) -> dict[str, Any] | None:
+        rows = self._run("SELECT * FROM auth_settings WHERE id = 1")
+        return rows[0] if rows else None
+
+    def set_mfa_switch(
+        self, required: bool, disabled_by: str | None, reason: str | None, reactivate_at: Any
+    ) -> None:
+        self._run(
+            "INSERT INTO auth_settings (id, mfa_required, disabled_by, reason, reactivate_at) "
+            "VALUES (1, %s, %s, %s, %s) ON CONFLICT (id) DO UPDATE SET "
+            "mfa_required = EXCLUDED.mfa_required, disabled_by = EXCLUDED.disabled_by, "
+            "reason = EXCLUDED.reason, reactivate_at = EXCLUDED.reactivate_at, updated_at = now()",
+            (required, disabled_by, reason, reactivate_at),
+        )
+
     def add_session(self, token_hash: str, username: str, expires_at: Any) -> None:
         self._run(
             "INSERT INTO auth_sessions (token_hash, username, expires_at) VALUES (%s, %s, %s)",
