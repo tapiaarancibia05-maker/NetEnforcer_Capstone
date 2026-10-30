@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import datetime
@@ -1632,21 +1633,37 @@ def tarea_cierre_nota(t: Tarea, sesion: Sesion) -> dict[str, Any]:
 
 def catalogo_drift() -> list[dict[str, Any]]:
     return [
-        {k: e.get(k, "") for k in ("id", "equipo", "tipo", "titulo", "esperado", "referencia")}
+        {
+            **{
+                k: e.get(k, "")
+                for k in ("id", "equipo", "tipo", "titulo", "esperado", "referencia")
+            },
+            "noc": drift.puede_noc(e),
+        }
         for e in drift.cargar()
     ]
 
 
-def plan_drift(sesion: Sesion, ids: list[str], forzar: bool, pausar: bool) -> Plan:
-    if sesion.ctx.es_prd:
-        raise GuardaError("Las pruebas de drift solo corren en QA.")
+def plan_drift(
+    sesion: Sesion, ids: list[str], forzar: bool, pausar: bool, noc: bool = False
+) -> Plan:
+    entorno = sesion.entorno
     sesion.requiere_aws()
     if preauditoria.estado_ec2(sesion.ctx) != "running":
-        raise GuardaError("Se necesita la EC2 de QA encendida (el NOC y el pipeline viven ahí).")
+        raise GuardaError(
+            f"Se necesita la EC2 de {entorno} encendida (el NOC y el pipeline viven ahí)."
+        )
     catalogo = drift.cargar()
     elegidos = [e for e in catalogo if e["id"] in set(ids)]
     if not elegidos:
         raise GuardaError("Elige al menos un escenario del catálogo.")
+    if noc:
+        sin_noc = [e["id"] for e in elegidos if not drift.puede_noc(e)]
+        if sin_noc:
+            raise GuardaError(
+                "El Rollback del NOC aún no restaura: " + ", ".join(sin_noc) + ". Quítalos o "
+                "desmarca «Dejar para el NOC» (pedido a R2 en su Mensaje 25)."
+            )
     hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
     cliente = _cliente_meraki() if hay_meraki else None
     resumen = [
@@ -1654,10 +1671,18 @@ def plan_drift(sesion: Sesion, ids: list[str], forzar: bool, pausar: bool) -> Pl
     ]
     resumen.append(
         f"Modo: {'pipeline forzado (segundos)' if forzar else 'cron (métrica real, hasta 5 min)'}"
-        + (" · pausa para mirar el NOC antes de revertir" if pausar else "")
+        + (" · pausa para mirar el NOC antes de revertir" if pausar and not noc else "")
     )
+    if noc:
+        resumen.append(
+            "Dejar para el NOC: tras la detección, aplica Rollback desde el NOC. La consola espera "
+            f"hasta {drift.LIMITE_NOC_S // 60} min a ver «sync»; si no llega, queda en Pendientes "
+            "con su reversión (no revierte sola)."
+        )
     if hay_meraki:
         resumen.append("Incluye Meraki: el sitio real (no tiene QA).")
+    if entorno == "PRD":
+        resumen.append("PRD: el lab canónico. Solo con acuerdo del equipo (p. ej. el video).")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         ctx = sesion.ctx
@@ -1665,13 +1690,22 @@ def plan_drift(sesion: Sesion, ids: list[str], forzar: bool, pausar: bool) -> Pl
             t.paso(e["id"], f"{e['id']} · {e['titulo']}", "pendiente")
 
         def ssm(script: str, intentos: int) -> tuple[str, str, str]:
-            return preauditoria.ssm_ejecutar(ctx, script, intentos, "R4 prueba de drift QA")
+            return preauditoria.ssm_ejecutar(ctx, script, intentos, f"R4 prueba de drift {entorno}")
 
         resultados = []
         for e in elegidos:
             t.paso(e["id"], f"{e['id']} · {e['titulo']}", "corriendo", "inyectando…")
 
             def pausa(r: drift.Resultado, e: dict[str, Any] = e) -> None:
+                if noc and r.obtenido == "drift":
+                    t.paso(
+                        e["id"],
+                        "",
+                        "corriendo",
+                        f"NOC: drift en {r.deteccion_s} s. Aplica Rollback a {e['equipo']} en el "
+                        "NOC; la consola espera a ver «sync».",
+                    )
+                    return
                 t.paso(e["id"], "", "corriendo", f"NOC: {r.obtenido or '—'} en {r.deteccion_s} s")
                 if pausar:
                     t.pausa(
@@ -1682,39 +1716,145 @@ def plan_drift(sesion: Sesion, ids: list[str], forzar: bool, pausar: bool) -> Pl
             if e["tipo"] == "meraki":
                 assert cliente is not None
                 r = drift.correr_meraki(
-                    e, cliente, sesion.config["meraki"]["red_id"], ssm, pausa, forzar
+                    e,
+                    cliente,
+                    sesion.config["meraki"]["red_id"],
+                    ssm,
+                    pausa,
+                    forzar,
+                    noc=noc,
+                    entorno=entorno,
                 )
             else:
-                r = drift.correr_lab(e, ssm, pausa, forzar)
+                r = drift.correr_lab(e, ssm, pausa, forzar, noc=noc, entorno=entorno)
             ok = r.veredicto.startswith("OK") and r.restaurado
             t.paso(
                 e["id"],
                 "",
-                "ok" if ok else "falla",
+                "ok" if ok else "aviso" if r.pendiente else "falla",
                 f"{r.veredicto} · detección {r.deteccion_s} s · restaurado "
-                f"{'sí' if r.restaurado else 'NO'} ({r.restauracion_s} s)"
+                f"{'sí' if r.restaurado else 'NO'} ({r.restauracion_s} s"
+                + (f", por {r.resuelto_por}" if r.resuelto_por else "")
+                + ")"
+                + (" · queda en Pendientes" if r.pendiente else "")
                 + (f" · {r.error}" if r.error else ""),
             )
             resultados.append(r)
             registrar(f"drift {e['id']}: {r.veredicto} (web)", ctx, r.carpeta)
-        carpeta = drift.guardar(resultados, "pipeline forzado" if forzar else "cron (5 min)")
+        modo = ("pipeline forzado" if forzar else "cron (5 min)") + (
+            " · resuelto desde el NOC" if noc else ""
+        )
+        carpeta = drift.guardar(resultados, modo, entorno=entorno)
         return {
             "metricas": drift.metricas(resultados),
             "escenarios": [{**asdict(r), "veredicto": r.veredicto} for r in resultados],
             "carpeta": carpeta.name,
-            "sin_restaurar": [r.id for r in resultados if not r.restaurado],
+            "sin_restaurar": [r.id for r in resultados if not r.restaurado and not r.pendiente],
+            "pendientes": [r.id for r in resultados if r.pendiente],
         }
 
     return Plan(
         "drift",
-        f"Inyectar {len(elegidos)} escenarios de drift en QA",
+        f"Inyectar {len(elegidos)} escenarios de drift en {entorno}",
         Riesgo.COMPARTIDO,
-        sesion.entorno,
+        entorno,
         resumen,
-        "Automática al final de cada escenario; en la EC2 queda "
-        "/root/drift/<id>-<fecha>/revertir.sh.",
+        (
+            "Desde el NOC (botón Rollback). Si no se aplica, queda en Pendientes con su "
+            "reversión: /root/drift/<id>-<fecha>/revertir.sh o el PUT Meraki guardado en disco."
+            if noc
+            else "Automática al final de cada escenario; en la EC2 queda "
+            "/root/drift/<id>-<fecha>/revertir.sh."
+        ),
         ejecutar_plan,
         datos={"escenarios": len(elegidos)},
+    )
+
+
+def pendientes_drift(sesion: Sesion) -> list[dict[str, Any]]:
+    """Drift dejados abiertos para el NOC que aún no se cierran."""
+    return drift.listar_pendientes()
+
+
+def _pendiente(sesion: Sesion, archivo: str) -> dict[str, Any]:
+    p = next((x for x in drift.listar_pendientes() if x["archivo"] == archivo), None)
+    if p is None:
+        raise GuardaError("Ese pendiente ya no existe (quizá se cerró).")
+    if p["entorno"] != sesion.entorno:
+        raise GuardaError(f"Ese pendiente es de {p['entorno']}: cambia de entorno para tratarlo.")
+    return p
+
+
+def tarea_drift_verificar(t: Tarea, sesion: Sesion, archivo: str) -> dict[str, Any]:
+    """Lee el estado del equipo en el NOC; si está en `sync`, cierra el pendiente."""
+    p = _pendiente(sesion, archivo)
+    _exigir_ec2_encendida(sesion)
+    t.paso("noc", f"Estado de {p['equipo']} en el NOC", "corriendo")
+    _, salida, _ = preauditoria.ssm_ejecutar(
+        sesion.ctx,
+        drift.script_esperar(p["equipo"], "sync", 0, False, 0),
+        30,
+        f"R4 verificar drift {sesion.entorno}",
+    )
+    estado = drift.leer_salida(salida)[0].get("ESTADO", "sin respuesta")
+    if estado == "sync":
+        drift.cerrar_pendiente(archivo, "NOC")
+        registrar(f"drift {p['id']}: resuelto por el NOC (web)", sesion.ctx, archivo)
+        t.paso(
+            "noc", f"Estado de {p['equipo']} en el NOC", "ok", "sync: cerrado (lo resolvió el NOC)"
+        )
+    else:
+        t.paso("noc", f"Estado de {p['equipo']} en el NOC", "aviso", f"{estado}: sigue abierto")
+    return {"estado": estado, "cerrado": estado == "sync"}
+
+
+def plan_drift_revertir(sesion: Sesion, archivo: str) -> Plan:
+    """Revierte desde la consola un drift que quedó abierto (si el Rollback del NOC no sirvió)."""
+    p = _pendiente(sesion, archivo)
+    _exigir_ec2_encendida(sesion)
+    rev = p["reversion"]
+    es_meraki = p["tipo"] == "meraki"
+    cliente = _cliente_meraki() if es_meraki else None
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        t.paso("revertir", f"Revertir {p['id']} en {p['equipo']}", "corriendo")
+
+        def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+            return preauditoria.ssm_ejecutar(
+                sesion.ctx, script, intentos, f"R4 revertir drift {sesion.entorno}"
+            )
+
+        if es_meraki:
+            assert cliente is not None
+            t0 = time.time()
+            cliente.put(rev["ruta"], rev["cuerpo"])
+            _, salida, _ = ssm(drift.script_esperar("meraki", "sync", t0, True, 720), 60)
+        else:
+            _, salida, _ = ssm(drift.script_revertir(rev["carpeta"], p["equipo"], True), 60)
+        estado = drift.leer_salida(salida)[0].get("ESTADO", "sin respuesta")
+        if estado != "sync":
+            t.paso("revertir", f"Revertir {p['id']} en {p['equipo']}", "falla", estado)
+            raise RuntimeError(f"Tras revertir, el NOC muestra «{estado}»: revisa a mano.")
+        drift.cerrar_pendiente(archivo, "consola")
+        registrar(f"drift {p['id']}: revertido desde la consola (web)", sesion.ctx, archivo)
+        t.paso("revertir", f"Revertir {p['id']} en {p['equipo']}", "ok", "sync")
+        return {"estado": estado}
+
+    return Plan(
+        "drift_revertir",
+        f"Revertir desde la consola el drift abierto {p['id']} ({sesion.entorno})",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        [
+            f"{p['id']} · {p['equipo']} · {p['titulo']} (abierto desde {p['creado']})",
+            (
+                f"PUT {rev['ruta']} con el estado previo guardado en disco."
+                if es_meraki
+                else f"bash {rev['carpeta']}/revertir.sh en la EC2 y pipeline forzado."
+            ),
+        ],
+        "Vuelve al estado previo a la inyección; para repetir la prueba, inyéctalo de nuevo.",
+        ejecutar_plan,
     )
 
 
@@ -1826,6 +1966,63 @@ def plan_ciclo_demo(sesion: Sesion, minutos: int) -> Plan:
             "Mientras dure, la métrica de detección no es la del ciclo real de 5 min.",
         ],
         f"Automática a los {minutos} min, aunque la consola se cierre; o el botón «Volver al ciclo "
+        "normal».",
+        ejecutar_plan,
+        datos={"minutos": minutos},
+    )
+
+
+def plan_preparar_grabacion(sesion: Sesion, minutos: int) -> Plan:
+    """Deja el ambiente listo para grabar el video: limpio (0 drift) y con el motor apurado."""
+    if minutos not in ciclo.MINUTOS_PERMITIDOS:
+        raise GuardaError(
+            f"Plazo no permitido: usa {', '.join(map(str, ciclo.MINUTOS_PERMITIDOS))}."
+        )
+    abiertos = [p["id"] for p in drift.listar_pendientes() if p["entorno"] == sesion.entorno]
+    if abiertos:
+        raise GuardaError(
+            "Hay drift abiertos en Pendientes (" + ", ".join(abiertos) + "): resuélvelos antes "
+            "de grabar."
+        )
+    _exigir_ec2_encendida(sesion)
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        datos = _ciclo_ssm(t, sesion, "limpio", "Ambiente limpio", ciclo.script_pipeline_ahora())
+        drift_hosts = datos.get("drift", [])
+        if drift_hosts:
+            t.paso("limpio", "Ambiente limpio", "falla", "drift: " + ", ".join(drift_hosts))
+            raise RuntimeError(
+                "El NOC ya muestra drift en " + ", ".join(drift_hosts) + ": no se activa el modo "
+                "demo. Resuélvelo y vuelve a preparar."
+            )
+        t.paso(
+            "limpio",
+            "Ambiente limpio",
+            "ok",
+            f"0 drift · {datos.get('equipos', '?')} equipos · "
+            f"pipeline {datos.get('segundos', '?')} s",
+        )
+        demo = _ciclo_ssm(t, sesion, "demo", "Motor apurado", ciclo.script_demo_activar(minutos))
+        if not demo.get("demo"):
+            t.paso("demo", "Motor apurado", "falla", "el cron no quedó en modo demo")
+            raise RuntimeError("El modo demo no quedó activo: revisa el cron en la EC2.")
+        t.paso("demo", "Motor apurado", "ok", _detalle_ciclo(demo))
+        registrar(f"preparar grabación {minutos} min (web)", sesion.ctx, demo.get("vuelve", ""))
+        return {"equipos": datos.get("equipos"), "vuelve": demo.get("vuelve"), "minutos": minutos}
+
+    return Plan(
+        "preparar_grabacion",
+        f"Preparar la grabación del video en {sesion.entorno} ({minutos} min)",
+        Riesgo.COMPARTIDO,
+        sesion.entorno,
+        [
+            "Revisa que no queden drift abiertos en Pendientes.",
+            "Corre el pipeline ahora y exige 0 drift en el NOC (si hay, se detiene).",
+            f"Activa el modo demo: pipeline cada 1 min por {minutos} min, con vuelta automática.",
+            "Durante la grabación, inyecta con «Dejar para el NOC»: la detección se ve en segundos "
+            "(pipeline forzado) y el Rollback del NOC vuelve a correr el pipeline.",
+        ],
+        f"Automática a los {minutos} min (el cron vuelve a */5), o el botón «Volver al ciclo "
         "normal».",
         ejecutar_plan,
         datos={"minutos": minutos},
