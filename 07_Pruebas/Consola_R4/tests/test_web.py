@@ -14,6 +14,7 @@ from consola_r4 import nucleo
 from consola_r4.nucleo import GuardaError, Riesgo
 from web import acciones, seguridad, tareas
 from web.seguridad import Confirmaciones, Plan
+from web.tareas import Tarea
 from web.servidor import crear_app
 
 PUERTO = 8765
@@ -301,11 +302,73 @@ def test_ec2_prd_no_se_toca_desde_la_consola(monkeypatch):
         acciones.plan_ec2(sesion, "PRD", "apagar")
 
 
-def test_drift_no_corre_en_prd():
+def _sesion_drift(monkeypatch, entorno: str) -> acciones.Sesion:
     sesion = acciones.Sesion(dict(CONFIG))
-    sesion.entorno = "PRD"
-    with pytest.raises(GuardaError, match="QA"):
-        acciones.plan_drift(sesion, ["QA-FW-01"], True, False)
+    sesion.entorno = entorno
+    monkeypatch.setattr(sesion, "requiere_aws", lambda: None)
+    monkeypatch.setattr(acciones.preauditoria, "estado_ec2", lambda ctx: "running")
+    return sesion
+
+
+def test_drift_en_prd_pide_escribir_prd(monkeypatch):
+    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "PRD"), ["QA-FW-01"], True, False)
+    assert plan.palabra == "PRD" and "PRD" in plan.titulo
+
+
+def test_drift_noc_rechaza_lo_que_el_rollback_no_restaura(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    with pytest.raises(GuardaError, match="QA-MRK-01"):
+        acciones.plan_drift(sesion, ["QA-FW-01", "QA-MRK-01"], True, False, noc=True)
+    plan = acciones.plan_drift(sesion, ["QA-FW-01"], True, False, noc=True)
+    assert any("Dejar para el NOC" in x for x in plan.resumen)
+
+
+def test_preparar_grabacion_rechaza_si_hay_pendientes(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "PRD")
+    monkeypatch.setattr(
+        acciones.drift, "listar_pendientes", lambda: [{"id": "QA-FW-01", "entorno": "PRD"}]
+    )
+    with pytest.raises(GuardaError, match="Pendientes"):
+        acciones.plan_preparar_grabacion(sesion, 30)
+
+
+def test_preparar_grabacion_no_apura_el_motor_si_hay_drift(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    monkeypatch.setattr(acciones.drift, "listar_pendientes", lambda: [])
+    llamados: list[str] = []
+
+    def ciclo_falso(t, s, clave, texto, script):
+        llamados.append(clave)
+        return {"drift": ["r1"], "equipos": 20} if clave == "limpio" else {"demo": True}
+
+    monkeypatch.setattr(acciones, "_ciclo_ssm", ciclo_falso)
+    plan = acciones.plan_preparar_grabacion(sesion, 30)
+    with pytest.raises(RuntimeError, match="r1"):
+        plan.ejecutar(Tarea("t", "t"))
+    assert llamados == ["limpio"]  # el modo demo no se activó
+
+
+def test_preparar_grabacion_limpio_activa_el_modo_demo(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    monkeypatch.setattr(acciones.drift, "listar_pendientes", lambda: [])
+    monkeypatch.setattr(acciones, "registrar", lambda *a, **k: None)
+    monkeypatch.setattr(
+        acciones,
+        "_ciclo_ssm",
+        lambda t, s, clave, texto, script: (
+            {"drift": [], "equipos": 20, "segundos": 9}
+            if clave == "limpio"
+            else {"demo": True, "vuelve": "17:30"}
+        ),
+    )
+    plan = acciones.plan_preparar_grabacion(sesion, 15)
+    assert plan.palabra == "CONFIRMO"
+    assert plan.ejecutar(Tarea("t", "t")) == {"equipos": 20, "vuelve": "17:30", "minutos": 15}
+
+
+def test_catalogo_marca_lo_que_resuelve_el_noc():
+    filas = {f["id"]: f for f in acciones.catalogo_drift()}
+    assert filas["QA-FW-01"]["noc"] and not filas["QA-MRK-01"]["noc"]
 
 
 # ------------------------------------------------------------------ página

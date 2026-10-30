@@ -169,6 +169,10 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
     def api_diff(ruta: str) -> dict[str, str]:
         return {"ruta": ruta, "diff": acciones.diff_archivo(ruta)}
 
+    @app.get("/api/drift/pendientes")
+    def api_pendientes() -> list[dict[str, Any]]:
+        return acciones.pendientes_drift(sesion)
+
     @app.get("/api/drift/catalogo")
     def api_catalogo() -> list[dict[str, Any]]:
         return acciones.catalogo_drift()
@@ -235,6 +239,10 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             "Ciclo del pipeline: estado",
             lambda t, d: acciones.tarea_ciclo_estado(t, sesion),
         ),
+        "drift_verificar": (
+            "Drift abierto: ¿lo resolvió el NOC?",
+            lambda t, d: acciones.tarea_drift_verificar(t, sesion, _cuerpo(d, "archivo", str)),
+        ),
     }
 
     @app.post("/api/tareas/{nombre}")
@@ -296,11 +304,21 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             sesion, _cuerpo(d, "numero", int), bool(d.get("revisados"))
         ),
         "drift": lambda d: acciones.plan_drift(
-            sesion, _cuerpo(d, "ids", list), bool(d.get("forzar", True)), bool(d.get("pausar"))
+            sesion,
+            _cuerpo(d, "ids", list),
+            bool(d.get("forzar", True)),
+            bool(d.get("pausar")),
+            bool(d.get("noc")),
+        ),
+        "drift_revertir": lambda d: acciones.plan_drift_revertir(
+            sesion, _cuerpo(d, "archivo", str)
         ),
         "pipeline_ahora": lambda d: acciones.plan_pipeline_ahora(sesion),
         "ciclo_demo": lambda d: acciones.plan_ciclo_demo(sesion, _cuerpo(d, "minutos", int, 30)),
         "ciclo_volver": lambda d: acciones.plan_ciclo_volver(sesion),
+        "preparar_grabacion": lambda d: acciones.plan_preparar_grabacion(
+            sesion, _cuerpo(d, "minutos", int, 30)
+        ),
     }
 
     @app.post("/api/planes/ejecutar")

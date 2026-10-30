@@ -8,8 +8,12 @@ detección (desde la inyección hasta que el NOC lo muestra) y el de restauraci�
 - Lab (frr, iptables, l2): todo corre en la EC2 de QA por SSM. Antes de inyectar se deja
   `/root/drift/<id>-<fecha>/revertir.sh`, para revertir aunque la consola se cierre.
 - Meraki: la inyección y la reversión van por la Dashboard API desde el PC (sitio real, sin QA);
-  la espera del NOC, por SSM.
-- Solo QA: la consola no corre drift en PRD.
+  la espera del NOC, por SSM. Antes de cada PUT, el estado previo queda en disco
+  (`drift_resultados/meraki_antes/`), para revertir aunque la consola se corte.
+- Modo NOC (para el video): el drift queda abierto y se resuelve con el botón Rollback del NOC;
+  la consola espera a ver `sync`. Si no llega, el escenario queda en `pendientes/` con su
+  reversión, sin revertir solo (la alerta por drift abierto la decide R3).
+- QA y PRD: en PRD la acción pide escribir «PRD».
 """
 
 from __future__ import annotations
@@ -30,10 +34,17 @@ from consola_r4.nucleo import RAIZ
 
 CATALOGO = RAIZ / "07_Pruebas" / "Casos_Prueba" / "drift_qa.yaml"
 RESULTADOS = RAIZ / "Local_NoGit" / "R4" / "drift_resultados"
+PENDIENTES = RESULTADOS / "pendientes"
+MERAKI_ANTES = RESULTADOS / "meraki_antes"
 X = "clab-netenforcer-dev"
 ULTIMA_CORRIDA = "/var/lib/netenforcer/pipeline/last_run.json"
 API_NOC = "http://127.0.0.1:8000/api/devices"
 TIPOS = ("frr", "iptables", "l2", "meraki")
+# Lo que restaura hoy el botón Rollback del NOC (remediacion/rollback.py): FRR, iptables y
+# puertos de switch Meraki. El resto (L2, Meraki L3/L7/VLAN) lo pidió R4 a R2 (Mensaje 25).
+TIPOS_NOC = ("frr", "iptables")
+MUTACIONES_NOC = ("puerto_habilitar",)
+LIMITE_NOC_S = 900
 
 Ssm = Callable[[str, int], tuple[str, str, str]]  # (script, intentos) → (estado, salida, errores)
 
@@ -54,11 +65,15 @@ class Resultado:
     diff: list[str] = field(default_factory=list)
     carpeta: str = ""
     error: str = ""
+    resuelto_por: str = ""  # "consola" (reversión automática) o "NOC" (botón Rollback)
+    pendiente: str = ""  # archivo en pendientes/ si el drift quedó abierto
 
     @property
     def veredicto(self) -> str:
         if self.error and not self.obtenido:
             return "ERROR"
+        if self.pendiente:
+            return "PENDIENTE (abierto)"
         if self.restauracion_s is not None and not self.restaurado:
             return "NO RESTAURADO"
         if self.esperado == "drift":
@@ -88,6 +103,13 @@ def cargar(ruta: Path = CATALOGO) -> list[dict[str, Any]]:
     return escenarios
 
 
+def puede_noc(e: dict[str, Any]) -> bool:
+    """True si el botón Rollback del NOC sabe restaurar este escenario."""
+    if e["tipo"] == "meraki":
+        return e.get("mutacion") in MUTACIONES_NOC
+    return e["tipo"] in TIPOS_NOC and e["esperado"] == "drift"
+
+
 def _respaldo(e: dict[str, Any]) -> str:
     if e["tipo"] == "frr":
         return (
@@ -114,11 +136,16 @@ def _cuerpo_reversion(e: dict[str, Any]) -> str:
     return f"docker exec $C sh -c {shlex.quote(e['revertir'])}\n"
 
 
-def _espera(dispositivo: str, esperado: str, forzar: bool, limite: int, carpeta: str) -> str:
+def _espera(
+    dispositivo: str, esperado: str, forzar: bool, limite: int, carpeta: str, estricto: bool = False
+) -> str:
     """Corre el pipeline (o espera al cron) y consulta la API del NOC hasta ver el estado.
 
+    Con ``estricto``, también `sync` se espera hasta verlo (rollback desde el NOC); si no, basta
+    la primera corrida del pipeline tras T0 (la reversión de la consola ya es inmediata).
     Imprime ESTADO=, SEGUNDOS= (desde T0) y una línea DIFF: por cada línea agregada o quitada.
     """
+    basta_una = "False" if estricto else f'"{esperado}" == "sync"'
     pipeline = (
         "flock -w 900 /run/netenforcer-pipeline.lock /opt/netenforcer/netenforcer-pipeline-ec2.sh "
         f"> {carpeta}/pipeline-$$.log 2>&1 || true\n"
@@ -142,7 +169,7 @@ while True:
             d = leer(API + "/" + resolver())
         except Exception as exc:
             d = {{"status": "error-api", "diff": [], "detalle": str(exc)}}
-        if d["status"] == "{esperado}" or "{esperado}" == "sync":
+        if d["status"] == "{esperado}" or {basta_una}:
             break
     if time.time() - T0 > {limite}:
         break
@@ -193,6 +220,65 @@ def script_esperar(dispositivo: str, esperado: str, t0: float, forzar: bool, lim
     )
 
 
+def script_esperar_noc(dispositivo: str, limite: int = LIMITE_NOC_S) -> str:
+    """Espera, sin tocar nada, a que el NOC vuelva a `sync` tras el botón Rollback."""
+    return (
+        "set -eu\nD=/root/drift/noc; mkdir -p $D; chmod 700 $D\n"
+        "export T0=$(date +%s)\n" + _espera(dispositivo, "sync", False, limite, "$D", estricto=True)
+    )
+
+
+def _escribir_json(carpeta: Path, nombre: str, datos: dict[str, Any]) -> Path:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta = carpeta / nombre
+    ruta.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
+    return ruta
+
+
+def guardar_pendiente(
+    r: Resultado,
+    e: dict[str, Any],
+    entorno: str,
+    reversion: dict[str, Any],
+    base: Path = PENDIENTES,
+    ahora: datetime | None = None,
+) -> Path:
+    """Deja el drift abierto registrado con todo lo necesario para revertirlo después."""
+    ahora = ahora or datetime.now()
+    datos = {
+        "id": e["id"],
+        "equipo": e["equipo"],
+        "titulo": e["titulo"],
+        "tipo": e["tipo"],
+        "entorno": entorno,
+        "creado": ahora.isoformat(timespec="seconds"),
+        "deteccion_s": r.deteccion_s,
+        "reversion": reversion,
+    }
+    return _escribir_json(base, f"{ahora:%Y-%m-%d_%H%M%S}_{e['id']}.json", datos)
+
+
+def listar_pendientes(base: Path = PENDIENTES) -> list[dict[str, Any]]:
+    """Drift abiertos (los cerrados se mueven a pendientes/cerrados/)."""
+    if not base.is_dir():
+        return []
+    filas = []
+    for ruta in sorted(base.glob("*.json")):
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        filas.append({**datos, "archivo": ruta.name})
+    return filas
+
+
+def cerrar_pendiente(archivo: str, como: str, base: Path = PENDIENTES) -> Path:
+    """Marca el pendiente como resuelto (``NOC`` o ``consola``) y lo archiva."""
+    ruta = base / Path(archivo).name
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    datos["cerrado"] = {"como": como, "cuando": datetime.now().isoformat(timespec="seconds")}
+    destino = _escribir_json(base / "cerrados", ruta.name, datos)
+    ruta.unlink()
+    return destino
+
+
 def leer_salida(salida: str) -> tuple[dict[str, str], list[str]]:
     """Separa las líneas CLAVE=valor y las líneas DIFF: de la salida del script remoto."""
     datos: dict[str, str] = {}
@@ -222,7 +308,9 @@ def anotar_restauracion(r: Resultado, salida: str, errores: str = "") -> None:
     datos, _ = leer_salida(salida)
     r.restaurado = datos.get("ESTADO") == "sync"
     r.restauracion_s = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
-    if not r.restaurado:
+    if r.restaurado:
+        r.resuelto_por = "consola"
+    else:
         r.error = (r.error + " · reversión: " + (errores or salida).strip()[-200:]).strip(" ·")
 
 
@@ -295,23 +383,53 @@ MUTACIONES: dict[str, Callable[[Cliente, str], tuple[str, Any, Any]]] = {
 # --- Orquestación
 
 
+def esperar_noc(r: Resultado, dispositivo: str, ssm: Ssm, limite: int = LIMITE_NOC_S) -> bool:
+    """Espera el Rollback del NOC; True si el equipo volvió a `sync` dentro del plazo."""
+    try:
+        estado, salida, errores = ssm(script_esperar_noc(dispositivo, limite), limite // 3 + 30)
+    except Exception as exc:  # noqa: BLE001 — queda pendiente, no se revierte solo
+        r.error = (r.error + f" · espera del NOC: {exc}").strip(" ·")
+        return False
+    datos, _ = leer_salida(salida)
+    if datos.get("ESTADO") == "sync":
+        r.restaurado = True
+        r.restauracion_s = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
+        r.resuelto_por = "NOC"
+        return True
+    return False
+
+
 def correr_lab(
     e: dict[str, Any],
     ssm: Ssm,
     pausa: Callable[[Resultado], None] = lambda r: None,
     forzar: bool = True,
+    noc: bool = False,
+    entorno: str = "QA",
+    pendientes: Path = PENDIENTES,
 ) -> Resultado:
-    """Un escenario del lab. La reversión corre siempre que exista la carpeta de respaldo."""
+    """Un escenario del lab. La reversión corre siempre que exista la carpeta de respaldo.
+
+    Con ``noc``, tras la detección se espera el Rollback del NOC; si no llega, el drift queda
+    abierto en ``pendientes`` con su ``revertir.sh`` (no se revierte solo).
+    """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
     intentos = 60 if forzar else 300
+    dejar_al_noc = False
     try:
         estado, salida, errores = ssm(script_inyectar(e, forzar), intentos)
         anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
         pausa(r)
+        dejar_al_noc = noc and r.obtenido == "drift"
     except Exception as exc:  # noqa: BLE001 — se revierte igual
         r.error = str(exc)
     finally:
-        if r.carpeta:
+        if dejar_al_noc:
+            if not esperar_noc(r, e["equipo"], ssm):
+                r.pendiente = guardar_pendiente(
+                    r, e, entorno, {"carpeta": r.carpeta}, pendientes
+                ).name
+        elif r.carpeta:
             try:
                 estado, salida, errores = ssm(
                     script_revertir(r.carpeta, e["equipo"], forzar), intentos
@@ -330,12 +448,23 @@ def correr_meraki(
     pausa: Callable[[Resultado], None] = lambda r: None,
     forzar: bool = True,
     reloj: Callable[[], float] = time.time,
+    noc: bool = False,
+    entorno: str = "QA",
+    pendientes: Path = PENDIENTES,
+    respaldos: Path = MERAKI_ANTES,
 ) -> Resultado:
-    """Un escenario Meraki: PUT por API, espera del NOC por SSM y PUT de reversión."""
+    """Un escenario Meraki: PUT por API, espera del NOC por SSM y PUT de reversión.
+
+    El estado previo se escribe en disco antes del PUT. Con ``noc``, igual que en el lab:
+    se espera el Rollback del NOC y, si no llega, queda pendiente con el PUT de reversión.
+    """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
     intentos = 60 if forzar else 300
     ruta, nuevo, antes = MUTACIONES[e["mutacion"]](cliente, red)
     r.carpeta = f"API {ruta}"
+    reversion = {"metodo": "PUT", "ruta": ruta, "cuerpo": antes}
+    _escribir_json(respaldos, f"{datetime.now():%Y-%m-%d_%H%M%S}_{e['id']}.json", reversion)
+    dejar_al_noc = False
     try:
         t0 = reloj()
         cliente.put(ruta, nuevo)
@@ -344,18 +473,23 @@ def correr_meraki(
         )
         anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
         pausa(r)
+        dejar_al_noc = noc and r.obtenido == "drift"
     except Exception as exc:  # noqa: BLE001
         r.error = str(exc)
     finally:
-        try:
-            t0 = reloj()
-            cliente.put(ruta, antes)
-            estado, salida, errores = ssm(
-                script_esperar("meraki", "sync", t0, forzar, 720), intentos
-            )
-            anotar_restauracion(r, salida, errores if estado != "Success" else "")
-        except Exception as exc:  # noqa: BLE001
-            r.error = (r.error + f" · reversión falló: {exc}").strip(" ·")
+        if dejar_al_noc:
+            if not esperar_noc(r, "meraki", ssm):
+                r.pendiente = guardar_pendiente(r, e, entorno, reversion, pendientes).name
+        else:
+            try:
+                t0 = reloj()
+                cliente.put(ruta, antes)
+                estado, salida, errores = ssm(
+                    script_esperar("meraki", "sync", t0, forzar, 720), intentos
+                )
+                anotar_restauracion(r, salida, errores if estado != "Success" else "")
+            except Exception as exc:  # noqa: BLE001
+                r.error = (r.error + f" · reversión falló: {exc}").strip(" ·")
     return r
 
 
@@ -378,11 +512,15 @@ def metricas(resultados: list[Resultado]) -> dict[str, Any]:
 
 
 def guardar(
-    resultados: list[Resultado], modo: str, base: Path = RESULTADOS, ahora: datetime | None = None
+    resultados: list[Resultado],
+    modo: str,
+    base: Path = RESULTADOS,
+    ahora: datetime | None = None,
+    entorno: str = "QA",
 ) -> Path:
     """Deja resultados.json y resumen.md (tabla para el informe y la bitácora) fuera de Git."""
     ahora = ahora or datetime.now()
-    carpeta = base / f"{ahora:%Y-%m-%d_%H%M%S}_QA"
+    carpeta = base / f"{ahora:%Y-%m-%d_%H%M%S}_{entorno}"
     carpeta.mkdir(parents=True, exist_ok=True)
     m = metricas(resultados)
     filas = [{**asdict(r), "veredicto": r.veredicto} for r in resultados]
@@ -393,20 +531,22 @@ def guardar(
         encoding="utf-8",
     )
     tabla = [
-        f"# Pruebas de drift en QA — {ahora:%Y-%m-%d %H:%M}",
+        f"# Pruebas de drift en {entorno} — {ahora:%Y-%m-%d %H:%M}",
         "",
         f"Modo: {modo}. Detectados {m['detectados']} · falsos positivos {m['falsos_positivos']} · "
         f"restaurados {m['restaurados']} · detección promedio {m['deteccion_prom_s']} s "
         f"(máx. {m['deteccion_max_s']} s) · restauración promedio {m['restauracion_prom_s']} s.",
         "",
-        "| ID | Equipo | Esperado | Obtenido | Detección (s) | Restauración (s) | Veredicto |",
-        "|---|---|---|---|---|---|---|",
+        "| ID | Equipo | Esperado | Obtenido | Detección (s) | Restauración (s) | Resuelto por "
+        "| Veredicto |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in resultados:
         tabla.append(
             f"| {r.id} | {r.equipo} | {r.esperado} | {r.obtenido or '—'} | "
             f"{r.deteccion_s if r.deteccion_s is not None else '—'} | "
-            f"{r.restauracion_s if r.restauracion_s is not None else '—'} | {r.veredicto} |"
+            f"{r.restauracion_s if r.restauracion_s is not None else '—'} | "
+            f"{r.resuelto_por or '—'} | {r.veredicto} |"
         )
     (carpeta / "resumen.md").write_text("\n".join(tabla) + "\n", encoding="utf-8")
     return carpeta
