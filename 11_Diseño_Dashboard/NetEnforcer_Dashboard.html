@@ -799,6 +799,12 @@
     return Array.from(map.values());
   }
   const invById = id => inventory().find(d => d.id === id);
+  // Nombre visible del equipo. En Meraki es el nombre del Dashboard (p. ej. MX100_PRIMARIO), nunca
+  // el ID interno meraki-<serial>; el número de serie solo se muestra en "Detalle del equipo".
+  const devName = id => { const d = invById(id); return d ? d.label : id; };
+  const merakiSerial = d => d && /^meraki-/.test(d.id) && d.ip && d.ip.toLowerCase() === d.id.slice(7) ? d.ip.toUpperCase() : null;
+  const devAddr = d => merakiSerial(d) ? '—' : (d && d.ip) || '—';
+  const driftEventId = d => 'DRIFT-' + String(d.label || d.id).toUpperCase().replace(/[^A-Z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '');
 
   // Estado para KPI y gráficos (un solo criterio en todo el dashboard):
   //   drift   → el motor detectó diferencias con la SoT
@@ -839,7 +845,7 @@
     const acks = readAcks(), out = [];
     inventory().filter(d => d.status === 'drift').forEach(d => {
       const at = attribOf(d.id), lines = diffLinesOf(d.id), c = lines ? diffCounts(lines) : null;
-      out.push({ id:'DRIFT-' + d.id.toUpperCase(), ts:parseTs(d.lastCheck) || new Date(0), raw:d.lastCheck, device:d.id, kind:'config', sev:(live.details[d.id] && live.details[d.id].sev) || 'critico',
+      out.push({ id:driftEventId(d), ts:parseTs(d.lastCheck) || new Date(0), raw:d.lastCheck, device:d.id, kind:'config', sev:(live.details[d.id] && live.details[d.id].sev) || 'critico',
         msg: c ? `Configuración distinta al Source of Truth (+${c.a} / −${c.r} líneas)` : 'Configuración distinta al Source of Truth',
         via: at ? `Syslog + RADIUS (confianza ${at.confidence})` : 'Extract vs Source of Truth',
         author: at && at.user ? at.user : null,
@@ -1131,14 +1137,14 @@
     const seen = d.lastCheck, snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
     let operator = ''; try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {}
     const f = { operator, reason:'', confirm:'', error:null, done:null };
-    const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm.trim() === id;
+    const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm.trim() === d.label;
 
     async function run(paint){
       modal.busy = true; f.error = null; paint();
       try {
         try { localStorage.setItem(OPERATOR_KEY, f.operator.trim()); } catch (e) {}
         f.done = await postJSON('/api/devices/' + encodeURIComponent(id) + cfg.path, {
-          trigger:'manual', confirm:f.confirm.trim(), operator:f.operator.trim(), reason:f.reason.trim(),
+          trigger:'manual', confirm:id, operator:f.operator.trim(), reason:f.reason.trim(),
           expectedLastCheck:seen, ...snap.payload });
         ackDevice(d);
         liveEvents.unshift({ id:'LIVE-' + String(evSeq++).padStart(4, '0'), ts:new Date(), device:id, kind:'op', sev:'medio', level:'warn',
@@ -1178,7 +1184,7 @@
         el('div', {class:'field'}, [el('label', {for:'ac-why'}, ['Nota']),
           input('reason', {tag:'textarea', id:'ac-why', placeholder:'Ej.: CHG-051 · cambio no autorizado en la descripción de eth1'}),
           el('span', {class:'hint'}, ['Queda en el registro histórico de acciones. Mínimo 10 caracteres.'])]),
-        el('div', {class:'field'}, [el('label', {for:'ac-ok'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [id])]),
+        el('div', {class:'field'}, [el('label', {for:'ac-ok'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [d.label])]),
           input('confirm', {id:'ac-ok', class:'mono', autocomplete:'off', spellcheck:'false'})]),
         f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, [`No se aplicó: `]), f.error]) : null,
       ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
@@ -1224,7 +1230,7 @@
         el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [el('b', {}, [moved ? 'SoT actualizada. ' : 'Ya estaba en la última versión. ']),
           moved ? `${shortCommit(prev.commit)} → ${shortCommit(cur.commit)}: ${cur.message || ''}` : sotLabel(cur)])]),
         el('div', {}, [el('div', {class:'modal-sub'}, ['Resultado de la comparación']),
-          el('ul', {class:'chg-list'}, [el('li', {}, [el('span', {class:'mono'}, [d.id]), statusPill(r.before), '→', statusPill(r.after)])])]),
+          el('ul', {class:'chg-list'}, [el('li', {}, [el('span', {class:'mono'}, [d.label]), statusPill(r.before), '→', statusPill(r.after)])])]),
       ]; },
       event:r => r.status === 'applied' ? `SoT actualizada ${shortCommit((r.previous || {}).commit)} → ${shortCommit((r.current || {}).commit)}` : 'SoT revisada: ya estaba en la última versión',
     });
@@ -1361,13 +1367,16 @@
   }
   function typeChart(t){
     const devs = inventory().filter(t.match), c = opCounts(devs);
-    // Drift y Conformes siempre visibles; el resto solo si hay equipos en ese estado.
-    const segs = [
-      { label:'Con drift', color:'--chart-drift', value:c.drift, keep:true },
-      { label:'Conformes', color:'--chart-ok', value:c.sync, keep:true },
-      { label:t.id === 'ap' ? 'En línea (sin SoT)' : 'En línea sin SoT', color:'--chart-online', value:c.online },
-      { label:t.id === 'ap' ? 'Offline' : 'Caídos / offline', color:'--sev-alto', value:c.down },
-      { label:'Sin datos', color:'--chart-nodata', value:c.nodata },
+    // AP (sin SoT): solo presencia Online / Offline según la API de Meraki.
+    // Resto: Sync (conformes, y en línea sin SoT, igual que el KPI "En sincronía") y Drift.
+    // "Sin datos" aparece solo si hay equipos caídos o sin extract, para que la suma cuadre.
+    const segs = t.id === 'ap' ? [
+      { label:'Online', color:'--chart-ok', value:c.sync + c.online + c.drift, keep:true },
+      { label:'Offline', color:'--chart-drift', value:c.down + c.nodata, keep:true },
+    ] : [
+      { label:'Sync', color:'--chart-ok', value:c.sync + c.online, keep:true },
+      { label:'Drift', color:'--chart-drift', value:c.drift, keep:true },
+      { label:'Sin datos', color:'--chart-nodata', value:c.down + c.nodata },
     ].filter(sg => sg.keep || sg.value > 0);
     return el('button', {class:'panel chart-card small', title:`Ver eventos de drift de ${t.label}`, onclick:() => openDriftEvents(t.label, new Set(devs.map(d => d.id)))}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [t.label])]),
@@ -1433,7 +1442,7 @@
       el('div', {style:'min-width:0'}, [
         el('div', {class:'crumbs'}, [el('button', {onclick:() => { state.view = 'inventario'; render(true); }}, ['Inventario']), '/', el('span', {}, [d.label])]),
         el('h2', {class:'mono-title'}, [d.label, stateDot]),
-        el('div', {class:'sub'}, [el('span', {class:'mono'}, [d.ip || '—'])]),
+        el('div', {class:'sub'}, [el('span', {class:'mono'}, [devAddr(d)])]),
       ]),
       // 4 acciones: mismo tamaño (btn-icon 36×36 como Rollback); nombre en tooltip.
       el('div', {class:'head-actions', 'data-ne-actions':'device'}, [
@@ -1443,7 +1452,7 @@
           'btn-brand', ICONS.check(),
           (ev && ev.status === 'revisado') ? 'Quitar marca de revisada' : 'Marcar como revisada',
           () => {
-            const e = eventFor(d.id) || { id:'DRIFT-' + String(d.id).toUpperCase() };
+            const e = eventFor(d.id) || { id:driftEventId(d) };
             (ev && ev.status === 'revisado') ? unacknowledge(e.id) : acknowledge(e.id);
           },
         ) : null,
@@ -1569,7 +1578,7 @@
           el('div', {class:'panel-head'}, [el('span', {class:'title'}, ['Equipo'])]),
           el('div', {class:'kv'}, [
             kv('Hostname', d.label, true), kv('Tipo', d.type || KIND_LABEL[d.kind] || '—'), kv('Rol', d.role || '—'),
-            kv('IP', d.ip || '—', true), kv('Contenedor', d.container || el('span', {class:'muted'}, ['—']), true),
+            merakiSerial(d) ? kv('Número de serie', merakiSerial(d), true) : kv('IP', d.ip || '—', true), kv('Contenedor', d.container || el('span', {class:'muted'}, ['—']), true),
           ]),
         ]),
         el('section', {class:'panel'}, [
@@ -1641,7 +1650,7 @@
     const rows = inv.map(d => el('tr', {tabindex:'0', onclick:() => goDevice(d.id), onkeydown:e => { if (e.key === 'Enter') goDevice(d.id); }}, [
       el('td', {}, [el('div', {class:'cell-name'}, [d.label]), el('div', {class:'cell-sub'}, [d.role || ''])]),
       el('td', {}, [statusPill(d.status)]),
-      el('td', {class:'mono'}, [d.ip || '—']),
+      el('td', {class:'mono'}, [devAddr(d)]),
       el('td', {}, [d.type || KIND_LABEL[d.kind] || '—']),
     ]));
     return el('div', {}, [
@@ -1677,7 +1686,7 @@
       const isCfg = e.kind === 'config', done = !isCfg || e.status !== 'nuevo';
       const check = el('button', {class:'rev-check' + (done ? ' on' : ''), role:'checkbox', 'aria-checked':done ? 'true' : 'false', disabled:!isCfg,
         title: !isCfg ? 'Evento operacional (no requiere revisión)' : done ? 'Revisada · clic para dejarla sin revisar' : 'Sin revisar · clic para marcar revisado el drift de este equipo',
-        'aria-label': done ? `Revisada: ${e.device}` : `Marcar revisada: ${e.device}`,
+        'aria-label': done ? `Revisada: ${devName(e.device)}` : `Marcar revisada: ${devName(e.device)}`,
         onclick:ev => { ev.stopPropagation(); if (!isCfg) return; done ? unacknowledge(e.parent) : acknowledge(e.parent); }}, [ICONS.check()]);
       return el('tr', {tabindex:'0', onclick:() => goDevice(e.device, isCfg ? 'comparacion' : 'bitacora'), onkeydown:ev => { if (ev.key === 'Enter') goDevice(e.device); }}, [
         el('td', {}, [el('span', {class:'cell-name'}, [d ? d.label : e.device])]),
@@ -1721,14 +1730,14 @@
       el('span', {class:'dot', style:`--pc:var(${hv[n.health] || '--text-faint'})`}),
       el('span', {class:'mono', style:'font-weight:600; min-width:120px'}, [n.label || n.id]),
       el('span', {class:'grow muted'}, [n.role || '']),
-      el('span', {class:'mono muted'}, [n.ip || '']),
+      el('span', {class:'mono muted'}, [merakiSerial(n) ? '' : n.ip || '']),
       pillVar(hv[n.health] || '--text-faint', n.health === 'up' ? 'Up' : n.health === 'down' ? 'Down' : 'Sin dato'),
     ]));
     const linkRows = (t.links || []).map(l => {
       const st = tLinkState(l);
       return el('div', {class:'conn-row'}, [
         el('span', {class:'dot', style:`--pc:var(${T_STATE_VAR[st]})`}),
-        el('span', {class:'mono', style:'font-weight:600; min-width:150px'}, [`${l.a} ↔ ${l.b}`]),
+        el('span', {class:'mono', style:'font-weight:600; min-width:150px'}, [`${tName(l.a)} ↔ ${tName(l.b)}`]),
         el('span', {class:'grow muted mono'}, [[l.aIf, l.bIf].filter(Boolean).join(' ↔ ') + (l.subnet ? ` · ${l.subnet}` : '')]),
         pillVar(T_STATE_VAR[st], T_STATE_TXT[st]),
       ]);
@@ -1778,7 +1787,7 @@
     { id:'core', x:460, y:110, w:450, h:650, t:'Core OSPF · Área 0', s:'FRR 10 · r1–r4 + sw1' },
     { id:'lana', x:925, y:120, w:130, h:200, t:'LAN A', s:'10.1.13.0/24' },
     { id:'lanb', x:170, y:580, w:230, h:200, t:'LAN B', s:'10.1.23.0/24' },
-    { id:'site', cls:'site', x:1100, y:250, w:460, h:780, t:'AFP UNO · Meraki', s:'Router ISP → MX100 HA → MS120 · VLAN 1/10/30' },
+    { id:'site', cls:'site', x:1100, y:250, w:460, h:780, t:'AFP UNO · Meraki' },
   ];
   const TNODES = {
     'host-aaa': { x:135,  y:175, kind:'host',      role:'Host Alpine · LAN AAA', shell:'sh' },
@@ -1798,7 +1807,7 @@
     'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del par MX100 HA · Dashboard API', shell:null, label:'Red Meraki · MX100 HA', outside:true, hidden:true },
   };
   // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
-  const TPOS_KEY = 'ne-topo-pos-v9';   // v7: tránsito AAA entre el núcleo y fw1   // v5: diseño por capas HA con zonas más grandes, LAN A–C y AAA tras el núcleo
+  const TPOS_KEY = 'ne-topo-pos-v10';   // v7: tránsito AAA entre el núcleo y fw1   // v5: diseño por capas HA con zonas más grandes, LAN A–C y AAA tras el núcleo
   const TPOS_DEFAULT = Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:TNODES[id].x, y:TNODES[id].y }]));
   try { const sv = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); Object.keys(sv).forEach(id => { if (TNODES[id] && isFinite(sv[id].x) && isFinite(sv[id].y)) Object.assign(TNODES[id], { x:sv[id].x, y:sv[id].y }); }); } catch (e) {}
   const saveTopoPos = () => { try { localStorage.setItem(TPOS_KEY, JSON.stringify(Object.fromEntries(Object.keys(TNODES).map(id => [id, { x:Math.round(TNODES[id].x), y:Math.round(TNODES[id].y) }])))); } catch (e) {} };
@@ -1825,6 +1834,7 @@
   const T_SYM_W = 84, T_SYM_H = 56;    // símbolo (3:2), sin recuadro
 
   const tNode = id => (live.topo && live.topo.nodes || []).find(n => n.id === id);
+  const tName = id => (tNode(id) || {}).label || id;
   const tStatusClass = n => {
     if (!n) return 'unmonitored';
     // AP Meraki: el chip debe ser Online/Offline (nunca «sin SoT»).
@@ -1866,9 +1876,8 @@
     });
     merakiParent = {};
     mx.forEach(n => { merakiParent[n.id] = 'isp'; });
-    sw.forEach((n, i) => {
-      merakiParent[n.id] = lldpParent[n.id] || (mx.length ? mx[Math.min(i, mx.length - 1)].id : 'isp');
-    });
+    // Sin evidencia LLDP o de puerto no se inventa el padre: el equipo queda sin enlace dibujado.
+    sw.forEach(n => { merakiParent[n.id] = lldpParent[n.id] || null; });
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(TPOS_KEY) || '{}'); } catch (e) {}
     const col = (i, len) => 1310 + (i - (len - 1) / 2) * Math.min(210, 360 / Math.max(len - 1, 1));
     const kindOf = n => n.kind === 'meraki-switch' ? 'switch' : /^MR/i.test(n.role || '') ? 'ap' : 'appliance';
@@ -1880,16 +1889,18 @@
       const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
     });
     // MS primero, luego AP: así el padre ya tiene coordenadas al ubicar hijos.
+    // La posición se recalcula en cada lectura: si el LLDP llega después, el equipo pasa bajo su
+    // padre real. Solo se respeta la posición si el usuario lo movió a mano (queda en saved).
     sw.forEach((n) => {
-      if (TNODES[n.id]) return;
       const parentId = merakiParent[n.id];
-      const parent = TNODES[parentId];
-      const siblings = sw.filter(o => merakiParent[o.id] === parentId);
+      const parent = parentId ? TNODES[parentId] : null;
+      const siblings = sw.filter(o => merakiParent[o.id] === parentId && (!parentId ? rank(o) === rank(n) : true));
       const si = siblings.findIndex(o => o.id === n.id);
-      const baseX = parent ? parent.x : col(si, siblings.length || 1);
-      const x = baseX + (si - (siblings.length - 1) / 2) * Math.min(160, 320 / Math.max(siblings.length - 1, 1));
-      const y = parent && parentId !== 'isp' ? parent.y + (rank(n) === 1 ? 190 : 170) : 690;
-      TNODES[n.id] = { x, y, kind:kindOf(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true };
+      const x = parent
+        ? parent.x + (si - (siblings.length - 1) / 2) * Math.min(160, 320 / Math.max(siblings.length - 1, 1))
+        : col(si, siblings.length || 1);
+      const y = parent && parentId !== 'isp' ? parent.y + (rank(n) === 1 ? 190 : 170) : (rank(n) === 1 ? 690 : 860);
+      TNODES[n.id] = { ...(TNODES[n.id] || {}), x, y, kind:kindOf(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true };
       TPOS_DEFAULT[n.id] = { x, y };
       const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
     });
@@ -1985,7 +1996,8 @@
   }
   function topoLinks(){
     const src = live.topo && live.topo.links && live.topo.links.length ? live.topo.links : fallbackLinks();
-    return src.map(l => merakiLink({ ...TLINK_FALLBACK[l.id], ...l }));
+    return src.map(l => merakiLink({ ...TLINK_FALLBACK[l.id], ...l }))
+      .filter(l => !(l.a === 'meraki' && l.source === 'hub'));   // equipo sin evidencia: sin enlace inventado
   }
   function tLinkEnds(l){ return [TNODES[l.a], l.id === 'meraki-lab' ? TNODES.gw : TNODES[l.b]]; }
   function tDeviceId(id){ return invById(id) ? id : null; }
@@ -2002,7 +2014,7 @@
     (t.links || []).forEach(l => {
       const o = oldL[l.id]; if (!o) return;
       const a = tLinkState(o), b = tLinkState(l);
-      if (a !== b) pushLiveEvent(b === 'up' ? 'ok' : b === 'degraded' ? 'warn' : 'bad', `Enlace ${l.a}↔${l.b}: ${T_STATE_TXT[a]} → ${T_STATE_TXT[b]}`, l.a);
+      if (a !== b) pushLiveEvent(b === 'up' ? 'ok' : b === 'degraded' ? 'warn' : 'bad', `Enlace ${tName(l.a)}↔${tName(l.b)}: ${T_STATE_TXT[a]} → ${T_STATE_TXT[b]}`, l.a);
     });
     {
       const api = t.vpn && t.vpn.mode === 'api';
@@ -2160,7 +2172,7 @@
       grp.appendChild(s('rect', {class:'hit', x:-T_SYM_W / 2, y:-T_SYM_H / 2, width:T_SYM_W, height:T_SYM_H}));
       const sym = neSymbol(TSYMBOL[m.kind] || 'switch', 0, 0, T_SYM_W, T_SYM_H); sym.setAttribute('class', 'glyph'); grp.appendChild(sym);
       grp.appendChild(s('text', {class:'np-lbl name', y:46, text:label}));
-      grp.appendChild(s('text', {class:'np-lbl ip', y:60, text:(n && n.ip) || m.ipText || ''}));
+      grp.appendChild(s('text', {class:'np-lbl ip', y:60, text:merakiSerial(n) ? '' : (n && n.ip) || m.ipText || ''}));
       if (!m.virtual) {
         const tg = tTag(cls);
         grp.appendChild(s('g', {class:'ttag ' + tg[0], transform:'translate(0,76)'}, [
@@ -2247,9 +2259,9 @@
 
   let topoTipEl = null;
   function linkTip(l){
-    const st = tLinkState(l), bName = l.id === 'meraki-lab' ? 'ec2-gw' : l.b;
+    const st = tLinkState(l), aName = tName(l.a), bName = l.id === 'meraki-lab' ? 'ec2-gw' : tName(l.b);
     const kind = l.kind === 'ospf' ? 'Enlace OSPF p2p' : l.kind === 'vpn' ? 'Túnel site-to-site' : l.kind === 'aaa' ? 'Enlace AAA' : l.kind === 'meraki' ? 'Enlace sitio Meraki' : l.kind === 'bgp' ? 'Sesión BGP (eBGP de borde)' : 'Enlace de acceso';
-    const ifs = l.aIf ? `<span class="mono">${esc(l.a)}:${esc(l.aIf)} ↔ ${esc(bName)}:${esc(l.bIf)}</span><br/>` : `<span class="mono">${esc(l.a)} ↔ ${esc(bName)}</span><br/>`;
+    const ifs = l.aIf ? `<span class="mono">${esc(aName)}:${esc(l.aIf)} ↔ ${esc(bName)}:${esc(l.bIf)}</span><br/>` : `<span class="mono">${esc(aName)} ↔ ${esc(bName)}</span><br/>`;
     return `<b>${kind}</b><br/>${ifs}${l.subnet ? `<span class="mono">${esc(l.subnet)}</span><br/>` : ''}Estado: <span class="${T_STATE_CLS[st]}">${T_STATE_TXT[st]}</span>${l.detail ? ' · ' + esc(l.detail) : ''}`;
   }
   function showTopoTip(e, html){
@@ -2334,7 +2346,7 @@
       ? (apiMode
           ? [['Rol','Host EC2 · enlace API a AFP UNO'], ['Modo','API Meraki (QA, sin IPsec)'], ['Estado', (t && t.vpn && t.vpn.detail) || '—']]
           : [['Rol','Extremo IPsec del lab'], ['Túnel', (t && t.vpn && t.vpn.detail) || '—'], ['VLAN 30', t && t.vpn && t.vpn.includesVlan30 ? 'incluida' : 'no incluida'], ['Selectores','172.20.20.0/24 · 10.10.1.0/24']])
-      : [['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'],
+      : [merakiSerial(n) ? ['Número de serie', merakiSerial(n)] : ['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'],
         [(cls === 'online' || cls === 'offline' || (n && n.kind === 'meraki-ap')) ? 'Presencia' : 'SoT', stTxt],
         ['Último check', n.lastCheck || '—']];
 
@@ -2373,9 +2385,9 @@
     const mine = links.filter(l => l.a === sel || l.b === sel || (sel === 'gw' && l.id === 'meraki-lab')).filter(l => !(sel === 'r1' && l.id === 'meraki-lab'));
     const linksBody = mine.length
       ? `<table class="nb"><thead><tr><th>Local</th><th>Vecino</th><th>Estado</th></tr></thead><tbody>` + mine.map(l => {
-          const bId = l.id === 'meraki-lab' ? 'ec2-gw' : l.b;
+          const bId = l.id === 'meraki-lab' ? 'ec2-gw' : tName(l.b);
           const local = l.a === sel ? l.aIf : l.bIf;
-          const peer = l.a === sel ? `${bId}${l.bIf ? ':' + l.bIf : ''}` : `${l.a}${l.aIf ? ':' + l.aIf : ''}`;
+          const peer = l.a === sel ? `${bId}${l.bIf ? ':' + l.bIf : ''}` : `${tName(l.a)}${l.aIf ? ':' + l.aIf : ''}`;
           const st = tLinkState(l);
           return `<tr><td>${esc(local || 'ipsec')}</td><td>${esc(peer)}</td><td class="${T_STATE_CLS[st]}">${T_STATE_TXT[st]}</td></tr>`;
         }).join('') + '</tbody></table>'
@@ -2427,7 +2439,7 @@
       const sl = slots[selI];
       detail = el('div', {class:'slot-detail'}, [
         el('b', {}, [`${fmtHM(slotTime(selI))}–${fmtHM(slotTime(selI + 1))}: `]),
-        sl.events.length ? sl.events.map((e, k) => (k ? ' · ' : '') + `${e.device} — ${e.msg}`).join('') : 'sin eventos en este bloque.',
+        sl.events.length ? sl.events.map((e, k) => (k ? ' · ' : '') + `${devName(e.device)} — ${e.msg}`).join('') : 'sin eventos en este bloque.',
       ]);
     }
     return el('div', {class:'np-hist'}, [

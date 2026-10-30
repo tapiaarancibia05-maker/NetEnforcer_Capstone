@@ -333,6 +333,16 @@ def parse_link_layer_edges(topology: Any) -> list[dict[str, str]]:
         ends = link.get("ends") or []
         if not isinstance(ends, list) or len(ends) < 2:
             continue
+        # Sin LLDP/CDP en ningún extremo ni fecha de reporte, Meraki no observó el cable
+        # (pasa con un AP offline): no se dibuja un enlace que nadie vio.
+        observed = link.get("lastReportedAt") or any(
+            isinstance(end, dict)
+            and isinstance(end.get("discovered"), dict)
+            and (end["discovered"].get("lldp") or end["discovered"].get("cdp"))
+            for end in ends[:2]
+        )
+        if not observed:
+            continue
         serials: list[str] = []
         ports: list[str] = []
         for end in ends[:2]:
@@ -362,6 +372,81 @@ def parse_link_layer_edges(topology: Any) -> list[dict[str, str]]:
             }
         )
     return edges
+
+
+def collect_switch_port_neighbors(
+    client: MerakiDashboard, devices: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Vecinos LLDP/CDP que ve cada puerto de los switches MS.
+
+    Un puerto deshabilitado conserva su último vecino, así que sirve para ubicar un AP
+    offline, que ya no aparece bien en ``topology/linkLayer``.
+
+    Args:
+        client: Cliente autenticado.
+        devices: Dispositivos de la organización.
+
+    Returns:
+        Una fila por puerto con vecino: ``serial``, ``portId``, ``enabled``, ``status``
+        y ``neighbor`` (``systemName`` de LLDP).
+    """
+    rows: list[dict[str, Any]] = []
+    for device in devices:
+        serial = str(device.get("serial") or "")
+        if not serial or not str(device.get("model") or "").upper().startswith("MS"):
+            continue
+        statuses = client.get_optional(f"/devices/{serial}/switch/ports/statuses")
+        for port in statuses if isinstance(statuses, list) else []:
+            lldp = port.get("lldp") if isinstance(port, dict) else None
+            name = str((lldp or {}).get("systemName") or "").strip()
+            if name:
+                rows.append(
+                    {
+                        "serial": serial,
+                        "portId": str(port.get("portId") or ""),
+                        "enabled": bool(port.get("enabled")),
+                        "status": str(port.get("status") or ""),
+                        "neighbor": name,
+                    }
+                )
+    return rows
+
+
+def parse_switch_port_edges(neighbors: Any, devices: Any) -> list[dict[str, str]]:
+    """Aristas switch↔AP según los vecinos de los puertos (un solo switch por AP).
+
+    Si dos puertos ven al mismo AP (por ejemplo, tras moverlo), gana el que está conectado.
+
+    Args:
+        neighbors: Filas de ``collect_switch_port_neighbors``.
+        devices: Dispositivos del snapshot.
+
+    Returns:
+        Lista de dicts con ``a_serial`` (switch), ``b_serial`` (AP), ``a_port``, ``b_port``
+        y ``port_status`` (estado del puerto del switch).
+    """
+    from netenforcer.diff_engine.meraki_devices import is_meraki_access_point
+
+    serial_by_ap = {
+        str(device.get("name") or "").strip(): str(device.get("serial") or "")
+        for device in devices or []
+        if isinstance(device, dict) and is_meraki_access_point(str(device.get("model") or ""))
+    }
+    edges: dict[str, dict[str, str]] = {}
+    rows = [row for row in neighbors or [] if isinstance(row, dict)]
+    for row in sorted(rows, key=lambda item: item.get("status") != "Connected"):
+        # systemName de un equipo Meraki: "Meraki MR42 - NE-LAB-AP1-P1".
+        name = str(row.get("neighbor") or "").split(" - ", 1)[-1].strip()
+        ap_serial = serial_by_ap.get(name)
+        if ap_serial and ap_serial not in edges:
+            edges[ap_serial] = {
+                "a_serial": str(row.get("serial") or ""),
+                "b_serial": ap_serial,
+                "a_port": f"Port {row.get('portId')}" if row.get("portId") else "",
+                "b_port": "",
+                "port_status": str(row.get("status") or ""),
+            }
+    return list(edges.values())
 
 
 def collect_snapshot(
@@ -471,6 +556,11 @@ def collect_snapshot(
         net_ids = sorted(
             {str(device.get("networkId")) for device in devices if device.get("networkId")}
         )
+        switch_net_ids = {
+            str(network.get("id"))
+            for network in networks
+            if "switch" in (network.get("productTypes") or [])
+        }
         link_layers: list[dict[str, Any]] = []
         for net_id in net_ids:
             topo = client.get_optional(f"/networks/{net_id}/topology/linkLayer")
@@ -494,6 +584,14 @@ def collect_snapshot(
                 ],
                 "appliance_networks": appliances,
                 "link_layers": link_layers,
+                "switch_port_neighbors": collect_switch_port_neighbors(
+                    client,
+                    [
+                        device
+                        for device in devices
+                        if str(device.get("networkId")) in switch_net_ids
+                    ],
+                ),
                 "configuration_changes": changes,
                 "change_log_available": change_log_available,
             }

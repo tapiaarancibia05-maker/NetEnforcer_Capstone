@@ -20,6 +20,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 | Fecha | Fase | Resumen |
 |-------|------|---------|
+| 2026-10-30 | 5 | Dashboard: topología de AP por puerto del switch, gráficos y nombres |
 | 2026-10-15 | 5 | Topología dinámica: nuevos equipos Meraki se integran automáticamente |
 | 2026-10-15 | 5 | Motor de extracción verificado funcional con nueva org Meraki (Net_EnforcerDuoc_2) |
 | 2026-08 (previo) | 0 / 1 | Arranque del repositorio base |
@@ -2901,6 +2902,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/Consola_R4/consola_r4/meraki_lb.py`: con respaldo en caliente activo, el DHCP guard
   permite la MAC virtual del MX primario (3 pruebas nuevas; 151 OK; contra el Meraki real, sin
   brechas en la etapa C).
+
+### 2026-10-30 — Dashboard: topología de AP por puerto del switch, gráficos y nombres
+- **Fase:** 5 — Alertas + UI
+- **Qué:** cada AP se ubica por el vecino LLDP del puerto del switch; sin enlace observado no se
+  dibuja; un puerto que no está Connected marca el enlace caído. Gráficos AP Online/Offline y resto
+  Sync/Drift; nombres en vez de seriales (serial solo en el detalle); confirmación de acciones por
+  nombre; sin el texto bajo "AFP UNO · Meraki".
+- **Por qué:** el NOC mostraba "Port 0" (puerto del propio AP) y podía colgar un AP offline del
+  switch equivocado.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`, sus pruebas y
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`.
 
 ## Historial de fases (marcar al completar)
 

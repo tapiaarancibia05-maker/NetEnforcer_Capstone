@@ -16,7 +16,7 @@ from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.dashboard.service import list_devices
-from netenforcer.extractor.meraki import parse_link_layer_edges
+from netenforcer.extractor.meraki import parse_link_layer_edges, parse_switch_port_edges
 
 logger = logging.getLogger(__name__)
 
@@ -607,6 +607,11 @@ def _link_state(
             return "up", "IPsec ESTABLISHED"
         return ("down", "IPsec DOWN") if vpn.get("available") else ("unknown", "sin strongSwan")
 
+    # Puerto del switch Meraki apagado o sin enlace: el cable no está operativo.
+    port_status = link.get("portStatus")
+    if port_status and port_status != "Connected":
+        return "down", f"puerto {link.get('aIf') or ''}: {port_status}"
+
     a_run = running_map.get(link["a"])
     b_run = running_map.get(link["b"])
     if a_run is False or b_run is False:
@@ -712,8 +717,18 @@ def _load_dynamic_meraki_nodes(
     try:
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
         for org in snap.get("organizations") or []:
+            # El puerto del switch es la evidencia física del AP: manda sobre linkLayer.
+            port_edges = parse_switch_port_edges(
+                org.get("switch_port_neighbors"), org.get("devices")
+            )
+            located = {edge["b_serial"].upper() for edge in port_edges}
+            lldp_edges.extend(port_edges)
             for layer in org.get("link_layers") or []:
-                lldp_edges.extend(parse_link_layer_edges(layer.get("topology")))
+                lldp_edges.extend(
+                    edge
+                    for edge in parse_link_layer_edges(layer.get("topology"))
+                    if not {edge["a_serial"].upper(), edge["b_serial"].upper()} & located
+                )
     except (OSError, ValueError, TypeError):
         lldp_edges = []
 
@@ -737,6 +752,7 @@ def _load_dynamic_meraki_nodes(
                 "aIf": edge.get("a_port") or "",
                 "bIf": edge.get("b_port") or "",
                 "subnet": "LLDP",
+                **({"portStatus": edge["port_status"]} if edge.get("port_status") else {}),
             }
         )
         wired.update(pair)
