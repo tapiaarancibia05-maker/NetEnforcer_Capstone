@@ -2768,6 +2768,71 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** sus buzones acumulaban 15 y 17 mensajes sin leer; ordenar el cierre con tiempo.
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3}.md`; bitácora.
 
+### 2026-10-29 — Isidora: expediente de control de cambios en la Bitácora del NOC (Msg 17)
+- **Fase:** 5 — Dashboard / control de cambios
+- **Qué:** Isidora expuso en la API `GET /api/change-control` y
+  `GET /api/devices/{id}/change-control` (lectura de `change_control_events` vía
+  `list_change_control_events`) y cableó en `api.py` las rutas que el HTML ya usaba pero
+  no estaban en `main`: `GET /api/sot`, `POST …/sot/refresh` y `POST …/rollback`
+  (errores de validación → 400). En el NOC, la pestaña Bitácora muestra arriba el
+  **Expediente de control de cambios** (Actualizar SoT / Rollback con operador, ticket,
+  nota, `auditId`, commit SoT y verificación) y abajo los eventos de la sesión; se
+  relee al abrir la pestaña, en cada refresco y tras cada acción.
+- **Por qué:** Msg 17 de Cristian: el expediente durable quedaba en Postgres pero no
+  se veía en el NOC. Además, con el `main` actual el dashboard local no podía usar los
+  botones porque `api.py` no publicaba las rutas de `actions.py`.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `API.md`;
+  `03_Codigo_Fuente/tests/dashboard/test_change_control_api.py`;
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; buzón R3; bitácora.
+- **Notas:** 228 pruebas OK, cobertura 83,27 %, Black y flake8 limpios. Para QA/PRD
+  hay que desplegar la API nueva y publicar el HTML con `merge-dashboard-actions.py`
+  (Msg 14); con una API antigua la pestaña avisa que el expediente no está publicado.
+
+### 2026-10-29 — Isidora: KPI de sincronía y gráfico de AP en el NOC
+- **Fase:** 5 — Dashboard
+- **Qué:** Isidora unificó el criterio de estado de KPI y gráficos (`opState`: drift,
+  conforme, en línea sin SoT, caído/offline, sin datos). "En sincronía" suma conformes +
+  equipos en línea sin SoT, y aparece un KPI "Caídos / sin datos" solo si hay alguno.
+  El gráfico AP reconoce `kind: meraki-ap` (antes buscaba `ap` y quedaba en 0) y muestra
+  En línea / Offline; "Host" pasa a "Hosts y servicios" (incluye radius, syslog, db-sot).
+- **Por qué:** en QA el NOC mostraba Total 27 / En sincronía 18 / Drift 0: los 2 AP y
+  los 7 hosts/servicios sin SoT no se contaban. Con datos reales de QA ahora da 27/27.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`; bitácora.
+- **Notas:** solo local (no publicado en la sandbox). Los AP no tienen SoT en el motor,
+  así que hoy no pueden marcar drift; el gráfico ya lo mostraría si el motor lo reporta.
+
+### 2026-10-29 — Isidora responde mensajes de Cristian y Giovanni
+- **Fase:** coordinación
+- **Qué:** Isidora dejó el Msg 23 a Cristian (Msg 13–17 y 19: expediente BD en el NOC,
+  rutas de acciones faltantes en `api.py`, promote Meraki con `host_id=meraki`, KPI y AP)
+  y el Msg 20 a Giovanni (Msg 18 y 12: reglas, MFA, topología al recargar, ramas `r3/*`).
+  Buzón R3 al día (mensajes 3–19 leídos).
+- **Por qué:** cerrar el ciclo de los pedidos ya implementados en local antes de la PR.
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
+### 2026-10-29 — Reunión de cierre del equipo: calendario y decisiones
+- **Fase:** coordinación / Fase 7 — Testing y cierre
+- **Qué:** reunión de cierre (19:00, conducida por el Scrum Master). Calendario acordado: 05/11
+  secciones del Informe Final y horas de cada integrante; 05–08/11 paso de QA (Quality
+  Assurance, la sandbox) a PRD (producción, el lab), con pruebas de drift y auditoría en PRD y
+  prueba de failover de Meraki en el centro de datos; 08/11 congelamiento del código; 09–12/11
+  guion y grabación del video en PRD (máximo 3 min); 13–17/11 presentación y versión final.
+  Decisiones: (1) pasan a PRD la topología con alta disponibilidad, el código de `main`, HTTPS
+  (HyperText Transfer Protocol Secure) con certificado real, la línea base de seguridad y RADIUS
+  (Remote Authentication Dial-In User Service) persistente, a cargo de Constanza y Cristian;
+  (2) el módulo de alertas queda en Isidora, como alerta mínima por webhook; (3) el rollback
+  (Fase 6) se muestra funcionando en el video; (4) `qa/sot` pasa a `main` (SoT, Source of Truth,
+  la fuente de verdad) antes del congelamiento, con el promote a cargo de una sola persona con
+  permisos de administrador del repositorio, por PR (Pull Request) y con acuerdo del equipo;
+  (5) próxima revisión de avance el lunes 02/11.
+- **Por qué:** fijar fechas, responsables y alcance para la entrega del 18/11 (Informe Final,
+  presentación y video, 35 % de la nota) y la defensa del 03/12.
+- **Archivos:** `PROMPT_MAESTRO.md` (Fase 6 en el video, calendario de cierre y promote de la
+  SoT); `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`
+  (alcances del docente: contexto de los requerimientos técnicos, secciones «Vistas finales de la
+  implementación» y «Criterios de aceptación, reversión y control de cambios», y Conclusión
+  corregida; las capturas pendientes van resaltadas en verde); bitácora.
+
 ### 2026-10-29 (~21:15 CL) — Rollback Meraki: soporte `mx-port` (LAN MX)
 - **Fase:** 6 — Remediación
 - **Qué:** El rollback Meraki solo cubría `switch-port` (MS); al hacer drift en
@@ -2796,6 +2861,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   bitácora.
 - **Notas:** Prevención: nunca empujar SoT FRR sin render; post-rollback verificar
   `show ip ospf neighbor`. Sandbox con parche API.
+### 2026-10-30 — Isidora responde el Mensaje 20 de Giovanni (cierre del proyecto)
+- **Fase:** coordinación / cierre
+- **Qué:** Isidora marcó como leído el Msg 20 de Giovanni y le dejó el Msg 21: calendario y
+  pendientes según lo conversado presencialmente, más el avance verificable (buzón al día y
+  expediente en la Bitácora en la PR #56, MFA de Meraki y AWS activados).
+- **Por qué:** cerrar el ciclo del mensaje de cierre antes de la entrega del 18/11.
+- **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+
+### 2026-10-30 — R4: revisión de PR abiertas y buzón al día
+- **Fase:** coordinación / Fase 7 — Testing y cierre
+- **Qué:** Giovanni (R4) revisó las PR (Pull Request, solicitud de integración) abiertas.
+  #54 y #55 de Constanza: CI (Integración Continua) en verde, cobertura 83,3 %, sin
+  conflictos ni secretos, y el diagrama de QA sin IP públicas reales; aprobadas en GitHub
+  (las fusiona Constanza). #58 de Cristian: en espera (formato con `black` y conflicto en
+  la bitácora; Cristian la revisa). Mensajes 20 y 21 de Isidora marcados como leídos.
+- **Por qué:** destrabar las PR pendientes antes de la revisión de avance del 02/11.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
 
 ## Historial de fases (marcar al completar)
 
