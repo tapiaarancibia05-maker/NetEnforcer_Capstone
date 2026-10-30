@@ -852,7 +852,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-29 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Reglas aceptadas, MFA, topología al recargar, ramas `r3/*` y gráfico de AP |
 
 ### Hola Giovanni
@@ -917,7 +917,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 00:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Calendario de cierre y mis pendientes: según lo conversado presencialmente |
 
 ### Hola Giovanni

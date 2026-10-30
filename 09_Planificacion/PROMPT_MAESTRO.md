@@ -103,10 +103,9 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 - **Repo:** `https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone`
   (privado). Cuenta canónica: `tapiaarancibia05-maker`.
 - **Fases activas:** **4 Diff Engine** (cerrada en lab) + **5 Alertas/UI** (en curso).
-  **Fase 6 (remediación/rollback) diferida al final:** el cliente aún no
-  acuerda si el producto se queda en alertas o incluye botón de rollback.
-  No priorizar `POST .../rollback` ni Auto-Remediar hasta ese acuerdo
-  (ver `TAREAS_R2_Cristian.md`).
+  **Fase 6 (remediación/rollback):** funciona en QA y **se muestra
+  funcionando en el video** (acuerdo del equipo, reunión del 29/10); llega a
+  PRD con el paso de QA a PRD (05–08/11). Ver `TAREAS_R2_Cristian.md`.
 - **R1 Infraestructura:** **Constanza**. **R3 Full-Stack:** **Isidora**.
 - **Lab canónico:** EC2 `netenforcer-lab` (`i-074bb42f940068d89`), Containerlab
   `clab-netenforcer-dev-*`, región `us-east-1`, perfil AWS `cursor`. PC =
@@ -194,10 +193,20 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   escenarios, Meraki incluido): 18/18 detectados, 0 falsos positivos, 21/21
   restaurados; detección de 270 s promedio con el cron de 5 min. Resultados en
   `07_Pruebas/Resultados/`.
-- **Pendiente:** atribución en la UI (R3), alertas Slack/Teams, pruebas de
-  drift en PRD antes del video (R4). **Remediación/rollback (Fase 6, R2): al final**, pendiente
-  de decisión del cliente (solo alertas vs alertas + rollback). Documento
-  Word de cambios nuevos de Constanza: aún no adjunto.
+- **Calendario de cierre (reunión del equipo, 29/10):** 05/11 cada integrante
+  entrega su sección del Informe Final y sus horas; 05–08/11 paso de QA a PRD
+  (topología con alta disponibilidad, código de `main`, HTTPS con certificado
+  real, línea base de seguridad y RADIUS persistente), drift y auditoría en
+  PRD y failover de Meraki en el centro de datos; **08/11 congelamiento del
+  código** (después, solo correcciones); 09–12/11 guion y grabación del video
+  en PRD; 13–17/11 presentación y versión final; 18/11 entrega; 03/12
+  defensa. Revisión de avance: lunes 02/11.
+- **SoT `qa/sot` → `main`:** antes del congelamiento (08/11). El promote lo
+  hace una sola persona con permisos de administrador del repositorio, por PR
+  y con acuerdo del equipo.
+- **Pendiente:** atribución en la UI (R3), alertas por webhook (R3, acordado
+  el 29/10), pruebas de drift en PRD antes del video (R4). Documento Word de
+  cambios nuevos de Constanza: aún no adjunto.
 
 ## 10. Prompt corto para pegar en chat
 
@@ -212,7 +221,7 @@ Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPse
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
-Fase 6 (rollback/Auto-Remediar) diferida hasta acuerdo con el cliente (alertas vs rollback).
+Fase 6 (rollback): se muestra funcionando en el video; congelamiento del código el 08/11.
 Tarea: [DESCRIBIR AQUÍ]
 ```
 
