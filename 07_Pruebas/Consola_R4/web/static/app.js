@@ -334,7 +334,7 @@ const VISTAS = {
   },
   drift: {
     montar(v) {
-      v.innerHTML = esqueleto('drift', '9 · Pruebas de drift con reversión (solo QA)',
+      v.innerHTML = esqueleto('drift', '9 · Pruebas de drift con reversión (QA; PRD con «PRD»)',
         `<button class="btn chico" data-accion="drift-sel" data-grupo="lab">Lab</button>
          <button class="btn chico" data-accion="drift-sel" data-grupo="meraki">Meraki</button>
          <button class="btn chico" data-accion="drift-sel" data-grupo="neg">Negativos</button>
@@ -342,16 +342,19 @@ const VISTAS = {
          <button class="btn chico" data-accion="drift-sel" data-grupo="nada">Ninguno</button>
          <select id="drift-modo"><option value="f">Pipeline forzado (segundos)</option><option value="c">Cron (métrica real, ≤ 5 min)</option></select>
          <label class="casilla"><input type="checkbox" id="drift-pausa"> Pausa para mirar el NOC</label>
+         <label class="casilla" title="Solo escenarios con ✓ en la columna NOC"><input type="checkbox" id="drift-noc"> Dejar para el NOC (sin reversión automática)</label>
          <button class="btn primario" data-accion="drift">▶ Preparar prueba</button>`,
-        `<p class="sub">Cada escenario deja su reversión antes de inyectarse y se revierte al final.</p>
+        `<p class="sub">Cada escenario deja su reversión antes de inyectarse y se revierte al final. Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión.</p>
+         <div id="drift-pendientes"></div>
          <p class="sub">Ciclo del motor (QA o PRD, sin inyectar nada):
          <button class="btn chico" data-accion="pipeline-ahora">⟳ Correr pipeline ahora</button>
          <select id="ciclo-minutos"><option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select>
          <button class="btn chico" data-accion="ciclo-demo">Modo demo (cada 1 min)</button>
          <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
-         <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></p>`);
+         <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></p>
+         <p class="sub">🎬 Video: <button class="btn chico primario" data-accion="preparar-grabacion">Preparar grabación</button> revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido.</p>`);
     },
-    alMostrar(v) { if (!E.catalogo.length) cargarCatalogo(); },
+    alMostrar(v) { if (!E.catalogo.length) cargarCatalogo(); cargarPendientes(); },
   },
   resumen: {
     montar(v) {
@@ -581,16 +584,20 @@ const ACCIONES = {
   async drift() {
     const ids = $$('.drift-id:checked').map(c => c.value);
     marcar('drift', 'corriendo');
-    const t = await conPlan('drift', { ids, forzar: $('#drift-modo').value === 'f', pausar: $('#drift-pausa').checked }, tareasDe('drift'));
+    const t = await conPlan('drift', { ids, forzar: $('#drift-modo').value === 'f', pausar: $('#drift-pausa').checked, noc: $('#drift-noc').checked }, tareasDe('drift'));
+    cargarPendientes();
     if (!t || !t.resultado) return marcar('drift', 'pendiente');
     E.resultados.drift = { ...t.resultado, hora: t.fin };
     pintarDriftResultado(t.resultado);
-    marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : 'ok');
+    marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : t.resultado.pendientes.length ? 'aviso' : 'ok');
   },
+  async 'drift-verificar'(b) { await lectura('drift_verificar', { archivo: b.dataset.archivo }, tareasDe('drift')); cargarPendientes(); },
+  async 'drift-revertir'(b) { await conPlan('drift_revertir', { archivo: b.dataset.archivo }, tareasDe('drift')); cargarPendientes(); },
   'pipeline-ahora'() { return conPlan('pipeline_ahora', {}, tareasDe('drift')); },
   'ciclo-demo'() { return conPlan('ciclo_demo', { minutos: Number($('#ciclo-minutos').value) }, tareasDe('drift')); },
   'ciclo-volver'() { return conPlan('ciclo_volver', {}, tareasDe('drift')); },
   'ciclo-estado'() { return lectura('ciclo_estado', {}, tareasDe('drift')); },
+  'preparar-grabacion'() { return conPlan('preparar_grabacion', { minutos: Number($('#ciclo-minutos').value) }, tareasDe('drift')); },
 
   // resumen
   exportar() { descargar(`resumen_consola_r4_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.md`, taparIp(resumenMd())); },
@@ -601,7 +608,7 @@ const ACCIONES = {
     let palabra = '';
     if (destino === 'PRD') {
       palabra = await abrirModal({ titulo: 'Cambiar a PRD', riesgo: '🔴 producción', entorno: 'PRD', palabra: 'PRD',
-        resumen: ['Las opciones pasan a apuntar al lab canónico (netenforcer-lab).', 'La consola igual no enciende, apaga ni inyecta drift en PRD.'],
+        resumen: ['Las opciones pasan a apuntar al lab canónico (netenforcer-lab).', 'La consola no enciende ni apaga PRD; el drift en PRD pide escribir «PRD» (solo con acuerdo del equipo).'],
         reversion: 'Volver a QA con el mismo botón.' });
       if (palabra === null) return;
     }
@@ -832,10 +839,20 @@ function pintarCierre(r) {
 async function cargarCatalogo() {
   try {
     E.catalogo = await api('/api/drift/catalogo');
-    res('drift').innerHTML = tabla(['', 'ID', 'Equipo', 'Tipo', 'Escenario', 'Esperado', 'Referencia'], E.catalogo.map(e => `<tr><td><input type="checkbox" class="drift-id" value="${esc(e.id)}"></td>
+    res('drift').innerHTML = tabla(['', 'ID', 'Equipo', 'Tipo', 'Escenario', 'Esperado', 'NOC', 'Referencia'], E.catalogo.map(e => `<tr><td><input type="checkbox" class="drift-id" value="${esc(e.id)}"></td>
       <td class="mono">${esc(e.id)}</td><td>${esc(e.equipo)}</td><td>${siglas(e.tipo.toUpperCase())}</td><td>${siglas(e.titulo)}</td>
-      <td>${ins(e.esperado, e.esperado === 'drift' ? 'aviso' : 'ok')}</td><td class="sub">${siglas(e.referencia || '')}</td></tr>`)) + '<div id="drift-resultado"></div>';
+      <td>${ins(e.esperado, e.esperado === 'drift' ? 'aviso' : 'ok')}</td><td title="¿Lo restaura el botón Rollback del NOC?">${e.noc ? '✓' : '—'}</td><td class="sub">${siglas(e.referencia || '')}</td></tr>`)) + '<div id="drift-resultado"></div>';
   } catch (e) { res('drift').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+
+async function cargarPendientes() {
+  const caja = $('#drift-pendientes');
+  if (!caja) return;
+  try {
+    const ps = await api('/api/drift/pendientes');
+    caja.innerHTML = ps.length ? `<h3 class="panel-titulo">Pendientes: drift abiertos (${ps.length})</h3>` + tabla(['Desde', 'Entorno', 'ID', 'Equipo', 'Escenario', ''], ps.map(p => `<tr><td class="mono">${esc(p.creado.replace('T', ' '))}</td><td>${esc(p.entorno)}</td><td class="mono">${esc(p.id)}</td><td>${esc(p.equipo)}</td><td>${siglas(p.titulo)}</td>
+      <td><button class="btn chico" data-accion="drift-verificar" data-archivo="${esc(p.archivo)}">Verificar en el NOC</button> <button class="btn chico peligro" data-accion="drift-revertir" data-archivo="${esc(p.archivo)}">Revertir desde la consola</button></td></tr>`)) : '';
+  } catch (e) { caja.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
 function pintarDriftResultado(r) {
@@ -844,6 +861,7 @@ function pintarDriftResultado(r) {
     ${tarjeta(m.detectados, 'detectados')}${tarjeta(m.falsos_positivos, 'falsos positivos')}${tarjeta(m.restaurados, 'restaurados')}
     ${tarjeta(m.deteccion_prom_s ?? '—', 'detección promedio (s)')}${tarjeta(m.restauracion_prom_s ?? '—', 'restauración promedio (s)')}</div>
     ${r.sin_restaurar.length ? `<p class="error">Sin restaurar: ${esc(r.sin_restaurar.join(', '))}. Revisa /root/drift/ (revertir.sh) o el respaldo Meraki.</p>` : ''}
+    ${(r.pendientes || []).length ? `<p class="aviso">Abiertos para el NOC: ${esc(r.pendientes.join(', '))}. Míralos en Pendientes.</p>` : ''}
     <p class="sub">${enlaceArchivo('drift', `${r.carpeta}/resumen.md`, 'resumen.md')} · ${enlaceArchivo('drift', `${r.carpeta}/resultados.json`, 'resultados.json')}</p>`;
 }
 

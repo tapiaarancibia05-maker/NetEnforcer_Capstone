@@ -20,6 +20,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 | Fecha | Fase | Resumen |
 |-------|------|---------|
+| 2026-10-30 | 5 | Dashboard: topología de AP por puerto del switch, gráficos y nombres |
 | 2026-10-15 | 5 | Topología dinámica: nuevos equipos Meraki se integran automáticamente |
 | 2026-10-15 | 5 | Motor de extracción verificado funcional con nueva org Meraki (Net_EnforcerDuoc_2) |
 | 2026-08 (previo) | 0 / 1 | Arranque del repositorio base |
@@ -2914,6 +2915,35 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   desde el NOC.
 - **Archivos:** `Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`; bitácora.
 
+### 2026-10-30 — Consola R4: drift resuelto desde el NOC y «Preparar grabación»
+- **Fase:** 7 — Testing y cierre (demo en video)
+- **Qué:** la pestaña Drift de la consola R4 suma la opción **«Dejar para el NOC»**: el drift
+  queda abierto para resolverlo con el botón Rollback del NOC (centro de operaciones de red) y
+  la consola mide la detección y la restauración. Si no se resuelve en 15 min, queda en
+  **Pendientes** con su reversión («Verificar en el NOC» o «Revertir desde la consola»); no
+  revierte sola (la alerta por drift abierto la decide R3). Solo admite lo que el Rollback
+  restaura hoy (FRR, iptables y puerto de switch Meraki). En Meraki, el estado previo se guarda
+  en disco antes de cada cambio. Botón **«Preparar grabación»**: exige 0 pendientes y 0 drift y
+  apura el motor (pipeline cada 1 min) con vuelta automática. El drift de la consola web se
+  permite en PRD con la palabra «PRD» y acuerdo del equipo.
+- **Por qué:** el video (máximo 4 min) mostrará drift inyectado y resuelto desde el NOC.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`consola_r4/drift.py`, `web/acciones.py`,
+  `web/servidor.py`, `web/static/app.js`, `web/static/estilos.css`, pruebas y README); bitácora.
+- **Notas:** 161 pruebas OK. Prueba real en QA: QA-FW-01 en fwa detectado en 11 s con la línea
+  exacta y resuelto desde el NOC (168 s, incluye llenar el formulario del Rollback).
+
+### 2026-10-30 — Dashboard: topología de AP por puerto del switch, gráficos y nombres
+- **Fase:** 5 — Alertas + UI
+- **Qué:** cada AP se ubica por el vecino LLDP del puerto del switch; sin enlace observado no se
+  dibuja; un puerto que no está Connected marca el enlace caído. Gráficos AP Online/Offline y resto
+  Sync/Drift; nombres en vez de seriales (serial solo en el detalle); confirmación de acciones por
+  nombre; sin el texto bajo "AFP UNO · Meraki".
+- **Por qué:** el NOC mostraba "Port 0" (puerto del propio AP) y podía colgar un AP offline del
+  switch equivocado.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`, sus pruebas y
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`.
+
 ### 2026-10-30 — Isidora responde el Mensaje 21 de Giovanni (alerta de drift y Rollback)
 - **Fase:** 5 — Alertas + UI
 - **Qué:** Mensaje 21 marcado como leído y respuesta en el Mensaje 22 de Giovanni: alerta en el NOC
@@ -2923,6 +2953,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 - **Notas:** la implementación va en una PR aparte, después de la PR #62.
+
+### 2026-10-30 — Isidora avisa a Cristian de las tablas del login (Mensaje 26)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** aviso de la migración `03_auth.sql` (tablas nuevas, sin tocar el expediente), de los
+  usuarios y roles acordados y del flujo de aprobación de SoT por admin con MFA.
+- **Por qué:** coordinar con Cristian, con el visto bueno de Giovanni; abre la pregunta del sync de
+  SoT, que sobrescribe lo escrito solo en disco.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`.
+- **Notas:** sin claves ni secretos en el repo.
 
 ## Historial de fases (marcar al completar)
 

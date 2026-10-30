@@ -291,6 +291,77 @@ def test_link_state_vpn_en_modo_api() -> None:
     assert topo._link_state(vpn_link, {}, {}, {"mode": "api", "apiOk": False})[0] == "down"
 
 
+def test_load_dynamic_meraki_nodes_cada_ap_en_su_switch(tmp_path: Path) -> None:
+    """AP offline: el puerto de su switch manda sobre el enlace fantasma de linkLayer."""
+    meraki = tmp_path / "meraki"
+    meraki.mkdir()
+    (meraki / "latest.txt").write_text(
+        "device Perimetral 1 model MS120-24 serial MS-1\n"
+        "device Perimetral 2 model MS120-24 serial MS-2\n"
+        "device AP1 model MR42 serial AP-1\n"
+        "device AP2 model MR42 serial AP-2\n",
+        encoding="utf-8",
+    )
+    (meraki / "latest.json").write_text(
+        json.dumps(
+            {
+                "organizations": [
+                    {
+                        "devices": [
+                            {"name": "AP1", "model": "MR42", "serial": "AP-1"},
+                            {"name": "AP2", "model": "MR42", "serial": "AP-2"},
+                        ],
+                        "switch_port_neighbors": [
+                            {
+                                "serial": "MS-1",
+                                "portId": "2",
+                                "status": "Disabled",
+                                "neighbor": "Meraki MR42 - AP1",
+                            },
+                            {
+                                "serial": "MS-2",
+                                "portId": "2",
+                                "status": "Connected",
+                                "neighbor": "Meraki MR42 - AP2",
+                            },
+                        ],
+                        "link_layers": [
+                            {
+                                "topology": {
+                                    "links": [
+                                        {
+                                            "ends": [
+                                                {
+                                                    "device": {"serial": "MS-2"},
+                                                    "discovered": {"lldp": None, "cdp": None},
+                                                },
+                                                {
+                                                    "device": {"serial": "AP-1"},
+                                                    "discovered": {"lldp": None, "cdp": None},
+                                                },
+                                            ],
+                                            "lastReportedAt": None,
+                                        }
+                                    ]
+                                }
+                            }
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    _, links = topo._load_dynamic_meraki_nodes(meraki / "latest.txt", meraki / "latest.json")
+    lldp = {(link["a"], link["b"]): link for link in links if link.get("source") == "lldp"}
+    assert set(lldp) == {("meraki-ms-1", "meraki-ap-1"), ("meraki-ms-2", "meraki-ap-2")}
+    running = {"meraki-ms-1": True, "meraki-ms-2": True, "meraki-ap-1": True, "meraki-ap-2": True}
+    apagado = lldp[("meraki-ms-1", "meraki-ap-1")]
+    conectado = lldp[("meraki-ms-2", "meraki-ap-2")]
+    assert topo._link_state(apagado, running, {}, {})[0] == "down"
+    assert topo._link_state(conectado, running, {}, {})[0] == "up"
+
+
 def test_load_dynamic_meraki_nodes_usa_lldp(tmp_path: Path) -> None:
     """Con link_layers, MS cuelga del MX por LLDP (no del hub meraki)."""
     meraki = tmp_path / "meraki"
