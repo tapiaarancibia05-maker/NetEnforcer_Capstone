@@ -104,7 +104,15 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
   en la API del NOC → pausa opcional para mirarlo → reversión → verificación de `sync`. Mide la
   detección y la restauración; modo `f` fuerza el pipeline (demo) y `c` espera al cron (métrica
   real). En la EC2 queda `/root/drift/<id>-<fecha>/revertir.sh`. Resultados (JSON y tabla) en
-  `Local_NoGit/R4/drift_resultados/`.
+  `Local_NoGit/R4/drift_resultados/`. En la consola web, además:
+  - **Dejar para el NOC:** el drift queda abierto para resolverlo con el botón Rollback del NOC
+    (solo escenarios con ✓ en la columna NOC: FRR, iptables y puerto de switch Meraki). La consola
+    espera hasta 15 min a ver `sync` y mide la restauración; si no llega, el escenario queda en
+    **Pendientes** (`drift_resultados/pendientes/`) con «Verificar en el NOC» y «Revertir desde la
+    consola». No revierte sola: la alerta por drift abierto la decide R3.
+  - Antes de cada PUT de Meraki, el estado previo queda en `drift_resultados/meraki_antes/`.
+  - **PRD:** permitido en la web para el video, con la palabra `PRD` y acuerdo del equipo (la
+    terminal sigue solo en QA).
 - **Opción 7 (respaldo en Git):** visible pero bloqueada hasta validar las opciones 5, 6 y 8.
 - **Niveles de riesgo:** 🟢 lectura · 🟡 cambio local o en la rama · 🔴 cambio compartido o en un
   equipo real (pide escribir `CONFIRMO`, o `PRD` en producción, y muestra la reversión).

@@ -2915,6 +2915,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   desde el NOC.
 - **Archivos:** `Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`; bitácora.
 
+### 2026-10-30 — Consola R4: drift resuelto desde el NOC y «Preparar grabación»
+- **Fase:** 7 — Testing y cierre (demo en video)
+- **Qué:** la pestaña Drift de la consola R4 suma la opción **«Dejar para el NOC»**: el drift
+  queda abierto para resolverlo con el botón Rollback del NOC (centro de operaciones de red) y
+  la consola mide la detección y la restauración. Si no se resuelve en 15 min, queda en
+  **Pendientes** con su reversión («Verificar en el NOC» o «Revertir desde la consola»); no
+  revierte sola (la alerta por drift abierto la decide R3). Solo admite lo que el Rollback
+  restaura hoy (FRR, iptables y puerto de switch Meraki). En Meraki, el estado previo se guarda
+  en disco antes de cada cambio. Botón **«Preparar grabación»**: exige 0 pendientes y 0 drift y
+  apura el motor (pipeline cada 1 min) con vuelta automática. El drift de la consola web se
+  permite en PRD con la palabra «PRD» y acuerdo del equipo.
+- **Por qué:** el video (máximo 4 min) mostrará drift inyectado y resuelto desde el NOC.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`consola_r4/drift.py`, `web/acciones.py`,
+  `web/servidor.py`, `web/static/app.js`, `web/static/estilos.css`, pruebas y README); bitácora.
+- **Notas:** 161 pruebas OK. Prueba real en QA: QA-FW-01 en fwa detectado en 11 s con la línea
+  exacta y resuelto desde el NOC (168 s, incluye llenar el formulario del Rollback).
+
 ### 2026-10-30 — Dashboard: topología de AP por puerto del switch, gráficos y nombres
 - **Fase:** 5 — Alertas + UI
 - **Qué:** cada AP se ubica por el vecino LLDP del puerto del switch; sin enlace observado no se

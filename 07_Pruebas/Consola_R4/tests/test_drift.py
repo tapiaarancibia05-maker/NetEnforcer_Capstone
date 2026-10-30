@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -216,7 +217,7 @@ def test_l3_permitir_todo_no_reenvia_la_default_rule() -> None:
     assert all(r["comment"] != "Default rule" for r in nuevo["rules"])
 
 
-def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo) -> None:
+def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo, tmp_path: Path) -> None:
     cliente = ClienteFalso()
     llamados: list[str] = []
     ssm = _ssm_falso(
@@ -227,10 +228,76 @@ def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo) -> None:
         llamados,
     )
     e = _por_id(catalogo, "QA-MRK-02")
-    r = drift.correr_meraki(e, cliente, "L_1", ssm, reloj=lambda: 1000.0)  # type: ignore[arg-type]
-    assert r.veredicto == "OK" and r.restaurado
+    r = drift.correr_meraki(
+        e, cliente, "L_1", ssm, reloj=lambda: 1000.0, respaldos=tmp_path  # type: ignore[arg-type]
+    )
+    assert r.veredicto == "OK" and r.restaurado and r.resuelto_por == "consola"
     assert cliente.puts[0][1]["enabled"] is True and cliente.puts[1][1]["enabled"] is False
     assert "export T0=1000" in llamados[0]
+    respaldo = json.loads(next(tmp_path.glob("*_QA-MRK-02.json")).read_text(encoding="utf-8"))
+    assert respaldo["cuerpo"]["enabled"] is False  # el estado previo quedó en disco antes del PUT
+
+
+# --- Modo NOC: el drift queda abierto y lo resuelve el botón Rollback del NOC
+
+
+def test_puede_noc_segun_lo_que_restaura_el_rollback(catalogo) -> None:
+    assert drift.puede_noc(_por_id(catalogo, "QA-FW-01"))
+    assert drift.puede_noc(_por_id(catalogo, "QA-MRK-02"))  # puerto de switch
+    assert not drift.puede_noc(_por_id(catalogo, "QA-MRK-01"))  # firewall L3 de Meraki
+    assert not any(drift.puede_noc(e) for e in catalogo if e["tipo"] == "l2")
+
+
+def test_script_esperar_noc_espera_sync_de_verdad() -> None:
+    s = drift.script_esperar_noc("r1", 900)
+    assert "or False:" in s and "flock" not in s  # no corta en la primera corrida ni fuerza
+    assert "time.time() - T0 > 900" in s
+
+
+def test_correr_lab_noc_resuelto_por_el_noc_no_revierte(catalogo, tmp_path: Path) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        ["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n", "ESTADO=sync\nSEGUNDOS=40\n"],
+        llamados,
+    )
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, noc=True, pendientes=tmp_path)
+    assert r.resuelto_por == "NOC" and r.restaurado and r.restauracion_s == 40
+    assert len(llamados) == 2 and "revertir.sh" not in llamados[1]
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_correr_lab_noc_sin_rollback_queda_pendiente(catalogo, tmp_path: Path) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        ["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n", "ESTADO=drift\nSEGUNDOS=900\n"],
+        llamados,
+    )
+    e = _por_id(catalogo, "QA-FW-01")
+    r = drift.correr_lab(e, ssm, noc=True, entorno="PRD", pendientes=tmp_path)
+    assert r.veredicto == "PENDIENTE (abierto)" and not r.restaurado
+    assert len(llamados) == 2  # no se revirtió solo
+    [p] = drift.listar_pendientes(tmp_path)
+    assert p["entorno"] == "PRD" and p["reversion"] == {"carpeta": "/root/drift/x"}
+    cerrado = drift.cerrar_pendiente(p["archivo"], "NOC", tmp_path)
+    assert drift.listar_pendientes(tmp_path) == []
+    assert json.loads(cerrado.read_text(encoding="utf-8"))["cerrado"]["como"] == "NOC"
+
+
+def test_correr_meraki_noc_pendiente_guarda_el_put_de_reversion(catalogo, tmp_path: Path) -> None:
+    cliente = ClienteFalso()
+    ssm = _ssm_falso(["ESTADO=drift\nSEGUNDOS=11\n", "ESTADO=drift\nSEGUNDOS=900\n"], [])
+    r = drift.correr_meraki(
+        _por_id(catalogo, "QA-MRK-02"),
+        cliente,  # type: ignore[arg-type]
+        "L_1",
+        ssm,
+        noc=True,
+        pendientes=tmp_path / "p",
+        respaldos=tmp_path / "r",
+    )
+    assert r.pendiente and len(cliente.puts) == 1  # solo la inyección
+    [p] = drift.listar_pendientes(tmp_path / "p")
+    assert p["reversion"]["metodo"] == "PUT" and p["reversion"]["cuerpo"]["enabled"] is False
 
 
 def test_metricas_y_resumen(tmp_path: Path) -> None:
@@ -244,4 +311,4 @@ def test_metricas_y_resumen(tmp_path: Path) -> None:
     assert m["deteccion_prom_s"] == 15.0 and m["deteccion_max_s"] == 20
     carpeta = drift.guardar(rs, "pipeline forzado", base=tmp_path)
     texto = (carpeta / "resumen.md").read_text(encoding="utf-8")
-    assert "| A | r1 | drift | drift | 10 | 8 | OK |" in texto
+    assert "| A | r1 | drift | drift | 10 | 8 | — | OK |" in texto
