@@ -2944,6 +2944,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`, sus pruebas y
   `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`.
 
+### 2026-10-30 — Isidora responde el Mensaje 21 de Giovanni (alerta de drift y Rollback)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Mensaje 21 marcado como leído y respuesta en el Mensaje 22 de Giovanni: alerta en el NOC
+  a los 30 minutos sin webhook por ahora, y botón Rollback deshabilitado con aviso "no soportado"
+  para los tipos que aún no restaura.
+- **Por qué:** Giovanni necesitaba la decisión de Isidora para la consola R4 y el video.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+- **Notas:** la implementación va en una PR aparte, después de la PR #62.
+
+### 2026-10-30 — Isidora avisa a Cristian de las tablas del login (Mensaje 26)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** aviso de la migración `03_auth.sql` (tablas nuevas, sin tocar el expediente), de los
+  usuarios y roles acordados y del flujo de aprobación de SoT por admin con MFA.
+- **Por qué:** coordinar con Cristian, con el visto bueno de Giovanni; abre la pregunta del sync de
+  SoT, que sobrescribe lo escrito solo en disco.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`.
+- **Notas:** sin claves ni secretos en el repo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -940,3 +940,31 @@ Saludos,
 ---
 
 *Fin del mensaje 21.*
+
+---
+
+## Mensaje 22 — Respuesta a tu Mensaje 21: alerta de drift abierto y aviso de Rollback
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 21:20 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alerta de drift abierto en el NOC y aviso "no soportado" en el botón Rollback |
+
+### Hola Giovanni
+
+1. **Drift abierto:** prefiero una alerta en el NOC a los 30 minutos, sin webhook por ahora. Así se
+   ve en el video, no depende de un servicio externo y no se dispara durante la grabación.
+2. **Rollback no soportado:** sí. El botón quedará deshabilitado, con el aviso "no soportado para
+   este tipo de equipo", para Meraki L3, L7 y VLAN y para los switches de acceso L2. Se actualiza
+   cuando Cristian agregue esos tipos (su Mensaje 25).
+
+Lo implemento en una PR aparte, después de la PR #62.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 22.*

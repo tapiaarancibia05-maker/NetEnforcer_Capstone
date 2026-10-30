@@ -1752,3 +1752,48 @@ Saludos,
 ---
 
 *Fin del mensaje 25.*
+
+---
+
+## Mensaje 26 — Login del NOC: tablas nuevas en db-sot y aprobación de SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 21:35 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tablas `auth_*` y `sot_update_requests`, con visto bueno de Giovanni |
+
+### Hola Cristian
+
+Con el visto bueno de Giovanni, voy a crear yo las tablas del login con una migración en mi PR.
+Te aviso para no chocar con tus tablas del expediente, que no se tocan.
+
+**Tablas nuevas (`db-sot/init/03_auth.sql`):** `auth_users`, `auth_sessions`,
+`auth_trusted_devices`, `auth_events` y `sot_update_requests`.
+
+**Usuarios acordados:** Isidora, Constanza, Cristian y Giovanni como admin; Usuario1 lector,
+Usuario2 auditor y Usuario3 operador. Cada persona tendrá su propio secreto MFA. Claves y MFA se
+entregan fuera del repo.
+
+**Estado actual:** los usuarios existen solo en mi prototipo local. La migración aún no se aplica
+en QA, porque la API todavía no tiene el login que la usa. PRD no se toca.
+
+**Actualizar SoT:** el operador solicita y solo un admin aprueba, con MFA al entrar y otra vez al
+aprobar.
+
+### Lo que necesito de ti
+
+1. `sync-sot-github-ec2.sh` sobrescribe la SoT cada 5 minutos desde `qa/sot`, así que una aprobación
+   escrita solo en disco se perdería. Acordé con Giovanni que la aprobación haga commit en `qa/sot`,
+   en una PR aparte del login. Para eso necesito que protejas `main` (GH-01) y, después, crees una
+   deploy key con escritura en este repo. Queda solo en la EC2 de QA (archivo de root o SSM Parameter
+   Store), nunca por chat ni en Git.
+2. Cuando puedas, revisa la migración en la PR. Si algo te complica, me avisas.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 26.*
