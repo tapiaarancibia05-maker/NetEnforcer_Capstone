@@ -14,9 +14,11 @@ from netenforcer.extractor.meraki import (
     config_line_diff,
     diff_snapshots,
     parse_link_layer_edges,
+    parse_switch_port_edges,
     pick_active_mx_public_ip,
     render_report,
     snapshot_to_text,
+    text_diff,
 )
 
 
@@ -640,6 +642,38 @@ def test_parse_link_layer_edges_extrae_seriales_y_puertos() -> None:
     assert parse_link_layer_edges({"links": []}) == []
 
 
+def test_parse_link_layer_edges_omite_enlace_no_observado() -> None:
+    """AP offline: Meraki inventa un enlace sin LLDP/CDP ni fecha; no se dibuja."""
+    fantasma = {
+        "ends": [
+            {"device": {"serial": "MS-2"}, "discovered": {"lldp": None, "cdp": None}},
+            {"device": {"serial": "AP-1"}, "discovered": {"lldp": None, "cdp": None}},
+        ],
+        "lastReportedAt": None,
+    }
+    assert parse_link_layer_edges({"links": [fantasma]}) == []
+
+
+def test_parse_switch_port_edges_ubica_ap_offline_y_prefiere_conectado() -> None:
+    """El AP queda en el puerto que lo vio; con dos puertos, gana el conectado."""
+    devices = [
+        {"name": "AP1", "model": "MR42", "serial": "AP-1"},
+        {"name": "AP2", "model": "MR42", "serial": "AP-2"},
+        {"name": "P1", "model": "MS120-24", "serial": "MS-1"},
+    ]
+    neighbors = [
+        {"serial": "MS-1", "portId": "2", "status": "Disabled", "neighbor": "Meraki MR42 - AP1"},
+        {"serial": "MS-1", "portId": "5", "status": "Disabled", "neighbor": "Meraki MR42 - AP2"},
+        {"serial": "MS-2", "portId": "2", "status": "Connected", "neighbor": "Meraki MR42 - AP2"},
+        {"serial": "MS-2", "portId": "23", "status": "Connected", "neighbor": "Meraki MS120 - P1"},
+    ]
+    edges = {edge["b_serial"]: edge for edge in parse_switch_port_edges(neighbors, devices)}
+    assert set(edges) == {"AP-1", "AP-2"}
+    assert (edges["AP-1"]["a_serial"], edges["AP-1"]["a_port"]) == ("MS-1", "Port 2")
+    assert (edges["AP-2"]["a_serial"], edges["AP-2"]["a_port"]) == ("MS-2", "Port 2")
+    assert parse_switch_port_edges(None, None) == []
+
+
 def test_collect_snapshot_guarda_link_layers() -> None:
     """El snapshot incluye topology/linkLayer fuera del diff de config."""
 
@@ -672,3 +706,34 @@ def test_collect_snapshot_guarda_link_layers() -> None:
     from netenforcer.extractor.meraki import _config_view
 
     assert "link_layers" not in _config_view(snap)["organizations"][0]
+    assert "switch_port_neighbors" not in _config_view(snap)["organizations"][0]
+
+
+def test_vecinos_de_puerto_no_cambian_la_config_comparada_con_la_sot() -> None:
+    """Misma config antes y después: los vecinos LLDP no pueden generar drift falso."""
+
+    class ConVecinos(_ClienteSitio):
+        def get_optional(self, path: str) -> Any:
+            if path.endswith("/switch/ports/statuses"):
+                return [
+                    {
+                        "portId": "2",
+                        "enabled": True,
+                        "status": "Connected",
+                        "lldp": {"systemName": "Meraki MR42 - AP1"},
+                    }
+                ]
+            return super().get_optional(path)
+
+    class SinVecinos(_ClienteSitio):
+        def get_optional(self, path: str) -> Any:
+            if path.endswith("/switch/ports/statuses"):
+                return []
+            return super().get_optional(path)
+
+    con = collect_snapshot(ConVecinos(), organization_id="1")  # type: ignore[arg-type]
+    sin = collect_snapshot(SinVecinos(), organization_id="1")  # type: ignore[arg-type]
+    assert con["organizations"][0]["switch_port_neighbors"]  # la prueba debe tener vecinos
+    assert sin["organizations"][0]["switch_port_neighbors"] == []
+    assert snapshot_to_text(con) == snapshot_to_text(sin)
+    assert text_diff(snapshot_to_text(sin), snapshot_to_text(con)) == ""
