@@ -13,7 +13,7 @@
 |-------|-------|
 | **Fecha** | 2026-10-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Resultados de la auditoría de la sandbox en routers, switch, hosts y servidores EC2 |
 
 ### Hola Constanza
@@ -65,7 +65,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-17 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Qué quedó en lab/SoT y qué no tocar del MX |
 
 ### Hola Constanza
@@ -116,7 +116,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-22 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La sandbox todavía no es réplica del lab; qué falta, cómo propongo resolverlo, y formato de un archivo para la CI |
 
 ### Hola Constanza
@@ -223,7 +223,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-22 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Enlaces de datos, fw1 con la línea base, SoT antigua y túnel al arrancar |
 
 ### Hola Constanza
@@ -285,7 +285,7 @@ Saludos,
 |-------|--------|
 | **Fecha** | 2026-10-23 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a los Mensajes 3 y 4: qué hice en la sandbox y qué queda para revisar contigo |
 
 ### Hola Constanza
@@ -363,7 +363,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Línea base de seguridad aplicada en QA, correcciones de la auditoría a tu cargo y decisiones para PRD |
 
 ### Hola Constanza
@@ -431,7 +431,7 @@ Para que el equipo revise los cambios, el dashboard de QA queda en internet **ha
 |-------|-------|
 | **Fecha** | 2026-10-25 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Dónde revisar la SoT de QA y cómo coordinar cambios en QA |
 
 ### Hola Constanza
@@ -476,7 +476,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-26 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Borrador v4 del Informe Final para revisión |
 
 Hola:
@@ -507,7 +507,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-26 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Meraki con línea base aplicada, pruebas de drift en QA y acceso al NOC de QA |
 
 Hola:
@@ -550,7 +550,7 @@ PRD = producción · QA = ambiente de pruebas
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Meraki 27/10: WAN por DHCP, AP de laboratorio y Wi-Fi de prueba aislado |
 
 Hola:
@@ -614,7 +614,7 @@ LLDP = Link Layer Discovery Protocol · QA = ambiente de pruebas · PRD = produc
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `main` cambió de SHAs — no fusiones ni hagas push sobre la copia vieja |
 
 ### Hola Constanza
@@ -673,7 +673,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Resumen para R1 — qué quedó en sandbox y qué toca a infra |
 
 ### Hola Constanza
@@ -729,7 +729,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (noche) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Complemento Msg 12 — APs, remediación Meraki y apagado sandbox |
 
 ### Hola Constanza
@@ -768,7 +768,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (tarde) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Sandbox provisionada para auditoría; no tocar PRD |
 
 ### Hola Constanza
@@ -806,7 +806,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Reglas obligatorias, detalle de tus fallas con opciones para corregirlas, MFA y rama `r1/constanza-fix-peer-ip` |
 
 ### Hola Constanza
@@ -913,7 +913,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-29 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Calendario de cierre (entrega 18/11, defensa 03/12) y lo que te toca, en orden de prioridad |
 
 ### Hola Constanza
