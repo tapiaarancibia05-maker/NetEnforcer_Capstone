@@ -18,6 +18,7 @@ from netenforcer.extractor.meraki import (
     pick_active_mx_public_ip,
     render_report,
     snapshot_to_text,
+    text_diff,
 )
 
 
@@ -706,3 +707,33 @@ def test_collect_snapshot_guarda_link_layers() -> None:
 
     assert "link_layers" not in _config_view(snap)["organizations"][0]
     assert "switch_port_neighbors" not in _config_view(snap)["organizations"][0]
+
+
+def test_vecinos_de_puerto_no_cambian_la_config_comparada_con_la_sot() -> None:
+    """Misma config antes y después: los vecinos LLDP no pueden generar drift falso."""
+
+    class ConVecinos(_ClienteSitio):
+        def get_optional(self, path: str) -> Any:
+            if path.endswith("/switch/ports/statuses"):
+                return [
+                    {
+                        "portId": "2",
+                        "enabled": True,
+                        "status": "Connected",
+                        "lldp": {"systemName": "Meraki MR42 - AP1"},
+                    }
+                ]
+            return super().get_optional(path)
+
+    class SinVecinos(_ClienteSitio):
+        def get_optional(self, path: str) -> Any:
+            if path.endswith("/switch/ports/statuses"):
+                return []
+            return super().get_optional(path)
+
+    con = collect_snapshot(ConVecinos(), organization_id="1")  # type: ignore[arg-type]
+    sin = collect_snapshot(SinVecinos(), organization_id="1")  # type: ignore[arg-type]
+    assert con["organizations"][0]["switch_port_neighbors"]  # la prueba debe tener vecinos
+    assert sin["organizations"][0]["switch_port_neighbors"] == []
+    assert snapshot_to_text(con) == snapshot_to_text(sin)
+    assert text_diff(snapshot_to_text(sin), snapshot_to_text(con)) == ""

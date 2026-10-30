@@ -1137,7 +1137,7 @@
     const seen = d.lastCheck, snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
     let operator = ''; try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {}
     const f = { operator, reason:'', confirm:'', error:null, done:null };
-    const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm.trim() === d.label;
+    const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm === d.label;
 
     async function run(paint){
       modal.busy = true; f.error = null; paint();
