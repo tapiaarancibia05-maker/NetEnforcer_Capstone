@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Msg 25 L2** — rollback switches lab + sync sandbox |
-| **Estado** | `en_curso` — rama `r2/l2switch-rollback` |
+| **Tarea** | **Prueba Meraki live** (Msg 30 protocolo) + T9 MFA manual |
+| **Estado** | `pendiente` — L2 (#99) y Msg 30 (#98) en `main`; sandbox sync OK |
 | **Prioridad** | P1 |
-| **Hecho cuando** | CI verde + merge; sync QA; botón Rollback funciona en acc1–acc3 / sw-transito-aaa |
-| **Cómo arrancar** | Msg 30 ya en `main` (#98). Tras L2: prueba Meraki live con protocolo; T7/T9 en QA |
-| **No confundir** | Capturas PRD y GH-01 esperan (05–08/11 / GitHub Pro). No tocar WAN MX ni SG/túnel sin avisar a Gio |
+| **Hecho cuando** | `--simular` + Rollback L3/L7/VLAN en QA con aviso WhatsApp, respaldo, GET y bitácora |
+| **Cómo arrancar** | `netenforcer rollback-meraki meraki --simular`; luego protocolo live. **T7:** esperar OK de Gio (SG compartido) |
+| **No confundir** | Capturas PRD / GH-01 esperan. No tocar WAN MX ni SG/túnel sin avisar |
 
 ---
 
@@ -67,7 +67,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 | **T4** | P1 | API atribución por línea `changes[]` | R3 #5 | `completada` — PR #49; endurecido #75 |
 | **T5** | P1 | Responder buzón Giovanni (lote 6–11) | R4 | `completada` |
 | **T6** | P2 | Dashboard HTTPS (+ auth nginx) QA | R4 #8 | `completada` — PR #50 |
-| **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **abierta** |
+| **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **pausada** — SG compartido; Msg 34 a Gio |
 | **T8** | P2 | Foto SoT + línea base | R4 #9 | `parcial` — `qa/sot` al día; `qa/sot`→`main` con acuerdo |
 | **T9** | P3 | IAM propio / MFA / 2FA Meraki | R4 #6/#21 | **abierta** (MFA Cursor parcial) |
 | **T10** | P1 | Extractor Meraki dhcp/storm/alerts + promote QA | R4 #19 | `completada` — PR #46 |
@@ -75,7 +75,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 | **Msg25-L3** | P1 | Rollback Meraki firewall L3 | R4 #25 | `completada` — PR **#76** |
 | **Msg25-L7** | P1 | Rollback Meraki firewall L7 | R4 #25 | `completada` — PR **#90** |
 | **Msg25-VLAN** | P1 | Rollback rename VLAN Meraki | R4 #25 | `completada` — PR **#90** |
-| **Msg25-L2** | P1 | Rollback switches L2 lab | R4 #25 | **`en_curso` — `r2/l2switch-rollback`** |
+| **Msg25-L2** | P1 | Rollback switches L2 lab | R4 #25 | `completada` — PR **#99** + smoke QA-L2-01 |
 | **Msg22** | P1 | RAD-01 persistente en boot | R4 #22 | `completada` — PR **#77** |
 | **Msg27** | P1 | Atribución switch-port ≠ MX ports | R4 #27 | `completada` — PR **#75** |
 | **Msg28** | P2 | Deploy key write: alcance / retiro | R4 #28 | `completada` — respuesta opción 2, PR **#85** |
@@ -83,7 +83,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 | **INF-hrs** | P1 | Horas semanales R2 (Tabla 15) | R4 | `completada` (12 h/sem; validar TeamWork) — PR **#87** |
 | **INF-cap** | P1 | Capturas Rollback (+ expediente con Isidora) | R4 Word | **`pendiente` — PRD 05–08/11** |
 | **GH-01** | P1 | Proteger `main` (PR + checks) | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
-| **QA-sync** | P2 | Sync sandbox a `main` (código #90+) | propio | **`pendiente`** si se vuelve a usar QA |
+| **QA-sync** | P2 | Sync sandbox a `main` (código #90+) | propio | `completada` — #98/#99 en sandbox 31/10 |
 | **Docs-PR** | P3 | Cerrar #74/#78 + PR Isi28/Conny18 | Gio WhatsApp | `en_curso` esta PR; #74/#78 CLOSED |
 | **Msg30** | P0 | Rollback Meraki: negar ruleset vacío + `--simular` | R4 #30 | `completada` — PR **#98** |
 
@@ -120,7 +120,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 - **Deploy key write:** solo mientras pruebas Actualizar SoT; retiro cierre QA **02/12**.
 - **Alertas Slack/Teams:** fuera del foco inmediato.
 - **T7 / T9:** hardening SG IPsec e IAM/MFA.
-- **F6 Meraki:** L3/L7/VLAN en `main`; L2 lab pendiente; PRD no asumir sync.
+- **F6 Meraki + L2:** L3/L7/VLAN (#76/#90) + Msg 30 (#98) + L2 lab (#99) en `main`; PRD no asumir sync.
 
 ### Buzón (revisar al arrancar)
 
