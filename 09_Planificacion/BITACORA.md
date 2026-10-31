@@ -3038,6 +3038,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   el expediente no atribuya cambios a la persona equivocada.
 - **Archivos:** `Mensajes_Equipo/{Isidora_R3,Cristian_R2}.md`; bitácora.
 
+### 2026-10-31 — Isidora responde el Mensaje 23 de Giovanni (ajustes del NOC y login)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Mensaje 23 marcado como leído y respuesta en el Mensaje 24 de Giovanni: color de enlaces
+  por estado, drift de la red fuera del par HA, horas en Chile, recordar dispositivo limitado y
+  `503` genérico, en una PR nueva antes de activar el login en QA.
+- **Por qué:** son condiciones de R4 tras la prueba QA-MRK-05 y la revisión de la PR #66.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
