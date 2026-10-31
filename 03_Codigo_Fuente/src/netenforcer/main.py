@@ -398,5 +398,53 @@ def meraki_remote_ip_cmd(org_id: str, network_id: str) -> None:
     click.echo(public_ip)
 
 
+@cli.command("rollback-meraki")
+@click.argument("host_id", default="meraki")
+@click.option(
+    "--simular",
+    is_flag=True,
+    help="Msg 30: calcula el plan SoT vs extract y muestra PUT sin escribir.",
+)
+@click.option(
+    "--operator",
+    default="cli",
+    show_default=True,
+    help="Operador para auditoría (solo con apply real vía dashboard se usa NOC).",
+)
+@click.option(
+    "--reason",
+    default="simulación rollback Meraki desde CLI",
+    show_default=True,
+    help="Nota (≥ 10 caracteres).",
+)
+def rollback_meraki_cmd(host_id: str, simular: bool, operator: str, reason: str) -> None:
+    """Simula (o aplica vía motor) el rollback Meraki contra el último extract.
+
+    Uso seguro recomendado: ``netenforcer rollback-meraki meraki --simular``.
+    Sin ``--simular`` exige confirmación del host_id y escribe en el MX (protocolo QA).
+    """
+    from netenforcer.remediacion.rollback import RollbackError, rollback_host
+
+    if not simular:
+        click.confirm(
+            f"¿Aplicar rollback REAL en '{host_id}'? (usa --simular para dry-run)",
+            abort=True,
+        )
+    try:
+        result = rollback_host(
+            host_id,
+            operator=operator,
+            reason=reason,
+            confirm=host_id,
+            simulate=simular,
+        )
+    except RollbackError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"status={result.status} audit={result.audit_id}")
+    click.echo(f"detail={result.detail}")
+    if result.status == "simulated":
+        click.echo("(sin PUT; revisa los logs SIMULAR PUT para el plan)")
+
+
 if __name__ == "__main__":
     cli()

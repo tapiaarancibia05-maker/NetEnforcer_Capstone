@@ -134,6 +134,7 @@ def apply_rollback(
     """
     settings = settings or get_settings()
     reviewed = body.get("reviewed") if isinstance(body.get("reviewed"), dict) else None
+    simulate = bool(body.get("simulate") or body.get("simular"))
     result = rollback_host(
         host_id,
         operator=str(body.get("operator") or ""),
@@ -141,7 +142,20 @@ def apply_rollback(
         confirm=str(body.get("confirm") or ""),
         expected_last_check=body.get("expectedLastCheck"),
         settings=settings,
+        simulate=simulate,
     )
+
+    # Simulación Msg 30: sin expediente ni pipeline (no hubo escritura).
+    if result.status == "simulated":
+        return {
+            "status": result.status,
+            "sotCommit": result.sot_commit,
+            "auditId": result.audit_id,
+            "operator": result.operator,
+            "verification": {"status": result.verification_status, "detail": result.detail or ""},
+            "pipeline": None,
+            "simulate": True,
+        }
 
     # Expediente PMBOK: best-effort; el rollback ya se aplicó en el equipo.
     try:

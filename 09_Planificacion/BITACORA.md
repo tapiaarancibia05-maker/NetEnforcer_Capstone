@@ -3308,6 +3308,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/PROMPT_MAESTRO.md`,
   `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2}.md`.
 
+### 2026-10-31 19:35 — Msg 30: protección ruleset vacío + simulación rollback Meraki
+- **Fase:** 6 — Remediación / 7 — Testing
+- **Qué:** Cristian (R2) implementa el gate de Giovanni (Msg 30) antes de probar L3/L7 en el
+  MX real: (1) `plan_l3`/`plan_l7` niegan `rules: []` si el MX tiene reglas y la SoT no;
+  (2) `apply_meraki_sot(simulate=True)`, API `simulate`/`simular` y CLI
+  `netenforcer rollback-meraki --simular` calculan el plan sin PUT. Tests unitarios Msg 30.
+  Mensaje 30 marcado `leído`. Visto bueno de Gio para avanzar L2 lab, sync sandbox, T7/T9
+  en QA sin esperar pair-review (etiqueta en PR si quiere segunda mirada).
+- **Por qué:** un PUT vacío borraría la segmentación/bloqueos L7 del MX compartido QA/PRD.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/meraki_rollback.py`,
+  `rollback.py`, `dashboard/actions.py`, `main.py`,
+  `tests/remediacion/test_meraki_rollback.py`,
+  `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

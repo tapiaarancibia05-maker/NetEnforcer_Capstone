@@ -249,6 +249,7 @@ def rollback_host(
     confirm: str,
     expected_last_check: str | None = None,
     settings: Settings | None = None,
+    simulate: bool = False,
 ) -> RollbackResult:
     """Reaplica la SoT del host al equipo de laboratorio.
 
@@ -259,9 +260,11 @@ def rollback_host(
         confirm: Debe coincidir con ``host_id``.
         expected_last_check: Si llega y no coincide con el extract, se rechaza.
         settings: Settings opcional.
+        simulate: Si True (Msg 30), Meraki solo calcula el plan sin PUT; FRR/fw
+            no soportan simulación y se rechazan.
 
     Returns:
-        ``RollbackResult`` con verificación post-apply.
+        ``RollbackResult`` con verificación post-apply (o ``status=simulated``).
 
     Raises:
         RollbackError: Validación o fallo al aplicar.
@@ -288,7 +291,8 @@ def rollback_host(
     before = get_device(host_id, settings=settings)
     if before is None:
         raise RollbackError(f"Equipo '{host_id}' no encontrado")
-    if before.status != "drift":
+    # En simulación se permite ver el plan aunque el dashboard no marque drift.
+    if before.status != "drift" and not simulate:
         raise RollbackError("El rollback solo aplica a equipos con drift")
     if expected_last_check and before.last_check and expected_last_check != before.last_check:
         raise RollbackError(
@@ -298,6 +302,8 @@ def rollback_host(
     kind = entry.kind
     detail = ""
     try:
+        if simulate and not (kind == "meraki" and is_meraki_host_id(host_id)):
+            raise RollbackError("La simulación (--simular) solo está disponible para hosts Meraki")
         if kind == "frr":
             _apply_frr_sot(host_id, sot_path)
         elif kind == "iptables":
@@ -311,6 +317,7 @@ def rollback_host(
                 sot_path.read_text(encoding="utf-8"),
                 running_path.read_text(encoding="utf-8"),
                 settings=settings,
+                simulate=simulate,
             )
         else:
             raise RollbackError(f"Rollback no soportado para kind={kind} (lab FRR/fw/Meraki MS)")
@@ -319,6 +326,28 @@ def rollback_host(
     except Exception as exc:  # noqa: BLE001 — se traduce a error de negocio
         logger.exception("Rollback falló en %s", host_id)
         raise RollbackError(f"No se pudo aplicar la SoT: {exc}") from exc
+
+    if simulate:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        audit_id = f"RB-SIM-{host_id}-{stamp}"
+        sot_commit = _git_sot_commit(settings.sot_root)
+        logger.info(
+            "Simulación rollback %s por %s audit=%s detail=%s",
+            host_id,
+            operator,
+            audit_id,
+            detail,
+        )
+        return RollbackResult(
+            host_id=host_id,
+            status="simulated",
+            sot_commit=sot_commit,
+            audit_id=audit_id,
+            operator=operator.strip(),
+            reason=reason.strip(),
+            verification_status="skipped",
+            detail=detail,
+        )
 
     # Re-extract para verificar Y para que el dashboard deje de leer el extract viejo.
     running: str | None = None

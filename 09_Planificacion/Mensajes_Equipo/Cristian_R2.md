@@ -1971,7 +1971,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Puedes probar tus rollbacks en el Meraki de QA con tu key; antes, simulación y ruleset vacío |
 
 ### Hola Cristian
@@ -2008,6 +2008,14 @@ Conny; yo usé el 29 y el 19.
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-31 ~19:35 Chile)
+
+Implementado en `meraki_rollback` / `rollback_host` / API `simulate` / CLI
+`netenforcer rollback-meraki --simular`. Tests Msg 30 en `test_meraki_rollback.py`.
+PR desde `r2/meraki-rollback-empty-guard-simular` (etiqueta a Gio si quiere segunda mirada;
+no bloquea). Prueba live L3/L7 en QA después del merge + CI verde, con protocolo del
+`PROMPT_MAESTRO`.
 
 ---
 

@@ -133,8 +133,9 @@ Snapshot para `topologia.html` (auto-refresh ~8s). La API lo cachea 4 s
 
 Botones **Actualizar SoT** y **Rollback** del NOC. Body JSON del modal:
 `operator`, `reason` (≥ 10 caracteres), `confirm` (= `device_id`), `expectedLastCheck`
-y opcional `reviewed`. Errores de validación → **400** con `detail` legible.
-Lógica en `dashboard/actions.py`.
+y opcional `reviewed`. En Meraki, `simulate` / `simular: true` (Msg 30) calcula el plan
+sin PUT (`status: simulated`, sin expediente ni pipeline). Errores de validación → **400**
+con `detail` legible. Lógica en `dashboard/actions.py`.
 
 ### `GET /api/change-control?limit=50&host_id=&action=`
 
