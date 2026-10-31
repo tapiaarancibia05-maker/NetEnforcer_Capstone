@@ -267,17 +267,31 @@ def test_cinco_fallos_bloquean_y_admin_desbloquea(store: FakeStore, client: Test
     assert store.users["lector1"]["locked_until"] is None
 
 
+@pytest.mark.parametrize("role", ["admin", "operador"])
+def test_quien_cambia_cosas_no_recuerda_dispositivo(
+    store: FakeStore, client: TestClient, role: str
+) -> None:
+    _add(store, "ana", role)
+    assert _login(client, "ana").json()["canRemember"] is False
+    response = _login(client, "ana", otp=_code(store, "ana"), recordar=True)
+    assert response.status_code == 200 and not store.devices
+    assert not any(routes.COOKIE_DEVICE in c for c in response.headers.get_list("set-cookie"))
+    store.add_device(security.token_hash("viejo"), "ana", _now() + timedelta(hours=1))
+    client.cookies.set(routes.COOKIE_DEVICE + "ana", "viejo", path="/api/auth/login")
+    assert _login(client, "ana").json().get("mfaRequired")
+
+
 def test_dispositivo_recordado_por_usuario(store: FakeStore, client: TestClient) -> None:
-    _add(store, "ana", "admin")
-    _add(store, "beto", "admin")
-    _login(client, "ana")
+    _add(store, "ana", "lector")
+    _add(store, "beto", "auditor")
+    assert _login(client, "ana").json()["canRemember"] is True
     response = _login(client, "ana", otp=_code(store, "ana"), recordar=True)
     cookie = next(
         c
         for c in response.headers.get_list("set-cookie")
         if c.startswith(routes.COOKIE_DEVICE + "ana=")
     )
-    assert all(x in cookie for x in ("Max-Age=2592000", "HttpOnly", "Path=/api/auth/login"))
+    assert all(x in cookie for x in ("Max-Age=28800", "HttpOnly", "Path=/api/auth/login"))
     token = cookie.split(";")[0].split("=", 1)[1]
     fresh = TestClient(api_module.app)
     fresh.cookies.set(routes.COOKIE_DEVICE + "ana", token, path="/api/auth/login")
@@ -458,7 +472,8 @@ def test_base_caida_no_deja_pasar(store: FakeStore, client: TestClient) -> None:
 def test_radius_aun_no_concede_acceso(store: FakeStore, client: TestClient) -> None:
     _add(store, "lector1", "lector")
     routes.get_runtime().provider = RadiusProvider()  # type: ignore[union-attr]
-    assert _login(client, "lector1").status_code == 503
+    response = _login(client, "lector1")
+    assert response.status_code == 503 and response.json()["detail"] == "Acceso no disponible"
 
 
 def test_token_de_servicio_solo_lectura_local(

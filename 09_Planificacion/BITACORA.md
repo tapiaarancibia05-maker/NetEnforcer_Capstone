@@ -3047,6 +3047,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 — Dashboard: ajustes de la prueba QA-MRK-05 y recordar dispositivo por rol
+- **Fase:** 5 — Alertas + UI
+- **Qué:** el color del enlace depende de su estado y no del drift de un extremo; "Red Meraki: drift"
+  fuera del recuadro del par HA; horas del NOC en Chile; recordar dispositivo solo para lector y
+  auditor, por 8 horas; `503` con mensaje genérico.
+- **Por qué:** hallazgos y condiciones de R4 (Mensaje 23) para activar el login en QA.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/auth/routes.py`,
+  `dashboard/API.md`, `tests/dashboard/test_auth.py`, `11_Diseño_Dashboard/login.html` y
+  `NetEnforcer_Dashboard.html`.
+- **Notas:** falta repetir QA-MRK-05 en QA para confirmar el enlace caído y las horas de atribución.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

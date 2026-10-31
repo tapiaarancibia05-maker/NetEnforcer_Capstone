@@ -186,7 +186,7 @@ enviar la cabecera `X-Requested-With: NetEnforcer`.
 | `POST /api/devices/{id}/rollback` | operador, admin | 403 sin permiso |
 | `POST /api/devices/{id}/sot/refresh` | admin | 403 sin permiso |
 
-Todos los roles usan MFA. `GET /api/auth/me` informa `mfaOff` mientras esté apagado. Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequired`. Base no
+Todos los roles usan MFA. `recordar` solo aplica a lector y auditor, por 8 horas (`canRemember`). `GET /api/auth/me` informa `mfaOff` mientras esté apagado. Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequired`. Base no
 disponible: 503, nunca se deja pasar. Con sesión activa, el operador de las acciones es el de la
 sesión.
 
