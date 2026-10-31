@@ -331,6 +331,50 @@ def test_correlate_meraki_matches_change_log_to_line() -> None:
     assert hit["ts"] == "2026-10-28 20:00:00"
 
 
+def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
+    """Msg 27 / QA-MRK-05: switch-port no hereda un PUT appliance/ports/{n} anterior."""
+    from netenforcer.atribucion.correlate import _line_attribution_meraki
+    from netenforcer.diff_engine.compare import DiffResult, LineChange
+
+    line = "switch-port Perimetral 1 2 disabled trunk vlan 100 voice None allowed all"
+    diff = DiffResult(
+        host="meraki",
+        has_drift=True,
+        equal_count=10,
+        changes=[
+            LineChange(operation="insert", line=line, severity="high"),
+        ],
+    )
+    events = [
+        {
+            "ts": "2026-10-30T03:02:00.000000Z",
+            "adminEmail": "otra@example.com",
+            "page": "PUT /networks/N/appliance/ports/2",
+            "label": "Updated appliance port 2",
+        },
+        {
+            "ts": "2026-10-30T22:51:00.000000Z",
+            "adminEmail": "r4@example.com",
+            "page": "PUT /devices/Q2DX-XLMJ-7GGD/switch/ports/2",
+            "label": "Updated switch port 2 on Perimetral 1",
+        },
+    ]
+
+    rows = _line_attribution_meraki(diff, events)
+    assert len(rows) == 1
+    assert rows[0]["user"] == "r4@example.com"
+    assert rows[0]["confidence"] == "high"
+    assert "switch/ports/2" in (rows[0]["evidence"] or "")
+
+    # Solo el evento del MX: no atribuir (mejor «No identificado»).
+    rows_solo_mx = _line_attribution_meraki(diff, events[:1])
+    assert rows_solo_mx[0]["user"] is None
+    assert rows_solo_mx[0]["confidence"] == "none"
+
+    report = correlate_meraki_host(diff, change_events=events[:1])
+    assert report.attribution["user"] is None
+    assert report.attribution["confidence"] == "none"
+
 # --- render_text / write_json_report ----------------------------------------
 
 

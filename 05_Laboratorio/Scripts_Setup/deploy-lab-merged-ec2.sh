@@ -202,42 +202,20 @@ sleep 3
 for n in ${FRR_NODES}; do docker exec "${CLAB_PREFIX}-${n}" vtysh -b; done
 sleep 5
 
-echo "=== RADIUS ==="
-RAD="${CLAB_PREFIX}-radius"
-AUTH_LAB="${LAB_ROOT}/aaa/radius/authorize.lab"
-CLIENTS_LAB="${LAB_ROOT}/aaa/radius/clients.lab.conf"
-if [ ! -f "${AUTH_LAB}" ] || [ ! -f "${CLIENTS_LAB}" ]; then
-  echo "ERROR: faltan secretos AAA en ${LAB_ROOT}/aaa/radius/" >&2
-  echo "  Copia authorize.lab.example → authorize.lab y clients.lab.conf.example → clients.lab.conf" >&2
-  echo "  (archivos reales no van a Git; ver 05_Laboratorio/dev/aaa/README.md)" >&2
+echo "=== RADIUS (RAD-01) ==="
+HARDEN_RAD="$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "$0")")/harden-radius-ec2.sh"
+if [ ! -f "${HARDEN_RAD}" ]; then
+  HARDEN_RAD="/opt/netenforcer/harden-radius-ec2.sh"
+fi
+if [ ! -f "${HARDEN_RAD}" ]; then
+  HARDEN_RAD="/opt/netenforcer/app/05_Laboratorio/Scripts_Setup/harden-radius-ec2.sh"
+fi
+if [ ! -f "${HARDEN_RAD}" ]; then
+  echo "ERROR: falta harden-radius-ec2.sh" >&2
   exit 1
 fi
-docker cp "${AUTH_LAB}" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
-docker cp "${CLIENTS_LAB}" "${RAD}:/etc/raddb/clients.lab.conf"
-docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
-docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
-sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
-sed -i '/authorize\.lab/d' /tmp/authorize
-echo '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
-echo '$INCLUDE authorize.lab' >> /tmp/authorize
-# RAD-01: reemplazar secreto de fábrica del localhost (testing123).
-if [ -z "${NE_RADIUS_SECRET:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
-  # shellcheck disable=SC1091
-  NE_RADIUS_SECRET="$(grep -E '^NE_RADIUS_SECRET=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
-  export NE_RADIUS_SECRET
-fi
-if [ -n "${NE_RADIUS_SECRET:-}" ]; then
-  sed -i "s/testing123/${NE_RADIUS_SECRET}/g" /tmp/clients.conf
-fi
-docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
-docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
-docker restart "${RAD}"
-sleep 4
-# Un reinicio borra los enlaces de containerlab del contenedor: se recrea fw1:eth3 ↔ radius:eth1.
-if ! nsenter -t "$(docker inspect -f '{{.State.Pid}}' "${RAD}")" -n ip link show eth1 >/dev/null 2>&1; then
-  containerlab tools veth create -a "${CLAB_PREFIX}-fw1:eth3" -b "${RAD}:eth1" >/dev/null \
-    && echo "  enlace fw1:eth3 ↔ radius:eth1 recreado tras el reinicio de RADIUS"
-fi
+export CLAB_PREFIX LAB_ROOT
+bash "${HARDEN_RAD}"
 
 # Direcciones de datos aplicadas con nsenter (opcional: ${SOT_FRR}/../netns-addr.conf).
 NETNS_CONF="${SOT_FRR}/../netns-addr.conf"
@@ -277,10 +255,15 @@ if [ -f "${SYSLOG_REMOTO}" ]; then
 fi
 
 echo "=== CHECKS ==="
+RAD="${CLAB_PREFIX}-radius"
 docker ps --format '{{.Names}} {{.Status}}' | grep netenforcer-dev
 docker exec "${CLAB_PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
 docker exec "${CLAB_PREFIX}-host-aaa" ping -c 2 -W 2 10.2.10.1 || true
-# Credenciales solo desde entorno (nunca hardcode en el script versionado).
+# Credenciales solo desde entorno / secretos.env (nunca hardcode en el script versionado).
+if [ -z "${NE_RADIUS_SECRET:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
+  NE_RADIUS_SECRET="$(grep -E '^NE_RADIUS_SECRET=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
+  export NE_RADIUS_SECRET
+fi
 if [ -n "${NE_RADIUS_SECRET:-}" ] && [ -n "${NE_USER:-}" ] && [ -n "${NE_PASS:-}" ]; then
   docker exec "${RAD}" radtest "${NE_USER}" "${NE_PASS}" 127.0.0.1 0 "${NE_RADIUS_SECRET}" 2>&1 | tail -3
   NE_USER="${NE_USER}" NE_PASS="${NE_PASS}" NE_RADIUS_SECRET="${NE_RADIUS_SECRET}" \

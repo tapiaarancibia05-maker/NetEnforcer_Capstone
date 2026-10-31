@@ -1,8 +1,10 @@
-"""Rollback Meraki: reaplica puertos MS y MX desde la SoT vía Dashboard API.
+"""Rollback Meraki: reaplica SoT vía Dashboard API.
 
 Los hijos del dashboard (`meraki-<serial>`) comparten la SoT canónica `meraki`.
 - ``switch-port`` → PUT ``/devices/{serial}/switch/ports/{id}`` (MS).
 - ``mx-port`` → PUT ``/networks/{net}/appliance/ports/{n}`` (LAN del MX).
+- ``firewall`` (L3) → PUT ``/networks/{net}/appliance/firewall/l3FirewallRules``
+  (ruleset completo; sin la «Default rule», que Meraki agrega sola).
 """
 
 from __future__ import annotations
@@ -39,6 +41,17 @@ _MX_PORT_RE = re.compile(
     r"vlan\s+(?P<vlan>\S+)\s+allowed\s+(?P<allowed>\S+)\s*$",
     re.IGNORECASE,
 )
+
+# firewall allow tcp 10.40.10.0/24:Any -> 10.40.30.0/24:443 LB05 usuarios …
+# El comentario puede llevar espacios; CIDR/puerto admiten listas con coma.
+_FIREWALL_L3_RE = re.compile(
+    r"^firewall\s+(?P<policy>\S+)\s+(?P<protocol>\S+)\s+"
+    r"(?P<srcCidr>[^:\s]+):(?P<srcPort>\S+)\s+->\s+"
+    r"(?P<destCidr>[^:\s]+):(?P<destPort>\S+)"
+    r"(?:\s+(?P<comment>.*))?$",
+    re.IGNORECASE,
+)
+_DEFAULT_L3_COMMENT = "Default rule"
 
 
 @dataclass(frozen=True)
@@ -172,6 +185,75 @@ def parse_mx_port_line(line: str) -> MxPortDesired | None:
         vlan=_int_or_none(match.group("vlan")),
         allowed_vlans=match.group("allowed").strip(),
     )
+
+
+def _is_firewall_l3_line(line: str) -> bool:
+    """True si la línea es regla L3 (no L7)."""
+    lowered = line.strip().lower()
+    return lowered.startswith("firewall ") and not lowered.startswith("firewall-l7 ")
+
+
+def parse_firewall_l3_line(line: str) -> dict[str, Any] | None:
+    """Parsea una línea ``firewall …`` al cuerpo de la API L3.
+
+    Args:
+        line: Línea del snapshot Meraki.
+
+    Returns:
+        Dict con campos Dashboard, o None si no coincide.
+    """
+    match = _FIREWALL_L3_RE.match(line.strip())
+    if match is None:
+        return None
+    comment = (match.group("comment") or "").strip()
+    return {
+        "policy": match.group("policy").strip(),
+        "protocol": match.group("protocol").strip(),
+        "srcCidr": match.group("srcCidr").strip(),
+        "srcPort": match.group("srcPort").strip(),
+        "destCidr": match.group("destCidr").strip(),
+        "destPort": match.group("destPort").strip(),
+        "comment": comment,
+        "syslogEnabled": False,
+    }
+
+
+def _firewall_l3_lines(lines: list[str]) -> list[str]:
+    """Líneas L3 del snapshot (orden del extract)."""
+    return [line for line in lines if _is_firewall_l3_line(line)]
+
+
+def plan_l3_firewall_rules(
+    sot_lines: list[str],
+    running_lines: list[str],
+) -> list[dict[str, Any]] | None:
+    """Ruleset L3 a PUT si SoT ≠ running; ``None`` si no hay drift L3.
+
+    Omite la «Default rule» del cuerpo (Meraki la vuelve a añadir).
+
+    Args:
+        sot_lines: Snapshot SoT normalizado.
+        running_lines: Extract normalizado.
+
+    Returns:
+        Lista de reglas API, o ``None`` si las líneas L3 coinciden.
+
+    Raises:
+        ValueError: Línea ``firewall`` de la SoT no parseable (excepto Default).
+    """
+    sot_fw = _firewall_l3_lines(sot_lines)
+    run_fw = _firewall_l3_lines(running_lines)
+    if sot_fw == run_fw:
+        return None
+    rules: list[dict[str, Any]] = []
+    for line in sot_fw:
+        parsed = parse_firewall_l3_line(line)
+        if parsed is None:
+            raise ValueError(f"No se pudo parsear regla L3 de la SoT: {line!r}")
+        if parsed.get("comment") == _DEFAULT_L3_COMMENT:
+            continue
+        rules.append(parsed)
+    return rules
 
 
 def _ports_by_key(lines: list[str], device_name: str | None) -> dict[str, SwitchPortDesired]:
@@ -341,6 +423,36 @@ def apply_meraki_mx_ports(
     return len(planned)
 
 
+def apply_meraki_l3_firewall(
+    rules: list[dict[str, Any]],
+    *,
+    client: MerakiDashboard,
+    network_id: str,
+) -> int:
+    """PUT del ruleset L3 completo. Devuelve cuántas reglas se enviaron.
+
+    Args:
+        rules: Salida de ``plan_l3_firewall_rules`` (sin Default rule).
+        client: Cliente Dashboard.
+        network_id: Id de red Meraki (``L_…``).
+
+    Returns:
+        Cantidad de reglas en el cuerpo.
+
+    Raises:
+        ValueError: Si falta ``network_id``.
+    """
+    if not network_id.strip():
+        raise ValueError(
+            "Falta MERAKI_NETWORK_ID para rollback del firewall L3 "
+            "(las reglas son por red, no por serial)"
+        )
+    path = f"/networks/{network_id}/appliance/firewall/l3FirewallRules"
+    logger.info("Meraki rollback firewall L3 → %s reglas", len(rules))
+    client.put(path, {"rules": rules})
+    return len(rules)
+
+
 def apply_meraki_sot(
     host_id: str,
     sot_text: str,
@@ -349,7 +461,7 @@ def apply_meraki_sot(
     settings: Settings | None = None,
     client: MerakiDashboard | None = None,
 ) -> str:
-    """Restaura puertos MS/MX en drift vía API (sin re-extract).
+    """Restaura puertos MS/MX y firewall L3 en drift vía API (sin re-extract).
 
     El extract + diff de **todos** los equipos lo hace ``apply_rollback``
     con ``run_pipeline`` tras aplicar, para no duplicar el pull Meraki.
@@ -362,11 +474,11 @@ def apply_meraki_sot(
         client: Cliente inyectable (tests).
 
     Returns:
-        Detalle corto (p. ej. ``puertos_ms=1 mx_ports=1``).
+        Detalle corto (p. ej. ``puertos_ms=1 mx_ports=0 l3_rules=11``).
 
     Raises:
         MerakiApiError: Fallo HTTP.
-        ValueError: Sin puertos aplicables o serial desconocido.
+        ValueError: Sin recursos aplicables o serial desconocido.
     """
     settings = settings or get_settings()
     sot_lines = normalize_config(sot_text, kind="meraki")
@@ -375,19 +487,26 @@ def apply_meraki_sot(
 
     planned_ms: list[tuple[str, SwitchPortDesired]] = []
     planned_mx: list[MxPortDesired] = []
+    planned_l3: list[dict[str, Any]] | None = None
+    network_scoped = False
     if serial is None:
         planned_ms = plan_switch_port_rollbacks(sot_lines, run_lines)
         planned_mx = plan_mx_port_rollbacks(sot_lines, run_lines)
+        network_scoped = True
     elif _is_mx_serial(run_lines + sot_lines, serial):
-        # Hijo MX: los LAN del appliance son de la red (no por serial).
+        # Hijo MX: LAN del appliance y firewall L3 son de la red (no por serial).
         planned_mx = plan_mx_port_rollbacks(sot_lines, run_lines)
+        network_scoped = True
     else:
         planned_ms = plan_switch_port_rollbacks(sot_lines, run_lines, serial=serial)
 
-    if not planned_ms and not planned_mx:
+    if network_scoped:
+        planned_l3 = plan_l3_firewall_rules(sot_lines, run_lines)
+
+    if not planned_ms and not planned_mx and planned_l3 is None:
         raise ValueError(
-            "No hay switch-port ni mx-port divergentes para restaurar "
-            "(rollback Meraki cubre puertos MS y LAN del MX)"
+            "No hay switch-port, mx-port ni firewall L3 divergentes para restaurar "
+            "(rollback Meraki: puertos MS/MX y L3; L7/VLAN pendiente)"
         )
 
     if client is None:
@@ -405,4 +524,11 @@ def apply_meraki_sot(
             client=client,
             network_id=settings.meraki_network_id,
         )
-    return f"puertos_ms={n_ms} mx_ports={n_mx}"
+    n_l3 = 0
+    if planned_l3 is not None:
+        n_l3 = apply_meraki_l3_firewall(
+            planned_l3,
+            client=client,
+            network_id=settings.meraki_network_id,
+        )
+    return f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3}"
