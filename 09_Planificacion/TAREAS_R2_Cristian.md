@@ -11,13 +11,13 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **QA-MRK live** — simular + Rollback L3/L7/VLAN en Meraki real (protocolo Msg 30) |
-| **Estado** | `pendiente` — gate código listo (#98); sandbox sync OK |
+| **Tarea** | **QA-MRK live** (protocolo Msg 30) — precondition del paso QA→PRD |
+| **Estado** | `pendiente` — checklist en `09_Planificacion/CHECKLIST_QA_A_PRD.md` |
 | **Prioridad** | P1 |
-| **Hecho cuando** | Aviso WhatsApp → respaldo → `--simular` → Rollback NOC/CLI → GET = respaldo → bitácora |
-| **Cómo arrancar** | 1) WhatsApp al equipo. 2) `netenforcer rollback-meraki meraki --simular`. 3) Escenarios QA-MRK-01/03/04 del catálogo. 4) No tocar WAN MX. |
-| **En paralelo (no bloquean)** | T9 MFA consola IAM `Cursor` (manual); smoke L2-02/03 si queda tiempo |
-| **No hacer aún** | T7 (SG IPsec) sin OK de Gio · capturas PRD · GH-01 (Pro) · `qa/sot`→`main` sin acuerdo |
+| **Hecho cuando** | Aviso WhatsApp → respaldo → `--simular` → Rollback → GET = respaldo → bitácora |
+| **Cómo arrancar** | Ver checklist fase **A3**. Luego apoyo R1 en fase **B/C** (05–08/11). |
+| **En paralelo** | T9 MFA; smoke L2-02/03; revisar checklist con Constanza |
+| **No hacer aún** | Clonar sandbox→lab a ciegas · T7 sin OK Gio · capturas/video hasta PRD listo |
 
 ---
 
@@ -105,11 +105,17 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 | **Capturas** | Checklist `capturas_r2/`; obligatorias en **PRD 05–08/11** |
 | **Diagramas** | PNG en `capturas_r2/` (#101) |
 
+### Paso QA → PRD
+
+- **Checklist canónico:** [`CHECKLIST_QA_A_PRD.md`](./CHECKLIST_QA_A_PRD.md) (fases A–D, dueños, no-hacer).
+- **Ventana:** 05–08/11 · congelamiento 08/11 · video 09–12/11.
+- **Hoy (31/10):** código listo; infra PRD (HA) **no** — lidera Constanza.
+
 ### En espera / no bloquear
 
 - **T7:** SG compartido QA/PRD — Gio decide (Msg 34/35).
 - **GH-01 / capturas PRD:** ventana 05–08/11 y GitHub Pro.
-- **T8 SoT foto:** acuerdo de equipo antes de `qa/sot`→`main`.
+- **T8 SoT foto:** acuerdo de equipo antes de `qa/sot`→`main` (checklist A2).
 - **Alertas Slack/Teams:** fuera de foco.
 - **Deploy key write:** retiro cierre QA **02/12**.
 

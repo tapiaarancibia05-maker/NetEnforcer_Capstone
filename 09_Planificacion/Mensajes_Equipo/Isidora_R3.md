@@ -1782,3 +1782,35 @@ Cristian (R2)
 
 *Fin del mensaje 31.*
 
+---
+
+## Mensaje 32 — Checklist QA→PRD: tu parte es NOC/HTTPS en lab
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~20:48 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Fase C4/C5 y A4 del checklist de promoción |
+
+### Hola Isi
+
+Checklist del paso a producción (lab):
+
+📄 [`09_Planificacion/CHECKLIST_QA_A_PRD.md`](../CHECKLIST_QA_A_PRD.md)
+
+**Te toca cuando Constanza tenga HA en lab:**
+
+- **A4:** confirmar Rollback L2/L7/VLAN usable en el NOC (si aún estaba oculto).
+- **C4:** dashboard + HTTPS (cert real si el calendario lo pide) en `netenforcer-lab`.
+- **C5:** login/auth en PRD si ya lo tenemos en QA (`auth_*` / `AUTH_DSN`).
+
+Ventana **05–08/11**. No hace falta clonar la sandbox; el front apunta al lab cuando
+R1/R2 dejen pipeline + API arriba.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 32.*
+

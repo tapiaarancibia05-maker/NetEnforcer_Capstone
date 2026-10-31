@@ -1389,4 +1389,36 @@ Saludos,
 
 *Fin del mensaje 35.*
 
+---
+
+## Mensaje 36 — Checklist QA→PRD para revisión / OK T7 y SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~20:48 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `CHECKLIST_QA_A_PRD.md` — fases A2/B5/D y calendario 05–08/11 |
+
+### Hola Giovanni
+
+Dejé el orden del paso QA→PRD (quién/qué, no-hacer, criterio video):
+
+📄 [`09_Planificacion/CHECKLIST_QA_A_PRD.md`](../CHECKLIST_QA_A_PRD.md)
+
+**Necesito de ti (cuando puedas):**
+
+1. **A2 (T8):** ¿qué de `qa/sot` entra a SoT de `main`/PRD y con qué PR?
+2. **B5 (T7):** OK o lo haces tú — SG IPsec solo WAN MX (compartido QA/PRD).
+3. **Fase D:** drift/auditoría/failover/video — tu coordinación 05–12/11.
+
+Veredicto R2 31/10: código listo; **no** clonar sandbox hoy; arranque infra = Constanza HA.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 36.*
+
 

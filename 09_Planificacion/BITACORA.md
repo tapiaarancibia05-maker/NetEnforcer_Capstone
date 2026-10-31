@@ -3356,6 +3356,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** siguiente sesión sin reabrir trabajo ya cerrado en código.
 - **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
 
+### 2026-10-31 ~20:48 — Checklist QA→PRD (quién/qué/orden)
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Cristian publica `CHECKLIST_QA_A_PRD.md` (fases A–D, no-hacer, criterio
+  video). Mensajes: Constanza 21 (HA), Isidora 32 (NOC/HTTPS), Giovanni 36 (T7/T8/D).
+  Enlace en `PROMPT_MAESTRO` y `TAREAS_R2`.
+- **Por qué:** el equipo preguntó condiciones para “clonar” sandbox→lab; hace falta
+  un orden claro sin promover a ciegas.
+- **Archivos:** `09_Planificacion/CHECKLIST_QA_A_PRD.md`, `PROMPT_MAESTRO.md`,
+  `TAREAS_R2_Cristian.md`, `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4}.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

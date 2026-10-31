@@ -201,6 +201,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   código** (después, solo correcciones); 09–12/11 guion y grabación del video
   en PRD; 13–17/11 presentación y versión final; 18/11 entrega; 03/12
   defensa. Revisión de avance: lunes 02/11.
+- **Checklist paso QA→PRD (31/10, R2):** orden quién/qué/fases A–D en
+  [`CHECKLIST_QA_A_PRD.md`](./CHECKLIST_QA_A_PRD.md). No es clon ciego de la
+  sandbox; dueña HA = Constanza; código `main` = Cristian; NOC = Isidora;
+  OK SG/video = Giovanni.
 - **CI en verde antes de fusionar (31/10, obligatorio para todos):** ninguna PR
   se fusiona ni se sube nada a `main` con la CI en rojo o sin terminar
   (`gh pr checks <n>` en `pass`). Si alguien insiste, su asistente debe exigir
