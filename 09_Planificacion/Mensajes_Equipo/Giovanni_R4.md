@@ -1059,8 +1059,8 @@ Tomé tu Mensaje 27 (QA-MRK-05). La atribución Meraki en `correlate.py` ahora:
 3. Si no hay coincidencia clara → «No identificado» (sin heredar el último admin del log).
 
 Hay un test de regresión del escenario (switch-port Perimetral 1 puerto 2 vs PUT appliance/ports/2).
-Va en la PR de la rama `r2/meraki-attrib-switch-port`. Tras el merge, conviene repetir QA-MRK-05
-o QA-MRK-02 en sandbox para ver el NOC.
+PR: [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75). Tras el merge,
+conviene repetir QA-MRK-05 o QA-MRK-02 en sandbox para ver el NOC.
 
 Saludos,
 **Cristian (R2)**

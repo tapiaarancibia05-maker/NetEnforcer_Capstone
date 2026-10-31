@@ -1839,7 +1839,8 @@ Saludos,
   (`switch_port` vs `mx_port` / VLAN / firewall) y solo empareja change log del mismo
   tipo y puerto; sin match claro → `user=None` / confianza `none` (no hereda el último
   admin). Test `test_meraki_switch_port_no_cruza_appliance_ports` cubre QA-MRK-05.
-- **PR:** rama `r2/meraki-attrib-switch-port` → `main` (a abrir / mergear).
+- **PR:** [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75)
+  (`r2/meraki-attrib-switch-port` → `main`).
 - Tras merge: repetir QA-MRK-05 o QA-MRK-02 en sandbox para validar el NOC.
 
 ---
