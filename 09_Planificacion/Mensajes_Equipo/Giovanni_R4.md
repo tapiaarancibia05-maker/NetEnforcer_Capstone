@@ -1037,3 +1037,35 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Informe Final: tomo mi sección (motor / SoT / atribución)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~16:45 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Revisión del borrador v4 + horas + capturas (plazo 05/11) |
+
+### Hola Giovanni
+
+Recibido el recordatorio del Informe Final.
+
+1. **Sección:** reviso en el Word motor (extractor, diff, remediación/rollback Meraki), SoT
+   (`qa/sot` / GitOps) y atribución. Del **CI** aporto lo del motor y el contrato de la API; el
+   pipeline GitHub Actions / testing formal lo dejo en tu parte (R4), para no duplicar. Si en el
+   borrador la remediación Meraki está en otro capítulo, me dices y lo ajusto.
+2. **Horas semanales promedio:** las cierro con TeamWork + bitácora y te las mando **antes del
+   05/11** (hoy no tengo el número exportado en el repo).
+3. **Capturas:** las preparo sin IP públicas, contraseñas ni claves (QA/sandbox).
+
+Cualquier duda del borrador v4, te escribo por acá.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*
