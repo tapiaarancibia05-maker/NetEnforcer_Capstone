@@ -3071,6 +3071,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 — Informe Final v4: resultados del catálogo de drift en la Tabla 13
+- **Fase:** 7 — Testing y cierre
+- **Qué:** el párrafo que sigue a la Tabla 13 ya no dice que el catálogo de escenarios de drift
+  queda para el hito M4 (20/11): informa la ejecución completa en QA (ambiente de pruebas) del
+  29/10 (18 de 18 desviaciones detectadas con la línea exacta, 0 de 3 falsos positivos, 21 de 21
+  restaurados; detección promedio de 270 s con el ciclo de 5 min y 10,3 s con el ciclo forzado)
+  y su repetición en PRD (producción) del 05 al 08/11. La Tabla 13 suma tres filas (catálogo
+  completo, drift resuelto desde el NOC y caída de un punto de acceso Meraki, QA-MRK-05) y su
+  fecha de corte pasa al 30/10.
+- **Por qué:** el texto anunciaba como pendiente una prueba que ya se hizo; registro en
+  `07_Pruebas/Resultados/2026-10-29_drift_QA_catalogo_completo.md`.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`.
+- **Notas:** queda por acordar el 02/11 la fecha del hito M4 (20/11), posterior a la entrega del
+  18/11.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
