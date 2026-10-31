@@ -3256,6 +3256,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `03_Codigo_Fuente/tests/remediacion/test_meraki_rollback.py`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 — R4 comunica la regla de CI en verde a cada integrante
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni (R4) deja el Mensaje 27 a Isidora, el 17 a Constanza y el 29 a Cristian
+  con la regla obligatoria de no fusionar ni subir nada a `main` con la CI en rojo o sin
+  terminar. A Isidora y Constanza les entrega el bloque para copiar en su `CLAUDE.md` local
+  (Claude Code no lee las reglas de Cursor ni de Kiro) y cómo verificarlo; a Cristian le pide
+  esperar la CI antes de cada fusión.
+- **Por qué:** que todos los asistentes del equipo apliquen la regla, no solo Cursor y Kiro.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2}.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

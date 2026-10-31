@@ -1924,3 +1924,41 @@ Saludos,
 ---
 
 *Fin del mensaje 28.*
+
+---
+
+## Mensaje 29 — Regla obligatoria: CI en verde antes de fusionar
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Nada se fusiona ni se sube a `main` con la CI en rojo |
+
+### Hola Cristian
+
+Gracias por la #94. La regla ya está en `.cursor/rules/git-flujo-equipo.mdc`,
+`.kiro/steering/ci-verde-antes-de-fusionar.md` y `PROMPT_MAESTRO.md`, así que tu Cursor la
+lee al empezar. Hoy `main` quedó en rojo con la #75 y otra vez con la #90 (formato de `black`);
+lo corregí con la #89 y la #93 y ya está en verde.
+
+Te pido tres cosas:
+
+1. Antes de cada `gh pr merge`, `gh pr checks <número>` con lint, test (3.10) y test (3.11) en
+   `pass`; y antes de abrir la PR, `black --check --line-length 100 src tests`, `flake8` y
+   `pytest` en `03_Codigo_Fuente/`.
+2. Esperar a que termine la CI antes de fusionar (la #90 se fusionó 5 segundos después de
+   abrirla).
+3. Si usas también Claude u otro asistente, agregarle el mismo bloque que dejé a Isi en su
+   Mensaje 27.
+
+Si alguna vez hay que fusionar con la CI en rojo, pídeme la autorización escrita en la PR, con
+la justificación.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 29.*
