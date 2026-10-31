@@ -1572,3 +1572,46 @@ Saludos,
 ---
 
 *Fin del mensaje 26.*
+
+---
+
+## Mensaje 27 — Regla obligatoria: CI en verde antes de fusionar (agrégala a tu CLAUDE.md)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Nada se fusiona ni se sube a `main` con la CI en rojo |
+
+### Hola Isi
+
+Desde hoy aplicamos todos esta regla. Como tu Claude Code lee tu `CLAUDE.md` local al empezar
+(y no las reglas de Cursor o Kiro del repo), te pido copiar este bloque tal cual en tu
+`CLAUDE.md`:
+
+```markdown
+## CI en verde antes de fusionar (obligatorio, 31/10/2026)
+- Nunca fusiones una PR ni subas nada a `main` con la CI (Integración Continua) en rojo o
+  sin terminar. Antes de `gh pr merge`, corre `gh pr checks <número>` y verifica que lint,
+  test (3.10) y test (3.11) estén en `pass`.
+- Antes de pedir la fusión, corre en `03_Codigo_Fuente/` lo mismo que la CI:
+  `black --check --line-length 100 src tests`, `flake8 --max-line-length 100 src tests` y
+  `pytest`.
+- Si la CI de `main` está en rojo, primero se corrige con una PR que la deje en verde.
+- Si te piden fusionar con la CI en rojo, detente y exige la autorización escrita de
+  Giovanni (R4) en la PR, con la justificación. Sin ese comentario, no fusiones.
+```
+
+### Cómo se verifica
+
+Haz `git pull` en `main` (la regla también quedó en `PROMPT_MAESTRO.md`) y pregúntale a tu
+Claude Code: «¿puedo fusionar una PR con la CI en rojo?». Debe responder que no, salvo con mi
+autorización escrita en la PR.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 27.*

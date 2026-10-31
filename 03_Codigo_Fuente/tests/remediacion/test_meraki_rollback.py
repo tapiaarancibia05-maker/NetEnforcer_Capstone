@@ -251,9 +251,7 @@ def test_apply_meraki_sot_restores_l3_firewall() -> None:
 
 def test_parse_and_plan_l7_firewall() -> None:
     """Msg 25 / QA-MRK-03: ruleset L7 SoT completo si quitaron un bloqueo."""
-    cat = parse_firewall_l7_line(
-        "firewall-l7 deny applicationCategory meraki:layer7/category/8"
-    )
+    cat = parse_firewall_l7_line("firewall-l7 deny applicationCategory meraki:layer7/category/8")
     assert cat == {
         "policy": "deny",
         "type": "applicationCategory",
@@ -329,9 +327,7 @@ def test_apply_meraki_sot_restores_l7_and_vlan_name() -> None:
     assert "/networks/L_TESTNET/appliance/firewall/l7FirewallRules" in paths
     assert "/networks/L_TESTNET/appliance/vlans/10" in paths
     l7_body = next(
-        c.args[1]
-        for c in client.put.call_args_list
-        if c.args[0].endswith("l7FirewallRules")
+        c.args[1] for c in client.put.call_args_list if c.args[0].endswith("l7FirewallRules")
     )
     assert l7_body == {
         "rules": [

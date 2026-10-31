@@ -3244,6 +3244,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `.cursor/rules/git-flujo-equipo.mdc`, `.kiro/steering/ci-verde-antes-de-fusionar.md`,
   `09_Planificacion/PROMPT_MAESTRO.md`.
 
+### 2026-10-31 — CI de main en verde otra vez (formato de la PR #90) y mensajes 31–32 leídos
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la PR #90 (rollback Meraki L7 y nombre de VLAN) se fusionó con el lint en rojo y
+  volvió a dejar la CI de `main` en rojo. Se aplica `black` a `meraki_rollback.py` y
+  `test_meraki_rollback.py` (solo formato; el texto de retorno queda en un f-string único, con
+  el mismo resultado). Giovanni (R4) marca como leídos los mensajes 31 (smoke de QA tras #75,
+  #76 y #77) y 32 (rollback L7 y VLAN) de Cristian.
+- **Por qué:** regla del 31/10: nada se fusiona ni se sube a `main` con la CI en rojo.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/meraki_rollback.py`,
+  `03_Codigo_Fuente/tests/remediacion/test_meraki_rollback.py`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+
+### 2026-10-31 — R4 comunica la regla de CI en verde a cada integrante
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni (R4) deja el Mensaje 27 a Isidora, el 17 a Constanza y el 29 a Cristian
+  con la regla obligatoria de no fusionar ni subir nada a `main` con la CI en rojo o sin
+  terminar. A Isidora y Constanza les entrega el bloque para copiar en su `CLAUDE.md` local
+  (Claude Code no lee las reglas de Cursor ni de Kiro) y cómo verificarlo; a Cristian le pide
+  esperar la CI antes de cada fusión.
+- **Por qué:** que todos los asistentes del equipo apliquen la regla, no solo Cursor y Kiro.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2}.md`.
+
 ### 2026-10-30 — Constanza: buzón al día, rescate del túnel y diagrama de red de QA
 - **Fase:** Fase 2 — Infraestructura / Fase 7 — Testing y cierre
 - **Qué:** (1) Lectura de los Mensajes 1 a 16 del buzón de R1 y paso a `leído`; quedan como
