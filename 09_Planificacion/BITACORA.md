@@ -3326,10 +3326,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Fase:** 6 — Remediación
 - **Qué:** Cristian (R2) añade `l2switch_rollback`: reaplica SoT bridge Linux con `ip link` /
   sysfs vía docker exec; enganche en `rollback_host` + verificación con `L2_EXTRACT_SCRIPT`.
-  Tests QA-L2-01/02/03 a nivel de script y `rollback_host`. Msg 25 L2 pendiente de merge/CI.
+  Tests QA-L2-01/02/03 a nivel de script y `rollback_host`. Fusionado PR **#99**.
 - **Por qué:** el NOC ya mostraba drift L2 pero el botón Rollback fallaba (`kind` no soportado).
 - **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/l2switch_rollback.py`,
   `rollback.py`, `extractor/l2switch.py`, `tests/remediacion/test_l2switch_rollback.py`.
+
+### 2026-10-31 ~19:55 — Sync sandbox + smoke L2 QA-L2-01; T7 en pausa (SG)
+- **Fase:** 7 — Testing / coordinación
+- **Qué:** código remediación (#98/#99) subido a `netenforcer-sandbox` por SSM (sin git en
+  `/opt/netenforcer/app`); `netenforcer-api` reiniciado (`IMPORT_OK`). Smoke: `acc2` eth3
+  down → `apply_l2_sot` → eth3 up. Aviso a Isidora (Msg 30). Msg 34 a Giovanni: T7 (IPsec
+  SG) **no se toca** sin su OK (SG compartido QA/PRD); T9 MFA Cursor aún vacío.
+- **Por qué:** Isi usa QA; Gio pidió avisar antes de tocar SG/túnel/PRD.
+- **Archivos:** EC2 QA; `Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`; bitácora.
 
 ## Historial de fases (marcar al completar)
 
