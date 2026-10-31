@@ -3060,6 +3060,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 (~15:25 CL) — Buzón R2: Msg 18 borrado; 23/24/26 leídos
+- **Fase:** coordinación
+- **Qué:** En `Cristian_R2.md`: eliminado Msg 18 (plan B obsoleto). Marcados
+  `leído` los Msg 23 (Isidora expediente), 24 (Gio #58/sandbox) y 26 (login/SoT),
+  con nota de respuesta en el 26: deploy key write en QA hecha; GH-01/Pro en
+  espera de Education. Aviso corto a Isidora (Msg 25) sobre la deploy key.
+- **Por qué:** dejar el buzón alineado con lo ya cubierto hoy.
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `Mensajes_Equipo/Isidora_R3.md`;
+  bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

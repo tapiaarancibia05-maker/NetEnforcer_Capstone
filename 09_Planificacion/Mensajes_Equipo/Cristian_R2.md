@@ -1130,68 +1130,6 @@ Saludos,
 
 ---
 
-## Mensaje 18 — BORRADOR: expediente BD en Bitácora/Eventos (si Isidora no puede)
-
-| Campo | Valor |
-|-------|-------|
-| **Fecha** | 2026-10-28 (noche) |
-| **De** | Cristian (R2) — borrador propio |
-| **Estado** | `nuevo` |
-| **Asunto** | Plan B: API + UI `change_control_events` (fallback R2) |
-
-### Contexto
-
-Msg 17 a Isidora: usar lo que escriben **Actualizar SoT** / **Rollback** en
-`change_control_events`. Si ella no puede, implementar aquí el plan B.
-
-### Ya existe
-
-- Tabla: `05_Laboratorio/dev/propuesta_ha/db-sot/init/02_change_control.sql`
-- Escritura: `record_change_control_event` / `record_rollback_event` /
-  promote en `sot/history_db.py`
-- Lectura: `list_change_control_events(limit, host_id=, action=)` →
-  `ChangeControlRow`
-- Export público: `netenforcer.sot` (`__init__.py`)
-
-### Pendiente motor (hacer primero, PR `r2/...`)
-
-1. En `dashboard/api.py` (o `actions` + include):
-   - `GET /api/change-control`
-   - `GET /api/devices/{device_id}/change-control`
-2. Serializar a camelCase como el resto del NOC (`createdAt`, `auditId`, …).
-3. Tests: mockear `list_change_control_events` (sin Postgres real en CI).
-4. CLI opcional: ampliar `netenforcer sot history` para unificado (hoy lista
-   legacy `sot_promote_events`).
-
-### Pendiente UI (si toca R2)
-
-1. Detalle equipo → pestaña **Bitácora**: `fetch` al endpoint por `device_id`;
-   filas promote/rollback con badge y motivo.
-2. Vista **Eventos**: filtro “Control de cambios” llamando a
-   `/api/change-control` (además del drift en vivo).
-3. Publicar monolito con `merge-dashboard-actions.py`.
-4. Deploy QA sandbox + verificar con un rollback de prueba que aparezca la fila.
-
-### Criterio de listo
-
-- Tras Rollback/Promote en QA, la Bitácora del equipo muestra el evento sin
-  depender del localStorage.
-- `SOT_HISTORY_DSN` vacío → API responde `[]` (no 500).
-
-### Coordinación
-
-- Avisar a Isidora si se hace el plan B para no duplicar trabajo.
-- Mensaje de cierre en su buzón cuando esté en `main`.
-
-Saludos,
-**Cristian (R2)**
-
----
-
-*Fin del mensaje 18.*
-
----
-
 ## Mensaje 19 — Auditoría QA 28/10, reglas obligatorias del equipo y pendientes R2
 
 | Campo | Valor |
@@ -1570,7 +1508,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-29 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Msg 17 implementado (API + UI), rutas faltantes en `api.py`, KPI y gráfico AP |
 
 ### Hola Cristian
@@ -1656,7 +1594,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #58 fusionada, código de QA = `main`, DHCP guard corregido y SoT de QA por actualizar |
 
 ### Hola Cristian
@@ -1761,7 +1699,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 21:35 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tablas `auth_*` y `sot_update_requests`, con visto bueno de Giovanni |
 
 ### Hola Cristian
@@ -1793,6 +1731,16 @@ aprobar.
 
 Saludos,
 **Isidora (R3)**
+
+### Respuesta R2 (2026-10-31 ~15:20 CL)
+
+- **Paso B (deploy key write):** hecho en sandbox. Clave en
+  `/etc/netenforcer/github-qa-sot-deploy` (solo EC2); deploy key GitHub
+  `qa-sot-write-sandbox` con escritura; `git ls-remote` a `qa/sot` OK.
+- **Paso A (GH-01 / Pro):** solicitud a GitHub Education enviada; esperando
+  aprobación y activación de Pro (puede tardar días + hasta 72 h). Luego
+  protección de `main`.
+- Migración `03_auth.sql`: sin objeción desde R2 (no toca el expediente).
 
 ---
 

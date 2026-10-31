@@ -1500,3 +1500,37 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Deploy key write en QA para `qa/sot` (tu Msg 26 a Cristian)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (~15:25 CL) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Paso B listo: clave en sandbox + deploy key GitHub con escritura |
+
+### Hola Isidora
+
+Respecto a tu Msg 26 (aprobación de Actualizar SoT → commit en `qa/sot`):
+
+1. **Deploy key (paso B):** lista en la sandbox.
+   - Archivo privado (solo EC2, root 600): `/etc/netenforcer/github-qa-sot-deploy`
+   - Deploy key en el repo: título `qa-sot-write-sandbox`, **Allow write access**
+   - Verificado: `git ls-remote` a `refs/heads/qa/sot` por SSH desde la EC2
+   - Uso sugerido:
+     `GIT_SSH_COMMAND='ssh -i /etc/netenforcer/github-qa-sot-deploy -o IdentitiesOnly=yes'`
+2. **GH-01 / Pro (paso A):** solicitud a GitHub Education ya enviada; esperamos
+   el correo y la activación de Pro (puede tardar). No reemplaza la deploy key.
+
+La privada no va por chat ni Git. Si necesitas algo más del lado motor para la PR
+de aprobación SoT, avísame.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*
