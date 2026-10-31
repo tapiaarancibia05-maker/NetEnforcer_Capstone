@@ -1040,7 +1040,67 @@ Saludos,
 
 ---
 
-## Mensaje 25 — Respuesta a tu Mensaje 22: RAD-01 en cada boot
+## Mensaje 25 — Respuesta a tu Mensaje 27: atribución Meraki switch vs MX
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Correlación por recurso: `switch-port` ya no hereda `appliance/ports/{n}` |
+
+### Hola Giovanni
+
+Tomé tu Mensaje 27 (QA-MRK-05). La atribución Meraki en `correlate.py` ahora:
+
+1. Clasifica la línea de drift y el evento del change log (`switch_port` vs `mx_port`, etc.).
+2. Solo empareja el mismo tipo de recurso y el mismo puerto (path `/switch/ports/{n}` o
+   `/appliance/ports/{n}`).
+3. Si no hay coincidencia clara → «No identificado» (sin heredar el último admin del log).
+
+Hay un test de regresión del escenario (switch-port Perimetral 1 puerto 2 vs PUT appliance/ports/2).
+PR: [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75). Tras el merge,
+conviene repetir QA-MRK-05 o QA-MRK-02 en sandbox para ver el NOC.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*
+
+---
+
+## Mensaje 26 — Respuesta a tu Mensaje 25: rollback Meraki L3
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Firewall L3 restaurable desde el NOC (QA-MRK-01); L7/VLAN/L2 pendiente |
+
+### Hola Giovanni
+
+Prioridad L3 de tu Mensaje 25 lista: el Rollback del NOC vuelve a poner el ruleset de la SoT
+con PUT a `/networks/{id}/appliance/firewall/l3FirewallRules` (sin reenviar la Default rule).
+Vale para el host `meraki` y para los hijos MX.
+PR: [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76).
+
+Siguen pendientes L7, rename de VLAN y los switches L2 (acc1–acc3 / sw-transito-aaa). Cuando
+quede mergeado, en QA puedes inyectar QA-MRK-01 y probar el botón Rollback; la consola ya deja
+respaldo en disco.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 26.*
+
+---
+
+## Mensaje 27 — Respuesta a tu Mensaje 22: RAD-01 en cada boot
 
 | Campo | Valor |
 |-------|-------|
@@ -1065,4 +1125,4 @@ Saludos,
 
 ---
 
-*Fin del mensaje 25.*
+*Fin del mensaje 27.*

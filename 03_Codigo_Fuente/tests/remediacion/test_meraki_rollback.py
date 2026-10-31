@@ -10,8 +10,10 @@ from netenforcer.remediacion.meraki_rollback import (
     MxPortDesired,
     SwitchPortDesired,
     apply_meraki_sot,
+    parse_firewall_l3_line,
     parse_mx_port_line,
     parse_switch_port_line,
+    plan_l3_firewall_rules,
     plan_mx_port_rollbacks,
     plan_switch_port_rollbacks,
     serial_from_host_id,
@@ -106,17 +108,17 @@ def test_apply_meraki_sot_puts_and_refreshes() -> None:
         settings=settings,
         client=client,
     )
-    assert detail == "puertos_ms=1 mx_ports=0"
+    assert detail == "puertos_ms=1 mx_ports=0 l3_rules=0"
     client.put.assert_called_once()
     path, body = client.put.call_args[0]
     assert path == "/devices/Q2DX-XLMJ-7GGD/switch/ports/2"
     assert body["enabled"] is True
 
 
-def test_apply_meraki_sot_rejects_when_only_non_port_drift() -> None:
+def test_apply_meraki_sot_rejects_when_only_unsupported_drift() -> None:
     sot = "organization Lab\nvlan 10 name LAN\n"
     running = "organization Lab\nvlan 10 name LAN\nvlan 99 name DRIFT\n"
-    with pytest.raises(ValueError, match="switch-port ni mx-port"):
+    with pytest.raises(ValueError, match="firewall L3"):
         apply_meraki_sot("meraki", sot, running, client=MagicMock())
 
 
@@ -156,11 +158,91 @@ def test_apply_meraki_sot_restores_mx_port_for_mx_child() -> None:
         settings=settings,
         client=client,
     )
-    assert detail == "puertos_ms=0 mx_ports=1"
+    assert detail == "puertos_ms=0 mx_ports=1 l3_rules=0"
     client.put.assert_called_once()
     path, body = client.put.call_args[0]
     assert path == "/networks/L_TESTNET/appliance/ports/2"
     assert body["enabled"] is True
+
+
+def test_parse_and_plan_l3_firewall_skips_default_rule() -> None:
+    """Msg 25 / QA-MRK-01: ruleset SoT sin Default rule; drift → plan completo."""
+    line = (
+        "firewall deny any 10.40.60.0/24:Any -> "
+        "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16:Any LB09 IoT sin acceso"
+    )
+    rule = parse_firewall_l3_line(line)
+    assert rule is not None
+    assert rule["policy"] == "deny"
+    assert rule["srcCidr"] == "10.40.60.0/24"
+    assert rule["destCidr"] == "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    assert rule["comment"] == "LB09 IoT sin acceso"
+    assert rule["syslogEnabled"] is False
+
+    sot = [
+        "firewall allow any 10.40.0.0/16:Any -> Any:Any LB10 redes del sitio",
+        "firewall deny any Any:Any -> Any:Any LB11 denegación explícita",
+        "firewall allow Any Any:Any -> Any:Any Default rule",
+    ]
+    running = [
+        "firewall allow any Any:Any -> Any:Any DRIFT QA-MRK-01 permitir todo",
+        "firewall allow any 10.40.0.0/16:Any -> Any:Any LB10 redes del sitio",
+        "firewall deny any Any:Any -> Any:Any LB11 denegación explícita",
+        "firewall allow Any Any:Any -> Any:Any Default rule",
+    ]
+    assert plan_l3_firewall_rules(sot, sot) is None
+    planned = plan_l3_firewall_rules(sot, running)
+    assert planned is not None
+    assert len(planned) == 2
+    assert planned[0]["comment"] == "LB10 redes del sitio"
+    assert planned[1]["comment"] == "LB11 denegación explícita"
+    assert all(r.get("comment") != "Default rule" for r in planned)
+
+
+def test_apply_meraki_sot_restores_l3_firewall() -> None:
+    sot = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "firewall deny any Any:Any -> Any:Any LB11 denegación explícita\n"
+        "firewall allow Any Any:Any -> Any:Any Default rule\n"
+    )
+    running = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "firewall allow any Any:Any -> Any:Any DRIFT QA-MRK-01 permitir todo\n"
+        "firewall deny any Any:Any -> Any:Any LB11 denegación explícita\n"
+        "firewall allow Any Any:Any -> Any:Any Default rule\n"
+    )
+    client = MagicMock()
+    settings = MagicMock()
+    settings.meraki_api_key = "k"
+    settings.meraki_base_url = "https://api.meraki.com/api/v1"
+    settings.meraki_max_rps = 0
+    settings.meraki_max_requests = 50
+    settings.meraki_network_id = "L_TESTNET"
+    detail = apply_meraki_sot(
+        "meraki",
+        sot,
+        running,
+        settings=settings,
+        client=client,
+    )
+    assert detail == "puertos_ms=0 mx_ports=0 l3_rules=1"
+    client.put.assert_called_once()
+    path, body = client.put.call_args[0]
+    assert path == "/networks/L_TESTNET/appliance/firewall/l3FirewallRules"
+    assert body == {
+        "rules": [
+            {
+                "policy": "deny",
+                "protocol": "any",
+                "srcCidr": "Any",
+                "srcPort": "Any",
+                "destCidr": "Any",
+                "destPort": "Any",
+                "comment": "LB11 denegación explícita",
+                "syslogEnabled": False,
+            }
+        ]
+    }
 
 
 def test_switch_port_desired_equality() -> None:
