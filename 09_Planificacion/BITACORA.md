@@ -3266,6 +3266,26 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** que todos los asistentes del equipo apliquen la regla, no solo Cursor y Kiro.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2}.md`.
 
+### 2026-10-30 — Constanza: buzón al día, rescate del túnel y diagrama de red de QA
+- **Fase:** Fase 2 — Infraestructura / Fase 7 — Testing y cierre
+- **Qué:** (1) Lectura de los Mensajes 1 a 16 del buzón de R1 y paso a `leído`; quedan como
+  pendientes reales los del Mensaje 16 (MFA, topología HA a PRD, correcciones de la auditoría,
+  manual de operación y sección del informe). (2) Rescate de los 4 arreglos del túnel IPsec de la
+  rama antigua `r1/constanza-fix-peer-ip` en `r1/tunel-rescate` (PR #54, CI en verde): sync de
+  la IP del peer por la API, rutas a la VLAN de gestión `192.168.100.0/24`, `keyingtries = 0` y
+  bloques multilínea en `swanctl`. Un conflicto con `76d9272` resuelto sin perder sus cambios.
+  (3) Diagrama de red del ambiente QA en `Diagramas_Red/` (PR #55, CI en verde), con datos del
+  dashboard de QA y sin IP públicas. (4) Revisión de la sandbox: encendida, túnel sin conexión
+  (QA trabaja por la API de Meraki, plan C).
+- **Por qué:** ponerse al día con el buzón (Mensaje 16) y cerrar entregables de R1 antes del
+  congelamiento del código.
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md`; bitácora. En PR aparte:
+  `05_Laboratorio/Scripts_Setup/` (#54 y #60) y `02_Arquitectura_Diseno/Diagramas_Red/` (#55).
+- **Notas:** PR #54 y #55 aprobadas por Giovanni y fusionadas por Constanza el 30/10. La PR #60
+  (scripts del túnel sin IP públicas) la fusionó Giovanni el 31/10 y tiene su propia entrada; la
+  EIP del lab sigue en otros archivos del repo y en el historial de git. El manual de operación
+  está en borrador, todavía sin PR.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
