@@ -1549,7 +1549,8 @@ WhatsApp.
   y `lab-boot-redeploy` tras cada recreate. `instalar-lab-boot` copia el harden a `/opt`.
 - **QA:** reaplicar en sandbox y verificar que no quede `secret = testing123` activo; luego
   reinicio + auditoría RAD-01 `cumple`.
-- **PR:** rama `r2/rad-01-persistente` → `main`.
+- **PR:** [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77)
+  (`r2/rad-01-persistente` → `main`). Sandbox ya endurecida (`NO_ACTIVE_testing123`).
 
 ### 2. Aviso: GH-05 cerrado, con una entrada nueva en tu `.secrets.baseline`
 
