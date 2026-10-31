@@ -1163,3 +1163,41 @@ Saludos,
 ---
 
 *Fin del mensaje 28.*
+
+---
+
+## Mensaje 29 — Informe Final v4: sección R2 actualizada (motor / SoT / atribución / rollback)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~17:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Revisión del borrador v4 + textos de mi sección (plazo 05/11) |
+
+### Hola Giovanni
+
+Recibido el recordatorio del Informe Final (y el Msg 12 del borrador v4).
+
+1. **Alcance de mi sección:** motor (extractor, diff, remediación/rollback Meraki), SoT
+   (`qa/sot` / GitOps) y atribución. Del **CI** aporto lo del motor y el contrato de la API; el
+   pipeline GitHub Actions / testing formal lo dejo en tu parte (R4), para no duplicar.
+
+2. **Ya actualicé el Word v4** (`Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`):
+   - **Atribución:** change log Meraki emparejado por tipo de recurso (switch-port ≠ puerto MX);
+     sin heredar el último admin si no hay match.
+   - **Rollback:** además de puertos MS/MX, restaura firewall L3 desde la SoT (sin Default rule);
+     L7 / VLAN rename / L2 lab quedan pendientes (mismo Msg 25 técnico).
+   - **Expediente:** aclaré que en QA está en PostgreSQL (db-sot); ubicación en PRD se confirma
+     contigo/Isidora tras el paso 05–08/11 (tu comentario Word id=12).
+
+3. **Pendiente mío antes del 05/11:** horas semanales promedio (TeamWork + bitácora) y, para
+   capturas, la del **Rollback** en PRD después del paso QA→PRD (tu comentario Word id=10). Las
+   de NOC/Actualizar SoT/Bitácora siguen en Isidora según tus comentarios.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 29.*

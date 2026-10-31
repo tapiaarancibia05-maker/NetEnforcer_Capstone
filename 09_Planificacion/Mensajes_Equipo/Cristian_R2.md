@@ -853,7 +853,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-26 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Borrador v4 del Informe Final para revisión |
 
 Hola:
