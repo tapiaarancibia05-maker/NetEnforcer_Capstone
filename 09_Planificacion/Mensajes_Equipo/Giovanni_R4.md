@@ -1233,3 +1233,34 @@ Saludos,
 ---
 
 *Fin del mensaje 30.*
+
+---
+
+## Mensaje 31 — Smoke QA tras merges #75/#76/#77
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~18:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Sandbox: atribución + rollback L3 (pytest) y RAD-01 OK |
+
+### Hola Giovanni
+
+Smoke en sandbox después de mergear atribución / L3 / RAD-01:
+
+1. **Código:** la EC2 estaba desfasada; sincronizada a `main` (correlate + meraki_rollback).
+2. **Pytest:** 33 OK (`test_correlate` + `test_meraki_rollback`) — cubre el caso QA-MRK-05
+   (switch-port ≠ appliance/ports) y el plan/apply L3.
+3. **RAD-01:** `harden-radius-ec2.sh` OK; sin `testing123` activo en `clients.conf`.
+4. **API:** `netenforcer-api` reiniciada; imports nuevos OK.
+
+No corrí inyección Meraki live en este smoke (solo regresión unitaria + RADIUS). Sandbox
+sigue encendida.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 31.*
