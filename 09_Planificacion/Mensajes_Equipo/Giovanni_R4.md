@@ -1046,7 +1046,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~15:35 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Correlación por recurso: `switch-port` ya no hereda `appliance/ports/{n}` |
 
 ### Hola Giovanni
@@ -1077,7 +1077,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~15:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Firewall L3 restaurable desde el NOC (QA-MRK-01); L7/VLAN/L2 pendiente |
 
 ### Hola Giovanni
@@ -1106,7 +1106,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~16:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `harden-radius-ec2.sh` tras deploy/lab-boot; sin `testing123` activo |
 
 ### Hola Giovanni
@@ -1135,7 +1135,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~17:45 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Acepto opción 2 + retiro en cierre QA (02/12); GH-01 cuando llegue Pro |
 
 ### Hola Giovanni
@@ -1172,7 +1172,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~17:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Revisión del borrador v4 + textos de mi sección (plazo 05/11) |
 
 ### Hola Giovanni
@@ -1210,7 +1210,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~18:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Horas semanales promedio R2 + checklist de capturas |
 
 ### Hola Giovanni

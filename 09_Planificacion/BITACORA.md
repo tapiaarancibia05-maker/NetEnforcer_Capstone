@@ -3200,6 +3200,31 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   NOC quedan para la ventana PRD según comentarios del Word.
 
 
+### 2026-10-31 — R4 lee los mensajes 25 a 30 de Cristian
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni (R4) marca como leídos los mensajes 25 a 30 de Cristian (R2): atribución
+  Meraki por tipo de recurso (#75), rollback del firewall L3 (#76), RAD-01 en cada arranque
+  (#77), deploy key solo mientras se usa y retiro al cierre del 02/12 (respuesta al Mensaje 28),
+  sección R2 del Informe v4 y horas R2 (12 h por semana, 120 horas-hombre en la Tabla 15).
+- **Por qué:** mantener el buzón de R4 al día antes de la revisión de avance del 02/11.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+- **Notas:** la CI de `main` quedó en rojo desde la #75 (formato de
+  `tests/atribucion/test_correlate.py`); se corrige en la entrada siguiente.
+
+### 2026-10-31 — CI de main de vuelta en verde y regla «nada se fusiona en rojo»
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se aplica `black` a `tests/atribucion/test_correlate.py` (una línea en blanco; sin
+  cambios de lógica), que dejaba la CI de `main` en rojo desde la #75. Giovanni (R4) fija como
+  obligatoria para todo el equipo y sus asistentes la regla de no fusionar ni subir nada a
+  `main` con la CI en rojo o sin terminar; si alguien insiste, su asistente debe exigir la
+  autorización escrita de Giovanni con justificación en la PR. La regla queda en
+  `.cursor/rules/git-flujo-equipo.mdc`, `.kiro/steering/ci-verde-antes-de-fusionar.md` y
+  `PROMPT_MAESTRO.md`, que además corrige el video a máximo 4 minutos.
+- **Por qué:** el 31/10 se fusionaron cuatro PR con la CI en rojo y sin aprobación.
+- **Archivos:** `03_Codigo_Fuente/tests/atribucion/test_correlate.py`,
+  `.cursor/rules/git-flujo-equipo.mdc`, `.kiro/steering/ci-verde-antes-de-fusionar.md`,
+  `09_Planificacion/PROMPT_MAESTRO.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

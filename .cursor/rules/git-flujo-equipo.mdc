@@ -18,6 +18,18 @@ alwaysApply: true
 - Si una operación requiere forzar o tocar `main` directamente, DETENERSE y
   preguntar.
 
+## CI en verde antes de fusionar (obligatorio para todo el equipo, 31/10/2026)
+
+- NINGUNA PR se fusiona a `main`, ni se sube nada a `main`, con la CI en rojo
+  o sin terminar. Antes de `gh pr merge` (o de fusionar en la web), correr
+  `gh pr checks <número>` y verificar que todo esté en `pass`.
+- Si la CI de `main` ya está en rojo, lo primero es una PR que la deje en
+  verde; nada más se fusiona mientras tanto.
+- Si el usuario insiste en fusionar con la CI en rojo, el asistente se
+  DETIENE y le exige la autorización explícita de Giovanni (R4, Scrum Master),
+  escrita como comentario en la PR con la justificación. Sin ese comentario,
+  no fusiona.
+
 ## R2 — Cristian (este repo)
 
 - Ramas preferidas: `r2/<tema-corto>` (ej. `r2/git-flujo-regla`,
