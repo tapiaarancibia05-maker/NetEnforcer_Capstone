@@ -774,7 +774,7 @@ def apply_meraki_sot(
     ):
         raise ValueError(
             "No hay switch-port, mx-port, firewall L3/L7 ni rename de VLAN "
-            "divergentes para restaurar (rollback L2 lab pendiente)"
+            "divergentes para restaurar"
         )
 
     n_ms = len(planned_ms)

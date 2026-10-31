@@ -1,7 +1,8 @@
-"""Rollback de lab FRR/fw y Meraki: reaplica la SoT al equipo.
+"""Rollback de lab FRR/fw/L2 y Meraki: reaplica la SoT al equipo.
 
 Fase 6 — remediación manual desde el dashboard. FRR/fw: docker exec + ``vtysh -b``
-(sin frrinit ni ``docker restart``). Meraki: Dashboard API (MS + mx-port); los hijos
+(sin frrinit ni ``docker restart``). L2 (acc1–acc3, sw-transito-aaa): ``ip link`` /
+sysfs vía docker exec. Meraki: Dashboard API (MS + mx-port + L3/L7/VLAN); los hijos
 ``meraki-<serial>`` usan la SoT canónica ``meraki``.
 
 La SoT FRR guarda marcadores (``${OSPF_KEY}``, ``${BGP_PASSWORD}``); al aplicar
@@ -23,6 +24,8 @@ from netenforcer.config.settings import Settings, get_settings
 from netenforcer.config.sot_registry import get_entry
 from netenforcer.diff_engine.compare import compare_configs
 from netenforcer.extractor.docker_exec import extract_via_docker
+from netenforcer.extractor.l2switch import L2_EXTRACT_SCRIPT
+from netenforcer.remediacion.l2switch_rollback import apply_l2_sot
 from netenforcer.remediacion.meraki_rollback import (
     apply_meraki_sot,
     is_meraki_host_id,
@@ -308,6 +311,8 @@ def rollback_host(
             _apply_frr_sot(host_id, sot_path)
         elif kind == "iptables":
             _apply_iptables_sot(host_id, sot_path)
+        elif kind == "l2switch":
+            detail = apply_l2_sot(host_id, sot_path.read_text(encoding="utf-8"))
         elif kind == "meraki" and is_meraki_host_id(host_id):
             running_path = settings.extracted_configs_dir / "meraki" / "latest.txt"
             if not running_path.is_file():
@@ -320,7 +325,7 @@ def rollback_host(
                 simulate=simulate,
             )
         else:
-            raise RollbackError(f"Rollback no soportado para kind={kind} (lab FRR/fw/Meraki MS)")
+            raise RollbackError(f"Rollback no soportado para kind={kind} (lab FRR/fw/L2/Meraki)")
     except RollbackError:
         raise
     except Exception as exc:  # noqa: BLE001 — se traduce a error de negocio
@@ -360,6 +365,14 @@ def rollback_host(
             running = extract_via_docker(
                 f"{_CLAB_PREFIX}-{host_id}",
                 ["vtysh", "-c", "show running-config"],
+            )
+            sot_text = sot_path.read_text(encoding="utf-8")
+            diff = compare_configs(host_id, sot_text, running, kind=kind)
+            ver_status = "sync" if not diff.has_drift else "drift"
+        elif kind == "l2switch":
+            running = extract_via_docker(
+                f"{_CLAB_PREFIX}-{host_id}",
+                ["sh", "-c", L2_EXTRACT_SCRIPT],
             )
             sot_text = sot_path.read_text(encoding="utf-8")
             diff = compare_configs(host_id, sot_text, running, kind=kind)

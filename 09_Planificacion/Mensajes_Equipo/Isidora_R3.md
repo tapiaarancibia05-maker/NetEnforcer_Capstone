@@ -1711,3 +1711,35 @@ Saludos,
 ---
 
 *Fin del mensaje 29.*
+
+---
+
+## Mensaje 30 — Sync de la sandbox a `main` (aviso: también usas QA)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Voy a sincronizar código de `netenforcer-sandbox` a `main` (Msg 30 + L2) |
+
+### Hola Isi
+
+Giovanni me dio luz verde para sincronizar la sandbox con `main`. Como también estás
+usando QA (login/auth, NOC), te aviso para que no te pille un restart del servicio a
+medias.
+
+**Qué entra:** Msg 30 (simulación + protección ruleset vacío Meraki, PR #98 ya en `main`)
+y, en cuanto pase CI, rollback L2 de `acc1`–`acc3` / `sw-transito-aaa` (botón Rollback
+del NOC dejará de fallar en esos hosts).
+
+**Qué no toco:** PRD (`netenforcer-lab`), SoT `qa/sot` (sigue siendo la rama de diff),
+ni tus tablas `auth_*`.
+
+Si en ese rato ves 502 en el dashboard de QA, espera 1–2 min o avísame. Gracias.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 30.*

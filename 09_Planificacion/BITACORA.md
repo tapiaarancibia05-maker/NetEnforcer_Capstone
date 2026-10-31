@@ -3315,12 +3315,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (2) `apply_meraki_sot(simulate=True)`, API `simulate`/`simular` y CLI
   `netenforcer rollback-meraki --simular` calculan el plan sin PUT. Tests unitarios Msg 30.
   Mensaje 30 marcado `leído`. Visto bueno de Gio para avanzar L2 lab, sync sandbox, T7/T9
-  en QA sin esperar pair-review (etiqueta en PR si quiere segunda mirada).
+  en QA sin esperar pair-review (etiqueta en PR si quiere segunda mirada). Fusionado PR **#98**.
 - **Por qué:** un PUT vacío borraría la segmentación/bloqueos L7 del MX compartido QA/PRD.
 - **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/meraki_rollback.py`,
   `rollback.py`, `dashboard/actions.py`, `main.py`,
   `tests/remediacion/test_meraki_rollback.py`,
   `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+
+### 2026-10-31 19:50 — Rollback L2 lab (acc1–acc3, sw-transito-aaa)
+- **Fase:** 6 — Remediación
+- **Qué:** Cristian (R2) añade `l2switch_rollback`: reaplica SoT bridge Linux con `ip link` /
+  sysfs vía docker exec; enganche en `rollback_host` + verificación con `L2_EXTRACT_SCRIPT`.
+  Tests QA-L2-01/02/03 a nivel de script y `rollback_host`. Msg 25 L2 pendiente de merge/CI.
+- **Por qué:** el NOC ya mostraba drift L2 pero el botón Rollback fallaba (`kind` no soportado).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/l2switch_rollback.py`,
+  `rollback.py`, `extractor/l2switch.py`, `tests/remediacion/test_l2switch_rollback.py`.
 
 ## Historial de fases (marcar al completar)
 

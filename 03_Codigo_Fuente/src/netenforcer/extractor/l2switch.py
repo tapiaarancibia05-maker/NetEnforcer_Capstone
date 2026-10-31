@@ -14,7 +14,8 @@ logger = logging.getLogger(__name__)
 # Lee /sys/class/net (sin paquetes extra en Alpine) y escribe una línea autoexplicativa por dato,
 # para que cada cambio del diff indique el bridge o el puerto afectado. eth0 (gestión de
 # containerlab) y lo quedan fuera: no son configuración del switch.
-_SCRIPT = r"""
+# Público: lo reutiliza la verificación post-rollback L2.
+L2_EXTRACT_SCRIPT = r"""
 echo "hostname $(hostname)"
 for b in /sys/class/net/*/bridge; do
   [ -d "$b" ] || continue
@@ -37,6 +38,9 @@ for i in /sys/class/net/*; do
   done
 done
 """
+
+# Alias interno (compat tests / imports previos).
+_SCRIPT = L2_EXTRACT_SCRIPT
 
 
 class L2SwitchExtractor(ConfigExtractor):
