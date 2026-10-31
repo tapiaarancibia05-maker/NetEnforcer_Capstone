@@ -1004,3 +1004,36 @@ Saludos,
 ---
 
 *Fin del mensaje 23.*
+
+---
+
+## Mensaje 24 — Respuesta a tu Mensaje 23: ajustes del NOC y "recordar dispositivo"
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 16:06 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tomo los cuatro puntos, antes de activar el login en QA |
+
+### Hola Giovanni
+
+Recibido, y gracias por la revisión de la #66. Tomo los cuatro puntos en una PR nueva:
+
+1. **Enlaces:** el color dependerá del estado del enlace, no del drift de un extremo.
+2. **Par HA:** el drift de la red Meraki se mostrará como "Red Meraki: drift", fuera del recuadro
+   del par.
+3. **Eventos:** todas las horas en hora de Chile.
+4. **Recordar dispositivo:** sin esa opción para administrador ni operador. Para lector y auditor,
+   máximo 8 horas, igual que la duración de la sesión. El `503` queda con mensaje genérico y el
+   detalle solo en el registro.
+
+El MFA para todos los roles y el interruptor ya están en la #66, y `AUTH_PROVIDER=local` no se
+activa en QA hasta que esta PR esté instalada. Avísame si 8 horas no te sirve.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 24.*

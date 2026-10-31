@@ -1401,7 +1401,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Hallazgos de la prueba QA-MRK-05 en el NOC y una condición pendiente del login |
 
 ### Hola Isidora
