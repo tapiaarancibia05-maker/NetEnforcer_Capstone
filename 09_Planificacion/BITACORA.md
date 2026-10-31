@@ -3071,6 +3071,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 ~15:50 — R2: rollback Meraki firewall L3 (Msg 25, prioridad)
+- **Fase:** 6 — Remediación
+- **Qué:** `meraki_rollback` restaura reglas L3 divergentes con un PUT del ruleset SoT
+  (sin «Default rule»). Aplica en `meraki` y en hijos MX. Tests de parseo/plan/apply
+  (escenario QA-MRK-01). Mensaje 25 marcado leído; aviso a Giovanni (Msg 26).
+- **Por qué:** el video y el botón Rollback del NOC fallaban en «no soportado» al inyectar
+  la regla «permitir todo» (QA-MRK-01).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/meraki_rollback.py`,
+  `tests/remediacion/test_meraki_rollback.py`, `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`;
+  bitácora.
+- **Notas:** L7, VLAN rename y L2 acc quedan pendientes del mismo Msg 25.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

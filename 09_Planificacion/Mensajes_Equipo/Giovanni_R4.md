@@ -1037,3 +1037,31 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 26 — Respuesta a tu Mensaje 25: rollback Meraki L3
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Firewall L3 restaurable desde el NOC (QA-MRK-01); L7/VLAN/L2 pendiente |
+
+### Hola Giovanni
+
+Prioridad L3 de tu Mensaje 25 lista: el Rollback del NOC vuelve a poner el ruleset de la SoT
+con PUT a `/networks/{id}/appliance/firewall/l3FirewallRules` (sin reenviar la Default rule).
+Vale para el host `meraki` y para los hijos MX. Rama `r2/meraki-rollback-l3`.
+
+Siguen pendientes L7, rename de VLAN y los switches L2 (acc1–acc3 / sw-transito-aaa). Cuando
+quede mergeado, en QA puedes inyectar QA-MRK-01 y probar el botón Rollback; la consola ya deja
+respaldo en disco.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 26.*
