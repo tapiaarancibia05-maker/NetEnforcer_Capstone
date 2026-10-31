@@ -3096,6 +3096,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** observación de seguridad para la próxima auditoría (GitHub = R2).
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`.
 
+### 2026-10-31 — Informe Final v4: índices actualizados y pendientes asignados por responsable
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni (R4) actualiza las tablas e índices del borrador v4 y agrega 15 comentarios
+  de Word, uno por cada marca de pendiente o captura, con su responsable: Isidora (capturas del
+  NOC, Actualizar SoT y Bitácora), Cristian (captura del Rollback y ubicación del expediente,
+  con Isidora), Constanza (datasheets), Giovanni (resultados del catálogo en PRD, columna Estado
+  y conclusión) y todos (horas semanales promedio). Las capturas de PRD (producción) se toman
+  después del paso de QA a PRD (05 al 08/11).
+- **Por qué:** que cada integrante vea en el margen del Word lo que le toca revisar antes de la
+  entrega de secciones y horas del 05/11.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
