@@ -31,3 +31,16 @@ Fuente: `auditoria_2026-10-28_2008_QA.pdf` (no subir el PDF a Git).
 - Hallazgos R1 (Constanza) y Meraki aceptados (R4).
 - NLB temporal de debug acceso público (costo): decidir apagar aparte.
 - Lab canónico (`netenforcer-lab`) estaba `stopped`: aplicar mismo RAD-01 al encenderlo / redeploy.
+
+## Cierre demo QA / créditos AWS (meta 02/12) — deploy key write
+
+Observación Msg 28 (Giovanni): la deploy key `qa-sot-write-sandbox` puede escribir en
+**todo** el repo (incluida `main`) mientras GH-01 no esté activo. Decisión R2 (31/10):
+opción 2 — clave solo mientras se use Actualizar SoT / video; retiro al cerrar.
+
+| # | Acción | Estado |
+|---|--------|--------|
+| A | Retirar deploy key en GitHub (Settings → Deploy keys) | pendiente cierre |
+| B | Borrar clave privada en sandbox (`/etc/netenforcer/github-qa-sot-deploy` o path vigente) | pendiente cierre |
+| C | Verificar que esa clave ya no autentica (`git ls-remote` falla) | pendiente cierre |
+| D | Con Pro/Student Pack: proteger `main` (GH-01) — cierra el riesgo de raíz | pendiente Pro |
