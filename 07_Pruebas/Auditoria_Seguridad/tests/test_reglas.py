@@ -333,3 +333,42 @@ def test_gh05_cumple_y_muestra_lo_que_descuenta_el_baseline(datos_lab):
     }
     h = _por_id(evaluar(datos_lab))
     assert h["GH-05"].estado == "cumple" and "test_meraki.py" in h["GH-05"].evidencia
+
+
+# --- DSH-01: acciones del NOC con sesión (Actualizar SoT solo administrador con MFA)
+
+
+def test_dsh01_api_sin_sesion_es_falla_alta_de_r3() -> None:
+    from ne_auditoria import reglas
+
+    [h] = reglas.reglas_dashboard({"sot/refresh": 400, "rollback": 400}, "netenforcer-sandbox")
+    assert (h.id, h.estado, h.severidad, h.responsable) == (
+        "DSH-01",
+        "falla",
+        "Alta",
+        "R3 (Isidora)",
+    )
+    assert "sot/refresh → HTTP 400" in h.evidencia and "MFA" in h.recomendacion
+
+
+def test_dsh01_api_con_sesion_cumple() -> None:
+    from ne_auditoria import reglas
+
+    [h] = reglas.reglas_dashboard({"sot/refresh": 401, "rollback": 403}, "netenforcer-sandbox")
+    assert h.estado == "cumple" and "doble MFA" in h.evidencia
+
+
+def test_dsh01_sin_datos_o_api_caida_no_verificable() -> None:
+    from ne_auditoria import reglas
+
+    assert reglas.reglas_dashboard(None, "x")[0].estado == "no_verificable"
+    assert reglas.reglas_dashboard({"sot/refresh": None, "rollback": None}, "x")[0].estado == (
+        "no_verificable"
+    )
+
+
+def test_dsh01_base_de_usuarios_caida_503_no_es_cumple() -> None:
+    from ne_auditoria import reglas
+
+    [h] = reglas.reglas_dashboard({"sot/refresh": 503, "rollback": 401}, "x")
+    assert h.estado == "no_verificable" and "503" in h.evidencia

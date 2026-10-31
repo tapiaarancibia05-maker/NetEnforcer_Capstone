@@ -190,3 +190,20 @@ def test_detect_secrets_descuenta_el_baseline(tmp_path, monkeypatch):
     assert r["registrados"] == 1 and r["descontados"] == ["tests/falso.py"]
     assert [h["archivo"] for h in r["hallazgos"]] == ["lab.yml"]  # el real no se descuenta
     assert ".secrets" in llamadas[0][-1]  # el propio baseline no se escanea
+
+
+def test_sonda_accion_noc_devuelve_el_codigo_http(monkeypatch) -> None:
+    import urllib.error
+
+    def rechaza(pedido, timeout=10):
+        assert pedido.get_method() == "POST" and "__auditoria_r4__" in pedido.full_url
+        raise urllib.error.HTTPError(pedido.full_url, 401, "no", {}, None)
+
+    monkeypatch.setattr(recolector_ec2.urllib.request, "urlopen", rechaza)
+    assert recolector_ec2.sonda_accion_noc("sot/refresh") == 401
+
+    def caida(pedido, timeout=10):
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(recolector_ec2.urllib.request, "urlopen", caida)
+    assert recolector_ec2.sonda_accion_noc("rollback") is None

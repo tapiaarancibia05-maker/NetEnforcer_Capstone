@@ -13,6 +13,7 @@ from .modelo import SEVERIDADES, Hallazgo, orden_severidad
 NOMBRE_ARCHIVO_BUZON = {
     "R1 (Constanza)": "Constanza_R1.md",
     "R2 (Cristian)": "Cristian_R2.md",
+    "R3 (Isidora)": "Isidora_R3.md",
     "R4 (Giovanni)": "Giovanni_R4.md",
 }
 
@@ -73,7 +74,9 @@ def borradores_mensajes(
             f"| **Fecha** | {fecha} |",
             "| **De** | Giovanni (R4) |",
             "| **Estado** | `nuevo` |",
-            f"| **Asunto** | {len(lista)} correcciones de seguridad a tu cargo ({resumen}) |",
+            f"| **Asunto** | {len(lista)} "
+            f"{'corrección' if len(lista) == 1 else 'correcciones'} de seguridad a tu cargo "
+            f"({resumen}) |",
             "",
             f"### Hola {resp.split('(')[-1].rstrip(')')}",
             "",
