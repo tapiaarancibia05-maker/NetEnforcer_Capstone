@@ -37,34 +37,16 @@ for n in r1 r2 r3 r4 sw1; do
 done
 sleep 5
 
-RAD="${PREFIX}-radius"
-AUTH_LAB="${LAB}/aaa/radius/authorize.lab"
-CLIENTS_LAB="${LAB}/aaa/radius/clients.lab.conf"
-if [ ! -f "${AUTH_LAB}" ] || [ ! -f "${CLIENTS_LAB}" ]; then
-  echo "ERROR: faltan ${AUTH_LAB} o ${CLIENTS_LAB} (copiar desde *.example)" >&2
-  exit 1
+# RAD-01: clients/authorize + quitar testing123 (sobrevive recreate vía lab-boot).
+HARDEN_RAD="$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "$0")")/harden-radius-ec2.sh"
+if [ ! -f "${HARDEN_RAD}" ]; then
+  HARDEN_RAD="/opt/netenforcer/harden-radius-ec2.sh"
 fi
-docker cp "${AUTH_LAB}" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
-docker cp "${CLIENTS_LAB}" "${RAD}:/etc/raddb/clients.lab.conf"
-docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
-docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
-sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
-sed -i '/authorize\.lab/d' /tmp/authorize
-printf '%s\n' '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
-printf '%s\n' '$INCLUDE authorize.lab' >> /tmp/authorize
-# RAD-01: reemplazar secreto de fábrica del localhost (testing123).
-if [ -z "${NE_RADIUS_SECRET:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
-  # shellcheck disable=SC1091
-  NE_RADIUS_SECRET="$(grep -E '^NE_RADIUS_SECRET=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
-  export NE_RADIUS_SECRET
+if [ ! -f "${HARDEN_RAD}" ]; then
+  HARDEN_RAD="/opt/netenforcer/app/05_Laboratorio/Scripts_Setup/harden-radius-ec2.sh"
 fi
-if [ -n "${NE_RADIUS_SECRET:-}" ]; then
-  sed -i "s/testing123/${NE_RADIUS_SECRET}/g" /tmp/clients.conf
-fi
-docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
-docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
-docker restart "${RAD}"
-sleep 4
+export CLAB_PREFIX="${PREFIX}" LAB_ROOT="${LAB}"
+bash "${HARDEN_RAD}"
 
 chmod +x "${LAB}/aaa/auth/ne-auth-vtysh.sh"
 sed -i 's/\r$//' "${LAB}/aaa/auth/ne-auth-vtysh.sh"
@@ -88,6 +70,11 @@ if [ -f "${SYSLOG_REMOTO}" ]; then
 fi
 
 docker exec "${PREFIX}-r1" vtysh -c 'show ip ospf neighbor' | head -8
+RAD="${PREFIX}-radius"
+if [ -z "${NE_RADIUS_SECRET:-}" ] && [ -f /etc/netenforcer/secretos.env ]; then
+  NE_RADIUS_SECRET="$(grep -E '^NE_RADIUS_SECRET=' /etc/netenforcer/secretos.env | cut -d= -f2-)"
+  export NE_RADIUS_SECRET
+fi
 if [ -n "${NE_RADIUS_SECRET:-}" ] && [ -n "${NE_USER:-}" ] && [ -n "${NE_PASS:-}" ]; then
   docker exec "${RAD}" radtest "${NE_USER}" "${NE_PASS}" 127.0.0.1 0 "${NE_RADIUS_SECRET}" 2>&1 | tail -2
   NE_USER="${NE_USER}" NE_PASS="${NE_PASS}" NE_RADIUS_SECRET="${NE_RADIUS_SECRET}" \

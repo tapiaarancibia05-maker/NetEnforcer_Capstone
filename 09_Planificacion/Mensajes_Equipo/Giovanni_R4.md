@@ -1097,3 +1097,32 @@ Saludos,
 ---
 
 *Fin del mensaje 26.*
+
+---
+
+## Mensaje 27 — Respuesta a tu Mensaje 22: RAD-01 en cada boot
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~16:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `harden-radius-ec2.sh` tras deploy/lab-boot; sin `testing123` activo |
+
+### Hola Giovanni
+
+RAD-01: el recreate del contenedor FreeRADIUS volvía a traer el secreto de fábrica. Quedó
+`harden-radius-ec2.sh` (lee `NE_RADIUS_SECRET` de `secretos.env`, sin meter el secreto en Git)
+y se llama desde deploy, fix-merged y el lab-boot tras cada arranque.
+PR: [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77).
+En sandbox ya quedó sin `testing123` activo.
+
+Cuando puedas: reinicia la sandbox y vuelve a correr la auditoría; RAD-01 debería salir
+`cumple`. En PRD al encenderlo conviene el mismo script.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 27.*

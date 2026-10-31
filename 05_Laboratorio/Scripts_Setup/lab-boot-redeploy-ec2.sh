@@ -99,6 +99,20 @@ export LAB_ROOT
 # shellcheck disable=SC1090
 bash "${DEPLOY_SH}"
 
+# RAD-01: el recreate de containerlab vuelve a traer testing123 en localhost.
+# Reaplicar siempre tras el deploy (idempotente; secreto solo en secretos.env).
+HARDEN_RAD="${HARDEN_RAD:-/opt/netenforcer/harden-radius-ec2.sh}"
+HARDEN_RAD_FALLBACK="/opt/netenforcer/app/05_Laboratorio/Scripts_Setup/harden-radius-ec2.sh"
+if [ ! -f "${HARDEN_RAD}" ] && [ -f "${HARDEN_RAD_FALLBACK}" ]; then
+  HARDEN_RAD="${HARDEN_RAD_FALLBACK}"
+fi
+if [ -f "${HARDEN_RAD}" ]; then
+  log "RAD-01 harden-radius"
+  bash "${HARDEN_RAD}" || log "AVISO: harden-radius falló (revisar NE_RADIUS_SECRET)"
+else
+  log "AVISO: no está harden-radius-ec2.sh; RAD-01 puede quedar abierto tras el boot"
+fi
+
 ospf_full_count() {
   # QA HA no tiene sw1; solo cuenta nodos cuyo contenedor exista.
   local n total=0 out

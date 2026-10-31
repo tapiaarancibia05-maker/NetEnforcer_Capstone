@@ -3096,6 +3096,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   bitácora.
 - **Notas:** L7, VLAN rename y L2 acc quedan pendientes del mismo Msg 25.
 
+### 2026-10-31 ~16:05 — R2: RAD-01 persistente en boot (Msg 22)
+- **Fase:** 7 — Testing / auditoría
+- **Qué:** `harden-radius-ec2.sh` reaplica clients/authorize y reemplaza `testing123` con
+  `NE_RADIUS_SECRET` (Python, seguro con caracteres especiales). Se invoca desde
+  deploy, fix-merged y `lab-boot-redeploy` tras el recreate de containerlab; el instalador
+  de lab-boot lo deja en `/opt/netenforcer/`. Mensaje 22 marcado leído.
+- **Por qué:** tras reiniciar la sandbox, FreeRADIUS volvía al secreto de fábrica y RAD-01
+  reaparecía en alta (mismo patrón que T6 HTTPS).
+- **Archivos:** `05_Laboratorio/Scripts_Setup/harden-radius-ec2.sh`,
+  `lab-boot-redeploy-ec2.sh`, `deploy-lab-merged-ec2.sh`, `fix-merged-lab-ec2.sh`,
+  `instalar-lab-boot-ec2.sh`, `Mensajes_Equipo/Cristian_R2.md`; bitácora.
+- **Notas:** verificar en sandbox y, al encender PRD, el mismo endurecimiento.
+
 ### 2026-10-31 — Informe Final v4: resultados del catálogo de drift en la Tabla 13
 - **Fase:** 7 — Testing y cierre
 - **Qué:** el párrafo que sigue a la Tabla 13 ya no dice que el catálogo de escenarios de drift
@@ -3144,7 +3157,6 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `05_Laboratorio/Scripts_Setup/` (4 archivos).
 - **Notas:** las IP siguen en el historial de Git y en otros 11 archivos; limpiar el historial lo
   decide el equipo (revisión del 02/11).
-
 
 ## Historial de fases (marcar al completar)
 
