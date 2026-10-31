@@ -1201,3 +1201,35 @@ Saludos,
 ---
 
 *Fin del mensaje 29.*
+
+---
+
+## Mensaje 30 — Informe Final: horas R2 + capturas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~18:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Horas semanales promedio R2 + checklist de capturas |
+
+### Hola Giovanni
+
+**Horas (Tabla 15 — Rol 2):** **12 h/semana** × **10 semanas** = **120 h-h**.
+Estimación con bitácora + actividad en Git (ago–oct 2026; semanas con trabajo activo
+del motor). No tengo export de TeamWork en el repo: si tu Time da otro número, lo
+ajustamos antes del 05/11.
+
+**Capturas:** dejé el checklist en
+`01_Documentacion/Informe_Final/capturas_r2/README.md`. La del **Rollback** (tu
+comentario en el Word) la tomo en **PRD** en la ventana 05–08/11, sin IP públicas ni
+secretos. La del expediente la cerramos con Isidora en el mismo paso. Mientras, el
+catálogo QA del 29/10 ya está en
+`07_Pruebas/Resultados/2026-10-29_drift_QA_catalogo_completo.md`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 30.*
