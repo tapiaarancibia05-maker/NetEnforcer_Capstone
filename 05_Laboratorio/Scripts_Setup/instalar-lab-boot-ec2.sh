@@ -25,6 +25,7 @@ pick() {
 
 BOOT_SH_SRC="$(pick lab-boot-redeploy-ec2.sh)"
 DEPLOY_SRC="$(pick deploy-lab-merged-ec2.sh)"
+HARDEN_SRC="$(pick harden-radius-ec2.sh)"
 UNIT_SRC="$(pick netenforcer-lab-boot.service)"
 
 if [ -z "${BOOT_SH_SRC}" ] || [ -z "${UNIT_SRC}" ]; then
@@ -47,6 +48,9 @@ copy_if_needed "${BOOT_SH_SRC}" "${OPT}/lab-boot-redeploy-ec2.sh" 0755
 if [ -n "${DEPLOY_SRC}" ]; then
   copy_if_needed "${DEPLOY_SRC}" "${OPT}/deploy-lab-merged-ec2.sh" 0755
 fi
+if [ -n "${HARDEN_SRC}" ]; then
+  copy_if_needed "${HARDEN_SRC}" "${OPT}/harden-radius-ec2.sh" 0755
+fi
 copy_if_needed "${UNIT_SRC}" /etc/systemd/system/netenforcer-lab-boot.service 0644
 # Asegurar que el unit en systemd apunta al script de /opt
 cp -f "${OPT}/netenforcer-lab-boot.service" /etc/systemd/system/netenforcer-lab-boot.service
@@ -57,6 +61,7 @@ systemctl enable netenforcer-lab-boot.service
 
 echo "=== lab-boot instalado ==="
 echo "  script:  ${OPT}/lab-boot-redeploy-ec2.sh"
+echo "  harden:  ${OPT}/harden-radius-ec2.sh (RAD-01)"
 echo "  unit:    netenforcer-lab-boot.service (enabled)"
 echo "  log:     /var/log/netenforcer/lab-boot.log"
 echo "  ready:   /var/lib/netenforcer/lab-boot.ready"

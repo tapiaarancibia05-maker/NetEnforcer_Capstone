@@ -1037,3 +1037,31 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Respuesta a tu Mensaje 22: RAD-01 en cada boot
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~16:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `harden-radius-ec2.sh` tras deploy/lab-boot; sin `testing123` activo |
+
+### Hola Giovanni
+
+RAD-01: el recreate del contenedor FreeRADIUS volvía a traer el secreto de fábrica. Quedó
+`harden-radius-ec2.sh` (lee `NE_RADIUS_SECRET` de `secretos.env`, sin meter el secreto en Git)
+y se llama desde deploy, fix-merged y el lab-boot tras cada arranque. Rama
+`r2/rad-01-persistente`.
+
+Cuando puedas: reinicia la sandbox y vuelve a correr la auditoría; RAD-01 debería salir
+`cumple`. En PRD al encenderlo conviene el mismo script.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*
