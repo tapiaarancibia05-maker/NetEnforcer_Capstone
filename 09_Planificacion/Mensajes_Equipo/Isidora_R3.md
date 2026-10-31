@@ -1618,6 +1618,60 @@ Saludos,
 
 ---
 
+## Mensaje 28 — Deploy key write + avance motor (31/10) para tu NOC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~19:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `qa/sot` write listo; atribución + Rollback L3/L7/VLAN en `main` |
+
+### Hola Isidora
+
+Reenvío lo que quedó pendiente de las PR #74/#78 (cerradas a pedido de Gio), con el número
+que reservó R4.
+
+### 1. Deploy key (tu pedido de escritura en `qa/sot`)
+
+1. Clave en la sandbox (solo EC2, root 600): `/etc/netenforcer/github-qa-sot-deploy`
+2. En el repo: deploy key `qa-sot-write-sandbox` con **Allow write access**
+3. Verificado: `git ls-remote` a `refs/heads/qa/sot` por SSH desde la EC2
+4. Uso sugerido:
+   `GIT_SSH_COMMAND='ssh -i /etc/netenforcer/github-qa-sot-deploy -o IdentitiesOnly=yes'`
+5. **GH-01 / Pro:** solicitud Education enviada; la protección de `main` espera Pro. La
+   privada no va por chat ni Git.
+6. Acuerdo con Gio (Msg 28 mío): la key solo mientras se pruebe Actualizar SoT / video; retiro
+   al cierre QA (02/12).
+
+### 2. Avance motor (ya en `main`)
+
+| PR | Qué verás en el NOC |
+|----|---------------------|
+| [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75) | Eventos: `switch-port` no hereda admin de `appliance/ports` (QA-MRK-05) |
+| [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76) | Rollback Meraki **firewall L3** (QA-MRK-01) |
+| [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77) | RADIUS endurecido en cada boot (infra) |
+| [#90](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/90) | Rollback **L7** + **rename VLAN** (QA-MRK-03/04) |
+
+Pendiente motor: rollback L2 lab (`acc1`–`acc3`). Gio pidió protección de ruleset vacío +
+simulación antes de probar L3/L7 en el MX real (su Msg 30 a mí).
+
+### Lo que te toca
+
+1. Login / «recordar dispositivo» / DSH-01 según acuerdo con Gio.
+2. Si el botón Rollback aún dice «no soportado» en L7/VLAN, puedes habilitarlo tras sync QA a
+   `main`.
+3. Pruebas Meraki en real: protocolo del Msg 29 de Gio (tu key, WhatsApp, respaldo, simulación).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 28.*
+
+---
+
 ## Mensaje 29 — Puedes probar tu trabajo en el Meraki de QA con tu propia API key
 
 | Campo | Valor |

@@ -3218,6 +3218,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `remediacion/meraki_rollback.py`, `tests/remediacion/test_meraki_rollback.py`,
   borrador v4 `.docx`, `Mensajes_Equipo/{Cristian_R2,Giovanni_R4,Isidora_R3}.md`, bitácora.
 
+### 2026-10-31 ~19:10 — R2: docs Isi Msg 28 + Conny Msg 18 (#74/#78 cerradas)
+- **Fase:** coordinación
+- **Qué:** cerradas PR #74 y #78. Nueva PR con Isidora Mensaje 28 (deploy key + avance
+  motor) y Constanza Mensaje 18 (avance R2/sandbox/PRD). Buzón: Msg 29 y lote 15/18/19/21/23/24
+  en `leído`. Msg 30 (ruleset vacío + simulación) queda activo. TAREAS_R2 actualizado.
+- **Por qué:** pedido de Giovanni en el aviso CI / numeración reservada.
+- **Archivos:** `Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2,Giovanni_R4}.md`,
+  `TAREAS_R2_Cristian.md`, bitácora.
+
 
 ### 2026-10-31 — R4 lee los mensajes 25 a 30 de Cristian
 - **Fase:** 7 — Testing y cierre

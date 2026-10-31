@@ -1294,3 +1294,31 @@ Saludos,
 ---
 
 *Fin del mensaje 32.*
+
+---
+
+## Mensaje 33 — #74/#78 cerradas; PR con Isi 28 y Conny 18
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~19:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cumplo tu pedido del aviso CI + numeración reservada |
+
+### Hola Giovanni
+
+1. Cerré [#74](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/74) y
+   [#78](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/78).
+2. En esta PR van **Isidora Msg 28** (deploy key + avance motor actualizado) y **Constanza
+   Msg 18** (avance R2 / sandbox / PRD), sin chocar con tus 27/29 (Isi) ni 17/19 (Conny).
+3. Msg 29 (CI) marcado `leído`; también 15/18/19/21/23/24 del buzón (cubiertos).
+4. Tu **Msg 30** (ruleset vacío + simulación) lo dejo `nuevo`: es la siguiente tanda de código
+   antes de probar L3/L7 en el MX real.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 33.*

@@ -11,114 +11,129 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Msg 18** — API `change-control` (expediente BD promote/rollback) |
+| **Tarea** | **Msg 25 (resto)** — rollback switches L2 del lab (`acc1`–`acc3`, `sw-transito-aaa`) |
 | **Estado** | `pendiente` |
 | **Prioridad** | P1 |
-| **Hecho cuando** | `GET /api/change-control` (+ por device) en camelCase; tests mock; DSN vacío → `[]`; Bitácora NOC puede leer el expediente (UI R3 o plan B R2) |
-| **Cómo arrancar** | Confirmar con Isidora que no duplica; luego PR `r2/change-control-api` (solo motor primero) |
-| **No confundir** | ≠ T4 (atribución de *drift*). Msg 18 = historial de *acciones* del operador |
+| **Hecho cuando** | Drift de puertos/bridges L2 se puede restaurar desde el NOC (o CLI) con la SoT; tests; PR con CI verde |
+| **Cómo arrancar** | Revisar `remediacion/rollback.py` + extract L2; no tocar Meraki en esta tanda |
+| **No confundir** | Meraki L3/L7/VLAN rename ya están en `main` (#76, #90). Msg 18 change-control lo cerró Isidora |
 
 ---
 
-## Sesión 2026-10-28 (noche Chile) — hecho hoy
+## Sesión 2026-10-31 (tarde Chile) — hecho hoy
 
-Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo Git: PR → `main`.
+Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR → `main` (**CI verde antes de merge**).
 
 | # | Entrega | Evidencia |
 |---|---------|-----------|
-| 1 | Extractor Meraki: DHCP guard, storm, alerts (blind spot Msg 19 §6.3) | PR **#46** → `main` |
-| 2 | Promote baseline Meraki a SoT QA | ticket `QA-MERAKI-BLINDSPOT-20261028`; `qa/sot` **`49bf89a`**; recheck `netenforcer meraki` exit 0 |
-| 3 | Bitácora promote Meraki | PR **#47** |
-| 4 | Actualizar backlog TAREAS (F6/T8/T10 alineados) | PR **#48** |
-| 5 | **T4** atribución por línea `changes[]` en `/api/attribution` (ssh + meraki) | PR **#49** → `main`; Msg 19 a Isidora |
-| 6 | **T6** HTTPS + auth nginx persistente en QA | PR **#50** → `main`; Msg 19 a Giovanni; verify `http=301` / `https_noauth=401` |
-| 7 | Deploy parcial en sandbox | `meraki.py` (T10), módulos T4, `https-qa` / bind |
+| 1 | Atribución Meraki: no cruzar switch-port ↔ appliance/ports | PR **#75** |
+| 2 | Rollback Meraki firewall **L3** | PR **#76** |
+| 3 | RAD-01 persistente en boot (`harden-radius-ec2.sh`) | PR **#77** |
+| 4 | AUTH_DSN + rol `netenforcer_auth` (QA) | PR **#79** |
+| 5 | Msg 28 deploy key: opción 2 + checklist cierre | PR **#85** |
+| 6 | Informe v4: sección R2 (atribución + rollback) | PR **#86** |
+| 7 | Informe: horas R2 12 h/sem × 10 = 120 h-h + checklist capturas | PR **#87** |
+| 8 | Smoke QA post-merge (pytest correlate/L3 + RAD-01); sync código sandbox | PR **#88** (docs) |
+| 9 | Rollback Meraki **L7** + **rename VLAN** | PR **#90** (lint de #90 corregido después en `main`) |
+| 10 | Regla Cursor: CI en verde antes de `gh pr merge` | PR **#94** |
+| 11 | Diagramas arquitectura (respaldo) | PR **#91** |
 
-**Siguiente:** Msg 18 (API change-control). Abiertas de menor prioridad: T7, T8 (parcial), T9; buzón informe v4 (Msg 12) antes del 30/10.
+**Siguiente código:** L2 lab (Msg 25). **Informe:** capturas Rollback/expediente en **PRD 05–08/11**; validar horas con TeamWork si difiere.
 
 ---
 
-## Backlog activo — desde mensajes 5–9 (2026-10-25)
+## Sesión 2026-10-28 (noche Chile) — archivo
+
+Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
+
+---
+
+## Backlog activo — actualizado 2026-10-31 ~18:45 (Chile)
 
 | Campo | Valor |
 |-------|--------|
-| **Actualizada** | 2026-10-28 23:55 (Chile) — cierre sesión nocturna |
-| **Origen** | Isidora Msg 5; Giovanni Msg 6–9 / 19 / 21 |
-| **Estado** | `en_curso` — T4, T6, T10 cerradas hoy; **siguiente Msg 18** |
-| **Reglas de equipo** | Primero QA → luego PRD; nada directo/`--force` a `main` (solo PR); CI verde + cobertura ≥80 %; sin `Co-authored-by: Cursor`; credenciales propias |
+| **Actualizada** | 2026-10-31 (Chile) — post cola #75–#79 / #90 / Informe / regla CI |
+| **Origen** | Giovanni Msg 22/25/27/28; Isidora change-control; plan sesión 31/10 |
+| **Estado** | `en_curso` — Meraki remediación casi cerrada; **siguiente = L2 lab** |
+| **Reglas de equipo** | Primero QA → luego PRD; nada directo/`--force` a `main` (solo PR); **CI verde** antes de merge (`.cursor/rules/ci-verde-antes-de-merge.mdc`); sin `Co-authored-by: Cursor`; credenciales propias |
 
 ### Orden sugerido (prioridad)
 
 | # | Prioridad | Tarea | Mensaje | Hecho cuando |
 |---|-----------|--------|---------|--------------|
-| **T1** | P0 | CI verde: `black` en 3 archivos tuyos + PR | R4 #7 | `completada` — PR #11 mergeada (`2adb9cb`) |
-| **T2** | P0 | Publicar NOC nuevo en **lab** (`index.html`) | R3 #5 | `completada` — 2026-10-25 en `/var/www/.../index.html` |
-| **T3** | P1 | Desplegar `main` en **QA** (sandbox), validar motor, luego **PRD** (lab) | R4 #9 | `completada` — 2026-10-25 SSM 21/21 QA+PRD; smoke CLI/API OK |
-| **T4** | P1 | API atribución **por línea** (`changes[]`) | R3 #5 | `completada` — 2026-10-28 PR **#49** |
-| **T5** | P1 | Responder buzón Giovanni: OK despliegue PRD; Meraki key RO; `-AwsProfile` | R4 #6/#8/#9/#10/#11 | `completada` — msgs 6/8/9/10/11 `leído` + seguimiento |
-| **T6** | P2 | Dashboard HTTPS (+ auth nginx); SG QA separado | R4 #8 | `completada` — 2026-10-28 PR **#50** |
-| **T7** | P2 | IPsec SG solo WAN MX (cuando IP estable / sync automático) | R4 #6 | UDP 500/4500 no `0.0.0.0/0` — **abierta** |
-| **T8** | P2 | Primera «foto» SoT + línea base | R4 #9 | `parcial` — baseline QA 27/10 + Meraki 28/10 (`qa/sot`); falta acuerdo `qa/sot`→`main` |
-| **T9** | P3 | IAM propio (no `Cursor`); MFA; 2FA Meraki org | R4 #6 / #21 | MFA Cursor + rotar key `cristian` — **abierta** |
-| **T10** | P1 | Extractor Meraki dhcp/storm/alerts + promote QA | R4 #19 §6.3 | `completada` — 2026-10-28 PR **#46** + `qa/sot` `49bf89a` |
-| **Msg18** | P1 | API `GET /api/change-control` (+ UI Bitácora si plan B) | propio / R3 | **`pendiente` — próxima sesión** |
+| **T1** | P0 | CI verde: `black` en 3 archivos tuyos + PR | R4 #7 | `completada` — PR #11 |
+| **T2** | P0 | Publicar NOC nuevo en **lab** | R3 #5 | `completada` — 2026-10-25 |
+| **T3** | P1 | Desplegar `main` en QA → PRD | R4 #9 | `completada` — 2026-10-25 |
+| **T4** | P1 | API atribución por línea `changes[]` | R3 #5 | `completada` — PR #49; endurecido #75 |
+| **T5** | P1 | Responder buzón Giovanni (lote 6–11) | R4 | `completada` |
+| **T6** | P2 | Dashboard HTTPS (+ auth nginx) QA | R4 #8 | `completada` — PR #50 |
+| **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **abierta** |
+| **T8** | P2 | Foto SoT + línea base | R4 #9 | `parcial` — `qa/sot` al día; `qa/sot`→`main` con acuerdo |
+| **T9** | P3 | IAM propio / MFA / 2FA Meraki | R4 #6/#21 | **abierta** (MFA Cursor parcial) |
+| **T10** | P1 | Extractor Meraki dhcp/storm/alerts + promote QA | R4 #19 | `completada` — PR #46 |
+| **Msg18** | P1 | API `GET /api/change-control` + UI Bitácora | propio / R3 | `completada` — **Isidora** (no hace falta plan B R2) |
+| **Msg25-L3** | P1 | Rollback Meraki firewall L3 | R4 #25 | `completada` — PR **#76** |
+| **Msg25-L7** | P1 | Rollback Meraki firewall L7 | R4 #25 | `completada` — PR **#90** |
+| **Msg25-VLAN** | P1 | Rollback rename VLAN Meraki | R4 #25 | `completada` — PR **#90** |
+| **Msg25-L2** | P1 | Rollback switches L2 lab | R4 #25 | **`pendiente` — próxima sesión** |
+| **Msg22** | P1 | RAD-01 persistente en boot | R4 #22 | `completada` — PR **#77** |
+| **Msg27** | P1 | Atribución switch-port ≠ MX ports | R4 #27 | `completada` — PR **#75** |
+| **Msg28** | P2 | Deploy key write: alcance / retiro | R4 #28 | `completada` — respuesta opción 2, PR **#85** |
+| **INF-sec** | P1 | Informe: sección motor/SoT/atribución/rollback | R4 | `completada` — PR **#86** |
+| **INF-hrs** | P1 | Horas semanales R2 (Tabla 15) | R4 | `completada` (12 h/sem; validar TeamWork) — PR **#87** |
+| **INF-cap** | P1 | Capturas Rollback (+ expediente con Isidora) | R4 Word | **`pendiente` — PRD 05–08/11** |
+| **GH-01** | P1 | Proteger `main` (PR + checks) | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
+| **QA-sync** | P2 | Sync sandbox a `main` (código #90+) | propio | **`pendiente`** si se vuelve a usar QA |
+| **Docs-PR** | P3 | Cerrar #74/#78 + PR Isi28/Conny18 | Gio WhatsApp | `en_curso` esta PR; #74/#78 CLOSED |
+| **Msg30** | P1 | Rollback Meraki: negar ruleset vacío + `--simular` | R4 #30 | **`pendiente` — antes de MX real** |
 
-### Detalle T4 — atribución por línea (cerrada 2026-10-28)
-
-| Campo | Valor |
-|-------|--------|
-| **PR** | #49 (`r2/t4-attribution-por-linea`) |
-| **API** | `/api/attribution` → `changes[]`: operation, line, user, sourceIp, ts, channel (`ssh`\|`meraki`), confidence, evidence |
-| **Hosts** | r1, r2 (syslog/RADIUS); meraki (change log Dashboard) |
-| **Nota** | Sin match fino de comando → hereda usuario del host. Aviso: Msg 19 Isidora |
-
-### Detalle T6 — HTTPS + auth QA (cerrada 2026-10-28)
-
-| Campo | Valor |
-|-------|--------|
-| **PR** | #50 (`r2/t6-https-qa-persistente`) |
-| **SG** | `security-netenforcer-qa` (443 temporal abierto; credencial demo por WhatsApp) |
-| **NOC** | TLS autofirmado + `auth_basic` + fail2ban; HTTP→301 HTTPS |
-| **Persistencia** | `bind-dashboard` → `https-qa.sh`; `ensure-https-qa-ec2.sh`; drop-in systemd |
-| **Verify** | sandbox `http=301`, `https_noauth=401` |
-
-### Detalle T10 — Meraki blind spot (cerrada 2026-10-28)
+### Detalle Msg 25 — remediación Meraki / L2
 
 | Campo | Valor |
 |-------|--------|
-| **PR código** | #46 |
-| **SoT QA** | Promote `--force` + push `origin/qa/sot` (`49bf89a`); sync disco OK |
-| **Líneas** | `switch-dhcp-guard*`, `switch-storm*`, `alert *` |
+| **L3** | PUT `l3FirewallRules` (sin Default rule) — #76 |
+| **L7** | PUT `l7FirewallRules` — #90 |
+| **VLAN** | PUT `appliance/vlans/{id}` solo `name` — #90 |
+| **L2 lab** | **Pendiente** — `acc1`–`acc3`, `sw-transito-aaa` |
+| **Tests** | `tests/remediacion/test_meraki_rollback.py` (L3/L7/VLAN) |
+| **NOC** | Avisada Isidora (Msg 26): habilitar Rollback si aún dice «no soportado» en L7/VLAN |
 
-### Detalle Msg 18 — change-control API ← **próxima sesión**
+### Detalle Msg 18 — change-control (cerrada por R3)
 
 | Campo | Valor |
 |-------|--------|
-| **Estado** | `pendiente` (borrador en `Cristian_R2.md` Msg 18) |
-| **Ya existe** | Tabla + escritura promote/rollback en `history_db.py`; `list_change_control_events` |
-| **Falta motor** | `GET /api/change-control`, `GET /api/devices/{id}/change-control`; camelCase; tests mock; DSN vacío → `[]` |
-| **Falta UI** | Bitácora/Eventos leen la API (Isidora o plan B R2) |
-| **Criterio** | Tras Rollback/Promote en QA, Bitácora muestra el evento sin localStorage |
+| **Estado** | `completada` (Isidora: API + pestaña Bitácora) |
+| **Plan B R2** | No aplicar; borrador Msg 18 se puede marcar `leído` / archivar |
+
+### Informe Final — R2
+
+| Campo | Valor |
+|-------|--------|
+| **Sección Word** | Actualizada (atribución por recurso; rollback L3/L7/VLAN) |
+| **Horas** | 12 h/semana × 10 = 120 h-h (Git + bitácora); confirmar TeamWork |
+| **Capturas** | Checklist en `01_Documentacion/Informe_Final/capturas_r2/`; obligatorias en **PRD** |
+| **Plazo sección/horas** | Antes del **05/11** (horas ya informadas a Gio; capturas después del paso QA→PRD) |
 
 ### En espera / no bloquear
 
-- **SoT foto (T8):** baseline QA al día; `qa/sot` → `main` solo con acuerdo del equipo.  
-- **F6 rollback:** `completada` en QA — motor + dashboard + escritura `change_control_events`.  
-- **Promote baseline (CLI/demo):** `completada` 2026-10-17; promotes QA 27–28/10 OK.  
-- **Alertas Slack/Teams:** módulo casi vacío — fuera del foco inmediato.  
+- **SoT foto (T8):** `qa/sot` → `main` solo con acuerdo del equipo.
+- **Deploy key write:** solo mientras pruebas Actualizar SoT; retiro cierre QA **02/12**.
+- **Alertas Slack/Teams:** fuera del foco inmediato.
 - **T7 / T9:** hardening SG IPsec e IAM/MFA.
+- **F6 Meraki:** L3/L7/VLAN en `main`; L2 lab pendiente; PRD no asumir sync.
 
 ### Buzón (revisar al arrancar)
 
-| Msg | De | Estado | Asunto (corto) |
-|-----|-----|--------|----------------|
-| 12 | Giovanni | `nuevo` | Informe Final v4 — revisión R2 + horas + capturas (**antes 30/10**) |
-| 15 | Giovanni | `nuevo` | Meraki 27/10 (informativo) |
-| 18 | Cristian | `nuevo` | Plan B API `change-control` ← **tarea activa** |
-| 19 | Giovanni | `nuevo` | Auditoría QA + reglas + pendientes |
-| 21 | Giovanni | `nuevo` | GH-05/08 OK; AWS-06/11 aceptados; MFA/key abiertas |
-| → Isidora 19 | Cristian | enviado | T4 `changes[]` listo |
-| → Giovanni 19 | Cristian | enviado | T6 HTTPS QA persistente |
+Muchos siguen en `nuevo` aunque el trabajo ya está hecho. Priorizar marcar `leído` cuando corresponda.
+
+| Msg | De | Estado archivo | Acción sugerida |
+|-----|-----|----------------|-----------------|
+| 12 | Giovanni | `leído` | Informe — sección/horas hechas; capturas PRD |
+| 15 | Giovanni | `nuevo` | Informativo Meraki — marcar `leído` si ya asimilado |
+| 18 | Cristian | `nuevo` | Plan B **obsoleto** — marcar `leído` / archivar |
+| 19 / 21 / 23 / 24 | Gio / Isi | `nuevo` | Revisar y marcar `leído` (mayormente cubiertos) |
+| 25 | Giovanni | `leído` | L2 lab = tarea activa |
+| 28 | Giovanni | `leído` | Respuesta enviada |
 
 ---
 
@@ -127,17 +142,10 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo Git: PR
 | Campo | Valor |
 |-------|--------|
 | **Registrada** | 2026-09-02 |
-| **Actualizada** | 2026-10-28 |
+| **Actualizada** | 2026-10-31 |
 | **Fase** | 5 (GitOps / SoT) |
-| **Estado** | `completada` — demo e2e lab 2026-10-17; promotes QA 27–28/10 OK |
+| **Estado** | `completada` — demo e2e lab; promotes QA OK |
 | **Prioridad** | Media — ciclo GitOps operativo |
-
-### Contexto
-
-| Situación | Acción |
-|-----------|--------|
-| Cambio **no autorizado** | Alerta + atribución (+ rollback en QA si aplica) |
-| Cambio **planificado y aprobado** | **Promote** a SoT (Git: `qa/sot` en QA) |
 
 ### Qué ya existe
 
@@ -145,10 +153,11 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo Git: PR
 |-------|--------|
 | SoT GitHub (`main` / `qa/sot`) + sync EC2 | ✅ |
 | CLI `netenforcer sot promote` + tests | ✅ |
-| Promote Meraki QA dhcp/storm/alerts | ✅ 2026-10-28 |
+| Promote Meraki QA | ✅ |
 | Escritura `change_control_events` | ✅ |
-| Lectura API change-control | ❌ Msg 18 |
-| Rollback QA | ✅ |
+| Lectura API change-control | ✅ (Isidora) |
+| Rollback Meraki MS/MX/L3/L7/VLAN | ✅ |
+| Rollback L2 lab | ❌ Msg 25 resto |
 
 ### Uso
 
@@ -159,15 +168,16 @@ netenforcer sot promote meraki --ticket QA-… --force   # solo baseline planifi
 
 ---
 
-## Fase 6 (remediación / rollback) — estado en QA
+## Fase 6 (remediación / rollback) — estado
 
 | Campo | Valor |
 |-------|--------|
-| **Actualizada** | 2026-10-28 |
-| **Estado** | `completada` en **QA** |
+| **Actualizada** | 2026-10-31 |
+| **Estado QA Meraki** | L3/L7/VLAN + puertos MS/MX en `main` |
+| **Estado QA L2 lab** | `pendiente` |
 | **PRD** | No asumir sync en `netenforcer-lab` |
 
-Motor + botones NOC + registro BD. Acuerdo cliente (solo alertas vs rollback en prod) = cierre de proyecto.
+Acuerdo cliente (solo alertas vs rollback en prod) = cierre de proyecto.
 
 ---
 
@@ -175,3 +185,4 @@ Motor + botones NOC + registro BD. Acuerdo cliente (solo alertas vs rollback en 
 
 Cambia `Estado` → `completada`, fecha, tabla de prioridad, entrada en `BITACORA.md`.
 Si cambia contrato API → avisar a Isidora.
+**No push a `main` sin CI verde** (regla Cursor + equipo).

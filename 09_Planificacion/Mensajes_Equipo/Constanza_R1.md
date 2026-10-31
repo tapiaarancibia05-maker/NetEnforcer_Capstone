@@ -1015,6 +1015,47 @@ Saludos,
 
 ---
 
+## Mensaje 18 — Avance R2 (31/10): motor Meraki + RADIUS; tu foco sigue en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~19:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Paquete #75/#76/#77/#90 en `main`; sandbox; SoT QA = `qa/sot` |
+
+### Hola Constanza
+
+Reenvío el avance que había en la #78 (cerrada), con el **Mensaje 18** que reservó Gio
+(el 17 ya lo usó él para la regla de CI).
+
+### Qué quedó en `main` (motor / lab QA)
+
+| Tema | PR | Qué hace |
+|------|-----|----------|
+| Atribución Meraki (switch vs MX) | [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75) | No cruzar switch-port con appliance/ports |
+| Rollback firewall L3 | [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76) | Restaura QA-MRK-01 |
+| RAD-01 (RADIUS al reiniciar) | [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77) | `harden-radius` en lab-boot |
+| Rollback L7 + rename VLAN | [#90](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/90) | QA-MRK-03/04 |
+
+### Para ti (sin cambio de plan)
+
+1. **Prioridad:** llevar a PRD (`netenforcer-lab`) la topología HA de QA (tu Msg 16 / entrega
+   18/11).
+2. **Sandbox:** si no la usan, **apáguenla** (créditos). Lab canónico suele estar apagado.
+3. **SoT de QA:** rama `qa/sot` (no la de `main`) para diffs en sandbox.
+4. No necesitas tocar esas PR salvo revisar lab-boot / RADIUS en PRD cuando enciendas el lab.
+5. Meraki de prueba: ver tu Msg 19 de Gio (API key propia + protocolo).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 18.*
+
+---
+
 ## Mensaje 19 — Puedes probar tu trabajo en el Meraki de QA con tu propia API key
 
 | Campo | Valor |
