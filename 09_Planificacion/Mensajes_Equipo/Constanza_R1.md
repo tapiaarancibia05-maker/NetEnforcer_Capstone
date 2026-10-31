@@ -1095,3 +1095,42 @@ Saludos,
 ---
 
 *Fin del mensaje 19.*
+
+---
+
+## Mensaje 20 — Cierre R2 31/10: motor listo; tu foco PRD sin bloqueo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~20:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #98/#99 en `main`; sandbox sync; no te bloqueo para HA→PRD |
+
+### Hola Constanza
+
+Complemento al Msg 18. Hoy cerré lo que Gio me pidió en motor/QA:
+
+| Tema | PR | Nota |
+|------|-----|------|
+| Protección ruleset vacío + simular Meraki | [#98](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/98) | Antes de L3/L7 live (tu Msg 19 de Gio ya aplica) |
+| Rollback L2 lab (`acc1`–`acc3`, `sw-transito-aaa`) | [#99](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/99) | Contenedores QA; sin riesgo Meraki |
+| Diagramas informe en `capturas_r2/` | [#101](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/101) | PNG de arquitectura versionados |
+
+### Para que avances tú (sin depender de mí)
+
+1. **Prioridad tuya:** topología HA QA → PRD / manual / MFA (Msg 16) — **no te espero**.
+2. **Sandbox:** la dejé con código al día y smoke L2 OK. Si nadie la usa esta noche,
+   **apáguenla** (créditos). No toqué `netenforcer-lab`.
+3. **Túnel / SG compartido:** no cambié nada; T7 (IPsec solo WAN MX) lo dejé preguntado
+   a Gio antes de tocar el SG.
+4. Si en PRD necesitas algo del motor (RADIUS boot, lab-boot), ya está en `main`; avísame
+   solo si al subir HA ves un fallo concreto.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 20.*
+
