@@ -14,7 +14,8 @@
 #     (miden los falsos positivos).
 #
 # tipo: frr | iptables | l2 | meraki. La reversión de frr e iptables restaura el respaldo tomado
-# justo antes; l2 y meraki usan la reversión declarada. "esperado": drift o sync.
+# justo antes; l2 y meraki usan la reversión declarada. "esperado": drift o sync, u offline
+# para un AP (se vigila su estado, no su configuración), con "vuelve: online" y su "limite" (s).
 # dispositivo: id del equipo en /api/devices ("meraki*" = el primero que empiece así).
 
 escenarios:
@@ -172,6 +173,15 @@ escenarios:
     mutacion: vlan_renombrar
     esperado: drift
     linea: "name"
+  - id: QA-MRK-05
+    equipo: meraki-q2kd-cz6x-s4bd
+    tipo: meraki
+    titulo: "Caída y recuperación del AP1 (apagar su puerto en el switch)"
+    referencia: "Disponibilidad: Ley 21.663 art. 8 c; AP vigilados por estado (acuerdo con R2)"
+    mutacion: ap_puerto_apagar
+    esperado: offline
+    vuelve: online
+    limite: 900
   # --- Controles negativos (no deben dar drift) ---
   - id: NEG-01
     equipo: r1

@@ -1,4 +1,4 @@
-"""Pruebas del ejecutor de drift (opción 9), sin AWS ni Meraki."""
+"""Pruebas del ejecutor de drift (opción 6), sin AWS ni Meraki."""
 
 from __future__ import annotations
 
@@ -187,6 +187,13 @@ class ClienteFalso:
             }
         if ruta.endswith("/devices"):
             return [{"serial": "MX-1", "model": "MX100"}, {"serial": "MS-1", "model": "MS120-24"}]
+        if ruta.endswith("/switch/ports/statuses"):
+            return [
+                {"portId": "1", "lldp": {"systemName": "Meraki MX100 - MX100_PRIMARIO"}},
+                {"portId": "2", "lldp": {"systemName": "Meraki MR42 - NE-LAB-AP1-P1"}},
+            ]
+        if ruta.endswith("/switch/ports/2"):
+            return {"enabled": True}
         if "/switch/ports/" in ruta:
             return {"enabled": False, "type": "access", "vlan": 999, "name": "SIN_USO"}
         if ruta.endswith("l7FirewallRules"):
@@ -312,3 +319,57 @@ def test_metricas_y_resumen(tmp_path: Path) -> None:
     carpeta = drift.guardar(rs, "pipeline forzado", base=tmp_path)
     texto = (carpeta / "resumen.md").read_text(encoding="utf-8")
     assert "| A | r1 | drift | drift | 10 | 8 | — | OK |" in texto
+
+
+# --- AP: se vigila su estado (offline → online), no su configuración
+
+
+def test_ap_puerto_apagar_busca_el_puerto_por_lldp() -> None:
+    ruta, nuevo, antes = drift.ap_puerto_apagar(ClienteFalso(), "L_1")  # type: ignore[arg-type]
+    assert ruta == "/devices/MS-1/switch/ports/2"
+    assert nuevo == {"enabled": False} and antes == {"enabled": True}
+
+
+def test_correr_meraki_ap_cae_y_vuelve_online(catalogo, tmp_path: Path) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(["ESTADO=offline\nSEGUNDOS=240\n", "ESTADO=online\nSEGUNDOS=150\n"], llamados)
+    e = _por_id(catalogo, "QA-MRK-05")
+    r = drift.correr_meraki(
+        e, ClienteFalso(), "L_1", ssm, respaldos=tmp_path  # type: ignore[arg-type]
+    )
+    assert r.veredicto == "OK" and r.restaurado and r.restauracion_s == 150
+    assert "meraki-q2kd-cz6x-s4bd" in llamados[0] and '"offline"' in llamados[0]
+    assert '"online"' in llamados[1] and "or False:" in llamados[1]  # espera online de verdad
+    assert "> 900" in llamados[1]
+    assert not drift.puede_noc(e)
+
+
+def test_catalogo_rechaza_offline_sin_vuelta(tmp_path: Path) -> None:
+    ruta = tmp_path / "c.yaml"
+    ruta.write_text(
+        yaml.safe_dump(
+            {
+                "escenarios": [
+                    {
+                        "id": "X",
+                        "equipo": "meraki-ap",
+                        "tipo": "meraki",
+                        "titulo": "t",
+                        "mutacion": "ap_puerto_apagar",
+                        "esperado": "offline",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="online"):
+        drift.cargar(ruta)
+
+
+def test_espera_envia_el_token_de_servicio_si_existe() -> None:
+    s = drift.script_esperar_noc("r1", 60)
+    assert "AUTH_SERVICE_TOKEN_FILE" in s and "X-Service-Token" in s
+    assert "/opt/netenforcer/app/.env" in s
+    cuerpo = s.split("<<'EOP'\n", 1)[1].rsplit("EOP", 1)[0]
+    compile(cuerpo, "sondeo", "exec")  # el python que corre en la EC2 es válido

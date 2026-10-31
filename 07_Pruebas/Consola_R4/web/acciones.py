@@ -377,7 +377,7 @@ def plan_poner_al_dia(sesion: Sesion, revisados: bool) -> Plan:
     cfg = sesion.config
     g = inicio.git_estado(cfg, traer=True)
     if g["cambios_sin_commit"]:
-        raise GuardaError("Hay cambios sin commit: haz commit (opción 7) antes de poner al día.")
+        raise GuardaError("Hay cambios sin commit: haz commit (opción 8) antes de poner al día.")
     if g["rama_actual"] != cfg["rama"]:
         raise GuardaError(f"Estás en '{g['rama_actual']}': no se toca tu rama.")
     if g["mensajes_en_commits_nuevos"] and not revisados:
@@ -448,7 +448,7 @@ def plan_ec2(sesion: Sesion, entorno: str, accion: str) -> Plan:
             f"⚠️ La encendió {fila['quien']}: puede estar trabajando. Pregúntale antes de apagarla."
         )
     if accion == "encender":
-        resumen.append("Consume créditos de AWS: apágala al terminar (opción 8).")
+        resumen.append("Consume créditos de AWS: apágala al terminar (opción 9).")
     base = ["--profile", cfg["perfil_aws"], "--region", cfg["region"]]
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:

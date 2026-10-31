@@ -177,3 +177,24 @@ p.aviso { color: var(--aviso); font-size: 13px; margin-top: 8px; }
   .barra-int, .pestanas, .pagina { padding-left: 16px; padding-right: 16px; }
   td, th { padding: 6px; }
 }
+
+/* Botones que cambian algo (repo, AWS, Meraki o el lab): piden confirmación. */
+.btn[data-accion="poner-al-dia"]::after,
+.btn[data-accion="git-al-dia"]::after,
+.btn[data-accion="ec2-accion"]::after,
+.btn[data-accion="ssid"]::after,
+.btn[data-accion="lb-meraki-etapa"]::after,
+.btn[data-accion="revertir-cambio"]::after,
+.btn[data-accion="lb-meraki-revertir"]::after,
+.btn[data-accion="lb-lab-aplicar"]::after,
+.btn[data-accion="commit"]::after,
+.btn[data-accion="push"]::after,
+.btn[data-accion="pr"]::after,
+.btn[data-accion="merge"]::after,
+.btn[data-accion="cierre-apagar"]::after,
+.btn[data-accion="drift"]::after,
+.btn[data-accion="drift-revertir"]::after,
+.btn[data-accion="ciclo-demo"]::after,
+.btn[data-accion="ciclo-volver"]::after,
+.btn[data-accion="preparar-grabacion"]::after { content: ' ✎'; opacity: .8; }
+.ruta { margin: 4px 0 0; }

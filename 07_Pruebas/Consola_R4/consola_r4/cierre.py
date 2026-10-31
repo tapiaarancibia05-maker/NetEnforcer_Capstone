@@ -1,7 +1,7 @@
-"""Cierre de sesión (opción 8): Git pendiente, apagado de las EC2 y nota de sesión.
+"""Cierre de sesión (opción 9): Git pendiente, apagado de las EC2 y nota de sesión.
 
 Equivale al comando /cierre de Claude Code, salvo dos cosas que la consola no hace: el commit y el
-push (opción 7, aún bloqueada) y el tablero, que solo escribe Claude Code (escritor único).
+push (opción 8, aún bloqueada) y el tablero, que solo escribe Claude Code (escritor único).
 """
 
 from __future__ import annotations
@@ -138,7 +138,7 @@ def mostrar_git(g: dict[str, Any]) -> None:
     if g["cambios"] or g["sin_subir"] not in ("0", "?"):
         consola.print(
             "[yellow]Para respaldarlos: en Claude Code, /pr (commit, push y PR con tus dos OK). "
-            "La opción 7 de la consola sigue bloqueada.[/]"
+            "La opción 8 de la consola sigue bloqueada.[/]"
         )
 
 
