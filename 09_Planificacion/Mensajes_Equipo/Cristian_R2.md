@@ -1798,8 +1798,8 @@ Saludos,
 
 - Tablas en `03_auth.sql`; grants en `04_auth_grants.sql`; script
   `provision-auth-db-ec2.sh` (rol `netenforcer_auth`, variable **`AUTH_DSN`**).
-- Respuesta en `Isidora_R3.md` Mensaje 25. Aplicado/verificado en QA (sandbox);
-  PRD sin tocar. Recordar dispositivo = 8 h (no 30).
+- Respuesta en `Isidora_R3.md` Mensaje 25. **Hecho en QA:** tablas +
+  `netenforcer_auth` + `AUTH_DSN` en sandbox. PRD sin tocar. Recordar = 8 h (no 30).
 
 ---
 

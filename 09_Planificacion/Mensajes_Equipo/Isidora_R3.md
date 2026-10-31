@@ -1533,8 +1533,9 @@ acordado **8 horas** para lector/auditor (no 30 días), sin la opción para admi
 USAGE en secuencias). La clave no va por chat; vive en `secretos.env` /
 `.env` de la EC2.
 
-**QA:** hoy aplico/verifico tablas + grants + `AUTH_DSN` en sandbox. PRD no se toca.
-Script: `provision-auth-db-ec2.sh`. Reinicia la API cuando actives `AUTH_PROVIDER=local`.
+**QA:** ya aplicado en sandbox (tablas + rol + `AUTH_DSN` en el `.env` de la app).
+PRD no se toca. Script: `provision-auth-db-ec2.sh`. Reinicia la API cuando actives
+`AUTH_PROVIDER=local` para que tome el DSN.
 
 Saludos,
 **Cristian (R2)**
