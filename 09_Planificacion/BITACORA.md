@@ -3349,6 +3349,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** que R1/R3/R4 no queden esperando al motor R2 para seguir su trabajo.
 - **Archivos:** `Mensajes_Equipo/{Isidora_R3,Constanza_R1,Giovanni_R4}.md`, `BITACORA.md`.
 
+### 2026-10-31 ~20:05 — TAREAS_R2 actualizado (post #98–#102)
+- **Fase:** coordinación
+- **Qué:** backlog R2 al día: tarea activa = prueba Meraki live (protocolo Msg 30);
+  motor L2/Msg30/sync marcados completados; T7 pausada; capturas PRD y GH-01 en espera.
+- **Por qué:** siguiente sesión sin reabrir trabajo ya cerrado en código.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
