@@ -3086,6 +3086,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** queda por acordar el 02/11 la fecha del hito M4 (20/11), posterior a la entrega del
   18/11.
 
+### 2026-10-31 — R4: deploy key con escritura en la sandbox (Mensaje 28 a Cristian)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni (R4) deja a Cristian el Mensaje 28: la deploy key (clave de despliegue) con
+  escritura que usa la sandbox para hacer commit en `qa/sot` puede escribir en todo el
+  repositorio, incluida `main`, mientras `main` no tenga protección de rama (GH-01). Propone
+  proteger `main` cuando llegue GitHub Pro, que la clave exista solo mientras se use y retirarla
+  en el cierre del 02/12.
+- **Por qué:** observación de seguridad para la próxima auditoría (GitHub = R2).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
