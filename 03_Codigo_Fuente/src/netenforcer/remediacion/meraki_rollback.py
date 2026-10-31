@@ -735,7 +735,4 @@ def apply_meraki_sot(
             client=client,
             network_id=settings.meraki_network_id,
         )
-    return (
-        f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3} "
-        f"l7_rules={n_l7} vlan_names={n_vlan}"
-    )
+    return f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3} l7_rules={n_l7} vlan_names={n_vlan}"

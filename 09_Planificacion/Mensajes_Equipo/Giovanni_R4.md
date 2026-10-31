@@ -1242,7 +1242,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~18:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Sandbox: atribución + rollback L3 (pytest) y RAD-01 OK |
 
 ### Hola Giovanni
@@ -1273,7 +1273,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~18:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | QA-MRK-03/04 cubiertos en `meraki_rollback`; L2 lab pendiente |
 
 ### Hola Giovanni

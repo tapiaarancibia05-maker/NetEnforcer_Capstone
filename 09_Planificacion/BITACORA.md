@@ -3244,6 +3244,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `.cursor/rules/git-flujo-equipo.mdc`, `.kiro/steering/ci-verde-antes-de-fusionar.md`,
   `09_Planificacion/PROMPT_MAESTRO.md`.
 
+### 2026-10-31 — CI de main en verde otra vez (formato de la PR #90) y mensajes 31–32 leídos
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la PR #90 (rollback Meraki L7 y nombre de VLAN) se fusionó con el lint en rojo y
+  volvió a dejar la CI de `main` en rojo. Se aplica `black` a `meraki_rollback.py` y
+  `test_meraki_rollback.py` (solo formato; el texto de retorno queda en un f-string único, con
+  el mismo resultado). Giovanni (R4) marca como leídos los mensajes 31 (smoke de QA tras #75,
+  #76 y #77) y 32 (rollback L7 y VLAN) de Cristian.
+- **Por qué:** regla del 31/10: nada se fusiona ni se sube a `main` con la CI en rojo.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/meraki_rollback.py`,
+  `03_Codigo_Fuente/tests/remediacion/test_meraki_rollback.py`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
