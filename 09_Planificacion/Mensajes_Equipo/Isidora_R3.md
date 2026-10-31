@@ -1543,3 +1543,32 @@ Saludos,
 ---
 
 *Fin del mensaje 25.*
+
+---
+
+## Mensaje 26 — Rollback Meraki: L7 y rename VLAN ya en el motor
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~18:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | QA-MRK-03/04: el botón Rollback ya no debería decir «no soportado» en L7/VLAN |
+
+### Hola Isidora
+
+Además del L3 (#76), el motor ahora restaura:
+
+1. **Firewall L7** — PUT del ruleset SoT (`l7FirewallRules`).
+2. **Nombre de VLAN** — PUT `appliance/vlans/{id}` solo con el nombre de la SoT.
+
+Si el NOC aún deshabilita Rollback para esos tipos (tu Msg 22 / aviso «no soportado»),
+puedes habilitarlos cuando esta PR esté en `main` y el código sincronizado en sandbox.
+Sigue pendiente solo el rollback de switches L2 del lab (acc1–acc3).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 26.*

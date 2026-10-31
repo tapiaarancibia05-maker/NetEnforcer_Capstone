@@ -1264,3 +1264,33 @@ Saludos,
 ---
 
 *Fin del mensaje 31.*
+
+---
+
+## Mensaje 32 — Msg 25: rollback Meraki L7 + rename VLAN
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~18:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | QA-MRK-03/04 cubiertos en `meraki_rollback`; L2 lab pendiente |
+
+### Hola Giovanni
+
+Siguiente tramo del Msg 25 (tras L3):
+
+1. **L7:** PUT `/networks/{id}/appliance/firewall/l7FirewallRules` con el ruleset SoT.
+2. **Rename VLAN:** PUT `/networks/{id}/appliance/vlans/{vlanId}` solo con `name` SoT
+   (no crea ni borra VLAN).
+3. **Tests:** 13 OK en `test_meraki_rollback` (incluye escenarios 03/04).
+4. **Pendiente del mismo Msg 25:** rollback L2 (acc1–acc3 / sw-transito-aaa).
+
+Avisé a Isidora por si el NOC aún marca «no soportado» en L7/VLAN.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 32.*

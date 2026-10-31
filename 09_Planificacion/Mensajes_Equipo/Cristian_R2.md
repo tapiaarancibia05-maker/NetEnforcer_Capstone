@@ -1766,7 +1766,10 @@ Saludos,
   host `meraki` y en hijos MX. Tests QA-MRK-01 en `tests/remediacion/test_meraki_rollback.py`.
 - **PR:** [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76)
   (`r2/meraki-rollback-l3` → `main`).
-- **Pendiente Msg 25:** L7, rename VLAN, rollback L2 acc1–acc3 / sw-transito-aaa.
+- **Hecho (L7 + rename VLAN):** PUT `l7FirewallRules` y PUT `appliance/vlans/{id}` (solo
+  nombre). Tests QA-MRK-03/04. PR de seguimiento en `r2/meraki-rollback-l7-vlan`.
+- **Pendiente Msg 25:** rollback L2 acc1–acc3 / sw-transito-aaa.
+
 
 ---
 

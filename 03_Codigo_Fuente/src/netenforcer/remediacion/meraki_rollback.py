@@ -5,6 +5,8 @@ Los hijos del dashboard (`meraki-<serial>`) comparten la SoT canónica `meraki`.
 - ``mx-port`` → PUT ``/networks/{net}/appliance/ports/{n}`` (LAN del MX).
 - ``firewall`` (L3) → PUT ``/networks/{net}/appliance/firewall/l3FirewallRules``
   (ruleset completo; sin la «Default rule», que Meraki agrega sola).
+- ``firewall-l7`` → PUT ``/networks/{net}/appliance/firewall/l7FirewallRules``.
+- ``vlan`` + `` name`` → PUT ``/networks/{net}/appliance/vlans/{id}`` (solo nombre).
 """
 
 from __future__ import annotations
@@ -52,6 +54,18 @@ _FIREWALL_L3_RE = re.compile(
     re.IGNORECASE,
 )
 _DEFAULT_L3_COMMENT = "Default rule"
+
+# firewall-l7 deny applicationCategory meraki:layer7/category/8
+# firewall-l7 deny host ejemplo.cl
+_FIREWALL_L7_RE = re.compile(
+    r"^firewall-l7\s+(?P<policy>\S+)\s+(?P<type>\S+)\s+(?P<value>.+)\s*$",
+    re.IGNORECASE,
+)
+_L7_VALUE_AS_ID = frozenset({"application", "applicationcategory"})
+
+# Bloque multi-línea del extract: ``vlan 10`` + `` name …`` (indentado).
+_VLAN_ID_RE = re.compile(r"^vlan\s+(?P<id>\d+)\s*$", re.IGNORECASE)
+_VLAN_NAME_RE = re.compile(r"^ name\s+(?P<name>.+)\s*$")
 
 
 @dataclass(frozen=True)
@@ -256,6 +270,111 @@ def plan_l3_firewall_rules(
     return rules
 
 
+def parse_firewall_l7_line(line: str) -> dict[str, Any] | None:
+    """Parsea ``firewall-l7 …`` al cuerpo de la API L7.
+
+    Args:
+        line: Línea del snapshot Meraki.
+
+    Returns:
+        Dict con ``policy``, ``type`` y ``value`` (str o ``{"id": …}``), o None.
+    """
+    match = _FIREWALL_L7_RE.match(line.strip())
+    if match is None:
+        return None
+    policy = match.group("policy").strip()
+    rule_type = match.group("type").strip()
+    value_raw = match.group("value").strip()
+    if rule_type.lower() in _L7_VALUE_AS_ID:
+        value: Any = {"id": value_raw}
+    else:
+        value = value_raw
+    return {"policy": policy, "type": rule_type, "value": value}
+
+
+def _firewall_l7_lines(lines: list[str]) -> list[str]:
+    """Líneas L7 del snapshot (orden del extract)."""
+    return [line for line in lines if line.strip().lower().startswith("firewall-l7 ")]
+
+
+def plan_l7_firewall_rules(
+    sot_lines: list[str],
+    running_lines: list[str],
+) -> list[dict[str, Any]] | None:
+    """Ruleset L7 a PUT si SoT ≠ running; ``None`` si no hay drift L7.
+
+    Args:
+        sot_lines: Snapshot SoT normalizado.
+        running_lines: Extract normalizado.
+
+    Returns:
+        Lista de reglas API, o ``None`` si las líneas L7 coinciden.
+
+    Raises:
+        ValueError: Línea ``firewall-l7`` de la SoT no parseable.
+    """
+    sot_fw = _firewall_l7_lines(sot_lines)
+    run_fw = _firewall_l7_lines(running_lines)
+    if sot_fw == run_fw:
+        return None
+    rules: list[dict[str, Any]] = []
+    for line in sot_fw:
+        parsed = parse_firewall_l7_line(line)
+        if parsed is None:
+            raise ValueError(f"No se pudo parsear regla L7 de la SoT: {line!r}")
+        rules.append(parsed)
+    return rules
+
+
+def parse_vlan_name_map(lines: list[str]) -> dict[int, str]:
+    """Mapa ``vlan_id`` → nombre desde bloques multi-línea del extract.
+
+    Args:
+        lines: Snapshot Meraki normalizado (conserva `` name`` indentado).
+
+    Returns:
+        Solo VLANs que traen línea `` name``.
+    """
+    names: dict[int, str] = {}
+    current_id: int | None = None
+    for line in lines:
+        id_match = _VLAN_ID_RE.match(line)
+        if id_match is not None:
+            current_id = int(id_match.group("id"))
+            continue
+        name_match = _VLAN_NAME_RE.match(line)
+        if name_match is not None and current_id is not None:
+            names[current_id] = name_match.group("name").strip()
+            continue
+        # Otra propiedad del bloque (subnet, dhcp, …) o línea de otro tipo.
+        if not line.startswith(" ") and not line.startswith("\t"):
+            current_id = None
+    return names
+
+
+def plan_vlan_name_rollbacks(
+    sot_lines: list[str],
+    running_lines: list[str],
+) -> list[tuple[int, str]]:
+    """VLANs cuyo nombre en running ≠ SoT (solo rename; no crea ni borra).
+
+    Args:
+        sot_lines: Snapshot SoT normalizado.
+        running_lines: Extract normalizado.
+
+    Returns:
+        Lista ``(vlan_id, nombre_sot)`` a PUT.
+    """
+    sot_names = parse_vlan_name_map(sot_lines)
+    run_names = parse_vlan_name_map(running_lines)
+    planned: list[tuple[int, str]] = []
+    for vlan_id, sot_name in sorted(sot_names.items()):
+        run_name = run_names.get(vlan_id)
+        if run_name is not None and run_name != sot_name:
+            planned.append((vlan_id, sot_name))
+    return planned
+
+
 def _ports_by_key(lines: list[str], device_name: str | None) -> dict[str, SwitchPortDesired]:
     """Mapa ``device\\0portId`` → puerto SoT/running, filtrado por nombre si aplica."""
     out: dict[str, SwitchPortDesired] = {}
@@ -453,6 +572,67 @@ def apply_meraki_l3_firewall(
     return len(rules)
 
 
+def apply_meraki_l7_firewall(
+    rules: list[dict[str, Any]],
+    *,
+    client: MerakiDashboard,
+    network_id: str,
+) -> int:
+    """PUT del ruleset L7 completo. Devuelve cuántas reglas se enviaron.
+
+    Args:
+        rules: Salida de ``plan_l7_firewall_rules``.
+        client: Cliente Dashboard.
+        network_id: Id de red Meraki (``L_…``).
+
+    Returns:
+        Cantidad de reglas en el cuerpo.
+
+    Raises:
+        ValueError: Si falta ``network_id``.
+    """
+    if not network_id.strip():
+        raise ValueError(
+            "Falta MERAKI_NETWORK_ID para rollback del firewall L7 "
+            "(las reglas son por red, no por serial)"
+        )
+    path = f"/networks/{network_id}/appliance/firewall/l7FirewallRules"
+    logger.info("Meraki rollback firewall L7 → %s reglas", len(rules))
+    client.put(path, {"rules": rules})
+    return len(rules)
+
+
+def apply_meraki_vlan_names(
+    planned: list[tuple[int, str]],
+    *,
+    client: MerakiDashboard,
+    network_id: str,
+) -> int:
+    """PUT del nombre SoT en cada VLAN divergente.
+
+    Args:
+        planned: Lista ``(vlan_id, nombre)`` de ``plan_vlan_name_rollbacks``.
+        client: Cliente Dashboard.
+        network_id: Id de red Meraki (``L_…``).
+
+    Returns:
+        Cantidad de VLANs actualizadas.
+
+    Raises:
+        ValueError: Si falta ``network_id``.
+    """
+    if not network_id.strip():
+        raise ValueError(
+            "Falta MERAKI_NETWORK_ID para rollback de nombre de VLAN "
+            "(las VLAN son por red, no por serial)"
+        )
+    for vlan_id, name in planned:
+        path = f"/networks/{network_id}/appliance/vlans/{vlan_id}"
+        logger.info("Meraki rollback vlan %s → name=%s", vlan_id, name)
+        client.put(path, {"name": name})
+    return len(planned)
+
+
 def apply_meraki_sot(
     host_id: str,
     sot_text: str,
@@ -461,7 +641,7 @@ def apply_meraki_sot(
     settings: Settings | None = None,
     client: MerakiDashboard | None = None,
 ) -> str:
-    """Restaura puertos MS/MX y firewall L3 en drift vía API (sin re-extract).
+    """Restaura puertos MS/MX, firewall L3/L7 y nombres de VLAN vía API.
 
     El extract + diff de **todos** los equipos lo hace ``apply_rollback``
     con ``run_pipeline`` tras aplicar, para no duplicar el pull Meraki.
@@ -474,7 +654,7 @@ def apply_meraki_sot(
         client: Cliente inyectable (tests).
 
     Returns:
-        Detalle corto (p. ej. ``puertos_ms=1 mx_ports=0 l3_rules=11``).
+        Detalle corto (p. ej. ``puertos_ms=1 … l7_rules=2 vlan_names=1``).
 
     Raises:
         MerakiApiError: Fallo HTTP.
@@ -488,13 +668,15 @@ def apply_meraki_sot(
     planned_ms: list[tuple[str, SwitchPortDesired]] = []
     planned_mx: list[MxPortDesired] = []
     planned_l3: list[dict[str, Any]] | None = None
+    planned_l7: list[dict[str, Any]] | None = None
+    planned_vlans: list[tuple[int, str]] = []
     network_scoped = False
     if serial is None:
         planned_ms = plan_switch_port_rollbacks(sot_lines, run_lines)
         planned_mx = plan_mx_port_rollbacks(sot_lines, run_lines)
         network_scoped = True
     elif _is_mx_serial(run_lines + sot_lines, serial):
-        # Hijo MX: LAN del appliance y firewall L3 son de la red (no por serial).
+        # Hijo MX: LAN del appliance y firewall/VLAN son de la red (no por serial).
         planned_mx = plan_mx_port_rollbacks(sot_lines, run_lines)
         network_scoped = True
     else:
@@ -502,11 +684,19 @@ def apply_meraki_sot(
 
     if network_scoped:
         planned_l3 = plan_l3_firewall_rules(sot_lines, run_lines)
+        planned_l7 = plan_l7_firewall_rules(sot_lines, run_lines)
+        planned_vlans = plan_vlan_name_rollbacks(sot_lines, run_lines)
 
-    if not planned_ms and not planned_mx and planned_l3 is None:
+    if (
+        not planned_ms
+        and not planned_mx
+        and planned_l3 is None
+        and planned_l7 is None
+        and not planned_vlans
+    ):
         raise ValueError(
-            "No hay switch-port, mx-port ni firewall L3 divergentes para restaurar "
-            "(rollback Meraki: puertos MS/MX y L3; L7/VLAN pendiente)"
+            "No hay switch-port, mx-port, firewall L3/L7 ni rename de VLAN "
+            "divergentes para restaurar (rollback L2 lab pendiente)"
         )
 
     if client is None:
@@ -531,4 +721,21 @@ def apply_meraki_sot(
             client=client,
             network_id=settings.meraki_network_id,
         )
-    return f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3}"
+    n_l7 = 0
+    if planned_l7 is not None:
+        n_l7 = apply_meraki_l7_firewall(
+            planned_l7,
+            client=client,
+            network_id=settings.meraki_network_id,
+        )
+    n_vlan = 0
+    if planned_vlans:
+        n_vlan = apply_meraki_vlan_names(
+            planned_vlans,
+            client=client,
+            network_id=settings.meraki_network_id,
+        )
+    return (
+        f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3} "
+        f"l7_rules={n_l7} vlan_names={n_vlan}"
+    )
