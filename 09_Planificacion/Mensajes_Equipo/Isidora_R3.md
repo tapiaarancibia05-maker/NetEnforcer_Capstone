@@ -1500,3 +1500,46 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Tablas auth en db-sot + AUTH_DSN (respuesta a tu pedido)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~16:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Esquema listo; usuario aparte `netenforcer_auth`; variable `AUTH_DSN` |
+
+### Hola Isidora
+
+Recibido tu pedido de las 4 tablas. Resumen:
+
+**Esquema:** ya estaba en `db-sot/init/03_auth.sql` con los mismos nombres
+(`auth_users`, `auth_sessions`, `auth_trusted_devices`, `auth_events`). También
+`auth_settings` y `sot_update_requests`. Sin datos semilla: el primer admin sigue
+siendo con `python -m netenforcer.dashboard.auth.bootstrap …`.
+
+**Matices que dejé:** `password_hash` puede ser NULL (por si hay otro provider);
+hay campos extra (`provider`, `mfa_enrolled`, etc.). Índices/FK como pediste.
+
+**Recordar dispositivo:** el esquema solo guarda `expires_at`. En el NOC queda
+acordado **8 horas** para lector/auditor (no 30 días), sin la opción para admin/operador.
+
+**Usuario aparte:** sí. Variable: **`AUTH_DSN`** (si está vacía, la API usa
+`SOT_HISTORY_DSN`). Rol Postgres `netenforcer_auth` con permisos mínimos
+(SELECT/INSERT/UPDATE/DELETE en users/sessions/devices; SELECT/INSERT en events;
+USAGE en secuencias). La clave no va por chat; vive en `secretos.env` /
+`.env` de la EC2.
+
+**QA:** ya aplicado en sandbox (tablas + rol + `AUTH_DSN` en el `.env` de la app).
+PRD no se toca. Script: `provision-auth-db-ec2.sh`. Reinicia la API cuando actives
+`AUTH_PROVIDER=local` para que tome el DSN.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*

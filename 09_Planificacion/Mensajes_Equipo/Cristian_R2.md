@@ -1780,7 +1780,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 21:35 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tablas `auth_*` y `sot_update_requests`, con visto bueno de Giovanni |
 
 ### Hola Cristian
@@ -1812,6 +1812,13 @@ aprobar.
 
 Saludos,
 **Isidora (R3)**
+
+### Seguimiento R2 (2026-10-31 ~16:10 Chile)
+
+- Tablas en `03_auth.sql`; grants en `04_auth_grants.sql`; script
+  `provision-auth-db-ec2.sh` (rol `netenforcer_auth`, variable **`AUTH_DSN`**).
+- Respuesta en `Isidora_R3.md` Mensaje 25. **Hecho en QA:** tablas +
+  `netenforcer_auth` + `AUTH_DSN` en sandbox. PRD sin tocar. Recordar = 8 h (no 30).
 
 ---
 

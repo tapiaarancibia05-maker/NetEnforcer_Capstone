@@ -3109,6 +3109,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `instalar-lab-boot-ec2.sh`, `Mensajes_Equipo/Cristian_R2.md`; bitácora.
 - **Notas:** verificar en sandbox y, al encender PRD, el mismo endurecimiento.
 
+### 2026-10-31 ~16:10 — R2: AUTH_DSN + rol auth en db-sot (QA)
+- **Fase:** 5 — Alertas + UI / login
+- **Qué:** grants `04_auth_grants.sql`, script `provision-auth-db-ec2.sh` (rol
+  `netenforcer_auth`, variable `AUTH_DSN`), mensaje a Isidora (Msg 25) y Msg 26 de
+  Cristian marcado leído. Aplicación en sandbox; PRD sin tocar.
+- **Por qué:** Isidora pide tablas auth administradas por R2 y usuario Postgres aparte
+  con permisos mínimos para el login del NOC.
+- **Archivos:** `db-sot/init/04_auth_grants.sql`, `db-sot/README.md`,
+  `Scripts_Setup/provision-auth-db-ec2.sh`, `Mensajes_Equipo/{Isidora_R3,Cristian_R2}.md`,
+  bitácora.
+- **Notas:** clave solo en `secretos.env` / `.env` de la EC2; no en Git ni en el buzón.
+
 ### 2026-10-31 — Informe Final v4: resultados del catálogo de drift en la Tabla 13
 - **Fase:** 7 — Testing y cierre
 - **Qué:** el párrafo que sigue a la Tabla 13 ya no dice que el catálogo de escenarios de drift
@@ -3157,6 +3169,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `05_Laboratorio/Scripts_Setup/` (4 archivos).
 - **Notas:** las IP siguen en el historial de Git y en otros 11 archivos; limpiar el historial lo
   decide el equipo (revisión del 02/11).
+
 
 ## Historial de fases (marcar al completar)
 
