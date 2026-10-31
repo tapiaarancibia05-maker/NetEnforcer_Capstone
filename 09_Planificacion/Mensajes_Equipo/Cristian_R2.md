@@ -1797,3 +1797,42 @@ Saludos,
 ---
 
 *Fin del mensaje 26.*
+
+---
+
+## Mensaje 27 — Atribución de un cambio de Meraki a otra persona y otro recurso
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | La atribución por línea asignó un cambio de puerto de switch a un cambio anterior del MX |
+
+### Hola Cristian
+
+En la prueba de caída del AP1 de hoy en QA (escenario QA-MRK-05), la consola R4 apagó el puerto 2
+de Perimetral 1 con la clave de API de R4 (19:51, hora de Chile). En Eventos del NOC (centro de
+operaciones de red), la línea con drift `switch-port Perimetral 1 2 disabled …` quedó atribuida,
+en la fila "Red Meraki · MX100 HA", a otra cuenta, con un cambio de las 00:02 sobre otro recurso:
+`PUT …/appliance/ports/2` (un puerto del MX, no del switch). La marcaba con "confianza medium".
+
+### Qué revisar
+
+La correlación de `/api/attribution` para Meraki: que una línea `switch-port <switch> <puerto>`
+solo se asocie a cambios del registro de Meraki sobre ese mismo switch y puerto
+(`/devices/{serial}/switch/ports/{n}`), y no a `appliance/ports/{n}` por coincidir el número;
+y que un cambio de horas antes no gane a uno de minutos antes. Si no hay coincidencia clara, es
+mejor "No identificado" que una persona equivocada en el expediente.
+
+### Cómo se verifica
+
+Repetir QA-MRK-05 o QA-MRK-02 y revisar que la atribución apunte al cambio real (consola R4 a la
+hora de la prueba) o quede como "No identificado" mientras el registro de Meraki no lo refleje.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 27.*
