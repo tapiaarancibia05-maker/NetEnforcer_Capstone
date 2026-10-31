@@ -1134,3 +1134,36 @@ Saludos,
 
 *Fin del mensaje 20.*
 
+---
+
+## Mensaje 21 — Checklist QA→PRD: tú lideras HA; yo el motor
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~20:48 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | `CHECKLIST_QA_A_PRD.md` — orden del paso 05–08/11 |
+
+### Hola Constanza
+
+Armé el checklist del paso sandbox → lab (no es un clon automático):
+
+📄 [`09_Planificacion/CHECKLIST_QA_A_PRD.md`](../CHECKLIST_QA_A_PRD.md)
+
+**Tu bloque (fases A1, B1–B4, B7):** topología HA en PRD, backup del lab, túnel,
+auditoría infra. Sin eso no hay video.
+
+**Mi bloque (A3, B6, C1–C3):** Meraki live en QA primero; luego sync `main` +
+RADIUS + pipeline en lab cuando enciendas PRD.
+
+**Hoy:** código listo; lab sigue `stopped`. Cuando quieras arrancar HA en lab,
+avísame y coordino C1 contigo (sin tocar SG sin Gio).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 21.*
+
