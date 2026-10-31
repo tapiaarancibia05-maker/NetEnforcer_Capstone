@@ -375,6 +375,7 @@ def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
     assert report.attribution["user"] is None
     assert report.attribution["confidence"] == "none"
 
+
 # --- render_text / write_json_report ----------------------------------------
 
 

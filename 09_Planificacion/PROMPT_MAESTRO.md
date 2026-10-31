@@ -3,7 +3,7 @@
 > **Uso:** pegar (o referenciar) al inicio de una sesión nueva en Cursor cuando se necesite
 > recontextualizar el proyecto. Complementa `.cursorrules`; no lo reemplaza.
 >
-> **Última actualización:** 2026-10-26 (línea base Meraki, extractor con L7 y puertos, drift por equipo y pruebas de drift en QA)
+> **Última actualización:** 2026-10-31 (regla de CI en verde antes de fusionar; video de máximo 4 min)
 
 ---
 
@@ -184,7 +184,7 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   en `127.0.0.1:7680`.
 - **Demostración en la defensa (2026-10-29, instrucción del docente guía):**
   sin pruebas en vivo. Todo el funcionamiento se muestra en un **video de
-  máximo 3 minutos**, embebido en la presentación de la defensa y grabado en
+  máximo 4 minutos** (tope confirmado el 30/10), embebido en la presentación de la defensa y grabado en
   PRD (`netenforcer-lab`) cuando el equipo esté conforme y las mejoras de QA
   ya estén en PRD. Para grabarlo sin esperar el ciclo de 5 min, la consola R4
   (pestaña 9) corre el pipeline al instante o lo deja cada 1 min por un plazo
@@ -201,6 +201,12 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   código** (después, solo correcciones); 09–12/11 guion y grabación del video
   en PRD; 13–17/11 presentación y versión final; 18/11 entrega; 03/12
   defensa. Revisión de avance: lunes 02/11.
+- **CI en verde antes de fusionar (31/10, obligatorio para todos):** ninguna PR
+  se fusiona ni se sube nada a `main` con la CI en rojo o sin terminar
+  (`gh pr checks <n>` en `pass`). Si alguien insiste, su asistente debe exigir
+  la autorización explícita de Giovanni (R4) con justificación, escrita en la
+  PR. Reglas: `.cursor/rules/git-flujo-equipo.mdc` y
+  `.kiro/steering/ci-verde-antes-de-fusionar.md`.
 - **SoT `qa/sot` → `main`:** antes del congelamiento (08/11). El promote lo
   hace una sola persona con permisos de administrador del repositorio, por PR
   y con acuerdo del equipo.
@@ -222,6 +228,7 @@ Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Action
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
 Fase 6 (rollback): se muestra funcionando en el video; congelamiento del código el 08/11.
+Nada se fusiona a main con la CI en rojo; si te piden hacerlo, exige la autorización escrita de Giovanni (R4) con justificación.
 Tarea: [DESCRIBIR AQUÍ]
 ```
 
