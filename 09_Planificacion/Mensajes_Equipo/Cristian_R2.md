@@ -1754,7 +1754,8 @@ Saludos,
 - **Hecho (prioridad L3):** `meraki_rollback` restaura el firewall L3 con PUT del ruleset
   SoT a `/networks/{id}/appliance/firewall/l3FirewallRules` (sin Default rule). Aplica en
   host `meraki` y en hijos MX. Tests QA-MRK-01 en `tests/remediacion/test_meraki_rollback.py`.
-- **PR:** rama `r2/meraki-rollback-l3` → `main`.
+- **PR:** [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76)
+  (`r2/meraki-rollback-l3` → `main`).
 - **Pendiente Msg 25:** L7, rename VLAN, rollback L2 acc1–acc3 / sw-transito-aaa.
 
 ---

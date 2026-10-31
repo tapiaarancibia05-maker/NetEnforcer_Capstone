@@ -1053,7 +1053,8 @@ Saludos,
 
 Prioridad L3 de tu Mensaje 25 lista: el Rollback del NOC vuelve a poner el ruleset de la SoT
 con PUT a `/networks/{id}/appliance/firewall/l3FirewallRules` (sin reenviar la Default rule).
-Vale para el host `meraki` y para los hijos MX. Rama `r2/meraki-rollback-l3`.
+Vale para el host `meraki` y para los hijos MX.
+PR: [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76).
 
 Siguen pendientes L7, rename de VLAN y los switches L2 (acc1–acc3 / sw-transito-aaa). Cuando
 quede mergeado, en QA puedes inyectar QA-MRK-01 y probar el botón Rollback; la consola ya deja
