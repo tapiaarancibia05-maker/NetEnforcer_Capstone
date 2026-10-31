@@ -3199,6 +3199,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** no hay export TeamWork en el repo; sandbox running pero capturas visuales del
   NOC quedan para la ventana PRD según comentarios del Word.
 
+### 2026-10-31 ~18:10 — R2: smoke QA sandbox post-merge (#75/#76/#77)
+- **Fase:** 7 — Testing
+- **Qué:** sandbox tenía código viejo; se sincronizó `main` (clone + rsync) a
+  `/opt/netenforcer/app/03_Codigo_Fuente`. Pytest OK (`test_correlate` + `test_meraki_rollback`,
+  33 tests, `--no-cov`). RAD-01: `harden-radius-ec2.sh` OK, sin `secret=testing123` activo.
+  Reinicio `netenforcer-api` (import `_meraki_line_kind` / `plan_l3_firewall_rules` OK).
+- **Por qué:** validar atribución QA-MRK-05 (unidad), rollback L3 y RADIUS tras los merges.
+- **Archivos:** (solo EC2 QA; bitácora + Msg 31 a Giovanni).
+- **Notas:** no se inyectó drift Meraki live (smoke unitario + RAD-01). Sandbox sigue `running`.
+
 
 ## Historial de fases (marcar al completar)
 
