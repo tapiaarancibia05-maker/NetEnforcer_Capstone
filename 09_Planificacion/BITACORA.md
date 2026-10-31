@@ -3340,6 +3340,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** Isi usa QA; Gio pidió avisar antes de tocar SG/túnel/PRD.
 - **Archivos:** EC2 QA; `Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`; bitácora.
 
+### 2026-10-31 ~20:00 — Mensajes para que el equipo avance (Isi 31, Conny 20, Gio 35)
+- **Fase:** coordinación
+- **Qué:** Cristian deja en el buzón: (1) Isidora Msg 31 — sync OK, Rollback L2 + `simulate`
+  listos para el NOC/auth; (2) Constanza Msg 20 — motor cerrado, foco PRD sin bloqueo,
+  apagar sandbox si no la usan; (3) Giovanni Msg 35 — smoke L2 OK, Meraki live con
+  protocolo pendiente, T7 sigue esperando su OK.
+- **Por qué:** que R1/R3/R4 no queden esperando al motor R2 para seguir su trabajo.
+- **Archivos:** `Mensajes_Equipo/{Isidora_R3,Constanza_R1,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

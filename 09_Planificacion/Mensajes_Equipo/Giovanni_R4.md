@@ -1358,3 +1358,35 @@ Saludos,
 
 *Fin del mensaje 34.*
 
+---
+
+## Mensaje 35 — Smoke L2 OK; Isi y Conny avisadas; Meraki live pendiente protocolo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~20:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | QA listo para que el equipo pruebe; espero tu OK en T7 |
+
+### Hola Giovanni
+
+Seguimiento corto del Msg 34:
+
+1. **Smoke QA-L2-01** en sandbox: `acc2` eth3 down → `apply_l2_sot` → eth3 up. Motor L2
+   usable desde el NOC cuando Isi habilite el botón si aún estaba oculto.
+2. **Avisos de avance:** Isidora Msg 31 (Rollback L2 + `simulate`); Constanza Msg 20
+   (PRD sin bloqueo; apagar sandbox si no la usan).
+3. **Meraki live L3/L7:** aún no inyecté drift real; cuando lo haga seguiré tu protocolo
+   (WhatsApp + respaldo + `--simular` + GET + bitácora). #98 ya cubre el gate que pediste.
+4. **T7:** sigo a la espera de tu OK / si lo haces tú (SG compartido).
+5. **Horas:** 12 h/sem confirmadas; capturas PRD y GH-01 en la ventana que fijaste.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 35.*
+
+

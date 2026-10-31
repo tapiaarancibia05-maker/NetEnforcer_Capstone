@@ -1743,3 +1743,42 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 30.*
+
+---
+
+## Mensaje 31 — Sync OK: Rollback L2 + simular Meraki listos para tu NOC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~20:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ya puedes avanzar UI / pruebas en QA con el motor al día |
+
+### Hola Isi
+
+El sync de la sandbox terminó bien (`netenforcer-api` con `IMPORT_OK`). Puedes seguir
+con login/auth y el NOC sin esperar más de mi lado en estos puntos:
+
+### Qué desbloquea tu trabajo
+
+1. **Rollback L2** (`acc1`–`acc3`, `sw-transito-aaa`): en `main` (#99) y en QA. El botón
+   ya no debería fallar por `kind` no soportado. Smoke QA-L2-01 OK (eth3 down → up en
+   `acc2`). Si el front aún oculta Rollback en L2, puedes habilitarlo.
+2. **Meraki L7 / rename VLAN:** sigue válido tu Msg 26 (#90); más la **protección de
+   ruleset vacío** y **`simulate` / `simular: true`** en el body del Rollback (#98 / Msg 30
+   de Gio). Contrato en `dashboard/API.md`. CLI: `netenforcer rollback-meraki meraki --simular`.
+3. **Auth / tablas `auth_*`:** no las toqué. `AUTH_DSN` y el rol siguen como acordamos.
+4. **SoT de diff en QA:** sigue siendo la rama `qa/sot` (no la SoT de `main`).
+
+### Pedido corto
+
+Cuando puedas: `git pull` de `main` en tu clone y, si el NOC en QA quedó con caché vieja,
+recarga fuerte. Si ves algo raro en Rollback L2 o en el modal, avísame.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 31.*
+
