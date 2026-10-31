@@ -1013,7 +1013,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 16:06 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tomo los cuatro puntos, antes de activar el login en QA |
 
 ### Hola Giovanni
