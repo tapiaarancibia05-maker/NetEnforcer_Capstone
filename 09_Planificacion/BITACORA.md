@@ -3060,6 +3060,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 ~15:35 — R2: atribución Meraki sin cruzar switch-port y appliance/ports (Msg 27)
+- **Fase:** 5 — Alertas + UI / atribución
+- **Qué:** la correlación Meraki clasifica el recurso de cada línea de drift y de cada
+  evento del change log (`switch_port` vs `mx_port`, VLAN, firewall); solo empareja el mismo
+  tipo y puerto. Sin coincidencia clara no se hereda el último admin (mejor «No identificado»).
+  Mensaje 27 marcado como leído; test de regresión del escenario QA-MRK-05.
+- **Por qué:** en QA-MRK-05 un `PUT …/appliance/ports/2` de otra cuenta se atribuía al drift
+  `switch-port Perimetral 1 2` solo por coincidir el número de puerto.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/atribucion/correlate.py`,
+  `tests/atribucion/test_correlate.py`, `Mensajes_Equipo/Cristian_R2.md`,
+  `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+- **Notas:** rama `r2/meraki-attrib-switch-port`; validar en sandbox tras merge (QA-MRK-05/02).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

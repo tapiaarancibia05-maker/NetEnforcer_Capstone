@@ -1806,7 +1806,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La atribución por línea asignó un cambio de puerto de switch a un cambio anterior del MX |
 
 ### Hola Cristian
@@ -1832,6 +1832,15 @@ hora de la prueba) o quede como "No identificado" mientras el registro de Meraki
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-31 ~15:35 Chile)
+
+- **Hecho:** en `correlate.py` la atribución Meraki clasifica el recurso
+  (`switch_port` vs `mx_port` / VLAN / firewall) y solo empareja change log del mismo
+  tipo y puerto; sin match claro → `user=None` / confianza `none` (no hereda el último
+  admin). Test `test_meraki_switch_port_no_cruza_appliance_ports` cubre QA-MRK-05.
+- **PR:** rama `r2/meraki-attrib-switch-port` → `main` (a abrir / mergear).
+- Tras merge: repetir QA-MRK-05 o QA-MRK-02 en sandbox para validar el NOC.
 
 ---
 
