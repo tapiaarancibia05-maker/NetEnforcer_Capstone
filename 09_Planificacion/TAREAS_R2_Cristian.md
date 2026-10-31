@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Msg 30** — ruleset vacío + `--simular` (luego L2 lab Msg 25) |
-| **Estado** | `en_curso` — PR `r2/meraki-rollback-empty-guard-simular` |
-| **Prioridad** | P0 (gate antes de MX real) |
-| **Hecho cuando** | CI verde + merge; luego prueba QA con protocolo (aviso, respaldo, GET, bitácora) |
-| **Cómo arrancar** | Tras merge Msg 30 → L2 lab (`acc1`–`acc3`, `sw-transito-aaa`); sync sandbox; T7/T9 en QA |
-| **No confundir** | L3/L7/VLAN ya en `main` (#76, #90). Capturas PRD y GH-01 esperan (05–08/11 / GitHub Pro) |
+| **Tarea** | **Msg 25 L2** — rollback switches lab + sync sandbox |
+| **Estado** | `en_curso` — rama `r2/l2switch-rollback` |
+| **Prioridad** | P1 |
+| **Hecho cuando** | CI verde + merge; sync QA; botón Rollback funciona en acc1–acc3 / sw-transito-aaa |
+| **Cómo arrancar** | Msg 30 ya en `main` (#98). Tras L2: prueba Meraki live con protocolo; T7/T9 en QA |
+| **No confundir** | Capturas PRD y GH-01 esperan (05–08/11 / GitHub Pro). No tocar WAN MX ni SG/túnel sin avisar a Gio |
 
 ---
 
@@ -75,7 +75,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 | **Msg25-L3** | P1 | Rollback Meraki firewall L3 | R4 #25 | `completada` — PR **#76** |
 | **Msg25-L7** | P1 | Rollback Meraki firewall L7 | R4 #25 | `completada` — PR **#90** |
 | **Msg25-VLAN** | P1 | Rollback rename VLAN Meraki | R4 #25 | `completada` — PR **#90** |
-| **Msg25-L2** | P1 | Rollback switches L2 lab | R4 #25 | **`pendiente` — próxima sesión** |
+| **Msg25-L2** | P1 | Rollback switches L2 lab | R4 #25 | **`en_curso` — `r2/l2switch-rollback`** |
 | **Msg22** | P1 | RAD-01 persistente en boot | R4 #22 | `completada` — PR **#77** |
 | **Msg27** | P1 | Atribución switch-port ≠ MX ports | R4 #27 | `completada` — PR **#75** |
 | **Msg28** | P2 | Deploy key write: alcance / retiro | R4 #28 | `completada` — respuesta opción 2, PR **#85** |
@@ -85,7 +85,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 | **GH-01** | P1 | Proteger `main` (PR + checks) | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
 | **QA-sync** | P2 | Sync sandbox a `main` (código #90+) | propio | **`pendiente`** si se vuelve a usar QA |
 | **Docs-PR** | P3 | Cerrar #74/#78 + PR Isi28/Conny18 | Gio WhatsApp | `en_curso` esta PR; #74/#78 CLOSED |
-| **Msg30** | P0 | Rollback Meraki: negar ruleset vacío + `--simular` | R4 #30 | **`en_curso` — rama + tests; PR pendiente CI** |
+| **Msg30** | P0 | Rollback Meraki: negar ruleset vacío + `--simular` | R4 #30 | `completada` — PR **#98** |
 
 ### Detalle Msg 25 — remediación Meraki / L2
 
