@@ -3108,6 +3108,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   entrega de secciones y horas del 05/11.
 - **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`.
 
+### 2026-10-31 — Scripts del túnel sin IP públicas reales (PR #60 de Constanza)
+- **Fase:** 2 — Infraestructura
+- **Qué:** se fusiona la PR #60 de Constanza (R1), aprobada por Giovanni (R4) el 30/10 y que había
+  quedado sin fusionar. Los scripts del túnel IPsec (`ike-nfq-proxy.service`,
+  `instalar-vpn-meraki-ec2.sh` y las plantillas `swanctl-meraki-*.conf`) ya no traen las IP
+  públicas del MX ni de las EC2: usan marcadores y variables del `.env`, y el instalador se
+  detiene si falta la IP del MX. Lo ya instalado en las EC2 no cambia.
+- **Por qué:** regla del equipo de no dejar IP reales en el repositorio.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/` (4 archivos).
+- **Notas:** las IP siguen en el historial de Git y en otros 11 archivos; limpiar el historial lo
+  decide el equipo (revisión del 02/11).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
