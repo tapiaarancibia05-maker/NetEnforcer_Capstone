@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Msg 25 (resto)** — rollback switches L2 del lab (`acc1`–`acc3`, `sw-transito-aaa`) |
-| **Estado** | `pendiente` |
-| **Prioridad** | P1 |
-| **Hecho cuando** | Drift de puertos/bridges L2 se puede restaurar desde el NOC (o CLI) con la SoT; tests; PR con CI verde |
-| **Cómo arrancar** | Revisar `remediacion/rollback.py` + extract L2; no tocar Meraki en esta tanda |
-| **No confundir** | Meraki L3/L7/VLAN rename ya están en `main` (#76, #90). Msg 18 change-control lo cerró Isidora |
+| **Tarea** | **Msg 30** — ruleset vacío + `--simular` (luego L2 lab Msg 25) |
+| **Estado** | `en_curso` — PR `r2/meraki-rollback-empty-guard-simular` |
+| **Prioridad** | P0 (gate antes de MX real) |
+| **Hecho cuando** | CI verde + merge; luego prueba QA con protocolo (aviso, respaldo, GET, bitácora) |
+| **Cómo arrancar** | Tras merge Msg 30 → L2 lab (`acc1`–`acc3`, `sw-transito-aaa`); sync sandbox; T7/T9 en QA |
+| **No confundir** | L3/L7/VLAN ya en `main` (#76, #90). Capturas PRD y GH-01 esperan (05–08/11 / GitHub Pro) |
 
 ---
 
@@ -85,7 +85,7 @@ Ambiente: **QA**. Ver tabla histórica en bitácora / PRs **#46–#50**.
 | **GH-01** | P1 | Proteger `main` (PR + checks) | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
 | **QA-sync** | P2 | Sync sandbox a `main` (código #90+) | propio | **`pendiente`** si se vuelve a usar QA |
 | **Docs-PR** | P3 | Cerrar #74/#78 + PR Isi28/Conny18 | Gio WhatsApp | `en_curso` esta PR; #74/#78 CLOSED |
-| **Msg30** | P1 | Rollback Meraki: negar ruleset vacío + `--simular` | R4 #30 | **`pendiente` — antes de MX real** |
+| **Msg30** | P0 | Rollback Meraki: negar ruleset vacío + `--simular` | R4 #30 | **`en_curso` — rama + tests; PR pendiente CI** |
 
 ### Detalle Msg 25 — remediación Meraki / L2
 

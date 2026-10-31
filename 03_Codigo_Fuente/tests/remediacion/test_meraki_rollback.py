@@ -355,3 +355,78 @@ def test_switch_port_desired_equality() -> None:
     assert MxPortDesired(2, True, "trunk", None, "all") == MxPortDesired(
         2, True, "trunk", None, "all"
     )
+
+
+def test_plan_l3_blocks_empty_ruleset_when_mx_has_rules() -> None:
+    """Msg 30: SoT sin firewall + MX con reglas → ValueError (no rules:[])."""
+    sot = ["device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35"]
+    running = [
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35",
+        "firewall deny any Any:Any -> Any:Any LB11 denegación explícita",
+        "firewall allow Any Any:Any -> Any:Any Default rule",
+    ]
+    with pytest.raises(ValueError, match="Rollback L3 bloqueado"):
+        plan_l3_firewall_rules(sot, running)
+
+
+def test_plan_l7_blocks_empty_ruleset_when_mx_has_rules() -> None:
+    """Msg 30: SoT sin firewall-l7 + MX con L7 → ValueError."""
+    sot = ["device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35"]
+    running = [
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35",
+        "firewall-l7 deny host ejemplo.cl",
+    ]
+    with pytest.raises(ValueError, match="Rollback L7 bloqueado"):
+        plan_l7_firewall_rules(sot, running)
+
+
+def test_apply_meraki_sot_empty_l3_does_not_call_api() -> None:
+    """Msg 30: apply falla antes de PUT si el plan L3 vacío wipearía el MX."""
+    sot = "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+    running = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "firewall deny any Any:Any -> Any:Any LB11 denegación explícita\n"
+        "firewall allow Any Any:Any -> Any:Any Default rule\n"
+    )
+    client = MagicMock()
+    settings = MagicMock()
+    settings.meraki_api_key = "k"
+    settings.meraki_base_url = "https://api.meraki.com/api/v1"
+    settings.meraki_max_rps = 0
+    settings.meraki_max_requests = 50
+    settings.meraki_network_id = "L_TESTNET"
+    with pytest.raises(ValueError, match="Rollback L3 bloqueado"):
+        apply_meraki_sot("meraki", sot, running, settings=settings, client=client)
+    client.put.assert_not_called()
+
+
+def test_apply_meraki_sot_simulate_skips_put() -> None:
+    """Msg 30: --simular / simulate=True no escribe en Dashboard."""
+    sot = (
+        "device Perimetral 1 model MS120-24 serial Q2DX-XLMJ-7GGD\n"
+        "switch-port Perimetral 1 2 enabled trunk vlan 100 voice None "
+        "allowed 40,50,100 stp-guard bpdu guard name SCL01-AP\n"
+    )
+    running = (
+        "device Perimetral 1 model MS120-24 serial Q2DX-XLMJ-7GGD\n"
+        "switch-port Perimetral 1 2 disabled trunk vlan 100 voice None "
+        "allowed 40,50,100 stp-guard bpdu guard name SCL01-AP\n"
+    )
+    client = MagicMock()
+    settings = MagicMock()
+    settings.meraki_api_key = "k"
+    settings.meraki_base_url = "https://api.meraki.com/api/v1"
+    settings.meraki_max_rps = 0
+    settings.meraki_max_requests = 50
+    settings.meraki_network_id = "L_TESTNET"
+    detail = apply_meraki_sot(
+        "meraki-q2dx-xlmj-7ggd",
+        sot,
+        running,
+        settings=settings,
+        client=client,
+        simulate=True,
+    )
+    assert detail.startswith("SIMULATE ")
+    assert "puertos_ms=1" in detail
+    client.put.assert_not_called()

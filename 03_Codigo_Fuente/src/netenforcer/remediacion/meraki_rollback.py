@@ -237,6 +237,19 @@ def _firewall_l3_lines(lines: list[str]) -> list[str]:
     return [line for line in lines if _is_firewall_l3_line(line)]
 
 
+def _custom_l3_rule_count(firewall_lines: list[str]) -> int:
+    """Cuántas reglas L3 no son la Default rule (protegidas ante wipe)."""
+    count = 0
+    for line in firewall_lines:
+        parsed = parse_firewall_l3_line(line)
+        if parsed is None:
+            continue
+        if parsed.get("comment") == _DEFAULT_L3_COMMENT:
+            continue
+        count += 1
+    return count
+
+
 def plan_l3_firewall_rules(
     sot_lines: list[str],
     running_lines: list[str],
@@ -253,7 +266,8 @@ def plan_l3_firewall_rules(
         Lista de reglas API, o ``None`` si las líneas L3 coinciden.
 
     Raises:
-        ValueError: Línea ``firewall`` de la SoT no parseable (excepto Default).
+        ValueError: Línea ``firewall`` de la SoT no parseable (excepto Default),
+            o SoT sin reglas propias mientras el MX sí las tiene (evitar ``rules: []``).
     """
     sot_fw = _firewall_l3_lines(sot_lines)
     run_fw = _firewall_l3_lines(running_lines)
@@ -267,6 +281,13 @@ def plan_l3_firewall_rules(
         if parsed.get("comment") == _DEFAULT_L3_COMMENT:
             continue
         rules.append(parsed)
+    # Msg 30: no mandar rules:[] si el MX tiene segmentación real.
+    if not rules and _custom_l3_rule_count(run_fw) > 0:
+        raise ValueError(
+            "Rollback L3 bloqueado: la SoT no define reglas firewall y el MX sí las "
+            "tiene; enviar rules:[] borraría la segmentación. Actualiza la SoT "
+            "antes de reintentar."
+        )
     return rules
 
 
@@ -311,7 +332,8 @@ def plan_l7_firewall_rules(
         Lista de reglas API, o ``None`` si las líneas L7 coinciden.
 
     Raises:
-        ValueError: Línea ``firewall-l7`` de la SoT no parseable.
+        ValueError: Línea ``firewall-l7`` de la SoT no parseable, o SoT sin
+            reglas L7 mientras el MX sí las tiene (evitar ``rules: []``).
     """
     sot_fw = _firewall_l7_lines(sot_lines)
     run_fw = _firewall_l7_lines(running_lines)
@@ -323,6 +345,13 @@ def plan_l7_firewall_rules(
         if parsed is None:
             raise ValueError(f"No se pudo parsear regla L7 de la SoT: {line!r}")
         rules.append(parsed)
+    # Msg 30: no mandar rules:[] si el MX tiene bloqueos L7.
+    if not rules and run_fw:
+        raise ValueError(
+            "Rollback L7 bloqueado: la SoT no define reglas firewall-l7 y el MX sí "
+            "las tiene; enviar rules:[] borraría los bloqueos L7. Actualiza la SoT "
+            "antes de reintentar."
+        )
     return rules
 
 
@@ -633,6 +662,51 @@ def apply_meraki_vlan_names(
     return len(planned)
 
 
+def _log_simulated_puts(
+    planned_ms: list[tuple[str, SwitchPortDesired]],
+    planned_mx: list[MxPortDesired],
+    planned_l3: list[dict[str, Any]] | None,
+    planned_l7: list[dict[str, Any]] | None,
+    planned_vlans: list[tuple[int, str]],
+    *,
+    network_id: str,
+) -> None:
+    """Registra en log qué PUT se enviarían sin tocar la API (Msg 30)."""
+    for serial, desired in planned_ms:
+        logger.info(
+            "SIMULAR PUT /devices/%s/switch/ports/%s → %s",
+            serial,
+            desired.port_id,
+            desired.api_body(),
+        )
+    for desired in planned_mx:
+        logger.info(
+            "SIMULAR PUT /networks/%s/appliance/ports/%s → %s",
+            network_id,
+            desired.number,
+            desired.api_body(),
+        )
+    if planned_l3 is not None:
+        logger.info(
+            "SIMULAR PUT /networks/%s/appliance/firewall/l3FirewallRules → %s reglas",
+            network_id,
+            len(planned_l3),
+        )
+    if planned_l7 is not None:
+        logger.info(
+            "SIMULAR PUT /networks/%s/appliance/firewall/l7FirewallRules → %s reglas",
+            network_id,
+            len(planned_l7),
+        )
+    for vlan_id, name in planned_vlans:
+        logger.info(
+            "SIMULAR PUT /networks/%s/appliance/vlans/%s → name=%s",
+            network_id,
+            vlan_id,
+            name,
+        )
+
+
 def apply_meraki_sot(
     host_id: str,
     sot_text: str,
@@ -640,6 +714,7 @@ def apply_meraki_sot(
     *,
     settings: Settings | None = None,
     client: MerakiDashboard | None = None,
+    simulate: bool = False,
 ) -> str:
     """Restaura puertos MS/MX, firewall L3/L7 y nombres de VLAN vía API.
 
@@ -652,13 +727,16 @@ def apply_meraki_sot(
         running_text: Texto del último extract (``snapshot_to_text``).
         settings: Settings con API key / network id.
         client: Cliente inyectable (tests).
+        simulate: Si True, calcula el plan y lo registra en log sin PUT (Msg 30).
 
     Returns:
         Detalle corto (p. ej. ``puertos_ms=1 … l7_rules=2 vlan_names=1``).
+        Con ``simulate=True`` el detalle empieza por ``SIMULATE ``.
 
     Raises:
         MerakiApiError: Fallo HTTP.
-        ValueError: Sin recursos aplicables o serial desconocido.
+        ValueError: Sin recursos aplicables, serial desconocido o ruleset vacío
+            bloqueado (Msg 30).
     """
     settings = settings or get_settings()
     sot_lines = normalize_config(sot_text, kind="meraki")
@@ -699,6 +777,27 @@ def apply_meraki_sot(
             "divergentes para restaurar (rollback L2 lab pendiente)"
         )
 
+    n_ms = len(planned_ms)
+    n_mx = len(planned_mx)
+    n_l3 = len(planned_l3) if planned_l3 is not None else 0
+    n_l7 = len(planned_l7) if planned_l7 is not None else 0
+    n_vlan = len(planned_vlans)
+    detail = (
+        f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3} " f"l7_rules={n_l7} vlan_names={n_vlan}"
+    )
+
+    if simulate:
+        _log_simulated_puts(
+            planned_ms,
+            planned_mx,
+            planned_l3,
+            planned_l7,
+            planned_vlans,
+            network_id=settings.meraki_network_id or "(sin-network-id)",
+        )
+        logger.info("Simulación Meraki terminada (sin PUT): %s", detail)
+        return f"SIMULATE {detail}"
+
     if client is None:
         client = MerakiDashboard(
             settings.meraki_api_key,
@@ -706,33 +805,30 @@ def apply_meraki_sot(
             max_rps=settings.meraki_max_rps,
             max_requests=settings.meraki_max_requests,
         )
-    n_ms = apply_meraki_switch_ports(planned_ms, client=client) if planned_ms else 0
-    n_mx = 0
+    if planned_ms:
+        apply_meraki_switch_ports(planned_ms, client=client)
     if planned_mx:
-        n_mx = apply_meraki_mx_ports(
+        apply_meraki_mx_ports(
             planned_mx,
             client=client,
             network_id=settings.meraki_network_id,
         )
-    n_l3 = 0
     if planned_l3 is not None:
-        n_l3 = apply_meraki_l3_firewall(
+        apply_meraki_l3_firewall(
             planned_l3,
             client=client,
             network_id=settings.meraki_network_id,
         )
-    n_l7 = 0
     if planned_l7 is not None:
-        n_l7 = apply_meraki_l7_firewall(
+        apply_meraki_l7_firewall(
             planned_l7,
             client=client,
             network_id=settings.meraki_network_id,
         )
-    n_vlan = 0
     if planned_vlans:
-        n_vlan = apply_meraki_vlan_names(
+        apply_meraki_vlan_names(
             planned_vlans,
             client=client,
             network_id=settings.meraki_network_id,
         )
-    return f"puertos_ms={n_ms} mx_ports={n_mx} l3_rules={n_l3} l7_rules={n_l7} vlan_names={n_vlan}"
+    return detail
