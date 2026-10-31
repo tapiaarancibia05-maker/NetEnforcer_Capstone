@@ -1815,7 +1815,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La atribución por línea asignó un cambio de puerto de switch a un cambio anterior del MX |
 
 ### Hola Cristian
@@ -1842,6 +1842,65 @@ hora de la prueba) o quede como "No identificado" mientras el registro de Meraki
 Saludos,
 **Giovanni (R4)**
 
+### Seguimiento R2 (2026-10-31 ~15:35 Chile)
+
+- **Hecho:** en `correlate.py` la atribución Meraki clasifica el recurso
+  (`switch_port` vs `mx_port` / VLAN / firewall) y solo empareja change log del mismo
+  tipo y puerto; sin match claro → `user=None` / confianza `none` (no hereda el último
+  admin). Test `test_meraki_switch_port_no_cruza_appliance_ports` cubre QA-MRK-05.
+- **PR:** [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75)
+  (`r2/meraki-attrib-switch-port` → `main`).
+- Tras merge: repetir QA-MRK-05 o QA-MRK-02 en sandbox para validar el NOC.
+
 ---
 
 *Fin del mensaje 27.*
+
+---
+
+## Mensaje 28 — Deploy key con escritura en la sandbox: alcance mientras `main` no tenga protección
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | La deploy key de `qa/sot` puede escribir en todo el repositorio, incluida `main` |
+
+### Hola Cristian
+
+Gracias por dejar lista la deploy key (clave de despliegue) de la sandbox para que "Actualizar
+SoT" (Source of Truth, fuente de verdad) haga commit en `qa/sot`; la clave privada quedó bien
+guardada, solo en la EC2.
+
+### Qué observé
+
+En GitHub, una deploy key con escritura no se limita a una rama: puede escribir en **todo el
+repositorio**. Mientras `main` no tenga protección de rama (GH-01, a la espera de GitHub Pro),
+quien tome control de la sandbox podría subir commits directo a `main`, sin PR (Pull Request,
+solicitud de integración). Lo dejo como observación para la próxima auditoría (responsable: R2,
+según el reparto de la auditoría).
+
+### Qué propongo (tú decides cómo)
+
+1. **Cuando llegue Pro:** proteger `main` (PR obligatoria y CI, Integración Continua, en verde).
+   La protección también frena a las deploy keys, así que con eso queda cerrado.
+2. **Mientras tanto:** que la clave exista solo mientras se use (por ejemplo, durante las pruebas
+   de aprobación de SoT y la grabación del video) y quitarla después; o, si hay que dejarla,
+   revisar cada cierto tiempo que ningún commit haya entrado a `main` sin PR.
+3. **Cierre del 02/12 (fin de los créditos de AWS):** incluir el retiro de la deploy key en el
+   repositorio y de la clave en la EC2 en la lista de cierre de la demo de QA.
+
+### Cómo se verifica
+
+- En GitHub, Settings → Deploy keys: la clave de la sandbox aparece solo mientras se usa (o deja
+  de aparecer al cierre).
+- Con Pro activo: `main` aparece protegida y un push directo a `main` desde la sandbox es
+  rechazado.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 28.*

@@ -204,6 +204,16 @@ def _line_attribution_ssh(
     return rows
 
 
+# Líneas SoT Meraki → recurso del change log (evita cruzar MS con MX por el nº de puerto).
+# El ancla enabled|disabled obliga a que name absorba tokens con espacio («Perimetral 1»).
+_SWITCH_PORT_LINE_RE = re.compile(
+    r"^switch-port\s+(?P<name>.+?)\s+(?P<port>\S+)\s+(?:enabled|disabled)\b",
+    re.IGNORECASE,
+)
+_MX_PORT_LINE_RE = re.compile(r"^mx-port\s+(?P<port>\S+)\s+", re.IGNORECASE)
+_VLAN_LINE_RE = re.compile(r"^vlan\s+(?P<id>\d+)\b", re.IGNORECASE)
+
+
 def _meraki_event_blobs(event: dict) -> list[str]:
     """Textos del change log útiles para emparejar con líneas SoT."""
     blobs: list[str] = []
@@ -218,17 +228,160 @@ def _meraki_event_blobs(event: dict) -> list[str]:
     return blobs
 
 
+def _meraki_event_haystack(event: dict) -> str:
+    """Concatena page/label/valores en minúsculas para clasificar el recurso."""
+    return " ".join(_meraki_event_blobs(event)).lower()
+
+
+def _meraki_line_kind(line: str) -> tuple[str, dict[str, str]]:
+    """Clasifica una línea de drift Meraki y extrae ids útiles.
+
+    Returns:
+        ``(kind, meta)`` con kind en
+        ``switch_port`` | ``mx_port`` | ``vlan`` | ``firewall`` | ``firewall_l7`` | ``other``.
+    """
+    stripped = line.strip()
+    match = _SWITCH_PORT_LINE_RE.match(stripped)
+    if match:
+        return (
+            "switch_port",
+            {"name": match.group("name").strip(), "port": match.group("port").strip()},
+        )
+    match = _MX_PORT_LINE_RE.match(stripped)
+    if match:
+        return ("mx_port", {"port": match.group("port").strip()})
+    match = _VLAN_LINE_RE.match(stripped)
+    if match:
+        return ("vlan", {"id": match.group("id")})
+    lower = stripped.lower()
+    if lower.startswith("firewall-l7 "):
+        return ("firewall_l7", {})
+    if lower.startswith("firewall "):
+        return ("firewall", {})
+    return ("other", {})
+
+
+def _meraki_event_kind(event: dict) -> str:
+    """Infere el recurso del evento Dashboard (switch vs appliance vs otro)."""
+    text = _meraki_event_haystack(event)
+    if "appliance/ports" in text or "appliance port" in text:
+        return "mx_port"
+    if "switch/ports" in text or "switch port" in text:
+        return "switch_port"
+    if "firewall" in text and ("l7" in text or "layer 7" in text or "layer7" in text):
+        return "firewall_l7"
+    if "firewall" in text or "l3 firewall" in text:
+        return "firewall"
+    if "vlan" in text:
+        return "vlan"
+    return "other"
+
+
+def _meraki_event_mentions_port(event: dict, port: str) -> bool:
+    """True si el evento habla de ese id de puerto (path o texto), no solo el dígito suelto."""
+    if not port:
+        return False
+    text = _meraki_event_haystack(event)
+    port_l = port.lower()
+    patterns = (
+        f"/ports/{port_l}",
+        f"/ports/{port_l}/",
+        f"port {port_l}",
+        f"port:{port_l}",
+        f"ports/{port_l}",
+    )
+    if any(p in text for p in patterns):
+        return True
+    # Label tipo "Updated port 2 on Perimetral 1".
+    if re.search(rf"\bport(?:s)?\s*{re.escape(port_l)}\b", text):
+        return True
+    return False
+
+
 def _meraki_event_matches_line(event: dict, line: str) -> bool:
+    """Empareja change log ↔ línea SoT sin cruzar MS/MX ni heredar por nº de puerto.
+
+    Args:
+        event: Ítem de ``configurationChanges``.
+        line: Línea de drift normalizada (texto SoT/running).
+
+    Returns:
+        True solo con coincidencia de recurso y (si aplica) puerto/nombre.
+    """
+    line_kind, meta = _meraki_line_kind(line)
+    event_kind = _meraki_event_kind(event)
+    haystack = _meraki_event_haystack(event)
+    if not haystack.strip():
+        return False
+
+    if line_kind == "switch_port":
+        if event_kind not in ("switch_port", "other"):
+            return False
+        if event_kind == "other" and "port" not in haystack:
+            return False
+        port = meta.get("port", "")
+        if not _meraki_event_mentions_port(event, port):
+            return False
+        # Si el evento declara switch/ports, basta el puerto; si es "other", exigir nombre.
+        name = meta.get("name", "").lower()
+        if event_kind == "other" and name:
+            name_tokens = [t for t in name.split() if len(t) >= 2]
+            if name_tokens and not all(t in haystack for t in name_tokens):
+                return False
+        return True
+
+    if line_kind == "mx_port":
+        if event_kind not in ("mx_port", "other"):
+            return False
+        if event_kind == "other" and "appliance" not in haystack and "mx" not in haystack:
+            return False
+        return _meraki_event_mentions_port(event, meta.get("port", ""))
+
+    if line_kind == "vlan":
+        if event_kind not in ("vlan", "other"):
+            return False
+        vlan_id = meta.get("id", "")
+        if vlan_id and (
+            f"vlan {vlan_id}" in haystack
+            or f"vlan{vlan_id}" in haystack
+            or re.search(rf"\bvlan\b.*\b{re.escape(vlan_id)}\b", haystack)
+        ):
+            return True
+        needle = _norm_line(line)
+        for blob in _meraki_event_blobs(event):
+            norm = _norm_line(blob)
+            if len(norm) >= 4 and (needle in norm or norm in needle):
+                return True
+        return False
+
+    if line_kind in ("firewall", "firewall_l7"):
+        if line_kind == "firewall_l7" and event_kind not in ("firewall_l7", "other"):
+            return False
+        if line_kind == "firewall" and event_kind not in ("firewall", "other"):
+            return False
+        needle = _norm_line(line)
+        if len(needle) < 8:
+            return False
+        for blob in _meraki_event_blobs(event):
+            norm = _norm_line(blob)
+            if len(norm) < 4:
+                continue
+            if needle in norm or norm in needle:
+                return True
+        return False
+
+    # other: match textual estricto (sin dígitos sueltos cortos).
     needle = _norm_line(line)
-    if len(needle) < 3:
+    if len(needle) < 6:
         return False
     for blob in _meraki_event_blobs(event):
         norm = _norm_line(blob)
+        if len(norm) < 4 or norm.isdigit():
+            continue
         if needle in norm or norm in needle:
             return True
-        # Tokens significativos (p. ej. nombre VLAN / puerto) dentro del label.
         tokens = [t for t in needle.split() if len(t) >= 4 and not t.isdigit()]
-        if tokens and all(t.lower() in norm.lower() for t in tokens[:3]):
+        if len(tokens) >= 2 and all(t.lower() in norm.lower() for t in tokens[:3]):
             return True
     return False
 
@@ -254,20 +407,15 @@ def load_meraki_change_events(extract_dir: Path) -> list[dict]:
 
 
 def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]:
-    """``changes[]`` Meraki: empareja diff con ``configurationChanges``."""
+    """``changes[]`` Meraki: empareja diff con ``configurationChanges``.
+
+    Sin coincidencia clara de recurso (p. ej. ``switch-port`` vs ``appliance/ports``)
+    no se hereda el último admin del change log: mejor «No identificado» que
+    una persona equivocada (Msg 27 / QA-MRK-05).
+    """
     rows: list[dict] = []
     if not diff.has_drift:
         return rows
-    # Último admin conocido del change log (fallback si no hay match fino).
-    latest_admin: Optional[str] = None
-    latest_ts: Optional[str] = None
-    latest_ev: Optional[dict] = None
-    for event in events:
-        email = event.get("adminEmail") or event.get("adminName")
-        if email:
-            latest_admin = str(email)
-            latest_ts = _ts_display(str(event.get("ts") or "") or None)
-            latest_ev = event
 
     for change in diff.changes:
         api_op = _OP_TO_API.get(change.operation)
@@ -277,40 +425,33 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
             (e for e in reversed(events) if _meraki_event_matches_line(e, change.line)),
             None,
         )
-        if matched is not None:
-            admin = matched.get("adminEmail") or matched.get("adminName") or latest_admin
-            evidence = f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
+        if matched is None:
+            # Sin match: omitir fila con user → la UI muestra «No identificado».
             rows.append(
                 {
                     "operation": api_op,
                     "line": change.line,
-                    "user": str(admin) if admin else None,
+                    "user": None,
                     "sourceIp": None,
-                    "ts": _ts_display(str(matched.get("ts") or "") or None),
+                    "ts": None,
                     "channel": "meraki",
-                    "confidence": "high" if admin else "medium",
-                    "evidence": evidence.strip(),
+                    "confidence": "none",
+                    "evidence": None,
                 }
             )
             continue
-        if latest_admin is None:
-            continue
-        evidence = ""
-        if latest_ev is not None:
-            evidence = (
-                f"{latest_ev.get('ts')} {latest_admin} "
-                f"{latest_ev.get('page')} — {latest_ev.get('label')}"
-            ).strip()
+        admin = matched.get("adminEmail") or matched.get("adminName")
+        evidence = f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
         rows.append(
             {
                 "operation": api_op,
                 "line": change.line,
-                "user": latest_admin,
+                "user": str(admin) if admin else None,
                 "sourceIp": None,
-                "ts": latest_ts,
+                "ts": _ts_display(str(matched.get("ts") or "") or None),
                 "channel": "meraki",
-                "confidence": "medium",
-                "evidence": evidence or None,
+                "confidence": "high" if admin else "medium",
+                "evidence": evidence.strip(),
             }
         )
     return rows
@@ -424,19 +565,16 @@ def correlate_meraki_host(
     confidence = "none"
     evidence: Optional[str] = None
     if line_changes:
-        # Preferir el primer match high; si no, el admin heredado.
-        high = next((c for c in line_changes if c.get("confidence") == "high"), None)
-        pick = high or line_changes[0]
-        user = pick.get("user")
-        confidence = str(pick.get("confidence") or "medium")
-        evidence = pick.get("evidence")
-    elif events:
-        last = events[-1]
-        user = last.get("adminEmail") or last.get("adminName")
-        if user:
-            user = str(user)
-            confidence = "medium" if diff.has_drift else "none"
-            evidence = (f"{last.get('ts')} {user} {last.get('page')} — {last.get('label')}").strip()
+        # Solo responsables con match de recurso; no heredar el último evento del log.
+        high = next(
+            (c for c in line_changes if c.get("confidence") == "high" and c.get("user")),
+            None,
+        )
+        pick = high or next((c for c in line_changes if c.get("user")), None)
+        if pick is not None:
+            user = pick.get("user")
+            confidence = str(pick.get("confidence") or "medium")
+            evidence = pick.get("evidence")
 
     diff_changes = [
         {"operation": c.operation, "line": c.line, "severity": c.severity} for c in diff.changes
@@ -462,9 +600,12 @@ def correlate_meraki_host(
                     "Admin Meraki correlacionado con change log (configurationChanges)."
                     if confidence == "high"
                     else (
-                        "Admin Meraki del change log (match parcial o heredado)."
+                        "Match Meraki parcial (mismo recurso, sin admin en el evento)."
                         if user
-                        else "Sin admin en change log Meraki para este drift."
+                        else (
+                            "Sin coincidencia clara en change log Meraki "
+                            "(no se hereda otro recurso ni un admin anterior)."
+                        )
                     )
                 )
             ),
