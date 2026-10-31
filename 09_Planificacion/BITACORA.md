@@ -3026,6 +3026,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   ~3 min, 0 bloqueos DHCP). Auditoría QA 2026-10-30_2058: DSH-01 nuevo (Alta, R3), como se
   esperaba sin login activo.
 
+### 2026-10-30 — R4: hallazgos de la prueba de caída del AP1 (mensajes 23 y 27)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** tras la prueba QA-MRK-05 en QA, Giovanni (R4) dejó a Isidora el Mensaje 23 (enlace
+  MX ↔ Perimetral 1 dibujado en rojo estando arriba; drift de la red Meraki dibujado en el
+  recuadro del par HA; horas mezcladas Chile/UTC en Eventos; "recordar este dispositivo" sigue
+  en 30 días para todos, condición pendiente para activar el login en QA) y a Cristian el
+  Mensaje 27 (la atribución por línea asignó un cambio de puerto de switch a un cambio anterior
+  de un puerto del MX, de otra cuenta).
+- **Por qué:** que el NOC (centro de operaciones de red) muestre la realidad en el video y que
+  el expediente no atribuya cambios a la persona equivocada.
+- **Archivos:** `Mensajes_Equipo/{Isidora_R3,Cristian_R2}.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

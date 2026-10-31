@@ -1392,3 +1392,64 @@ Saludos,
 ---
 
 *Fin del mensaje 22.*
+
+---
+
+## Mensaje 23 — Prueba de caída del AP1 en QA: tres ajustes del NOC y "recordar dispositivo"
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Hallazgos de la prueba QA-MRK-05 en el NOC y una condición pendiente del login |
+
+### Hola Isidora
+
+Hoy probamos en QA (ambiente de pruebas) la caída controlada del AP1 (escenario QA-MRK-05: se
+apaga su puerto en Perimetral 1 y se vuelve a encender). El motor y la topología respondieron
+bien: el enlace caído se vio en 2 segundos y el AP volvió a la nube. Tu corrección de la
+topología (#62) funcionó: cada AP aparece en su switch y puerto reales. Quedaron tres ajustes de
+cómo dibuja el NOC (centro de operaciones de red) y una condición del login.
+
+### 1. Enlace MX ↔ Perimetral 1 en rojo estando arriba
+
+Mientras Perimetral 1 estuvo en drift, el NOC dibujó en rojo el enlace MX100_PRIMARIO ↔
+Perimetral 1, aunque la API (interfaz de programación) lo informaba arriba (`up: true`). Solo
+cayó el enlace del AP1. El color del enlace debería depender de su estado (arriba o abajo), no
+del drift de un extremo: en el video se vería como una falla de conexión que no existe.
+
+### 2. "DRIFT" de la red Meraki dentro del recuadro "PAR HA"
+
+El drift era de la red Meraki completa (nodo `meraki`), pero se dibujó entre los dos MX, que
+estaban en SYNC, así que parece un problema del par de respaldo. Sugerencia: mostrarlo como
+"Red Meraki: drift" o fuera del recuadro del par HA.
+
+### 3. Horas mezcladas en Eventos
+
+En la tabla de Eventos, los eventos operacionales salen en hora de Chile (19:51) y los cambios
+de configuración en UTC (22:51), para el mismo momento. La regla del proyecto es mostrar siempre
+la hora de Chile (PR #40).
+
+### 4. Login: "recordar este dispositivo" (condición para activarlo en QA)
+
+La #66 ya quedó con MFA (verificación en dos pasos) para todos los roles y con el interruptor
+del administrador; gracias. Falta lo de "recordar este dispositivo", que sigue en 30 días para
+todos: no debe permitirse para administrador ni operador, y para lector y auditor como máximo
+unas horas. Es condición para activar `AUTH_PROVIDER=local` en QA. El `503` sin el texto del
+error interno puede ir en la misma PR.
+
+### Cómo se verifica
+
+- Puntos 1 y 2: repetimos QA-MRK-05 (o el puerto pirata QA-MRK-02) y el NOC debe mostrar en
+  rojo solo el enlace que cae, con el drift de la red fuera del par HA.
+- Punto 3: en Eventos, todas las horas en hora de Chile.
+- Punto 4: un admin u operador no ve la opción de recordar el dispositivo; un lector la ve con
+  un plazo de horas.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 23.*
