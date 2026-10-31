@@ -977,7 +977,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 22:24 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cómo resuelvo DSH-01 en la PR #66 |
 
 ### Hola Giovanni
