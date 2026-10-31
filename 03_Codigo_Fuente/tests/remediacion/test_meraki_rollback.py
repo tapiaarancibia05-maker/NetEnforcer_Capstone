@@ -11,11 +11,15 @@ from netenforcer.remediacion.meraki_rollback import (
     SwitchPortDesired,
     apply_meraki_sot,
     parse_firewall_l3_line,
+    parse_firewall_l7_line,
     parse_mx_port_line,
     parse_switch_port_line,
+    parse_vlan_name_map,
     plan_l3_firewall_rules,
+    plan_l7_firewall_rules,
     plan_mx_port_rollbacks,
     plan_switch_port_rollbacks,
+    plan_vlan_name_rollbacks,
     serial_from_host_id,
     sot_host_for,
 )
@@ -108,7 +112,7 @@ def test_apply_meraki_sot_puts_and_refreshes() -> None:
         settings=settings,
         client=client,
     )
-    assert detail == "puertos_ms=1 mx_ports=0 l3_rules=0"
+    assert detail == "puertos_ms=1 mx_ports=0 l3_rules=0 l7_rules=0 vlan_names=0"
     client.put.assert_called_once()
     path, body = client.put.call_args[0]
     assert path == "/devices/Q2DX-XLMJ-7GGD/switch/ports/2"
@@ -158,7 +162,7 @@ def test_apply_meraki_sot_restores_mx_port_for_mx_child() -> None:
         settings=settings,
         client=client,
     )
-    assert detail == "puertos_ms=0 mx_ports=1 l3_rules=0"
+    assert detail == "puertos_ms=0 mx_ports=1 l3_rules=0 l7_rules=0 vlan_names=0"
     client.put.assert_called_once()
     path, body = client.put.call_args[0]
     assert path == "/networks/L_TESTNET/appliance/ports/2"
@@ -225,7 +229,7 @@ def test_apply_meraki_sot_restores_l3_firewall() -> None:
         settings=settings,
         client=client,
     )
-    assert detail == "puertos_ms=0 mx_ports=0 l3_rules=1"
+    assert detail == "puertos_ms=0 mx_ports=0 l3_rules=1 l7_rules=0 vlan_names=0"
     client.put.assert_called_once()
     path, body = client.put.call_args[0]
     assert path == "/networks/L_TESTNET/appliance/firewall/l3FirewallRules"
@@ -243,6 +247,105 @@ def test_apply_meraki_sot_restores_l3_firewall() -> None:
             }
         ]
     }
+
+
+def test_parse_and_plan_l7_firewall() -> None:
+    """Msg 25 / QA-MRK-03: ruleset L7 SoT completo si quitaron un bloqueo."""
+    cat = parse_firewall_l7_line(
+        "firewall-l7 deny applicationCategory meraki:layer7/category/8"
+    )
+    assert cat == {
+        "policy": "deny",
+        "type": "applicationCategory",
+        "value": {"id": "meraki:layer7/category/8"},
+    }
+    host = parse_firewall_l7_line("firewall-l7 deny host ejemplo.cl")
+    assert host == {"policy": "deny", "type": "host", "value": "ejemplo.cl"}
+
+    sot = [
+        "firewall-l7 deny applicationCategory meraki:layer7/category/8",
+        "firewall-l7 deny host ejemplo.cl",
+    ]
+    running = ["firewall-l7 deny host ejemplo.cl"]
+    assert plan_l7_firewall_rules(sot, sot) is None
+    planned = plan_l7_firewall_rules(sot, running)
+    assert planned is not None
+    assert len(planned) == 2
+    assert planned[0]["value"] == {"id": "meraki:layer7/category/8"}
+
+
+def test_plan_vlan_name_rename_only() -> None:
+    """Msg 25 / QA-MRK-04: solo rename de VLAN existentes en ambos lados."""
+    sot = [
+        "vlan 10",
+        " name Usuarios",
+        " subnet 10.40.10.0/24",
+        "vlan 40",
+        " name WiFi",
+    ]
+    running = [
+        "vlan 10",
+        " name WiFi-prueba",
+        " subnet 10.40.10.0/24",
+        "vlan 40",
+        " name WiFi",
+        "vlan 99",
+        " name SoloRunning",
+    ]
+    assert parse_vlan_name_map(sot) == {10: "Usuarios", 40: "WiFi"}
+    assert plan_vlan_name_rollbacks(sot, sot) == []
+    assert plan_vlan_name_rollbacks(sot, running) == [(10, "Usuarios")]
+
+
+def test_apply_meraki_sot_restores_l7_and_vlan_name() -> None:
+    sot = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "vlan 10\n"
+        " name Usuarios\n"
+        "firewall-l7 deny applicationCategory meraki:layer7/category/8\n"
+    )
+    running = (
+        "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
+        "vlan 10\n"
+        " name WiFi-prueba\n"
+        "firewall-l7 deny host otro.cl\n"
+    )
+    client = MagicMock()
+    settings = MagicMock()
+    settings.meraki_api_key = "k"
+    settings.meraki_base_url = "https://api.meraki.com/api/v1"
+    settings.meraki_max_rps = 0
+    settings.meraki_max_requests = 50
+    settings.meraki_network_id = "L_TESTNET"
+    detail = apply_meraki_sot(
+        "meraki",
+        sot,
+        running,
+        settings=settings,
+        client=client,
+    )
+    assert detail == "puertos_ms=0 mx_ports=0 l3_rules=0 l7_rules=1 vlan_names=1"
+    paths = [c.args[0] for c in client.put.call_args_list]
+    assert "/networks/L_TESTNET/appliance/firewall/l7FirewallRules" in paths
+    assert "/networks/L_TESTNET/appliance/vlans/10" in paths
+    l7_body = next(
+        c.args[1]
+        for c in client.put.call_args_list
+        if c.args[0].endswith("l7FirewallRules")
+    )
+    assert l7_body == {
+        "rules": [
+            {
+                "policy": "deny",
+                "type": "applicationCategory",
+                "value": {"id": "meraki:layer7/category/8"},
+            }
+        ]
+    }
+    vlan_body = next(
+        c.args[1] for c in client.put.call_args_list if c.args[0].endswith("/vlans/10")
+    )
+    assert vlan_body == {"name": "Usuarios"}
 
 
 def test_switch_port_desired_equality() -> None:

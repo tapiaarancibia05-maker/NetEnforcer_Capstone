@@ -3209,6 +3209,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** (solo EC2 QA; bitácora + Msg 31 a Giovanni).
 - **Notas:** no se inyectó drift Meraki live (smoke unitario + RAD-01). Sandbox sigue `running`.
 
+### 2026-10-31 ~18:20 — R2: rollback Meraki L7 + rename VLAN (Msg 25)
+- **Fase:** 6 — Remediación
+- **Qué:** `meraki_rollback` restaura firewall L7 (ruleset SoT) y nombres de VLAN
+  divergentes. Tests QA-MRK-03/04. Msg 18 no aplica (Isidora ya entregó change-control).
+  Pendiente Msg 25: L2 lab. Texto Informe v4 (Reversión) actualizado; avisos a Gio/Isidora.
+- **Por qué:** cerrar el tramo Meraki del Msg 25 tras L3 (#76).
+- **Archivos:** `remediacion/meraki_rollback.py`, `tests/remediacion/test_meraki_rollback.py`,
+  borrador v4 `.docx`, `Mensajes_Equipo/{Cristian_R2,Giovanni_R4,Isidora_R3}.md`, bitácora.
+
 
 ## Historial de fases (marcar al completar)
 
