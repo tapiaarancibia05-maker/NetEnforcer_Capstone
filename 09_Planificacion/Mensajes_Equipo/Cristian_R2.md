@@ -1962,3 +1962,53 @@ Saludos,
 ---
 
 *Fin del mensaje 29.*
+
+---
+
+## Mensaje 30 — Pruebas del rollback Meraki: simulación, protección y autorización en QA
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Puedes probar tus rollbacks en el Meraki de QA con tu key; antes, simulación y ruleset vacío |
+
+### Hola Cristian
+
+Respondo tu pregunta de WhatsApp: no necesitas que yo esté para probar lo tuyo. Desde hoy
+cualquiera del equipo puede hacer cambios de prueba en el Meraki real desde QA con su propia
+API key, siguiendo el protocolo que quedó en `PROMPT_MAESTRO.md` (respaldo antes, aviso por
+WhatsApp, verificación por GET y registro en la bitácora).
+
+### Antes de probar L3 y L7 en el equipo real (una PR corta)
+
+1. **Protección de ruleset vacío:** si la SoT no trae reglas `firewall` (o `firewall-l7`) y el
+   MX sí las tiene, el rollback se niega con un mensaje claro en vez de mandar `rules: []`,
+   que borraría toda la segmentación (o los bloqueos L7) del MX. Con su prueba unitaria.
+2. **Simulación (`--simular` o equivalente):** el rollback lee el estado real por GET y
+   muestra qué PUT enviaría y qué cambiaría, sin escribir nada. Así cualquiera puede revisar
+   antes de aplicar.
+
+Con esa PR en `main` y la CI en verde, prueba en QA QA-MRK-01, QA-MRK-03 y QA-MRK-04 con
+Rollback desde el NOC. El nombre de VLAN (QA-MRK-04) no tiene ese riesgo, así que lo puedes
+probar antes si quieres.
+
+### Numeración
+
+Para lo que reenvíes de la #74 y la #78 quedan reservados el Mensaje 28 de Isi y el 18 de
+Conny; yo usé el 29 y el 19.
+
+### Cómo se verifica
+
+- Prueba unitaria: SoT sin reglas `firewall` y MX con reglas → el rollback falla sin llamar a
+  la API.
+- En QA: después del Rollback, el GET de L3, L7 y VLAN es igual al respaldo de la consola, y
+  queda la entrada en la bitácora.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 30.*

@@ -3286,6 +3286,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   EIP del lab sigue en otros archivos del repo y en el historial de git. El manual de operación
   está en borrador, todavía sin PR.
 
+### 2026-10-31 — Protocolo para cambios de prueba en Meraki desde QA (todo el equipo)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni (R4) autoriza a cualquier integrante a escribir en Meraki desde QA con su
+  propia API key para probar su trabajo, con un protocolo de seis puntos (solo QA, aviso,
+  respaldo y reversión anotada, simulación primero, verificación por GET y bitácora, sin
+  tocar la WAN ni promover a la SoT), registrado en `PROMPT_MAESTRO.md`. Mensajes: 29 a
+  Isidora, 19 a Constanza y 30 a Cristian; a Cristian le pide la protección de ruleset vacío
+  y la simulación del rollback Meraki antes de probar L3 y L7 en real.
+- **Por qué:** que cada uno pruebe su rol sin depender de otro, sin arriesgar la segmentación
+  del MX real (compartido por QA y PRD).
+- **Archivos:** `09_Planificacion/PROMPT_MAESTRO.md`,
+  `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Cristian_R2}.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

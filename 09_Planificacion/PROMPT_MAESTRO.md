@@ -207,6 +207,16 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   la autorización explícita de Giovanni (R4) con justificación, escrita en la
   PR. Reglas: `.cursor/rules/git-flujo-equipo.mdc` y
   `.kiro/steering/ci-verde-antes-de-fusionar.md`.
+- **Cambios de prueba en Meraki desde QA (31/10, autorizado por R4):** cualquier
+  integrante puede escribir en Meraki con **su propia API key** para probar su trabajo,
+  cumpliendo: (1) solo escenarios de prueba en QA (catálogo `drift_qa.yaml` o los de su PR),
+  nada en PRD ni configuración permanente sin acuerdo del equipo; (2) aviso por WhatsApp
+  antes y después (qué cambia y en qué equipo); (3) respaldo automático antes de cada cambio
+  (consola R4, `07_Pruebas/Consola_R4`) y la reversión anotada antes de empezar; (4) probar
+  primero con la simulación del rollback; L3 y L7 en real solo con la protección de ruleset
+  vacío en `main`; (5) verificar por GET que Meraki quedó igual al respaldo y registrarlo en
+  la bitácora; (6) nunca tocar la WAN de los MX ni promover la prueba a la SoT. Reemplaza,
+  para QA, el acuerdo del 22/10 (escrituras solo con la key de Giovanni).
 - **SoT `qa/sot` → `main`:** antes del congelamiento (08/11). El promote lo
   hace una sola persona con permisos de administrador del repositorio, por PR
   y con acuerdo del equipo.

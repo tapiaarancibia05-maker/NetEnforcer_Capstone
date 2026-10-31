@@ -1615,3 +1615,45 @@ Saludos,
 ---
 
 *Fin del mensaje 27.*
+
+---
+
+## Mensaje 29 — Puedes probar tu trabajo en el Meraki de QA con tu propia API key
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Protocolo para cambios de prueba en Meraki desde QA (vale para todo el equipo) |
+
+### Hola Isi
+
+Para que cada uno pueda probar su trabajo sin depender de otro, desde hoy cualquier integrante
+puede hacer cambios de prueba en el Meraki real desde QA con **su propia API key** (variable de
+usuario de Windows `MERAKI_API_KEY`). Reemplaza, para QA, el acuerdo del 22/10 de que solo yo
+escribía en Meraki. Además mejora la atribución: cada cambio queda a nombre de quien lo hizo.
+
+### Protocolo (también en `PROMPT_MAESTRO.md`)
+
+1. Solo escenarios de prueba en QA (catálogo `07_Pruebas/Casos_Prueba/drift_qa.yaml` o los de
+   tu PR). Nada en PRD ni configuración permanente sin acuerdo del equipo.
+2. Aviso por WhatsApp antes y después: qué vas a cambiar y en qué equipo.
+3. Respaldo automático antes de cada cambio (consola R4, `07_Pruebas/Consola_R4`) y la reversión
+   anotada antes de empezar.
+4. Probar primero con la simulación del rollback; los rollbacks L3 y L7 en real solo cuando la
+   protección de ruleset vacío esté en `main` (se la pedí a Cristian).
+5. Verificar por GET que Meraki quedó igual al respaldo y registrarlo en la bitácora.
+6. Nunca tocar la WAN de los MX (se corrige en el centro de datos) ni promover la prueba a la SoT.
+
+### Cómo se verifica
+
+Después de cada prueba, la bitácora tiene tu entrada con el escenario, el respaldo usado y el
+resultado de la verificación por GET.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 29.*
