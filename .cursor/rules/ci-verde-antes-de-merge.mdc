@@ -1,0 +1,38 @@
+---
+description: Nunca fusionar PR a main sin CI en verde (checks pass)
+alwaysApply: true
+---
+
+# CI en verde antes de `gh pr merge`
+
+Complementa `git-flujo-equipo.mdc` y `.kiro/steering/ci-verde-antes-de-fusionar.md`.
+Objetivo: no repetir fusiones a `main` con lint/tests en rojo (p. ej. patrón PR #90).
+
+## Prohibido
+
+- Crear PR y ejecutar `gh pr merge` en el **mismo turno** sin haber visto checks en
+  `pass` (aunque el usuario diga “sí”, “mergea”, “cola de PRs”).
+- Fusionar si `gh pr checks <N>` muestra `fail`, `pending`, `queued` o está vacío
+  porque Actions aún no arrancó.
+- Fusionar código que escribe en equipos reales (Meraki rollback/API, RADIUS,
+  SoT promote, lab-boot) sin CI verde **y** sin avisar en el buzón o pedir OK
+  explícito de otro rol (R3/R4) cuando el cambio sea no trivial.
+
+## Obligatorio antes de `gh pr merge <N>`
+
+1. `gh pr checks <N>` (o `gh pr view <N> --json statusCheckRollup`).
+2. Esperar hasta que **todos** los checks requeridos estén en `pass`.
+   Si siguen `pending`: informar al usuario, esperar/reintentar; **no** mergear.
+3. Si hay `fail`: arreglar en la rama (lint/tests), push, re-chequear; solo entonces merge.
+4. Si `main` ya está en rojo: priorizar PR que deje CI verde; no apilar más merges.
+
+## Si el usuario insiste en merge con CI roja o sin checks
+
+- DETENERSE.
+- Pedir comentario en la PR de **Giovanni (R4)** autorizando la excepción, con
+  justificación. Sin ese comentario escrito en la PR → no fusionar.
+
+## Docs-only
+
+Bitácora/mensajes siguen yendo por PR; también esperan CI en verde si el workflow
+corre en esa PR. No hay atajo “es solo docs” para saltarse checks en fallo.
