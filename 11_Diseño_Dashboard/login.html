@@ -181,7 +181,7 @@
           <label for="otp">Código de verificación</label>
           <input class="input otp" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
           <span class="hint">Abre tu app de autenticación (Google o Microsoft Authenticator) e ingresa los 6 dígitos de NetEnforcer.</span>
-          <label class="recordar" for="recordar"><input type="checkbox" id="recordar"><span>Recordar este dispositivo por 30 días. Úsalo solo en tu equipo personal.</span></label>
+          <label class="recordar" id="recordar-fila" for="recordar" hidden><input type="checkbox" id="recordar"><span>Recordar este dispositivo por 8 horas. Úsalo solo en tu equipo personal.</span></label>
         </div>
 
         <button class="btn" id="entrar" type="submit">Ingresar</button>
@@ -232,6 +232,7 @@
     $('clave-actual').value = actual;
     $(actual ? 'clave-nueva' : 'clave-actual').focus();
   }
+  const puedeRecordar = () => !$('recordar-fila').hidden;
   function mostrarError(texto){ $('error').textContent = texto; $('error').hidden = !texto; }
   function etiquetaBoton(){ return pideMfa ? 'Verificar' : 'Ingresar'; }
   function pasoMfa(on){
@@ -265,12 +266,13 @@
       const r = await fetch('/api/auth/login', {
         method:'POST', cache:'no-store', credentials:'same-origin',
         headers:{ 'Content-Type':'application/json', 'X-Requested-With':'NetEnforcer' },
-        body:JSON.stringify(pideMfa ? { username, password, otp, recordar:$('recordar').checked } : { username, password }),
+        body:JSON.stringify(pideMfa ? { username, password, otp, recordar:puedeRecordar() && $('recordar').checked } : { username, password }),
       });
       let data = null; try { data = await r.json(); } catch (er) {}
       if (r.ok) { $('clave').value = ''; if (data && data.mustChangePassword) pedirClaveNueva(password); else location.replace(next); return; }
       if (r.status === 401 && data && data.mfaRequired) {
         $('enrolar').hidden = !data.mfaEnroll;
+        $('recordar-fila').hidden = !data.canRemember;
         if (data.mfaEnroll) { $('qr').innerHTML = data.mfaQr; $('llave').textContent = data.mfaSecret; }
         if (!pideMfa) pasoMfa(true);
         else { $('otp').value = ''; mostrarError(data.detail || 'Código incorrecto.'); $('otp').focus(); }

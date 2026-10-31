@@ -553,7 +553,6 @@
   .tlink .hit{fill:none; stroke:transparent; stroke-width:16; cursor:help;}
   .tlink .flow{fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 22; stroke:var(--topo-flow); opacity:0.85;}
   .tlink.up .wire{stroke:var(--topo-wire);}
-  .tlink.to-drift .wire{stroke:var(--sev-critico) !important; stroke-width:4;}
   .tlink.up .flow{animation:tflow 1.4s linear infinite;}
   .tlink.degraded .wire{stroke:var(--sev-alto); stroke-dasharray:10 7;}
   .tlink.down .wire{stroke:var(--sev-critico); stroke-dasharray:4 7;}
@@ -936,8 +935,10 @@
   const pad = n => String(n).padStart(2,'0');
   const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   const fmtHM = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const fmtDT = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${fmtTime(d)}`;
-  const whenOf = e => e.raw || fmtDT(e.ts);     // los drift muestran la hora del servidor tal cual
+  const chileDT = new Intl.DateTimeFormat('sv-SE', { timeZone:'America/Santiago', dateStyle:'short', timeStyle:'medium' });
+  const fmtDT = d => chileDT.format(d);
+  const whenOf = e => (e.ts && e.ts.getTime() ? fmtDT(e.ts) : e.raw || '—');
+  const chileOf = raw => { const d = parseTs(raw); return d ? fmtDT(d) : raw || '—'; };
 
   /* ---------------------------- Helpers DOM ---------------------------- */
   function el(tag, attrs, children){
@@ -1342,7 +1343,7 @@
             ...quitar.map(l => el('div', {class:'diff-line removed'}, [el('span', {class:'gutter'}, ['-']), el('span', {class:'text'}, [l.x])])),
             ...restaurar.map(l => el('div', {class:'diff-line added'}, [el('span', {class:'gutter'}, ['+']), el('span', {class:'text'}, [l.x])])),
           ]),
-          el('p', {class:'np-note', style:'margin-top:6px'}, [`Cambio detectado ${d.lastCheck || '—'}${at && at.user ? ' · hecho por ' + at.user : ''}. Si el equipo cambia antes de confirmar, el motor rechaza la acción.`]),
+          el('p', {class:'np-note', style:'margin-top:6px'}, [`Cambio detectado ${chileOf(d.lastCheck)}${at && at.user ? ' · hecho por ' + at.user : ''}. Si el equipo cambia antes de confirmar, el motor rechaza la acción.`]),
         ])] };
       },
       done:(r, d) => { const v = r.verification || {}; return [el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [
@@ -1595,7 +1596,7 @@
         el('div', {class:'row'}, [el('span', {class:'name'}, [d.label]), statusPill('drift')]),
         el('div', {class:'desc'}, [c ? `Configuración distinta al Source of Truth: +${c.a} / −${c.r} líneas` : 'Configuración distinta al Source of Truth']),
         el('div', {class:'row'}, [
-          el('span', {class:'when'}, [`${d.lastCheck || '—'}${at && at.user ? ' · ' + at.user : ''}`]),
+          el('span', {class:'when'}, [`${chileOf(d.lastCheck)}${at && at.user ? ' · ' + at.user : ''}`]),
           ev && ev.status === 'nuevo' ? pillVar('--sev-critico', 'Sin revisar', true) : pillVar('--blue', 'Revisada'),
         ]),
       ]);
@@ -2006,7 +2007,7 @@
         ]),
       ]),
       d.status === 'drift' && c ? el('div', {class:'diff-meta'}, [
-        el('span', {}, [`Registro: ${d.lastCheck || '—'}`]),
+        el('span', {}, [`Registro: ${chileOf(d.lastCheck)}`]),
         el('span', {style:'margin-left:auto'}, [el('span', {class:'plus'}, [`+${c.a}`]), ' ', el('span', {class:'minus'}, [`−${c.r}`])]),
       ]) : null,
       content,
@@ -2017,7 +2018,7 @@
     const reg = el('section', {class:'panel'}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), 'Evento registrado']), el('span', {class:'mono'}, [ev ? ev.id : ''])]),
       el('div', {class:'kv'}, [
-        kv('Hora detectado', d.lastCheck || '—', true),
+        kv('Hora detectado', chileOf(d.lastCheck), true),
         kv('Usuario', at && at.user ? at.user : el('span', {class:'muted'}, ['No identificado']), true),
         kv('Detectado por', ev ? ev.via : '—'),
         kv('Riesgo', el('span', {style:'display:inline-flex; align-items:center; gap:8px'}, [el('span', {class:'dot', style:`--pc:${sevColor(ev ? ev.sev : 'sync')}`}), ev ? (SEV_LABEL[ev.sev] || ev.sev) : 'Sin riesgo'])),
@@ -2083,7 +2084,7 @@
           el('div', {class:'kv'}, [
             kv('Conformidad SoT', statusPill(d.status)),
             kv('Salud (docker)', d.health || el('span', {class:'muted'}, ['—'])),
-            kv('Último check (hora del servidor)', d.lastCheck || el('span', {class:'muted'}, ['—']), true),
+            kv('Último check', chileOf(d.lastCheck), true),
           ]),
         ]),
       ]),
@@ -2583,12 +2584,12 @@
       if (!mx.length) return;
       const x1 = Math.min(...mx.map(m => m.x)) - 85, x2 = Math.max(...mx.map(m => m.x)) + 85;
       const y1 = Math.min(...mx.map(m => m.y)) - 48, y2 = Math.max(...mx.map(m => m.y)) + 92;
-      // Título y estado van al centro, entre los dos MX, donde no pasan cables.
+      // El título va al centro, entre los dos MX; el estado es de la red, no del par: va afuera.
       const cx = (x1 + x2) / 2, cy = mx.reduce((a, m) => a + m.y, 0) / mx.length;
       const cls = tStatusClass(tNode('meraki')), tg = tTag(cls);
-      const tag = s('g', {class:'ttag ha-tag ' + tg[0], transform:`translate(${cx.toFixed(1)},${(cy + 30).toFixed(1)})`, tabindex:'0', role:'button',
-        'aria-label':`Configuración de red del par HA: ${tg[1]}`}, [
-        s('rect', {x:-34, y:-8, width:68, height:16, rx:8}), s('text', {y:3.5, text:tg[1]}),
+      const tag = s('g', {class:'ttag ha-tag ' + tg[0], transform:`translate(${cx.toFixed(1)},${(y2 + 14).toFixed(1)})`, tabindex:'0', role:'button',
+        'aria-label':`Configuración de la red Meraki: ${tg[1]}`}, [
+        s('rect', {x:-58, y:-8, width:116, height:16, rx:8}), s('text', {y:3.5, text:`Red Meraki: ${tg[1]}`}),
       ]);
       const open = () => { state.topoSel = 'meraki'; render(); };
       tag.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2620,8 +2621,7 @@
       const up = b.portDown && ay > b.y + b.portDown;
       const ex = up ? b.x : b.x - cux * ca, ey = up ? b.y + b.portDown : b.y - cuy * ca;
       const d = `M${(ax + cux * cs).toFixed(1)} ${(ay + cuy * cs).toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      const toDrift = [l.a, l.id === 'meraki-lab' ? 'gw' : l.b].some(i => tStatusClass(tNode(i)) === 'drift');
-      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}${toDrift ? ' to-drift' : ''}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
+      const grp = s('g', {class:`tlink ${l.kind} ${tLinkState(l)}`, 'data-id':l.id, html:`<path class="wire" d="${d}"/><path class="flow" d="${d}"/><path class="hit" d="${d}"/>`});
       grp.addEventListener('mousemove', e => showTopoTip(e, linkTip(l)));
       grp.addEventListener('mouseleave', hideTopoTip);
       gl.appendChild(grp);
@@ -2845,7 +2845,7 @@
           : [['Rol','Extremo IPsec del lab'], ['Túnel', (t && t.vpn && t.vpn.detail) || '—'], ['VLAN 30', t && t.vpn && t.vpn.includesVlan30 ? 'incluida' : 'no incluida'], ['Selectores','172.20.20.0/24 · 10.10.1.0/24']])
       : [merakiSerial(n) ? ['Número de serie', merakiSerial(n)] : ['IP gestión', n.ip || m.ipText || '—'], ['Contenedor', n.container || (sel === 'meraki' ? 'remoto (API)' : '—')], ['Estado', n.health || '—'],
         [(cls === 'online' || cls === 'offline' || (n && n.kind === 'meraki-ap')) ? 'Presencia' : 'SoT', stTxt],
-        ['Último check', n.lastCheck || '—']];
+        ['Último check', chileOf(n.lastCheck)]];
 
     // Equipo con drift: panel resumido con lo encontrado y acceso directo a su configuración en Inventario.
     if (cls === 'drift' && tDeviceId(sel)) {
@@ -2862,7 +2862,7 @@
         el('div', {class:'np-sec'}, [
           el('h4', {}, ['Drift detectado']),
           el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Riesgo']), el('span', {class:'v', style:'display:inline-flex; align-items:center; gap:8px'}, [el('span', {class:'dot', style:`--pc:${sevColor(sevV)}`}), SEV_LABEL[sevV] || sevV])]),
-          el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Hora detectado']), el('span', {class:'v'}, [n.lastCheck || (ev && ev.raw) || '—'])]),
+          el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Hora detectado']), el('span', {class:'v'}, [chileOf(n.lastCheck || (ev && ev.raw))])]),
           el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Usuario']), el('span', {class:'v'}, [at && at.user ? at.user : 'No identificado'])]),
           el('div', {class:'np-kv'}, [el('span', {class:'k'}, ['Cambios']), el('span', {class:'v'}, [c ? `+${c.a} / −${c.r} líneas` : 'Cargando…'])]),
         ]),

@@ -31,7 +31,8 @@ IDLE_MINUTES = 15
 SESSION_HOURS = 8
 MAX_FAILURES = 5
 LOCK_MINUTES = 5
-DEVICE_DAYS = 30
+DEVICE_HOURS = 8
+REMEMBER_ROLES = ("lector", "auditor")  # quienes cambian cosas escriben su código siempre
 MIN_PASSWORD = 10
 MFA_OFF_HOURS = 24
 MIN_REASON = 10
@@ -329,7 +330,13 @@ def _check_mfa(rt: Runtime, user: dict[str, Any], otp: str, ip: str) -> JSONResp
     enrolled = bool(user.get("mfa_enrolled"))
     if not otp:
         extra = {} if enrolled else {"mfaEnroll": True, **_enroll_payload(rt, user)}
-        return _error(401, "Ingresa el código de verificación", mfaRequired=True, **extra)
+        return _error(
+            401,
+            "Ingresa el código de verificación",
+            mfaRequired=True,
+            canRemember=user["role"] in REMEMBER_ROLES,
+            **extra,
+        )
     encrypted = user.get("mfa_secret_enc")
     step = None
     if encrypted:
@@ -338,7 +345,13 @@ def _check_mfa(rt: Runtime, user: dict[str, Any], otp: str, ip: str) -> JSONResp
         _register_failure(rt, user)
         _audit(rt, "mfa_erroneo", user["username"], ip)
         extra = {} if enrolled else {"mfaEnroll": True, **_enroll_payload(rt, user)}
-        return _error(401, "Código de verificación incorrecto", mfaRequired=True, **extra)
+        return _error(
+            401,
+            "Código de verificación incorrecto",
+            mfaRequired=True,
+            canRemember=user["role"] in REMEMBER_ROLES,
+            **extra,
+        )
     rt.store.update_user(user["username"], mfa_last_step=step, mfa_enrolled=True)
     return None
 
@@ -371,6 +384,7 @@ def login(request: Request, body: dict[str, Any] = Body(...)) -> Response:
         device_cookie = request.cookies.get(COOKIE_DEVICE + username, "")
         trusted = (
             needs_mfa
+            and user["role"] in REMEMBER_ROLES
             and bool(user.get("mfa_enrolled"))
             and bool(device_cookie)
             and rt.store.device_valid(security.token_hash(device_cookie), username)
@@ -379,14 +393,14 @@ def login(request: Request, body: dict[str, Any] = Body(...)) -> Response:
             denied = _check_mfa(rt, user, str(body.get("otp") or ""), ip)
             if denied:
                 return denied
-            if body.get("recordar") is True:
+            if body.get("recordar") is True and user["role"] in REMEMBER_ROLES:
                 device = security.new_token()
                 rt.store.add_device(
-                    security.token_hash(device), username, _now() + timedelta(days=DEVICE_DAYS)
+                    security.token_hash(device), username, _now() + timedelta(hours=DEVICE_HOURS)
                 )
                 # Path acotado: el token solo viaja al iniciar sesión.
                 cookies.append(
-                    (COOKIE_DEVICE + username, device, DEVICE_DAYS * 86400, "/api/auth/login")
+                    (COOKIE_DEVICE + username, device, DEVICE_HOURS * 3600, "/api/auth/login")
                 )
         token = security.new_token()
         expires = _now() + timedelta(hours=SESSION_HOURS)
@@ -397,8 +411,9 @@ def login(request: Request, body: dict[str, Any] = Body(...)) -> Response:
     except StoreUnavailable:
         logger.exception("Base de usuarios no disponible")
         return _error(503, "Acceso no disponible")
-    except ProviderUnavailable as exc:
-        return _error(503, str(exc))
+    except ProviderUnavailable:
+        logger.exception("Proveedor de acceso no disponible")
+        return _error(503, "Acceso no disponible")
     response = JSONResponse(_public(fresh, {"expires_at": expires}))
     _set_cookie(rt, response, COOKIE, token, SESSION_HOURS * 3600)
     for name, value, max_age, path in cookies:

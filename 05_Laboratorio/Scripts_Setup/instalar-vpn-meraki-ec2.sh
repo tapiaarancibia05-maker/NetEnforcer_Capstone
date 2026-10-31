@@ -6,13 +6,12 @@
 # con NONESP marker, pero el Meraki responde en UDP 500 sin marker.
 #
 # Uso:
-#   sudo LOCAL_EIP=54.166.12.174 bash instalar-vpn-meraki-ec2.sh     # lab
-#   sudo LOCAL_EIP=32.195.162.133 bash instalar-vpn-meraki-ec2.sh    # sandbox
+#   sudo LOCAL_EIP=<EIP de la EC2> MERAKI_IP=<IP pública del MX> bash instalar-vpn-meraki-ec2.sh
 #
 # Variables de entorno requeridas (o las lee de /opt/netenforcer/app/.env):
-#   LOCAL_EIP      EIP de la instancia (id IKE local)
+#   LOCAL_EIP      EIP de la instancia (id IKE local) — se autodetecta si no se da
 #   LOCAL_PRIV_IP  IP privada de la instancia (10.10.1.x) — se autodetecta si no se da
-#   MERAKI_IP      IP pública del Meraki (default 186.106.64.154)
+#   MERAKI_IP      IP pública del Meraki (o MERAKI_PEER_FALLBACK_IP del .env)
 #   PSK            Pre-shared key del túnel
 
 set -euo pipefail
@@ -22,7 +21,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # ── Parámetros ────────────────────────────────────────────────────────────────
 LOCAL_EIP="${LOCAL_EIP:-}"
 LOCAL_PRIV_IP="${LOCAL_PRIV_IP:-$(hostname -I | awk '{print $1}')}"
-MERAKI_IP="${MERAKI_IP:-186.106.64.154}"
+MERAKI_IP="${MERAKI_IP:-}"
 PSK="${PSK:-}"
 
 APP_ENV="/opt/netenforcer/app/.env"
@@ -36,6 +35,12 @@ fi
 
 if [ -z "${LOCAL_EIP}" ]; then
   echo "ERROR: LOCAL_EIP no definido y no se pudo autodetectar." >&2
+  exit 1
+fi
+
+MERAKI_IP="${MERAKI_IP:-${MERAKI_PEER_FALLBACK_IP:-}}"
+if [ -z "${MERAKI_IP}" ]; then
+  echo "ERROR: MERAKI_IP no definido (ni MERAKI_PEER_FALLBACK_IP en el .env)." >&2
   exit 1
 fi
 
@@ -60,7 +65,7 @@ cp "${SCRIPT_DIR}/ike_nfq_proxy.py" /opt/ike_nfq_proxy.py
 chmod +x /opt/ike_nfq_proxy.py
 
 # Reemplazar IP del Meraki en el service unit
-sed "s/186\.106\.64\.154/${MERAKI_IP}/g" \
+sed "s/__MERAKI_IP__/${MERAKI_IP}/g" \
   "${SCRIPT_DIR}/ike-nfq-proxy.service" \
   > /etc/systemd/system/ike-nfq-proxy.service
 
