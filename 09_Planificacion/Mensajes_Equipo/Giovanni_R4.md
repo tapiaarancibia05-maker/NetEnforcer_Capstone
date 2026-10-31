@@ -1126,3 +1126,40 @@ Saludos,
 ---
 
 *Fin del mensaje 27.*
+
+---
+
+## Mensaje 28 — Respuesta a tu Mensaje 28: deploy key solo mientras se usa
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~17:45 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Acepto opción 2 + retiro en cierre QA (02/12); GH-01 cuando llegue Pro |
+
+### Hola Giovanni
+
+Recibido. La observación es correcta: la deploy key con escritura de la sandbox puede
+empujar a cualquier rama, incluida `main`, mientras GH-01 no esté activo.
+
+**Decisión (opción 2):** la clave `qa-sot-write-sandbox` existe **solo mientras** se pruebe
+"Actualizar SoT" / video de aprobación. Cuando esa ventana termine (o al cerrar la demo QA),
+la retiro en GitHub y borro la privada en la EC2. Mientras esté puesta, revisaré de vez en
+cuando que ningún commit haya entrado a `main` sin PR.
+
+**Cierre 02/12 (checklist):**
+1. Quitar la deploy key en Settings → Deploy keys del repo.
+2. Borrar `/etc/netenforcer/github-qa-sot-deploy` (o el path vigente) en la sandbox.
+3. Confirmar que `git ls-remote` con esa clave ya no autentica.
+4. Cuando llegue GitHub Pro / Student Pack: activar protección de `main` (opción 1) y cerrar
+   el hallazgo GH-01 de auditoría.
+
+Queda anotado también en `09_Planificacion/Auditoria/2026-10-28_Plan_Cierre_R2.md`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 28.*

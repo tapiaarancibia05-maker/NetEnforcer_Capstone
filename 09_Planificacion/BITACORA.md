@@ -3170,6 +3170,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** las IP siguen en el historial de Git y en otros 11 archivos; limpiar el historial lo
   decide el equipo (revisión del 02/11).
 
+### 2026-10-31 ~17:45 — R2: respuesta Msg 28 (deploy key solo mientras se use)
+- **Fase:** 7 — Testing / auditoría
+- **Qué:** Msg 28 de Giovanni marcado `leído`. Respuesta: se acepta la opción 2 (clave
+  `qa-sot-write-sandbox` solo durante pruebas Actualizar SoT / video) y el retiro en el
+  cierre QA del 02/12; GH-01 cuando llegue Pro. Checklist A–D añadido al plan de cierre R2.
+- **Por qué:** cerrar la observación de auditoría sin esperar GitHub Pro.
+- **Archivos:** `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`,
+  `Auditoria/2026-10-28_Plan_Cierre_R2.md`, bitácora.
+
 
 ## Historial de fases (marcar al completar)
 

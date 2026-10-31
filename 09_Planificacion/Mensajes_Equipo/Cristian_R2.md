@@ -1881,7 +1881,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La deploy key de `qa/sot` puede escribir en todo el repositorio, incluida `main` |
 
 ### Hola Cristian
