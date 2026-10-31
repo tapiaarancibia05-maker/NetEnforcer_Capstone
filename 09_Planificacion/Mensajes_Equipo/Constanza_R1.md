@@ -969,3 +969,42 @@ Saludos,
 ---
 
 *Fin del mensaje 16.*
+
+---
+
+## Mensaje 17 — Avance R2 (31/10): motor Meraki + RADIUS; lo que te toca en infra
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tres PR abiertas del motor; sandbox ON; tu foco sigue siendo PRD / topología HA |
+
+### Hola Constanza
+
+Resumen de lo que cerré hoy en QA (ambiente de pruebas = sandbox) para que puedas seguir con
+infra sin bloqueos del motor:
+
+| Tema | PR | Qué hace |
+|------|-----|----------|
+| Atribución Meraki (switch vs MX) | [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75) | Evita atribuir un puerto de switch a un cambio del MX |
+| Rollback firewall L3 Meraki | [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76) | El botón Rollback del NOC puede restaurar QA-MRK-01 |
+| RAD-01 (RADIUS al reiniciar) | [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77) | `harden-radius` en cada lab-boot; sandbox ya sin `testing123` activo |
+
+### Para ti (sin cambio de plan)
+
+1. **Prioridad tuya:** llevar a PRD (`netenforcer-lab`) la topología HA de QA, como en tu
+   Mensaje 16 / cierre 18/11.
+2. **Sandbox:** hoy sigue **encendida** (`netenforcer-sandbox`). Si no la usas, apágala para no
+   gastar créditos. El lab canónico está **apagado**.
+3. **SoT de QA:** sigue siendo la rama `qa/sot` (no la de `main`) para diffs en sandbox.
+4. No necesitas tocar las PR #75–#77 salvo que quieras revisar el lab-boot / RADIUS en PRD cuando
+   enciendas el lab.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 17.*

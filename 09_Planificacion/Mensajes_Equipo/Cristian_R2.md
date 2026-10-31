@@ -1738,7 +1738,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Extender `remediacion/` a Meraki L3, L7 y VLAN y a los switches de acceso L2 |
 
 ### Hola Cristian
@@ -1758,6 +1758,12 @@ rollback falla.
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-31 ~15:50 Chile)
+
+- **Hecho (prioridad L3):** PR
+  [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76).
+- **Pendiente:** L7, rename VLAN, rollback L2 acc1–acc3 / sw-transito-aaa.
 
 ---
 
@@ -1816,7 +1822,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La atribución por línea asignó un cambio de puerto de switch a un cambio anterior del MX |
 
 ### Hola Cristian
@@ -1842,6 +1848,11 @@ hora de la prueba) o quede como "No identificado" mientras el registro de Meraki
 
 Saludos,
 **Giovanni (R4)**
+
+### Seguimiento R2 (2026-10-31 ~15:35 Chile)
+
+- **Hecho:** correlación por recurso; sin match → «No identificado».
+- **PR:** [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75).
 
 ---
 

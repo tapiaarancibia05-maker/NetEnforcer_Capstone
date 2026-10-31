@@ -1066,3 +1066,39 @@ Saludos,
 ---
 
 *Fin del mensaje 25.*
+
+---
+
+## Mensaje 26 — Paquete R2 del 31/10: tres PR para revisar / re-probar
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #75 atribución · #76 rollback L3 · #77 RAD-01; checklist de QA |
+
+### Hola Giovanni
+
+Cerré la prioridad que acordamos (Msg 27 → Msg 25 L3 → Msg 22 RAD-01). Todo va por PR a `main`
+(sin push directo):
+
+| PR | Mensaje tuyo | Verificación sugerida |
+|----|--------------|------------------------|
+| [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75) | Msg 27 (atribución) | Tras merge: QA-MRK-05 o QA-MRK-02 → Eventos sin cruzar switch/MX |
+| [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76) | Msg 25 (rollback) | Tras merge: inyectar QA-MRK-01 y Rollback desde el NOC |
+| [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77) | Msg 22 (RAD-01) | Reiniciar sandbox + auditoría; RAD-01 `cumple` (harden ya aplicado en vivo) |
+
+**Pendiente mío del Msg 25:** L7, rename VLAN y L2 acc (después del congelamiento si no alcanza).
+
+**Sandbox:** sigue **running**. Cuando termines la re-auditoría, conviene apagarla. Lab canónico
+sigue **stopped**.
+
+Avisé también a Constanza (Msg 17) e Isidora (Msg 25) con el mismo paquete.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 26.*

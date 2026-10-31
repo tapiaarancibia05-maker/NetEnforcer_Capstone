@@ -3084,6 +3084,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `instalar-lab-boot-ec2.sh`, `Mensajes_Equipo/Cristian_R2.md`; bitácora.
 - **Notas:** verificar en sandbox y, al encender PRD, el mismo endurecimiento.
 
+### 2026-10-31 ~15:55 — R2: mensajes al equipo (avance #75/#76/#77)
+- **Fase:** 7 — Coordinación / cierre
+- **Qué:** buzón actualizado para que cada rol avance: Constanza Msg 17 (infra/PRD),
+  Isidora Msg 25 (NOC/Eventos/Rollback), Giovanni Msg 26 (checklist de re-prueba). Msg 25 y
+  27 de Cristian marcados leídos con enlace a las PR.
+- **Por qué:** cierre de sesión con respaldo en GitHub y visibilidad del paquete R2 del 31/10.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4,Cristian_R2}.md`,
+  bitácora.
+- **Notas:** código ya en PR #75, #76 y #77 (ramas en `origin`).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

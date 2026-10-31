@@ -1500,3 +1500,40 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Avance R2 (31/10): atribución Meraki + Rollback L3 (tu NOC)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | API lista para Eventos/Rollback; sigue con login y ajustes del NOC |
+
+### Hola Isidora
+
+Hoy dejé tres PR del motor que te desbloquean demos y el video (cuando entren a `main` y
+sincronicemos QA):
+
+| PR | Qué verás en el NOC |
+|----|---------------------|
+| [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75) | En Eventos, un `switch-port` ya no hereda un admin de `appliance/ports/{n}` (Msg 27 / QA-MRK-05). Sin match claro → «No identificado». |
+| [#76](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/76) | Rollback Meraki **firewall L3** (QA-MRK-01). L7 / rename VLAN / L2 acc aún no. |
+| [#77](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/77) | RADIUS endurecido en cada boot (infra; no cambia tu UI). |
+
+### Lo que te toca (sin cambio)
+
+1. Sigue con el login / «recordar dispositivo» / DSH-01 según tu acuerdo con Giovanni (Msg 24).
+2. Cuando #75 y #76 estén en QA: conviene smoke de Eventos (atribución) y del botón Rollback en
+   un drift L3 inyectado desde la consola R4.
+3. Deploy key de escritura en `qa/sot` (para aprobación SoT): ya pedida/listada en sandbox; GH-01
+   (protección de `main`) sigue pendiente de Education/Pro.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*
