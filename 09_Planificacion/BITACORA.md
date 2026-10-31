@@ -3179,6 +3179,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`,
   `Auditoria/2026-10-28_Plan_Cierre_R2.md`, bitácora.
 
+### 2026-10-31 ~17:55 — R2: Informe Final v4 — sección motor/SoT/atribución/rollback
+- **Fase:** 7 — Testing y cierre
+- **Qué:** revisión del borrador v4; textos actualizados de atribución Meraki (match por
+  recurso) y rollback (puertos + L3); nota de expediente QA vs PRD. Msg 12 leído; Msg 29 a
+  Giovanni. Horas y captura Rollback quedan para el 05/11 / paso PRD.
+- **Por qué:** plazo de entrega de sección 05/11; alinear el Word con lo ya mergeado (#75/#76).
+- **Archivos:** `01_Documentacion/Informe_Final/…_v4_borrador.docx`,
+  `Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`, bitácora.
+
 
 ## Historial de fases (marcar al completar)
 
