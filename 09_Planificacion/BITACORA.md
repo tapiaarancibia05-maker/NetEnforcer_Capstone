@@ -3047,6 +3047,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 — R4 responde el Mensaje 24 de Isidora (recordar dispositivo y pruebas del login)
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Mensaje 24 de Isidora marcado como leído y respuesta en el Mensaje 24 de Giovanni:
+  "recordar dispositivo" de 8 horas para lector y auditor aprobado (sin la opción para
+  administrador y operador), a ajustar con el cliente al implementar en AFP UNO; Isidora puede
+  hacer en QA (ambiente de pruebas, la sandbox) las pruebas completas del login, activar
+  `AUTH_PROVIDER=local` y desactivar `auth_basic` si hace falta, solo con el login ya activo y
+  con la reversión anotada; revisión conjunta en QA con pre-auditoría y auditoría del login.
+- **Por qué:** que Isidora avance sin esperas y que el NOC (centro de operaciones de red) nunca
+  quede sin protección de acceso.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
