@@ -1037,3 +1037,34 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Respuesta a tu Mensaje 27: atribución Meraki switch vs MX
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~15:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Correlación por recurso: `switch-port` ya no hereda `appliance/ports/{n}` |
+
+### Hola Giovanni
+
+Tomé tu Mensaje 27 (QA-MRK-05). La atribución Meraki en `correlate.py` ahora:
+
+1. Clasifica la línea de drift y el evento del change log (`switch_port` vs `mx_port`, etc.).
+2. Solo empareja el mismo tipo de recurso y el mismo puerto (path `/switch/ports/{n}` o
+   `/appliance/ports/{n}`).
+3. Si no hay coincidencia clara → «No identificado» (sin heredar el último admin del log).
+
+Hay un test de regresión del escenario (switch-port Perimetral 1 puerto 2 vs PUT appliance/ports/2).
+PR: [#75](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/75). Tras el merge,
+conviene repetir QA-MRK-05 o QA-MRK-02 en sandbox para ver el NOC.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 25.*
