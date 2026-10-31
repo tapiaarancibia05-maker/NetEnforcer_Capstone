@@ -977,7 +977,7 @@ de Meraki · PR = Pull Request (solicitud de integración)
 |-------|-------|
 | **Fecha** | 2026-10-27 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Meraki 27/10: WAN por DHCP, AP de laboratorio y Wi-Fi de prueba aislado |
 
 Hola:
@@ -1136,7 +1136,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 (noche) |
 | **De** | Cristian (R2) — borrador propio |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Plan B: API + UI `change_control_events` (fallback R2) |
 
 ### Contexto
@@ -1198,7 +1198,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Reglas obligatorias, PR #30 en tus archivos, GitHub Pro, correcciones de auditoría y ramas viejas |
 
 ### Hola Cristian
@@ -1408,7 +1408,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-28 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | GH-05 y GH-08 resueltos, AWS-06 y AWS-11 aceptados, AWS-09 sigue abierto, access key, GH-02, syslog y firma de los riesgos |
 
 ### Hola Cristian
@@ -1580,7 +1580,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-29 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Msg 17 implementado (API + UI), rutas faltantes en `api.py`, KPI y gráfico AP |
 
 ### Hola Cristian
@@ -1666,7 +1666,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #58 fusionada, código de QA = `main`, DHCP guard corregido y SoT de QA por actualizar |
 
 ### Hola Cristian
@@ -1933,7 +1933,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nada se fusiona ni se sube a `main` con la CI en rojo |
 
 ### Hola Cristian
