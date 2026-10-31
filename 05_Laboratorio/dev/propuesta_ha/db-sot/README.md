@@ -27,9 +27,13 @@ La contraseña **no va en Git**. En la EC2:
 ```bash
 # Sustituye <secreto> por el valor de NE_POSTGRES_PASSWORD (solo en la EC2).
 SOT_HISTORY_DSN=postgresql://netenforcer:<secreto>@172.20.20.42:5432/sot_history
+# Login del NOC: rol con permisos mínimos (provision-auth-db-ec2.sh).
+# AUTH_DSN=postgresql://netenforcer_auth:<secreto_auth>@172.20.20.42:5432/sot_history
 ```
 
 Si `SOT_HISTORY_DSN` está vacío, el promote **no falla**: solo omite el registro.
+Si `AUTH_DSN` está vacío, la API de login usa `SOT_HISTORY_DSN` (mismo usuario). En QA
+preferimos el rol `netenforcer_auth` (script `provision-auth-db-ec2.sh`).
 
 ## Despliegue en sandbox QA
 
@@ -61,12 +65,16 @@ Si `SOT_HISTORY_DSN` está vacío, el promote **no falla**: solo omite el regist
 |---------|-------|-----|
 | `init/01_schema.sql` | `sot_promote_events` | Legacy: solo promotes |
 | `init/02_change_control.sql` | `change_control_events` | **Expediente PMBOK**: promote **y** rollback (operador, nota, diff) |
+| `init/03_auth.sql` | `auth_*`, `sot_update_requests` | Login del NOC (sin tocar el expediente) |
+| `init/04_auth_grants.sql` | grants a `netenforcer_auth` | Permisos mínimos para `AUTH_DSN` |
 
 En volúmenes ya creados, aplicar la migración a mano:
 
 ```bash
 docker exec -i clab-netenforcer-dev-db-sot \
   psql -U netenforcer -d sot_history < init/02_change_control.sql
+# Login (tablas + rol AUTH_DSN):
+sudo bash 05_Laboratorio/Scripts_Setup/provision-auth-db-ec2.sh
 ```
 
 Consulta del libro de cambios:

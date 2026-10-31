@@ -3071,6 +3071,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
   `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`.
 
+### 2026-10-31 ~16:10 — R2: AUTH_DSN + rol auth en db-sot (QA)
+- **Fase:** 5 — Alertas + UI / login
+- **Qué:** grants `04_auth_grants.sql`, script `provision-auth-db-ec2.sh` (rol
+  `netenforcer_auth`, variable `AUTH_DSN`), mensaje a Isidora (Msg 25) y Msg 26 de
+  Cristian marcado leído. Aplicación en sandbox; PRD sin tocar.
+- **Por qué:** Isidora pide tablas auth administradas por R2 y usuario Postgres aparte
+  con permisos mínimos para el login del NOC.
+- **Archivos:** `db-sot/init/04_auth_grants.sql`, `db-sot/README.md`,
+  `Scripts_Setup/provision-auth-db-ec2.sh`, `Mensajes_Equipo/{Isidora_R3,Cristian_R2}.md`,
+  bitácora.
+- **Notas:** clave solo en `secretos.env` / `.env` de la EC2; no en Git ni en el buzón.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
