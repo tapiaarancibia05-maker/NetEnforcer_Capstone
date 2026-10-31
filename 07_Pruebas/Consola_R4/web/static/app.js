@@ -10,8 +10,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const PESTANAS = [
   ['inicio', '1', 'Inicio'], ['ec2', '2', 'EC2'], ['meraki', '3', 'Meraki'],
   ['preauditoria', '4', 'Pre-auditoría'], ['linea_base', '5', 'Línea base'],
-  ['auditoria', '6', 'Auditoría'], ['git', '7', 'Git'], ['cierre', '8', 'Cierre'],
-  ['drift', '9', 'Drift'], ['resumen', 'Σ', 'Resumen'],
+  ['drift', '6', 'Drift'], ['auditoria', '7', 'Auditoría'], ['git', '8', 'Git'],
+  ['cierre', '9', 'Cierre'], ['resumen', 'Σ', 'Resumen'],
 ];
 
 // ------------------------------------------------------------------ utilidades
@@ -309,7 +309,7 @@ const VISTAS = {
   },
   auditoria: {
     montar(v) {
-      v.innerHTML = esqueleto('auditoria', '6 · Auditoría formal y mensajes de corrección',
+      v.innerHTML = esqueleto('auditoria', '7 · Auditoría formal y mensajes de corrección',
         `<label class="casilla"><input type="checkbox" id="aud-lab" checked> Con el lab</label>
          <button class="btn primario" data-accion="auditoria">▶ Correr auditoría</button>
          <button class="btn" data-accion="auditoria-ultima">Ver la última corrida</button>`,
@@ -318,7 +318,7 @@ const VISTAS = {
   },
   git: {
     montar(v) {
-      v.innerHTML = esqueleto('git', '7 · Respaldo en Git',
+      v.innerHTML = esqueleto('git', '8 · Respaldo en Git',
         `<button class="btn" data-accion="git-refrescar">↻ Actualizar</button>
          <button class="btn" data-accion="revisiones">▶ Revisiones de la CI</button>`,
         '<p class="sub">Flujo: mensajes primero → commit → push → PR → fusión (cada paso con su confirmación).</p>');
@@ -327,14 +327,14 @@ const VISTAS = {
   },
   cierre: {
     montar(v) {
-      v.innerHTML = esqueleto('cierre', '8 · Cierre de sesión',
+      v.innerHTML = esqueleto('cierre', '9 · Cierre de sesión',
         `<button class="btn primario" data-accion="cierre-estado">▶ Revisar estado</button>
          <button class="btn" data-accion="cierre-nota">Completar nota de sesión</button>`);
     },
   },
   drift: {
     montar(v) {
-      v.innerHTML = esqueleto('drift', '9 · Pruebas de drift con reversión (QA; PRD con «PRD»)',
+      v.innerHTML = esqueleto('drift', '6 · Pruebas de drift con reversión (QA, y PRD con confirmación)',
         `<button class="btn chico" data-accion="drift-sel" data-grupo="lab">Lab</button>
          <button class="btn chico" data-accion="drift-sel" data-grupo="meraki">Meraki</button>
          <button class="btn chico" data-accion="drift-sel" data-grupo="neg">Negativos</button>
@@ -407,7 +407,7 @@ const ACCIONES = {
       const filas = await api('/api/estado/ec2');
       E.resultados.ec2 = { filas, hora: new Date().toLocaleTimeString() };
       pintarEc2(filas);
-      marcar('ec2', filas.some(f => f.estado === 'running') ? 'ok' : 'aviso');
+      marcar('ec2', filas.some(f => f.estado === 'running') ? 'ok' : filas.some(f => claseEc2(f.estado) === 'aviso') ? 'aviso' : 'pendiente');
     } catch (e) { res('ec2').innerHTML = `<p class="error">${esc(e.message)}</p>`; marcar('ec2', 'falla'); }
   },
   async 'ec2-accion'(b) {
@@ -588,6 +588,7 @@ const ACCIONES = {
     cargarPendientes();
     if (!t || !t.resultado) return marcar('drift', 'pendiente');
     E.resultados.drift = { ...t.resultado, hora: t.fin };
+    (E.driftCorridas ||= []).push({ ...t.resultado, hora: t.fin });
     pintarDriftResultado(t.resultado);
     marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : t.resultado.pendientes.length ? 'aviso' : 'ok');
   },
@@ -600,7 +601,7 @@ const ACCIONES = {
   'preparar-grabacion'() { return conPlan('preparar_grabacion', { minutos: Number($('#ciclo-minutos').value) }, tareasDe('drift')); },
 
   // resumen
-  exportar() { descargar(`resumen_consola_r4_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.md`, taparIp(resumenMd())); },
+  exportar() { descargar(`resumen_consola_r4_${marcaLocal()}.md`, taparIp(resumenMd())); },
 
   // barra
   async entorno() {
@@ -654,10 +655,20 @@ function pintarInicio(d) {
   ${d.notas_claudeai.length ? `<p>${ins(`${d.notas_claudeai.length} notas de claude.ai por incorporar`, 'aviso')} (las incorpora Claude Code)</p>` : ''}`;
 }
 
+// Semáforo único de las EC2: verde solo encendida; ámbar en tránsito; gris apagada.
+function claseEc2(estado) {
+  return estado === 'running' ? 'ok' : ['pending', 'stopping', 'rebooting'].includes(estado) ? 'aviso' : 'pendiente';
+}
+
+// Hora local del PC (Chile) para nombres de archivo: AAAA-MM-DD_HHMM.
+function marcaLocal(d = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
 function pintarEc2(filas) {
   res('ec2').innerHTML = tabla(['Entorno', 'Instancia', 'Estado', 'Último encendido o apagado', 'Acción'], filas.map(f => {
-    // Semáforo de estado: encendida = verde, apagada = naranjo; pending/stopping = en tránsito.
-    const clase = f.estado === 'running' ? 'ok' : f.estado === 'stopped' ? 'aviso' : 'corriendo';
+    const clase = claseEc2(f.estado);
     let accion = '';
     if (f.entorno === 'PRD') accion = '<span class="sub">PRD se acuerda con el equipo</span>';
     else if (f.estado === 'stopped') accion = `<button class="btn chico" data-accion="ec2-accion" data-entorno="QA" data-que="encender">Encender</button>`;
@@ -683,7 +694,7 @@ function pintarMeraki(mk) {
   ${tabla(['Equipo', 'Rol', 'Interfaz', 'Estado', 'Asignación'], mk.wan.map(w => `<tr><td>${esc(nombre(w.serial))}</td><td>${esc(w.rol)}</td><td>${esc(w.interfaz)}</td>
     <td>${led(w.estado === 'active' ? 'ok' : w.estado === 'ready' ? 'aviso' : 'pendiente')} ${esc(w.estado)}</td><td>${siglas((w.asignacion || '').toUpperCase())}</td></tr>`))}
   <h3 class="panel-titulo">Redes Wi-Fi (SSID)</h3>
-  ${tabla(['Estado', 'SSID', 'Oculto', 'Banda', 'VLAN', 'Acción'], mk.ssids.map(s => `<tr><td>${led(s.activo ? 'aviso' : 'pendiente')} ${s.activo ? 'encendido' : 'apagado'}</td>
+  ${tabla(['Estado', 'SSID', 'Oculto', 'Banda', 'VLAN', 'Acción'], mk.ssids.map(s => `<tr><td>${led(s.activo ? 'ok' : 'pendiente')} ${s.activo ? 'encendido' : 'apagado'}</td>
     <td>${esc(s.nombre)}</td><td>${s.oculto ? 'sí' : 'no'}</td><td>${esc(s.banda || '')}</td><td>${esc(s.vlan ?? '—')}</td>
     <td><button class="btn chico ${s.activo ? 'peligro' : ''}" data-accion="ssid" data-numero="${s.numero}" data-activar="${s.activo ? 0 : 1}">${s.activo ? 'Apagar' : 'Encender'}</button></td></tr>`))}
   <p class="sub solo-estudio">Apagar el SSID deja los AP en línea y monitoreados, sin transmitir esa red. Desenchufar un AP lo desconectaría de la nube.</p>`;
@@ -830,7 +841,7 @@ function pintarCierre(r) {
   res('cierre').innerHTML = `<div class="rejilla">${tarjeta(g.cambios.length, 'sin commit')}${tarjeta(g.sin_subir, 'sin subir')}${tarjeta(g.adelante_de_main, 'adelante de main (sin PR)')}${tarjeta(r.acciones.length, 'acciones registradas hoy')}</div>
   ${g.cambios.length || g.sin_subir !== '0' ? '<p>' + ins('Hay trabajo sin respaldar', 'aviso') + ' Ve a la pestaña 7 · Git.</p>' : ''}
   <h3 class="panel-titulo">EC2</h3>
-  ${tabla(['Entorno', 'Instancia', 'Estado', 'Quién', ''], r.ec2.map(e => `<tr><td>${esc(e.entorno)}</td><td>${esc(e.nombre)}</td><td>${led(e.estado === 'running' ? 'aviso' : 'ok')} ${esc(e.estado)}</td>
+  ${tabla(['Entorno', 'Instancia', 'Estado', 'Quién', ''], r.ec2.map(e => `<tr><td>${esc(e.entorno)}</td><td>${esc(e.nombre)}</td><td>${led(claseEc2(e.estado))} ${esc(e.estado)}</td>
     <td>${esc(e.quien || '—')}</td><td>${e.entorno === 'QA' && e.estado === 'running' ? `<button class="btn chico peligro" data-accion="cierre-apagar" data-entorno="QA">Apagar QA</button>` : e.entorno === 'PRD' && e.estado === 'running' ? '<span class="sub">PRD: acuérdalo con el equipo</span>' : ''}</td></tr>`))}
   <h3 class="panel-titulo">Acciones de hoy</h3>
   ${tabla(['Hora (UTC)', 'Entorno', 'Acción', 'Resultado'], r.acciones.slice(-40).reverse().map(a => `<tr><td class="mono">${esc((a.fecha_utc || '').slice(11, 19))}</td><td>${esc(a.entorno || '')}</td><td>${siglas(a.accion)}</td><td class="mono">${esc(String(a.resultado || '').slice(0, 120))}</td></tr>`))}`;
@@ -841,7 +852,7 @@ async function cargarCatalogo() {
     E.catalogo = await api('/api/drift/catalogo');
     res('drift').innerHTML = tabla(['', 'ID', 'Equipo', 'Tipo', 'Escenario', 'Esperado', 'NOC', 'Referencia'], E.catalogo.map(e => `<tr><td><input type="checkbox" class="drift-id" value="${esc(e.id)}"></td>
       <td class="mono">${esc(e.id)}</td><td>${esc(e.equipo)}</td><td>${siglas(e.tipo.toUpperCase())}</td><td>${siglas(e.titulo)}</td>
-      <td>${ins(e.esperado, e.esperado === 'drift' ? 'aviso' : 'ok')}</td><td title="¿Lo restaura el botón Rollback del NOC?">${e.noc ? '✓' : '—'}</td><td class="sub">${siglas(e.referencia || '')}</td></tr>`)) + '<div id="drift-resultado"></div>';
+      <td>${ins(e.esperado, e.esperado === 'sync' ? 'ok' : 'aviso')}</td><td title="¿Lo restaura el botón Rollback del NOC?">${e.noc ? '✓' : '—'}</td><td class="sub">${siglas(e.referencia || '')}</td></tr>`)) + '<div id="drift-resultado"></div>';
   } catch (e) { res('drift').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
@@ -874,9 +885,9 @@ function pintarResumen() {
     ['4 Pre-auditoría', R.preauditoria && R.preauditoria.totales, R.preauditoria && R.preauditoria.hora],
     ['5 Línea base Meraki', R.lb_meraki && `${R.lb_meraki.brechas.length} brechas (${R.lb_meraki.version})`, R.lb_meraki && R.lb_meraki.hora],
     ['5 Línea base lab', R.lb_lab && R.lb_lab.totales, R.lb_lab && R.lb_lab.hora],
-    ['6 Auditoría', R.auditoria && `${R.auditoria.filas.filter(f => f.estado === 'falla').length} fallas · ${R.auditoria.filas.filter(f => f.estado === 'riesgo_aceptado').length} riesgos aceptados (${R.auditoria.carpeta})`, R.auditoria && R.auditoria.hora],
-    ['7 Revisiones CI', R.revisiones && Object.entries(R.revisiones).filter(([k]) => k !== 'hora').map(([k, v]) => `${k} ${v.ok ? 'OK' : 'FALLA'}`).join(' · '), R.revisiones && R.revisiones.hora],
-    ['9 Drift', R.drift && `detectados ${R.drift.metricas.detectados} · falsos positivos ${R.drift.metricas.falsos_positivos} · detección ${R.drift.metricas.deteccion_prom_s} s`, R.drift && R.drift.hora],
+    ['6 Drift', (E.driftCorridas || []).length && E.driftCorridas.map(c => `${c.hora}: detectados ${c.metricas.detectados} · falsos positivos ${c.metricas.falsos_positivos} · detección ${c.metricas.deteccion_prom_s ?? '—'} s`).join(' | '), R.drift && R.drift.hora],
+    ['7 Auditoría', R.auditoria && `${R.auditoria.filas.filter(f => f.estado === 'falla').length} fallas · ${R.auditoria.filas.filter(f => f.estado === 'riesgo_aceptado').length} riesgos aceptados (${R.auditoria.carpeta})`, R.auditoria && R.auditoria.hora],
+    ['8 Revisiones CI', R.revisiones && Object.entries(R.revisiones).filter(([k]) => k !== 'hora').map(([k, v]) => `${k} ${v.ok ? 'OK' : 'FALLA'}`).join(' · '), R.revisiones && R.revisiones.hora],
   ];
   E.filasResumen = filas;
   $('#resumen-res').innerHTML = tabla(['Opción', 'Resultado', 'Hora'], filas.map(([o, t, h]) => `<tr><td>${esc(o)}</td><td>${t ? siglas(t) : '<span class="vacio">sin correr</span>'}</td><td class="mono">${esc(h || '')}</td></tr>`));

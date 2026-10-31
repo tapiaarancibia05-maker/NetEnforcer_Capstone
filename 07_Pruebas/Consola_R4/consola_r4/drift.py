@@ -1,4 +1,4 @@
-"""Opción 9: pruebas controladas de drift con reversión, visibles en el NOC de QA.
+"""Opción 6: pruebas controladas de drift con reversión, visibles en el NOC de QA.
 
 Catálogo: `07_Pruebas/Casos_Prueba/drift_qa.yaml`. Cada escenario sigue la Parte E de la guía:
 respaldo → inyección → pipeline → espera del estado en la API del NOC (`/api/devices`) → pausa
@@ -39,6 +39,8 @@ MERAKI_ANTES = RESULTADOS / "meraki_antes"
 X = "clab-netenforcer-dev"
 ULTIMA_CORRIDA = "/var/lib/netenforcer/pipeline/last_run.json"
 API_NOC = "http://127.0.0.1:8000/api/devices"
+# Configuración de la API en la EC2 (EnvironmentFile de netenforcer-api y la del código).
+ENV_API = ("/opt/netenforcer/app/.env", "/opt/netenforcer/app/03_Codigo_Fuente/.env")
 TIPOS = ("frr", "iptables", "l2", "meraki")
 # Lo que restaura hoy el botón Rollback del NOC (remediacion/rollback.py): FRR, iptables y
 # puertos de switch Meraki. El resto (L2, Meraki L3/L7/VLAN) lo pidió R4 a R2 (Mensaje 25).
@@ -76,6 +78,8 @@ class Resultado:
             return "PENDIENTE (abierto)"
         if self.restauracion_s is not None and not self.restaurado:
             return "NO RESTAURADO"
+        if self.esperado == "offline":  # AP: se vigila su estado, no su configuración
+            return "OK" if self.obtenido == "offline" else "FALSO NEGATIVO"
         if self.esperado == "drift":
             if self.obtenido != "drift":
                 return "FALSO NEGATIVO"
@@ -92,8 +96,10 @@ def cargar(ruta: Path = CATALOGO) -> list[dict[str, Any]]:
     for e in escenarios:
         if e["tipo"] not in TIPOS:
             raise ValueError(f"{e['id']}: tipo desconocido {e['tipo']}")
-        if e["esperado"] not in ("drift", "sync"):
-            raise ValueError(f"{e['id']}: esperado debe ser drift o sync")
+        if e["esperado"] not in ("drift", "sync", "offline"):
+            raise ValueError(f"{e['id']}: esperado debe ser drift, sync u offline")
+        if e["esperado"] == "offline" and e.get("vuelve") != "online":
+            raise ValueError(f"{e['id']}: un escenario offline debe volver a online")
         if e["tipo"] == "l2" and not e.get("revertir"):
             raise ValueError(f"{e['id']}: un escenario l2 necesita su reversión")
         if e["tipo"] == "meraki" and e.get("mutacion") not in MUTACIONES:
@@ -153,10 +159,23 @@ def _espera(
         else ""
     )
     sondeo = f"""
-import json, os, time, urllib.request
+import json, os, re, time, urllib.request
 T0 = float(os.environ["T0"]); API = "{API_NOC}"
+def token_servicio():
+    # Con el login activo, la API exige sesión: los procesos locales usan el token de servicio
+    # de solo lectura (archivo de root indicado en AUTH_SERVICE_TOKEN_FILE). Sin login, vacío.
+    for env in {ENV_API!r}:
+        try:
+            m = re.search(r"^AUTH_SERVICE_TOKEN_FILE=(.+)$", open(env).read(), re.M)
+            if m:
+                return open(m.group(1).strip().strip('"')).read().strip()
+        except OSError:
+            pass
+    return ""
+TOKEN = token_servicio()
 def leer(ruta):
-    return json.load(urllib.request.urlopen(ruta, timeout=20))
+    cab = {{"X-Service-Token": TOKEN}} if TOKEN else {{}}
+    return json.load(urllib.request.urlopen(urllib.request.Request(ruta, headers=cab), timeout=20))
 def resolver():
     ids = [d["id"] for d in leer(API)]
     return "{dispositivo}" if "{dispositivo}" in ids else next(
@@ -212,11 +231,13 @@ def script_revertir(carpeta: str, dispositivo: str, forzar: bool = True, limite:
     )
 
 
-def script_esperar(dispositivo: str, esperado: str, t0: float, forzar: bool, limite: int) -> str:
+def script_esperar(
+    dispositivo: str, esperado: str, t0: float, forzar: bool, limite: int, estricto: bool = False
+) -> str:
     """Solo la espera del NOC (Meraki: la inyección se hizo por API desde el PC)."""
     return (
         "set -eu\nD=/root/drift/meraki; mkdir -p $D; chmod 700 $D\n"
-        f"export T0={int(t0)}\n" + _espera(dispositivo, esperado, forzar, limite, "$D")
+        f"export T0={int(t0)}\n" + _espera(dispositivo, esperado, forzar, limite, "$D", estricto)
     )
 
 
@@ -304,9 +325,11 @@ def anotar_deteccion(r: Resultado, e: dict[str, Any], salida: str, errores: str 
         r.error = (errores or salida).strip()[-300:]
 
 
-def anotar_restauracion(r: Resultado, salida: str, errores: str = "") -> None:
+def anotar_restauracion(
+    r: Resultado, salida: str, errores: str = "", esperado: str = "sync"
+) -> None:
     datos, _ = leer_salida(salida)
-    r.restaurado = datos.get("ESTADO") == "sync"
+    r.restaurado = datos.get("ESTADO") == esperado
     r.restauracion_s = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
     if r.restaurado:
         r.resuelto_por = "consola"
@@ -372,11 +395,28 @@ def vlan_renombrar(cliente: Cliente, red: str, vlan: int = 40) -> tuple[str, Any
     return ruta, {"name": f"{nombre}-DRIFT"[:32]}, {"name": nombre}
 
 
+def ap_puerto_apagar(cliente: Cliente, red: str, ap: str = "NE-LAB-AP1-P1") -> tuple[str, Any, Any]:
+    """Apaga el puerto del switch donde LLDP ve al AP: el AP queda offline (tiene su propia
+    fuente de 12 V, así que solo pierde el enlace). Requiere el DHCP guard con la MAC virtual
+    del MX (30/10), o el AP no recupera su IP al volver."""
+    for d in cliente.get(f"/networks/{red}/devices"):
+        if not str(d.get("model", "")).startswith("MS"):
+            continue
+        for p in cliente.get(f"/devices/{d['serial']}/switch/ports/statuses"):
+            if ap in str((p.get("lldp") or {}).get("systemName") or ""):
+                ruta = f"/devices/{d['serial']}/switch/ports/{p['portId']}"
+                if not cliente.get(ruta).get("enabled"):
+                    raise RuntimeError(f"el puerto de {ap} ya está apagado: revísalo antes")
+                return ruta, {"enabled": False}, {"enabled": True}
+    raise RuntimeError(f"LLDP no muestra a {ap} en ningún switch (¿ya está offline?)")
+
+
 MUTACIONES: dict[str, Callable[[Cliente, str], tuple[str, Any, Any]]] = {
     "l3_permitir_todo": l3_permitir_todo,
     "puerto_habilitar": puerto_habilitar,
     "l7_quitar_primera": l7_quitar_primera,
     "vlan_renombrar": vlan_renombrar,
+    "ap_puerto_apagar": ap_puerto_apagar,
 }
 
 
@@ -459,7 +499,10 @@ def correr_meraki(
     se espera el Rollback del NOC y, si no llega, queda pendiente con el PUT de reversión.
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
-    intentos = 60 if forzar else 300
+    # Un AP tarda minutos en caer y en volver a la nube: su escenario declara un límite mayor.
+    limite = int(e.get("limite", 720))
+    intentos = max(60 if forzar else 300, limite // 3 + 30)
+    vuelta = e.get("vuelve", "sync")
     ruta, nuevo, antes = MUTACIONES[e["mutacion"]](cliente, red)
     r.carpeta = f"API {ruta}"
     reversion = {"metodo": "PUT", "ruta": ruta, "cuerpo": antes}
@@ -469,7 +512,7 @@ def correr_meraki(
         t0 = reloj()
         cliente.put(ruta, nuevo)
         estado, salida, errores = ssm(
-            script_esperar("meraki", e["esperado"], t0, forzar, 720), intentos
+            script_esperar(e["equipo"], e["esperado"], t0, forzar, limite), intentos
         )
         anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
         pausa(r)
@@ -478,16 +521,19 @@ def correr_meraki(
         r.error = str(exc)
     finally:
         if dejar_al_noc:
-            if not esperar_noc(r, "meraki", ssm):
+            if not esperar_noc(r, e["equipo"], ssm):
                 r.pendiente = guardar_pendiente(r, e, entorno, reversion, pendientes).name
         else:
             try:
                 t0 = reloj()
                 cliente.put(ruta, antes)
                 estado, salida, errores = ssm(
-                    script_esperar("meraki", "sync", t0, forzar, 720), intentos
+                    script_esperar(
+                        e["equipo"], vuelta, t0, forzar, limite, estricto=vuelta != "sync"
+                    ),
+                    intentos,
                 )
-                anotar_restauracion(r, salida, errores if estado != "Success" else "")
+                anotar_restauracion(r, salida, errores if estado != "Success" else "", vuelta)
             except Exception as exc:  # noqa: BLE001
                 r.error = (r.error + f" · reversión falló: {exc}").strip(" ·")
     return r
@@ -495,13 +541,15 @@ def correr_meraki(
 
 def metricas(resultados: list[Resultado]) -> dict[str, Any]:
     """Indicadores del sprint: detección, falsos positivos y tiempos (promedio y máximo)."""
-    positivos = [r for r in resultados if r.esperado == "drift"]
+    positivos = [r for r in resultados if r.esperado in ("drift", "offline")]
     negativos = [r for r in resultados if r.esperado == "sync"]
-    det = [r.deteccion_s for r in positivos if r.obtenido == "drift" and r.deteccion_s is not None]
+    det = [
+        r.deteccion_s for r in positivos if r.obtenido == r.esperado and r.deteccion_s is not None
+    ]
     res = [r.restauracion_s for r in resultados if r.restaurado and r.restauracion_s is not None]
     return {
         "escenarios": len(resultados),
-        "detectados": f"{sum(r.obtenido == 'drift' for r in positivos)}/{len(positivos)}",
+        "detectados": f"{sum(r.obtenido == r.esperado for r in positivos)}/{len(positivos)}",
         "falsos_positivos": sum(r.obtenido == "drift" for r in negativos),
         "linea_correcta": sum(r.linea_encontrada is True for r in positivos),
         "restaurados": f"{sum(r.restaurado for r in resultados)}/{len(resultados)}",

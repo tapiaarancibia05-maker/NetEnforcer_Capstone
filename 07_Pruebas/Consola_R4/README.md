@@ -41,7 +41,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
 - **Reglas que se mantienen:** nunca en `main`; PRD no se enciende, apaga ni recibe drift desde la
   consola; Meraki con respaldo y reversión; Git con «mensajes primero» antes de push, PR o fusión,
   mensajes en Conventional Commits y sin atribución de IA.
-- **Opción 7 (Git) desbloqueada en la web:** cambios con su diff, revisiones de la CI (black,
+- **Opción 8 (Git) desbloqueada en la web:** cambios con su diff, revisiones de la CI (black,
   flake8, pytest del motor, de la consola y de la auditoría), commit de los archivos elegidos, push,
   PR y fusión, cada paso con su confirmación.
 - **Meraki (opción 3):** además del estado, encender y apagar un SSID (p. ej. el Wi-Fi de prueba).
@@ -92,13 +92,13 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
   vigilancia de 4 minutos y reversión automática si un equipo se cae. Nunca toca los puertos
   protegidos (MX ↔ switches y LACP). Si no hay brechas, ofrece pasar directo a la auditoría.
   Respaldos en `Local_NoGit/R4/respaldo_meraki/<fecha>_lb_<etapa>/`; `r` revierte la última carga.
-- **Auditoría formal (opción 6):** corre `07_Pruebas/Auditoria_Seguridad/auditoria.py` contra la org
+- **Auditoría formal (opción 7):** corre `07_Pruebas/Auditoria_Seguridad/auditoria.py` contra la org
   Meraki nueva, verifica que se auditó la org correcta, compara con la corrida anterior (corregido /
   sigue / nuevo) y deja los borradores de mensaje en la carpeta de la corrida. No publica nada.
-- **Cierre (opción 8):** Git pendiente, apagado de las EC2 (avisa si las encendió otra persona; PRD
+- **Cierre (opción 9):** Git pendiente, apagado de las EC2 (avisa si las encendió otra persona; PRD
   exige escribir `PRD`) y nota de sesión con el estado final. El tablero lo actualiza Claude Code
   (`/cierre`), que es su único escritor.
-- **Pruebas de drift (opción 9, solo QA):** catálogo `07_Pruebas/Casos_Prueba/drift_qa.yaml`
+- **Pruebas de drift (opción 6, solo QA):** catálogo `07_Pruebas/Casos_Prueba/drift_qa.yaml`
   (BGP, OSPF, VRRP, rutas, firewalls, L2, Meraki y controles negativos, con su referencia MITRE
   ATT&CK, MANRS o normativa). Cada escenario: respaldo → inyección → pipeline → espera del estado
   en la API del NOC → pausa opcional para mirarlo → reversión → verificación de `sync`. Mide la
@@ -113,7 +113,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
   - Antes de cada PUT de Meraki, el estado previo queda en `drift_resultados/meraki_antes/`.
   - **PRD:** permitido en la web para el video, con la palabra `PRD` y acuerdo del equipo (la
     terminal sigue solo en QA).
-- **Opción 7 (respaldo en Git):** visible pero bloqueada hasta validar las opciones 5, 6 y 8.
+- **Opción 8 (respaldo en Git):** visible pero bloqueada hasta validar las opciones 5, 7 y 9.
 - **Niveles de riesgo:** 🟢 lectura · 🟡 cambio local o en la rama · 🔴 cambio compartido o en un
   equipo real (pide escribir `CONFIRMO`, o `PRD` en producción, y muestra la reversión).
 - **Modo aprendizaje:** cada opción explica qué hace, por qué y el comando real equivalente.
@@ -125,12 +125,12 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
 | Etapa | Contenido | Estado |
 |---|---|---|
 | A | Núcleo + inicio de sesión completo (Git, mensajes, EC2, Meraki, tablero, nota) | ✅ |
-| A2 | Cierre de sesión (opción 8) | ✅ |
-| A2 | Respaldo en Git: commit, push y PR (opción 7) | 🔒 Bloqueada |
+| A2 | Cierre de sesión (opción 9) | ✅ |
+| A2 | Respaldo en Git: commit, push y PR (opción 8) | 🔒 Bloqueada |
 | B1 | Pre-auditoría de infraestructura (matriz de cumplimiento) | ✅ |
 | B2 | Carga de línea base de políticas + paquete para PRD (opción 5) | ✅ |
-| C | Auditoría formal y mensajes de corrección (opción 6) | ✅ |
+| C | Auditoría formal y mensajes de corrección (opción 7) | ✅ |
 | B3 | Línea base Meraki por estado deseado (opción 5 → m) | ✅ |
-| E | Pruebas de drift con reversión, visibles en el NOC (opción 9) | ✅ |
+| E | Pruebas de drift con reversión, visibles en el NOC (opción 6) | ✅ |
 | W | Consola web local con las 9 opciones, modo estudio y doble confirmación (`r4_web.py`) | ✅ (probada en QA el 28/10) |
 | D | Preparación de la defensa (preguntas de la comisión) | Pendiente |

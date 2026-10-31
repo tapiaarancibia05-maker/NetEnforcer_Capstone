@@ -3003,6 +3003,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   transacción revertida. La aprobación de SoT con segundo MFA va en otra PR, tras GH-01 y la deploy
   key. Usuario1, 2 y 3 son cuentas de QA y video: en PRD se desactivan o se documentan como demostración.
 
+### 2026-10-30 — Consola R4 (parte 3), control DSH-01 y pre-auditoría con login
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** consola R4: orden de pestañas 1 Inicio · 2 EC2 · 3 Meraki · 4 Pre-auditoría ·
+  5 Línea base · 6 Drift · 7 Auditoría · 8 Git · 9 Cierre (web, terminal, modo estudio y
+  README); semáforo único de las EC2 y del SSID (verde encendido, ámbar en tránsito, gris
+  apagado); Resumen con todas las corridas de drift; archivo descargado con hora de Chile; marca
+  ✎ en los botones que cambian algo; escenario **QA-MRK-05** (caída y recuperación del AP1: apaga
+  su puerto hallado por LLDP, espera offline y luego online). La consola de drift envía el token
+  de servicio de solo lectura cuando el login del NOC (centro de operaciones de red) está activo.
+  Auditoría: control **DSH-01** (Actualizar SoT y Rollback deben exigir sesión en la propia API,
+  interfaz de programación), con una sonda sin efecto; componente `dashboard` a cargo de R3;
+  corregido el borrador de mensaje para R3. Pre-auditoría A2: acepta el login de la aplicación en
+  vez de `auth_basic` y prueba que el token de servicio no sirva a través de nginx. Mensaje 23 de
+  Isidora marcado como leído.
+- **Por qué:** cerrar las mejoras de la consola para el video y verificar el login de R3 sin
+  romper las pruebas de drift.
+- **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Auditoria_Seguridad/`,
+  `07_Pruebas/Casos_Prueba/drift_qa.yaml`, `Mensajes_Equipo/Giovanni_R4.md`; bitácora.
+- **Notas:** consola 169 pruebas, auditoría 73. Pruebas reales en QA: QA-MRK-05 OK (enlace caído
+  visible en 2 s; Meraki declara offline en ~5,5 min, no configurable; AP1 online de nuevo en
+  ~3 min, 0 bloqueos DHCP). Auditoría QA 2026-10-30_2058: DSH-01 nuevo (Alta, R3), como se
+  esperaba sin login activo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

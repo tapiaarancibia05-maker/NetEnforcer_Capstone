@@ -194,3 +194,16 @@ def test_aceptacion_sin_firma_del_auditor_sigue_en_falla():
 def test_aws09_mfa_no_esta_aceptado():
     ids = {r["id"] for r in riesgos.cargar()}
     assert "AWS-09" not in ids and {"AWS-06", "AWS-11"} <= ids
+
+
+def test_mensaje_de_r3_va_a_su_buzon_con_el_numero_siguiente(tmp_path) -> None:
+    from ne_auditoria.modelo import Hallazgo
+
+    (tmp_path / "Isidora_R3.md").write_text(
+        "x\n## Mensaje 1 — a\n\n## Mensaje 2 — b\n", encoding="utf-8"
+    )
+    h = Hallazgo("DSH-01", "dashboard", "EC2 QA", "API sin sesión", "falla", "Alta", "ev", "rec")
+    mensajes = borradores_mensajes([h], "2026-10-30", "QA", tmp_path)
+    assert list(mensajes) == ["Isidora_R3.md"]
+    texto = mensajes["Isidora_R3.md"]
+    assert "## Mensaje 3 —" in texto and "1 corrección de seguridad" in texto

@@ -204,7 +204,7 @@ def _linea_base_meraki(ctx: Contexto) -> None:
         "Compara el equipo real con el estado deseado (linea_base_meraki.yaml) y aplica solo "
         "las brechas, por etapa, con respaldo, vigilancia de 4 minutos y reversión automática.",
         "Declarar la línea base y aplicar solo lo que falta evita repetir cambios y deja "
-        "evidencia; si ya cumple, se pasa directo a la auditoría (opción 6).",
+        "evidencia; si ya cumple, se pasa directo a la auditoría (opción 7).",
         "GET y PUT/POST /networks/{id}/appliance/... · /devices/{serial}/switch/ports/{id}",
     )
     key = meraki_key()
@@ -573,7 +573,7 @@ def _cierre(ctx: Contexto) -> None:
             "1. En Claude Code: [cyan]/cierre[/] (actualiza el tablero y el glosario: solo Claude "
             "Code los escribe).\n"
             "2. En claude.ai: [cyan]actualiza tu memoria[/].\n"
-            "3. Respaldo en Git: [cyan]/pr[/] en Claude Code (la opción 7 sigue bloqueada).",
+            "3. Respaldo en Git: [cyan]/pr[/] en Claude Code (la opción 8 sigue bloqueada).",
             title="Para terminar",
             border_style="cyan",
         )
@@ -607,26 +607,26 @@ MENU: list[Opcion] = [
     ),
     Opcion(
         "6",
+        "Pruebas de drift con reversión (QA y Meraki; se ven en el NOC)",
+        Riesgo.COMPARTIDO,
+        _drift,
+        aws="requerido",
+    ),
+    Opcion(
+        "7",
         "Auditoría formal y mensajes de corrección",
         Riesgo.LECTURA,
         _auditoria,
         aws="requerido",
     ),
     Opcion(
-        "7",
+        "8",
         "Respaldo en Git: commit, push y PR",
         Riesgo.COMPARTIDO,
         None,
-        bloqueo="🔒 bloqueada hasta validar las opciones 5, 6 y 8 (mientras: /pr en Claude Code)",
+        bloqueo="🔒 bloqueada hasta validar las opciones 5, 7 y 9 (mientras: /pr en Claude Code)",
     ),
-    Opcion("8", "Cierre de sesión (Git, EC2 y nota)", Riesgo.COMPARTIDO, _cierre, aws="opcional"),
-    Opcion(
-        "9",
-        "Pruebas de drift con reversión (QA y Meraki; se ven en el NOC)",
-        Riesgo.COMPARTIDO,
-        _drift,
-        aws="requerido",
-    ),
+    Opcion("9", "Cierre de sesión (Git, EC2 y nota)", Riesgo.COMPARTIDO, _cierre, aws="opcional"),
 ]
 
 

@@ -245,10 +245,12 @@ def test_anotar_reemplaza_estado_ec2(tmp_path: Path) -> None:
 # --- Menú -----------------------------------------------------------------------------------
 
 
-def test_menu_opcion_7_visible_y_bloqueada() -> None:
+def test_menu_opcion_8_visible_y_bloqueada() -> None:
     op = {o.clave: o for o in r4.MENU}
-    assert op["7"].accion is None and "bloqueada" in op["7"].bloqueo
-    assert all(op[k].accion is not None for k in ("1", "2", "3", "4", "5", "6", "8"))
+    assert [o.clave for o in r4.MENU] == [str(n) for n in range(1, 10)]
+    assert op["8"].accion is None and "bloqueada" in op["8"].bloqueo
+    assert all(op[k].accion is not None for k in ("1", "2", "3", "4", "5", "6", "7", "9"))
+    assert "drift" in op["6"].titulo.lower() and "Cierre" in op["9"].titulo
 
 
 def test_arranque_no_confunde_desviacion_con_lab_arrancando() -> None:
@@ -308,3 +310,42 @@ def test_m7_consumo_api_meraki() -> None:
     ok, evidencia = preauditoria.consumo_api({"responseCodeCounts": {"200": 400, "429": 2}})
     assert ok and "2 con 429" in evidencia
     assert preauditoria.consumo_api({})[0] is True  # sin tráfico: nada saturado
+
+
+# --- A2: inicio de sesión del dashboard (auth_basic provisorio o sesión en la propia API)
+
+
+def test_remoto_de_la_preauditoria_es_python_valido() -> None:
+    from consola_r4 import preauditoria
+
+    compile(preauditoria._REMOTO, "remoto", "exec")
+    assert "__auditoria_r4__" in preauditoria._REMOTO  # sondas sin efecto, no equipos reales
+
+
+def test_a2_cumple_sin_auth_basic_si_la_api_exige_sesion() -> None:
+    from consola_r4 import preauditoria
+
+    v = preauditoria.VERIFICACIONES["dashboard_https"]
+    base = {"https": True, "redirect": True, "hsts": True}
+    ok, txt = v({"ec2": {"dashboard": {**base, "auth": True}}}, "QA")
+    assert ok and txt == "HTTPS, login, 301 y HSTS"
+    abierta = {"lectura": 200, "sot": 400, "rollback": 400}
+    ok, txt = v(
+        {"ec2": {"dashboard": {**base, "auth": False}, "dashboard_sin_sesion": abierta}}, "QA"
+    )
+    assert not ok and "auth" in txt and "lectura 200" in txt and "sot 400" in txt
+
+
+def test_a2_token_de_servicio_no_debe_servir_por_nginx() -> None:
+    from consola_r4 import preauditoria
+
+    v = preauditoria.VERIFICACIONES["dashboard_https"]
+    base = {"https": True, "auth": True, "redirect": True, "hsts": True}
+    malo = {"existe": True, "directo": 200, "nginx": 200}
+    ok, txt = v(
+        {"ec2": {"dashboard": {**base, "token_solo_local": False}, "dashboard_token": malo}}, "QA"
+    )
+    assert not ok and "token_solo_local" in txt and "nginx 200" in txt
+    ok, _ = v({"ec2": {"dashboard": {**base, "token_solo_local": True}}}, "QA")
+    assert ok
+    assert "X-Requested-With" in preauditoria._REMOTO and "X-Service-Token" in preauditoria._REMOTO

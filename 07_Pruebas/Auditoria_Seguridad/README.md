@@ -17,9 +17,10 @@ NetEnforcer y la compara con una línea base construida a partir de:
 | `aws` | Cuenta AWS: grupos de seguridad, IMDSv2, cifrado EBS, Flow Logs, CloudTrail, GuardDuty, IAM, presupuestos | R2 |
 | `meraki` | 2 × MX100, 2 × MS120 y 2 × MR42: licencia, administradores y 2FA, firmware que corre cada MX, fin de soporte de cada modelo, firewall, IDS/IPS, syslog, SNMP, alertas, alta disponibilidad, VPN | R4 |
 | `github` | Protección de `main`, escaneo de secretos, Dependabot, colaboradores, `detect-secrets` | R2 |
+| `dashboard` | NOC: **DSH-01**, Actualizar SoT y Rollback exigen sesión en la propia API (no solo `auth_basic` de nginx). Política: Actualizar SoT solo el administrador, con MFA al entrar, aviso de la solicitud del NOC, aprobación con bitácora y MFA de nuevo antes de aplicar (el rol y el doble MFA se revisan a mano) | R3 |
 
 Responsables acordados: firewalls (fw1 y MX) = **R4**; routers, switch, hosts y EC2 =
-**R1**; RADIUS, syslog, cuenta AWS y GitHub = **R2**.
+**R1**; RADIUS, syslog, cuenta AWS y GitHub = **R2**; dashboard (NOC, back y front) = **R3**.
 
 ## Cómo correrla
 
@@ -70,7 +71,9 @@ En la implementación real en AFP UNO ninguna de estas aceptaciones aplica.
 
 - Solo comandos de consulta (`show`, `iptables-save`, `docker inspect`, `describe`, `get`, `list`).
   La única acción remota es `ssm send-command`, que ejecuta el recolector de solo lectura y
-  después borra `/tmp/ne-audit`.
+  después borra `/tmp/ne-audit`. Única excepción, sin efecto: la sonda de DSH-01 hace un POST
+  a un equipo inexistente con una confirmación inválida, directo a la API del NOC (sin nginx);
+  la API lo rechaza antes de tocar nada y solo se guarda el código HTTP.
 - El cliente Meraki solo implementa `GET` (no existe método para escribir) y respeta el límite
   de solicitudes, con reintento ante HTTP 429.
 - **Secretos:** las contraseñas y claves de FRR se reemplazan por `<oculto>` en la EC2, antes

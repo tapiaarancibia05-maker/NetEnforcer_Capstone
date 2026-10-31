@@ -1,4 +1,4 @@
-"""Auditoría formal y mensajes de corrección (opción 6).
+"""Auditoría formal y mensajes de corrección (opción 7).
 
 Envuelve 07_Pruebas/Auditoria_Seguridad/auditoria.py (solo lectura) apuntando a la org Meraki
 nueva, verifica que se auditó la org correcta, compara con la corrida anterior del mismo entorno

@@ -60,8 +60,48 @@ auth = open("/opt/netenforcer/lab/aaa/radius/authorize.lab").read()
 f["radius"] = {"hash": len(re.findall(r"Crypt-Password", auth)),
                "texto_claro": len(re.findall(r"Cleartext-Password", auth))}
 ng = open(os.path.realpath("/etc/nginx/sites-enabled/ne-dashboard")).read()
-f["dashboard"] = {"https": "listen 443 ssl" in ng, "auth": "auth_basic " in ng,
-                  "redirect": "return 301 https" in ng, "hsts": "Strict-Transport-Security" in ng}
+import urllib.error, urllib.request
+import ssl
+def http(ruta, cuerpo=None, base="http://127.0.0.1:8000", cab=None):
+    # Directo a la API (sin nginx) salvo que se indique otra base. Las acciones van a un equipo
+    # inexistente con una confirmación inválida: la API las rechaza antes de tocar nada.
+    # X-Requested-With: la API la exige en toda escritura (CSRF).
+    try:
+        req = urllib.request.Request(base + ruta, data=cuerpo, headers={
+            "Content-Type": "application/json", "X-Requested-With": "NetEnforcer", **(cab or {})})
+        return urllib.request.urlopen(req, timeout=10,
+                                      context=ssl._create_unverified_context()).status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except Exception:
+        return None
+def token_servicio():
+    for env in ("/opt/netenforcer/app/.env", "/opt/netenforcer/app/03_Codigo_Fuente/.env"):
+        try:
+            m = re.search(r"^AUTH_SERVICE_TOKEN_FILE=(.+)$", open(env).read(), re.M)
+            if m:
+                return open(m.group(1).strip().strip('"')).read().strip()
+        except OSError:
+            pass
+    return ""
+SONDA = b'{"confirm": "no-coincide", "operator": "", "reason": ""}'
+sin_sesion = {"lectura": http("/api/devices"),
+              "sot": http("/api/devices/__auditoria_r4__/sot/refresh", SONDA),
+              "rollback": http("/api/devices/__auditoria_r4__/rollback", SONDA)}
+f["dashboard_sin_sesion"] = sin_sesion
+# Token de servicio (solo con login): debe servir directo a la API y NO a través de nginx.
+tok = token_servicio()
+token = {"existe": bool(tok)}
+if tok:
+    token["directo"] = http("/api/devices", cab={"X-Service-Token": tok})
+    token["nginx"] = http("/api/devices", base="https://127.0.0.1", cab={"X-Service-Token": tok})
+f["dashboard_token"] = token  # solo códigos HTTP: el valor del token nunca sale de la EC2
+# Inicio de sesión: auth_basic de nginx (provisorio) o sesión exigida por la propia API.
+f["dashboard"] = {"https": "listen 443 ssl" in ng,
+                  "auth": "auth_basic " in ng or all(c in (401, 403) for c in sin_sesion.values()),
+                  "redirect": "return 301 https" in ng, "hsts": "Strict-Transport-Security" in ng,
+                  "token_solo_local": not tok or (token["directo"] == 200
+                                                  and token["nginx"] in (401, 403))}
 # Incluye el archivo rotado anterior (messages.1 o, con dateext, messages-AAAAMMDD sin comprimir):
 # justo después de la rotación el actual casi no tiene líneas.
 LOGS = "/opt/netenforcer/lab/syslog/logs"
@@ -408,6 +448,20 @@ VERIFICACIONES: dict[str, Verif] = {
     "dashboard_https": lambda h, e: (
         all(h["ec2"]["dashboard"].values()),
         ", ".join(k for k, v in h["ec2"]["dashboard"].items() if not v)
+        + (
+            " (API sin sesión: "
+            + ", ".join(f"{k} {v}" for k, v in h["ec2"].get("dashboard_sin_sesion", {}).items())
+            + ")"
+            if not h["ec2"]["dashboard"].get("auth")
+            else ""
+        )
+        + (
+            " (token de servicio: "
+            + ", ".join(f"{k} {v}" for k, v in h["ec2"].get("dashboard_token", {}).items())
+            + ")"
+            if not h["ec2"]["dashboard"].get("token_solo_local", True)
+            else ""
+        )
         or "HTTPS, login, 301 y HSTS",
     ),
     "sg_sin_0000": lambda h, e: (

@@ -75,7 +75,7 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "iptables-restore · frr-reload.py",
     },
     "auditoria": {
-        "numero": "6",
+        "numero": "7",
         "titulo": "Auditoría formal",
         "que": "Corre la auditoría completa de solo lectura (EC2, AWS, Meraki y GitHub), aplica "
         "los riesgos aceptados, la compara con la corrida anterior (corregido, sigue, nuevo) y "
@@ -87,7 +87,7 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "comando": "python 07_Pruebas/Auditoria_Seguridad/auditoria.py --entorno QA",
     },
     "git": {
-        "numero": "7",
+        "numero": "8",
         "titulo": "Respaldo en Git",
         "que": "Muestra los cambios de tu rama, corre las mismas revisiones que la CI y, con tus "
         "confirmaciones, hace commit, push, PR y fusión. Antes de subir algo exige revisar los "
@@ -99,7 +99,7 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "gh pr merge --merge",
     },
     "cierre": {
-        "numero": "8",
+        "numero": "9",
         "titulo": "Cierre de sesión",
         "que": "Muestra lo pendiente en Git, ofrece apagar QA si quedó encendida y completa la "
         "nota de sesión con el resumen y el estado final de las EC2.",
@@ -108,7 +108,7 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "comando": "git status · git rev-list · aws ec2 stop-instances",
     },
     "drift": {
-        "numero": "9",
+        "numero": "6",
         "titulo": "Pruebas de drift",
         "que": "Inyecta cambios controlados del catálogo (BGP, OSPF, VRRP, firewalls, L2 y "
         "Meraki), espera a verlos en el NOC, los revierte y mide el tiempo de detección y de "

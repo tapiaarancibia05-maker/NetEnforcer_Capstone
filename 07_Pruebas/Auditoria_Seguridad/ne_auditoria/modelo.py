@@ -21,6 +21,7 @@ RESPONSABLES = {
     "syslog": "R2 (Cristian)",
     "aws": "R2 (Cristian)",
     "github": "R2 (Cristian)",
+    "dashboard": "R3 (Isidora)",
     "otro": "R1 (Constanza)",
 }
 

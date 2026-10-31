@@ -223,6 +223,8 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
             )
         )
 
+    out.extend(reglas_dashboard(ne.get("api_acciones_sin_sesion"), equipo))
+
     expuestos = sorted(
         {
             f"{p['proto']}/{_puerto(p['local'])} ({p.get('proceso') or '?'})"
@@ -400,6 +402,66 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
     for c in lista:
         out.extend(reglas_contenedor(c))
     return out
+
+
+def reglas_dashboard(sondas: dict | None, equipo: str) -> list[Hallazgo]:
+    """DSH-01: las acciones del NOC (Actualizar SoT, Rollback) exigen sesión en la propia API.
+
+    Política acordada (R4, 30-10): Actualizar SoT solo el rol administrador, con MFA al entrar,
+    aprobación de la solicitud del NOC con bitácora y MFA de nuevo antes de aplicar. La sonda
+    verifica lo automatizable (que la API no acepte la acción sin sesión); el resto del flujo se
+    revisa a mano en la auditoría.
+    """
+    ref = dict(cis="6.5, 6.8", nist="PR.AA-03, PR.AA-05", iso="5.15, 8.5", legal=[NCG278, L21663])
+    titulo = "Acciones del NOC con sesión, rol administrador y MFA"
+    if not sondas:
+        return [
+            _nv("DSH-01", "dashboard", equipo, titulo, "sin datos de la sonda (recolector v<3)")
+        ]
+    abiertas = [a for a, c in sondas.items() if c in (200, 400, 404, 422)]
+    if not abiertas and not all(c in (401, 403) for c in sondas.values()):
+        # None = la API no respondió; 503 = la base de usuarios no responde: no se puede afirmar.
+        return [
+            _nv(
+                "DSH-01",
+                "dashboard",
+                equipo,
+                titulo,
+                "la API del NOC no dio una respuesta concluyente: "
+                + ", ".join(f"{a} → {c}" for a, c in sorted(sondas.items())),
+            )
+        ]
+    if abiertas:
+        return [
+            _falla(
+                "DSH-01",
+                "dashboard",
+                equipo,
+                "La API acepta Actualizar SoT o Rollback sin sesión",
+                "Alta",
+                "Llamadas directas a la API (sin nginx), sin sesión: "
+                + ", ".join(f"{a} → HTTP {sondas[a]}" for a in sorted(abiertas))
+                + ". El operador lo escribe el usuario en el formulario: el expediente no acredita "
+                "quién hizo la acción.",
+                "Sesión en la API (no solo auth_basic de nginx), con el operador tomado de la "
+                "sesión. Actualizar SoT solo para el rol administrador: MFA al entrar, aviso de "
+                "la solicitud pendiente del NOC, aprobación con bitácora y MFA de nuevo antes de "
+                "aplicar (el drift desaparece en la siguiente corrida del pipeline).",
+                **ref,
+            )
+        ]
+    return [
+        _ok(
+            "DSH-01",
+            "dashboard",
+            equipo,
+            titulo,
+            "La API rechaza sin sesión: "
+            + ", ".join(f"{a} → HTTP {c}" for a, c in sorted(sondas.items()))
+            + ". Revisar a mano el rol administrador y el doble MFA.",
+            **ref,
+        )
+    ]
 
 
 def reglas_contenedor(c: dict) -> list[Hallazgo]:

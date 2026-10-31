@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Recolector de auditoría NetEnforcer: se ejecuta en la EC2 (como root, vía SSM).
 
-Solo lectura: usa comandos de consulta (show, -save, inspect, stat, grep).
+Solo lectura: usa comandos de consulta (show, -save, inspect, stat, grep). La única excepción
+es la sonda de las acciones del NOC: un POST a un equipo inexistente con una confirmación
+inválida, que la API rechaza antes de tocar nada; solo se guarda el código HTTP.
 Nunca devuelve secretos: los reemplaza por <oculto> o informa solo si existen.
 Solo biblioteca estándar, compatible con Python 3.6+ (Ubuntu de la EC2).
 
@@ -16,8 +18,10 @@ import re
 import socket
 import subprocess
 import time
+import urllib.error
+import urllib.request
 
-VERSION = "2"
+VERSION = "3"
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -105,6 +109,34 @@ def leer(ruta):
 # ------------------------------------------------------------------ host EC2
 
 
+API_NOC = "http://127.0.0.1:8000"
+EQUIPO_SONDA = "__auditoria_r4__"
+
+
+def sonda_accion_noc(accion, base=API_NOC):
+    """Código HTTP de una acción del NOC llamada sin sesión, directo a la API (sin nginx).
+
+    Sin efecto: el equipo no existe y la confirmación no coincide, así que la API la rechaza
+    antes de tocar nada. 401/403 = exige sesión; 400/404/422 = la acción no exige sesión.
+    """
+    cuerpo = json.dumps({"confirm": "no-coincide", "operator": "", "reason": ""}).encode()
+    pedido = urllib.request.Request(
+        "{}/api/devices/{}/{}".format(base, EQUIPO_SONDA, accion),
+        data=cuerpo,
+        # X-Requested-With: la API exige esta cabecera en toda escritura (CSRF); sin ella el 403
+        # no probaría que falta la sesión.
+        headers={"Content-Type": "application/json", "X-Requested-With": "NetEnforcer"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=10) as r:
+            return r.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except Exception:  # noqa: BLE001 — API caída o sin red: no verificable
+        return None
+
+
 def recolectar_host():
     datos = {"hostname": socket.gethostname()}
     datos["so"] = os_release(leer("/etc/os-release") or "")
@@ -173,6 +205,9 @@ def recolectar_host():
     ne["nginx_instalado"] = rc == 0
     ne["nginx_escucha_80"] = bool(re.search(r"listen\s+(\[::\]:)?80\b", nginx))
     ne["nginx_tls"] = "ssl_certificate" in nginx and bool(re.search(r"listen\s+\S*443", nginx))
+    ne["api_acciones_sin_sesion"] = {
+        accion: sonda_accion_noc(accion) for accion in ("sot/refresh", "rollback")
+    }
     datos["netenforcer"] = ne
     return datos
 
