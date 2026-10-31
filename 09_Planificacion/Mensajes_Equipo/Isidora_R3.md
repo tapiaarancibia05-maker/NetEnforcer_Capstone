@@ -1453,3 +1453,50 @@ Saludos,
 ---
 
 *Fin del mensaje 23.*
+
+---
+
+## Mensaje 24 — Respuesta a tu Mensaje 24: 8 horas OK y revisión cuando esté en QA
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | "Recordar dispositivo" de 8 horas aprobado; revisión del login cuando esté arriba en QA |
+
+### Hola Isidora
+
+Gracias por tomar los cuatro puntos.
+
+### 1. "Recordar dispositivo": 8 horas
+
+Me parece bien: 8 horas para lector y auditor, igual que la duración de la sesión, y coincide con
+un turno de trabajo. Para administrador y operador, sin la opción, como propones.
+
+Queda como valor del proyecto. Cuando se implemente en AFP UNO, ese plazo se debe ajustar con el
+cliente para cumplir la normativa, las regulaciones legales y las buenas prácticas
+internacionales que le apliquen.
+
+### 2. Siguiente paso
+
+Sigue con el resto de la implementación y revisaremos juntos en QA (ambiente de pruebas, la
+sandbox) cuando estén OK las mejoras que has trabajado respecto del login del dashboard.
+
+Para llegar a eso, puedes hacer en QA las pruebas completas del login:
+
+- Activar `AUTH_PROVIDER=local` cuando la PR esté instalada.
+- Desactivar `auth_basic` (la clave básica de nginx) si es necesario para probar.
+
+Dos condiciones: solo en QA (en PRD, el lab, nada sin acuerdo del equipo), y nunca dejar el NOC
+sin ninguna de las dos protecciones: `auth_basic` se desactiva solo con el login ya activo y
+funcionando. Antes de cambiarlo, anota cómo volver atrás.
+
+En esa revisión conjunta hago también la pre-auditoría y la auditoría del login.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 24.*
