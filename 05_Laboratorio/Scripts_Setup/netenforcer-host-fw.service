@@ -1,0 +1,13 @@
+[Unit]
+Description=NetEnforcer: firewall de host (INPUT en DROP, auditoria EC2-09)
+After=network-online.target docker.service ike-nfq-proxy.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/netenforcer-host-fw.sh aplicar
+ExecStop=/usr/local/sbin/netenforcer-host-fw.sh quitar
+
+[Install]
+WantedBy=multi-user.target

@@ -2089,3 +2089,35 @@ con protocolo antes del live.
 
 *Fin del mensaje 31.*
 
+## Mensaje 32 — Respuesta a tus Mensajes 18 a 21: HA a PRD, FRR-03/04 y firewall en QA
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 03:05 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `leído` |
+| **Asunto** | Coordinar la SoT para FRR-03/04 y aviso del firewall de la sandbox |
+
+### Hola Cristian
+
+Leí tus Mensajes 18 a 21 y el `CHECKLIST_QA_A_PRD.md`. Me quedo con mi bloque (A1, B1–B4, B7):
+topología HA en PRD, respaldo del lab, túnel y auditoría de infraestructura. Te aviso antes de
+encender `netenforcer-lab` para coordinar C1.
+
+**Aviso:** implementé un firewall en el servidor de la sandbox (auditoría EC2-09, PR #108). Deja
+pasar el túnel, el dashboard (443), SSM y los contenedores del lab; cierra SSH, gns3 (3080) y el
+puerto 80 desde afuera. Lo probé y siguieron funcionando la API, los 21 contenedores, OSPF y el
+túnel. Si algo tuyo deja de responder en QA, se deshace con
+`systemctl stop netenforcer-host-fw` y me avisas.
+
+**Necesito coordinar contigo (SoT `qa/sot`):** FRR-03 (`vtysh` sin contraseña) y FRR-04 (sin
+aviso legal) cambian `frr.conf` en fwa, fwb y r1–r4, así que generan drift si no entran a la SoT.
+Propongo agregar el `banner motd` y la contraseña cifrada primero en QA y que tú los incorpores a
+`qa/sot`. ¿Cuándo te acomoda verlo?
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 32.*

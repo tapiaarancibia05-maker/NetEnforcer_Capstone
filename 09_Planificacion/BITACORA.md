@@ -3392,6 +3392,41 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** QA ya no usa `auth_basic` y las llamadas a la API sin sesión responden 401.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
+### 2026-11-01 — Constanza: MFA activado en AWS (auditoría AWS-09)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** Constanza (R1) activó el MFA de su usuario IAM `Constanza` con una app de
+  autenticación (31/10, 18:34 Chile), verificado con `aws iam list-mfa-devices`. Aviso a Giovanni
+  en su buzón (Mensaje 39). Además, se borró de GitHub la rama vieja `r1/constanza-fix-peer-ip`
+  (sus arreglos ya están en `main` por la PR #54); queda una copia local de respaldo. Mensajes 17
+  a 21 del buzón de R1 leídos (regla de CI en verde, protocolo Meraki en QA y checklist QA→PRD).
+- **Por qué:** el usuario era administrador sin MFA (Mensaje 15 §2, control AWS-09).
+- **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Constanza_R1}.md`; bitácora.
+- **Notas:** siguen pendientes de R1 en la auditoría: EC2-05, 08, 09, 10, 12 y FRR-03, 04, 05.
+
+### 2026-11-01 — Constanza: firewall de host en la EC2 de QA (auditoría EC2-09)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** firewall de host en `netenforcer-sandbox` con `iptables`: entrada (`INPUT`) en DROP y
+  cadena `NE-HOST-IN` que permite solo loopback, respuestas a conexiones propias (SSM, API de
+  Meraki, apt), túnel IPsec (UDP 500/4500, ESP, `ipsec0`), dashboard 443, contenedores del lab
+  (`docker0`, `br-*`, `virbr0`), ICMP y DHCP. Quedan bloqueados SSH 22, gns3 3080 y el 80. No toca
+  `FORWARD` ni `nat`, así que Docker y Containerlab siguen igual. Se aplica al arrancar con
+  `netenforcer-host-fw.service`. Probado en QA con reversión automática a 10 minutos: SSM,
+  dashboard (200), API (200), 21 contenedores, OSPF de r1 en `Full`, túnel y proxy activos;
+  `quitar` y `aplicar` idempotentes.
+- **Por qué:** la EC2 dependía solo del grupo de seguridad de AWS (Mensaje 15 §3, EC2-09).
+- **Archivos:** `05_Laboratorio/Scripts_Setup/netenforcer-host-fw.{sh,service}`; bitácora.
+- **Notas:** deshacer con `systemctl stop netenforcer-host-fw` (vuelve a `INPUT ACCEPT`). Solo
+  IPv4 (lo que revisa la auditoría). PRD no se tocó: se aplica en `netenforcer-lab` con el paso
+  QA→PRD. Ayuda también con EC2-05 (puertos 22 y 3080 dejan de responder desde fuera).
+
+### 2026-11-01 — Constanza: avisos a Giovanni y Cristian (EC2-09, HA a PRD y FRR-03/04)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** Mensaje 40 a Giovanni (EC2-09 aplicado en QA, revisión de las PR #107 y #108, sandbox
+  encendida) y Mensaje 32 a Cristian (R1 toma su bloque del checklist QA→PRD, aviso del firewall
+  de la sandbox y coordinación de FRR-03/04 con la SoT `qa/sot`).
+- **Por qué:** cerrar el día con los responsables avisados de lo que depende de ellos.
+- **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`; bitácora.
+
 ### 2026-11-01 ~13:20 — Pauta baja→alta: L2-02/03 OK; MFA QR; Meraki sin drift
 - **Fase:** 7 — Testing
 - **Qué:** Cristian arranca desde P2: (1) MFA IAM virtual `CursorConsole` + QR local (falta
@@ -3409,6 +3444,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   aparte si aplican.
 - **Por qué:** no mezclar cuenta de automatización con cuenta de operador.
 - **Archivos:** IAM cuenta `217722172106`; `TAREAS_R2_Cristian.md`; bitácora.
+
+### 2026-11-01 ~13:40 — Meraki live QA-MRK-01/03/04 PASS (sandbox)
+- **Fase:** 7 — Testing / remediación
+- **Qué:** En `netenforcer-sandbox`, protocolo Msg 30 vía SSM + `apply_meraki_sot`:
+  (1) **QA-MRK-04** VLAN 40 rename → `vlan_names=1` → GET `SCL01-WIFI-CORP`;
+  (2) **QA-MRK-01** L3 allow-all delante → `l3_rules=11` → GET 11 reglas propias;
+  (3) **QA-MRK-03** quitar 1ª L7 → `l7_rules=3` → GET 3 reglas. Cada caso: respaldo en
+  `/var/log/netenforcer/respaldo-qa-mrk-0X-*`, `--simular` primero, luego apply, VERIFY_OK.
+  Scripts temporales locales `_tmp_ssm_qa_mrk_0{1,3,4}.py` (no versionar).
+- **Por qué:** cerrar checklist A3 antes de QA→PRD; validar L3/L7/VLAN en Dashboard real.
+- **Archivos:** EC2 QA; `CHECKLIST_QA_A_PRD.md` A3; `TAREAS_R2_Cristian.md`; Msg Gio 41;
+  bitácora. Sin push a SoT ni WAN MX.
+
+### 2026-11-01 ~13:50 — Integrar #108/#109 (conflictos) + Msg 32 leído
+- **Fase:** 7 — coordinación / Git
+- **Qué:** #108 y #109 no mergeaban a `main` (DIRTY). Rama
+  `r2/integrar-r1-108-109-meraki-a3` resuelve bitácora + buzones; Msg 32 Conny → `leído`
+  (respuesta FRR ya en Msg 22); Meraki A3 documentado como Gio Msg 41 (39–40 son de R1).
+- **Por qué:** desbloquear contenido de Constanza y cerrar pauta P0 Msg 32.
+- **Archivos:** host-fw scripts; `BITACORA.md`; `Mensajes_Equipo/*`; `CHECKLIST_QA_A_PRD.md`;
+  `TAREAS_R2_Cristian.md`.
 
 ## Historial de fases (marcar al completar)
 

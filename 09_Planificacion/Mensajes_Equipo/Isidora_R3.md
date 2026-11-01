@@ -1814,3 +1814,32 @@ Cristian (R2)
 
 *Fin del mensaje 32.*
 
+---
+
+## Mensaje 33 — Meraki live A3 OK; falta probar Rollback desde el NOC (A4)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~13:40 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Motor L3/L7/VLAN validado en Dashboard; necesito clave `cristian` para A4 |
+
+### Hola Isi
+
+Checklist **A3** cerrado en QA (sandbox): QA-MRK-01 (L3), QA-MRK-03 (L7) y
+QA-MRK-04 (VLAN) restaurados con `apply_meraki_sot` + GET. El motor ya no es el
+cuello de botella.
+
+Para **A4** (Rollback desde tu UI) necesito la clave temporal de `cristian` por
+canal privado (Msg 31). Cuando la tenga, cambio clave + MFA y pruebo el botón
+con un escenario pequeño (VLAN rename o L2) sin tocar `AUTH_*` en el sync.
+
+Sandbox sigue ON. Gracias por el login sin `auth_basic`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 33.*
+
