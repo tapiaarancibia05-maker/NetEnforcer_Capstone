@@ -39,9 +39,18 @@ def cargar(ruta: Path = RIESGOS) -> list[dict[str, Any]]:
 
 def _calza(riesgo: dict[str, Any], h: Hallazgo) -> bool:
     # "MRK-23" cubre también "MRK-23-<equipo>"; "equipo" (opcional) lo limita a uno.
+    # "evidencia_igual" y "evidencia_contiene" (opcionales) lo limitan a esa evidencia: así una
+    # aceptación no tapa un hallazgo nuevo con el mismo id (otro usuario, otro puerto).
     rid = str(riesgo["id"])
     mismo_id = h.id == rid or h.id.startswith(f"{rid}-")
-    return mismo_id and (not riesgo.get("equipo") or riesgo["equipo"] == h.equipo)
+    igual = riesgo.get("evidencia_igual")
+    contiene = riesgo.get("evidencia_contiene") or []
+    return (
+        mismo_id
+        and (not riesgo.get("equipo") or riesgo["equipo"] == h.equipo)
+        and (igual is None or h.evidencia == igual)
+        and (not contiene or any(c in h.evidencia for c in contiene))
+    )
 
 
 def aplicar(

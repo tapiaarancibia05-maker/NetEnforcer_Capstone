@@ -78,7 +78,11 @@ def test_aws(datos_lab):
     h = _por_id(hs)
     sg = [x for x in hs if x.id.startswith("AWS-01-")]
     assert {x.severidad for x in sg} == {"Media", "Crítica"}  # 80 y 22
-    assert {x.responsable for x in sg if x.estado == "falla"} == {"R4 (Giovanni)"}  # acuerdo 22-10
+    # Quien crea el SG lo administra (01-11): el del lab es de R1; el de QA ("…-qa"), de R4.
+    assert {x.responsable for x in sg if x.estado == "falla"} == {"R1 (Constanza)"}
+    datos_lab["aws"]["grupos_seguridad"]["datos"]["SecurityGroups"][0]["GroupName"] = "sg-x-qa"
+    sg_qa = [x for x in evaluar(datos_lab) if x.id.startswith("AWS-01-") and x.estado == "falla"]
+    assert {x.responsable for x in sg_qa} == {"R4 (Giovanni)"}
     assert h["AWS-02-netenforcer-sandbox"].estado == "falla"
     assert h["AWS-03"].estado == "falla"
     assert h["AWS-05"].estado == "falla"

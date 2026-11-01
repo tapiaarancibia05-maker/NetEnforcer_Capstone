@@ -1170,8 +1170,13 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                         nist="PR.IR-01",
                         iso="8.20",
                         legal=[NCG278, L21663],
-                        # Acuerdo del 22-10-2026: el SG de QA, IPsec y el cifrado EBS son de R4.
-                        responsable="R4 (Giovanni)",
+                        # Quien crea el SG lo administra (01-11-2026): el de QA es de R4 y el
+                        # del lab (con el túnel IPsec) es de R1, que lo creó.
+                        responsable=(
+                            "R4 (Giovanni)"
+                            if str(sg.get("GroupName", "")).endswith("-qa")
+                            else "R1 (Constanza)"
+                        ),
                     )
                 )
         if not abiertos:
