@@ -151,14 +151,14 @@ REMEDIACIONES: dict[str, Remediacion] = {
     "frr_vtysh_clave": Remediacion(
         "manual",
         "R1 (Constanza) + R2 (Cristian)",
-        "Contraseña de vtysh cifrada (service password-encryption) en la SoT de FRR; Cristian la "
-        "incorpora a qa/sot para que no quede como drift (FRR-03).",
+        "Riesgo aceptado el 01/11 (FRR-03): docker exec no pediría la clave; compensa el acceso "
+        "a la EC2 solo por SSM con IAM y MFA. En AFP UNO: AAA (TACACS+ o RADIUS).",
     ),
     "frr_banner": Remediacion(
         "manual",
         "R1 (Constanza) + R2 (Cristian)",
-        "banner motd: acceso solo para personal autorizado y actividad registrada (Ley 21.459), en "
-        "la SoT de FRR y en qa/sot (FRR-04).",
+        "banner motd en propuesta_ha/vtysh.conf (la copia el arranque del lab); se verifica en "
+        "/etc/frr/vtysh.conf de cada router (FRR-04, Ley 21.459).",
     ),
     "radius_secreto": Remediacion(
         "manual",

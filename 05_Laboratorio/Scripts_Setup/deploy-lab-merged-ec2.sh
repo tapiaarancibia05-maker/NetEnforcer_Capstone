@@ -34,7 +34,12 @@ cd "$LAB_ROOT"
 containerlab deploy -t "$LAB_ROOT/lab.clab.yml" --reconfigure
 
 echo "=== FRR SoT ==="
-touch /tmp/vtysh.conf
+# vtysh.conf de la SoT (aviso legal «banner motd», FRR-04 / Ley 21.459); sin él, vacío como antes.
+if [ -f "${SOT_FRR}/../vtysh.conf" ]; then
+  cp "${SOT_FRR}/../vtysh.conf" /tmp/vtysh.conf
+else
+  : > /tmp/vtysh.conf
+fi
 # Base r1–r4 + sw1; además, cualquier equipo con su .conf en la SoT y contenedor en la
 # topología (p. ej. firewalls perimetrales fwa/fwb de la propuesta HA).
 SOT_NODES=""
