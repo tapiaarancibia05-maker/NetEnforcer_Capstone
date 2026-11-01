@@ -1262,3 +1262,45 @@ Saludos,
 ---
 
 *Fin del mensaje 23.*
+
+---
+
+## Mensaje 24 — Auditoría QA del 01/11: lo que sigue a tu cargo y el aviso legal ya aplicado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | 4 correcciones de la EC2, FRR-05 y novedades para tu fase B |
+
+### Hola Constanza
+
+El informe completo de la auditoría de QA (01/11, 20:22) va en PDF por WhatsApp. QA ya está libre para trabajar.
+
+### Lo que ya quedó cerrado
+
+- **EC2-09 (firewall de host):** cumple. Gracias.
+- **FRR-04 (aviso legal):** lo apliqué yo en los 6 routers de QA, con autorización de Cristian. El aviso vive en `05_Laboratorio/dev/propuesta_ha/vtysh.conf`, y `deploy-lab-merged-ec2.sh` lo copia en cada arranque (cambio de 6 líneas en tu script, PR #122; si el archivo no existe, se comporta igual que antes).
+- **FRR-03 (vtysh sin contraseña):** pasó a riesgo aceptado (`docker exec` no la pediría; compensa el acceso a la EC2 solo por SSM con IAM y MFA).
+
+### Correcciones de la auditoría a tu cargo
+
+| ID | Severidad | Qué hacer | Cómo verificar |
+|----|-----------|-----------|----------------|
+| EC2-08 | Media | Activar `auditd` con reglas para sudo, docker y `/etc` | `systemctl is-active auditd` = active |
+| EC2-05 | Media | Cerrar o limitar a localhost los servicios que escuchan en todas las interfaces y no se usan (el detalle va en el PDF) | La auditoría deja de listarlos |
+| EC2-10 | Media | Revisar qué contenedores necesitan privilegios completos y quitarlos donde no hagan falta | La auditoría deja de listarlos |
+| EC2-12 | Media | Fijar versión en las imágenes que usan `latest` | Ninguna imagen con `latest` |
+| FRR-05 | Baja | Revisar FRR 10.0.0 contra los avisos de seguridad (CVE) y planificar la versión estable | Decisión anotada en la bitácora |
+
+### Para tu fase B en PRD
+
+Además de lo del Mensaje 23: llevar al lab el override `07_Pruebas/Linea_Base_Seguridad/qa_ec2/netenforcer-lab-boot.service.d/sot-ha.conf` (`SOT_FRR` de la topología HA) y `propuesta_ha/vtysh.conf`. Sin el override, el arranque usa `sot/frr` y fw1 queda sin su línea base. Todo está en el paquete para PRD de la consola.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 24.*

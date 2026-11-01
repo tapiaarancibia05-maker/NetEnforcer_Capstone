@@ -3622,6 +3622,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el aviso sobrevive a un reinicio de QA cuando el script nuevo llegue a la EC2 (sync de
   R2 desde `main`).
 
+### 2026-11-01 — R4: mensajes con la auditoría de QA y los hallazgos de la prueba de la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** auditoría de QA del 01/11 20:22 (Alta 1, Media 6, Baja 9; 6 corregidos, 6 a riesgo
+  aceptado, 0 nuevos; PDF por WhatsApp). Mensaje 35 a Cristian (GH-05 falsos positivos de
+  `test_auth.py`, AWS-10, GH-01, GH-08; Rollback rechazado por el cron, Meraki en
+  `pending_pipeline`, severidad de un puerto de host, persistencia del syslog y sync del script de
+  arranque). Mensaje 24 a Constanza (EC2-05, EC2-08, EC2-10, EC2-12, FRR-05; aviso legal ya
+  aplicado; `sot-ha.conf` y `vtysh.conf` para la fase B). Mensaje 37 a Isidora (roles 24/24 y A4;
+  segundo MFA en Actualizar SoT, texto del rol operador, aviso del Rollback rechazado y «Marcar
+  revisada» sin registro en el servidor).
+- **Por qué:** que cada responsable avance con QA libre sin esperar a R4.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Constanza_R1,Isidora_R3}.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
