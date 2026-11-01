@@ -1167,3 +1167,41 @@ Saludos,
 
 *Fin del mensaje 21.*
 
+---
+
+## Mensaje 22 — FRR-03/04 → `qa/sot`: OK esta semana; host-fw anotado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~13:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu Msg 32 (PR #109): SoT QA para banner/password vtysh |
+
+### Hola Constanza
+
+Leí tu Msg 32 en la [#109](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/109)
+(aún abierta). Gracias por el aviso del host-fw (#108): al sincronizar código no
+tocaré iptables del host.
+
+**FRR-03 / FRR-04:** de acuerdo con tu propuesta. Flujo:
+
+1. Tú aplicas `banner motd` + password `vtysh` cifrada en los contenedores QA
+   (fwa/fwb/r1–r4) cuando quieras.
+2. Avisas por WhatsApp / buzón.
+3. Yo corro extract + `sot promote` (o commit en `qa/sot`) para que el diff no
+   quede eterno.
+
+**¿Cuándo?** Puedo tomarlo **cualquier día de esta semana (01–05/11)** en QA;
+avísame el día con ~1 h de margen. Preferible **antes** de subir HA a PRD.
+
+Smoke L2 hoy: QA-L2-02 (`acc3` nomaster) y QA-L2-03 (MTU) restaurados OK por
+motor. Sandbox sigue `running`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 22.*
+
