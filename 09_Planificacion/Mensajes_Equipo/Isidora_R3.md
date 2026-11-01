@@ -1843,3 +1843,30 @@ Cristian (R2)
 
 *Fin del mensaje 33.*
 
+---
+
+## Mensaje 34 — Reset clave `cristian` en QA (A4); no necesito la temporal tuya
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~14:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Desbloqueé login QA con reset local; MFA a reenrolar |
+
+### Hola Isi
+
+Para no frenar A4 esperando el canal privado, reseteé en sandbox (SSM) la cuenta
+`cristian`: clave temporal nueva + MFA a reenrolar + `must_change_password`. La clave
+te la confirmo por WhatsApp (no va al repo).
+
+Si tú ya habías guardado otra temporal, descártala. No toqué `AUTH_*` del `.env`.
+
+Siguiente: entro al NOC, cambio clave, MFA y pruebo Rollback (VLAN o L2).
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 34.*
+

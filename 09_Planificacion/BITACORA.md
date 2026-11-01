@@ -3466,6 +3466,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** host-fw scripts; `BITACORA.md`; `Mensajes_Equipo/*`; `CHECKLIST_QA_A_PRD.md`;
   `TAREAS_R2_Cristian.md`.
 
+### 2026-11-01 ~14:05 — Reset cuenta NOC `cristian` en QA (A4)
+- **Fase:** 7 — Testing / auth
+- **Qué:** Sin clave temporal de Isi por canal privado, Cristian resetea en sandbox
+  (SSM + store auth) usuario `cristian`: nueva clave temporal, `must_change_password`,
+  MFA a reenrolar, sesiones/dispositivos borrados. Aviso Msg 34 a Isidora. Clave **no**
+  en repo ni bitácora (solo chat/WhatsApp).
+- **Por qué:** desbloquear login NOC para probar Rollback UI (checklist A4).
+- **Archivos:** EC2 QA `auth_*`; `Mensajes_Equipo/Isidora_R3.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
