@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Pauta 01/11** — post Meraki live: FRR-03/04 + login NOC |
+| **Tarea** | **Pauta 01/11** — login NOC `cristian` (A4) + FRR cuando Conny avise |
 | **Estado** | `en_curso` |
-| **Prioridad** | P1 = acuerdo FRR-03/04 (`qa/sot`) + clave `cristian` (Isi) |
-| **Hecho cuando** | Msg Conny FRR cerrado + login NOC OK; A3 ya ✅ |
-| **Cómo arrancar** | Responder Conny Msg 32 / FRR; pedir clave a Isi si aún falta |
-| **En paralelo** | No pisar `AUTH_*` en `.env`; sandbox ON hasta fin de día |
+| **Prioridad** | P0 = clave temporal Isi → login QA; P1 = promote FRR-03/04 a `qa/sot` |
+| **Hecho cuando** | Rollback desde UI OK (A4) + SoT FRR al día tras apply de Conny |
+| **Cómo arrancar** | Pedir/usar clave `cristian` (canal privado Isi); FRR aún sin banner en contenedores |
+| **En paralelo** | No pisar `AUTH_*`; sandbox ON (`host-fw` active); #113 en `main` |
 | **No hacer aún** | Clonar sandbox→lab · T7 sin OK Gio · capturas PRD |
 
 ---
