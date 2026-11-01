@@ -3492,6 +3492,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** no perder avance de la sesión ni filtrar scripts temporales a GitHub.
 - **Archivos:** `.gitignore`; bitácora. Sin secretos en el respaldo.
 
+### 2026-10-31 — R4: informe de métricas y persistencia de fw1
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) `07_Pruebas/Metricas/INFORME_METRICAS.md`: indicadores con meta (detección,
+  precisión, falsos positivos, exactitud del diff, restauración, conmutación por falla y
+  cobertura), resultados de QA con su fuente, evolución del 22/10 al 30/10, MTTR (tiempo medio
+  de reparación) estimado, lecciones y tabla pendiente para PRD. (2) fw1: se verifica que la
+  línea base ya persiste en cada arranque (el despliegue reaplica `propuesta_ha/fw/fw1.rules`,
+  que la contiene completa); `PERSISTENCIA.md` documenta el mecanismo, la evidencia del 29/10,
+  el riesgo para PRD si falta la SoT de firewalls y la lista para el paso del 05–08/11; se
+  corrige el encabezado de `aplicar-fw1-qa.sh`.
+- **Por qué:** entregables de R4 que no dependen del paso a PRD.
+- **Archivos:** `07_Pruebas/Metricas/INFORME_METRICAS.md`,
+  `07_Pruebas/Linea_Base_Seguridad/fw1/{PERSISTENCIA.md,aplicar-fw1-qa.sh}`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
