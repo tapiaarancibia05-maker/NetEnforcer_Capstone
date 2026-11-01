@@ -73,5 +73,11 @@ package-lock.json
 05_Laboratorio/Scripts_Setup/ssm-*-params.json
 !05_Laboratorio/Scripts_Setup/ssm-bootstrap-params.json
 
+# Scripts/JSON temporales de sesión (SSM one-shot; no versionar)
+05_Laboratorio/Scripts_Setup/_tmp_*
+
+# Salidas locales de asistentes
+Claude outputs/
+
 # Trabajo local — no subir a GitHub hasta nuevo aviso
 Local_NoGit/

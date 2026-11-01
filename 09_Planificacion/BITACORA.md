@@ -3484,6 +3484,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cerrar el camino operador NOC → motor Meraki antes de QA→PRD.
 - **Archivos:** EC2 QA; `CHECKLIST_QA_A_PRD.md` A4; Msg Isi 35; bitácora.
 
+### 2026-11-01 ~14:30 — Respaldo GitHub + local (post A3/A4)
+- **Fase:** coordinación / cierre parcial
+- **Qué:** `main` = `origin/main` (`cbec5d5`, #116). Fetch `qa/sot`. Respaldo local en
+  `Documentos/NetEnforcer_Backups/sesion-20261101-1430/` (MANIFEST, `main.bundle`,
+  scripts `_tmp_*` SSM). `.gitignore` ignora `_tmp_*` y `Claude outputs/`.
+- **Por qué:** no perder avance de la sesión ni filtrar scripts temporales a GitHub.
+- **Archivos:** `.gitignore`; bitácora. Sin secretos en el respaldo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
