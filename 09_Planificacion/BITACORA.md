@@ -3392,6 +3392,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** QA ya no usa `auth_basic` y las llamadas a la API sin sesión responden 401.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
+### 2026-11-01 — Constanza: firewall de host en la EC2 de QA (auditoría EC2-09)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** firewall de host en `netenforcer-sandbox` con `iptables`: entrada (`INPUT`) en DROP y
+  cadena `NE-HOST-IN` que permite solo loopback, respuestas a conexiones propias (SSM, API de
+  Meraki, apt), túnel IPsec (UDP 500/4500, ESP, `ipsec0`), dashboard 443, contenedores del lab
+  (`docker0`, `br-*`, `virbr0`), ICMP y DHCP. Quedan bloqueados SSH 22, gns3 3080 y el 80. No toca
+  `FORWARD` ni `nat`, así que Docker y Containerlab siguen igual. Se aplica al arrancar con
+  `netenforcer-host-fw.service`. Probado en QA con reversión automática a 10 minutos: SSM,
+  dashboard (200), API (200), 21 contenedores, OSPF de r1 en `Full`, túnel y proxy activos;
+  `quitar` y `aplicar` idempotentes.
+- **Por qué:** la EC2 dependía solo del grupo de seguridad de AWS (Mensaje 15 §3, EC2-09).
+- **Archivos:** `05_Laboratorio/Scripts_Setup/netenforcer-host-fw.{sh,service}`; bitácora.
+- **Notas:** deshacer con `systemctl stop netenforcer-host-fw` (vuelve a `INPUT ACCEPT`). Solo
+  IPv4 (lo que revisa la auditoría). PRD no se tocó: se aplica en `netenforcer-lab` con el paso
+  QA→PRD. Ayuda también con EC2-05 (puertos 22 y 3080 dejan de responder desde fuera).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
