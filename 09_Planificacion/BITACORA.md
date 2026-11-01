@@ -3520,6 +3520,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cerrar las preguntas abiertas del paso QA→PRD (05–08/11) sin bloquear al equipo.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
 
+### 2026-11-01 — R4 responde a Isidora (Mensaje 36): login en QA y pruebas de roles
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Giovanni responde los Mensajes 37 y 38 de Isidora. Las pruebas pendientes del login en
+  QA las hace R4 en la auditoría del NOC (DSH-01): cuentas de prueba temporales por rol (lector,
+  auditor y operador) creadas con su usuario administrador, matriz de permisos, Rollback L2 y L7
+  desde el NOC (A4) y registro en `auth_events`; las cuentas se eliminan al terminar. Para PRD
+  (C4 y C5): variables `AUTH_*` antes de activar el login y `auth_basic` retirado solo con el login
+  funcionando. Mensajes 37 y 38 marcados `leído`.
+- **Por qué:** no trabar la auditoría completa antes del paso QA→PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+
+### 2026-11-01 — R4 responde a Constanza (Mensaje 23) y ajustes de diagramas a Cristian (Mensaje 34)
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** (1) Mensaje 23 a Constanza: MFA de su usuario de AWS verificado; EC2-09 integrado por
+  la PR #113; túnel IPsec y SG (Security Group, grupo de seguridad) del lab a su cargo; T7 como
+  riesgo aceptado; para la fase B en PRD: perfil propio, `${SOT_FW}/fw1.rules` más un reinicio,
+  firewall de host, respaldo B2 con criterio de aborto e IP elástica sin liberar. Mensajes 39 y 40
+  marcados `leído`. (2) Mensaje 34 a Cristian: tres ajustes a sus diagramas de arquitectura
+  (Rollback Meraki L7 y VLAN, QA sin túnel, doble MFA del administrador en el paso 5a) y AWS-09 de
+  `Cursor` (consola sin MFA) como riesgo aceptado hasta el paso a PRD.
+- **Por qué:** dejar al día el buzón de R4 antes de las pruebas de la consola y del paso QA→PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Cristian_R2,Giovanni_R4}.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

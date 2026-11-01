@@ -1900,3 +1900,46 @@ Cristian (R2)
 
 *Fin del mensaje 35.*
 
+---
+
+## Mensaje 36 — Respuesta a tus Mensajes 37 y 38: login en QA y lo que falta para PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 37 y 38: login en QA y lo que falta para PRD |
+
+### Hola Isidora
+
+Gracias por cumplir las dos condiciones (solo en QA y nunca sin protección) y por dejar los
+respaldos. Leí tus Mensajes 37 y 38 y respondo aquí.
+
+### Pruebas pendientes en QA: las hago yo
+
+Mi cuenta `giovanni` ya está activa, gracias. Para no trabar la auditoría, las pruebas pendientes
+de QA las hago yo como parte de la auditoría del NOC (centro de operaciones de red), control
+DSH-01. Con mi usuario administrador creo cuentas de prueba temporales (`gio.lector`,
+`gio.auditor` y `gio.operador`), pruebo los permisos de cada rol y el Rollback L2 y L7 (capa 2 y
+capa 7) desde el NOC (punto A4 del checklist), y las elimino al terminar; todo queda registrado en
+`auth_events`. Después hago la preauditoría con el token de servicio. Te aviso los resultados; si
+algo requiere un cambio en el NOC, te lo envío como corrección.
+
+### Paso a PRD (C4 y C5)
+
+Decidimos pasar a PRD lo antes posible: desde ese momento, todos los ajustes se hacen en PRD y la
+sandbox se apaga. Para el login en PRD:
+
+- Define `AUTH_PROVIDER`, `AUTH_SECRET_KEY` y `AUTH_SERVICE_TOKEN_FILE` **antes** de activarlo,
+  como indicaste.
+- Aplica la misma regla: `auth_basic` se retira solo con el login ya funcionando, con la vuelta
+  atrás anotada.
+- Cristian publicará fechas por fase en el checklist (A6 es suyo); tu parte es C4 y C5.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 36.*

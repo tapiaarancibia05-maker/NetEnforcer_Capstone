@@ -1205,3 +1205,60 @@ Saludos,
 
 *Fin del mensaje 22.*
 
+---
+
+## Mensaje 23 — Respuesta a tus Mensajes 39 y 40: MFA, EC2-09 y lo que te toca en el paso a PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 39 y 40: MFA, EC2-09 y lo que te toca en el paso a PRD |
+
+### Hola Constanza
+
+Gracias por el avance de la madrugada del 01/11. Leí tus Mensajes 39 y 40 y respondo aquí.
+
+### Mensajes 39 y 40: recibidos
+
+- **MFA (autenticación multifactor) en tu usuario de AWS:** verificado hoy. En la próxima
+  auditoría AWS-09 ya no debería mostrar tu usuario.
+- **EC2-09 (firewall de host):** gracias. Las PR #107 y #108 no necesitan una revisión aparte,
+  porque Cristian las integró en la #113, que ya está en `main`. Lo verifico en la próxima
+  auditoría de QA.
+- **Sandbox:** está encendida porque la estoy usando para las pruebas de R4 de hoy. La apago
+  cuando terminemos.
+- **FRR-03 y FRR-04:** de acuerdo con coordinarlo con Cristian en `qa/sot`, antes de subir el
+  despliegue HA (alta disponibilidad) a PRD.
+
+### Decisiones de hoy que te afectan
+
+- **El túnel IPsec y el SG (Security Group, grupo de seguridad) del lab son tuyos:** tú los
+  creaste, así que haces en ellos los cambios que necesites, sin consultarme.
+- **T7 no se aplica:** la WAN (red externa) del MX es dinámica (plan hogar de Movistar en el DC),
+  así que queda como riesgo aceptado y el SG se mantiene como está.
+- **Pasamos a PRD lo antes posible:** desde ese momento, todos los ajustes se hacen en PRD y la
+  sandbox se apaga. Cristian publicará fechas por fase en el checklist y dará el aviso de inicio
+  (A6).
+
+### Para tu fase B en PRD
+
+1. **B1:** enciende el lab con tu propio perfil de AWS (ya lo haces así).
+2. **fw1:** el despliegue aplica `${SOT_FW}/fw1.rules`. Si ese archivo no está en el lab, fw1
+   arranca con una política de respaldo sin la línea base de seguridad. Antes de dar la fase B por
+   terminada, confirma que el archivo existe en el lab y reinicia una vez. Yo lo reviso en la
+   preauditoría de PRD. El detalle está en `07_Pruebas/Linea_Base_Seguridad/fw1/PERSISTENCIA.md`.
+3. **EC2-09 en PRD:** aplica también ahí el firewall de host, como en QA.
+4. **Respaldo y aborto:** haz el respaldo B2 antes de desplegar. Si la fase B falla, restauras y
+   PRD vuelve a como estaba.
+5. **No liberar la IP elástica del lab:** es el par del túnel.
+
+Lo siguiente de tu auditoría (EC2-08, EC2-10, EC2-12 y FRR-05) me parece bien en ese orden.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 23.*
