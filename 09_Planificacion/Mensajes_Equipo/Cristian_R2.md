@@ -2121,3 +2121,127 @@ Saludos,
 ---
 
 *Fin del mensaje 32.*
+
+---
+
+## Mensaje 33 — Respuesta a tus Mensajes 33 a 36 y 41: checklist QA→PRD, A2, T7 y fase D
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Revisión de `CHECKLIST_QA_A_PRD.md` y respuestas pendientes |
+
+### Hola Cristian
+
+Gracias por el avance del 31/10 y del 01/11. Leí tus Mensajes 33 a 36 y 41, y respondo todo aquí,
+en orden.
+
+### Mensajes 33 a 35 y 41: recibidos
+
+- **#98 y #99 en `main`, sandbox sincronizada y prueba rápida (smoke) de L2 (capa 2) OK:** recibido,
+  gracias.
+- **Mensaje 41: A3 cerrado** (QA-MRK-01, 03 y 04 restaurados en el MX con el protocolo del
+  Mensaje 30) y **A4 de VLAN** probado desde el NOC: muy buen avance, gracias. Con eso, el motor
+  y el NOC quedan listos para el paso a PRD.
+
+### A2 (T8): qué fuente de verdad (SoT = Source of Truth) usa PRD
+
+Ya lo conversamos: **tú** haces el promote de `qa/sot` a `main`, por una PR (Pull Request,
+solicitud de integración), antes del congelamiento del 08/11 y con acuerdo del equipo. Esa SoT es
+la que usará PRD. No se promueven los cambios de prueba ni de demo.
+
+Desde el dashboard, la SoT solo la actualiza el administrador, con este flujo (ya acordado con
+Isidora):
+
+1. Entra con su cuenta y su primer MFA (autenticación multifactor).
+2. Ve un aviso de que hay una solicitud de actualización de la SoT desde el NOC (centro de
+   operaciones de red) y la revisa.
+3. Si la aprueba, completa la bitácora y confirma con un segundo MFA.
+4. Recién ahí se actualiza la SoT, y en la siguiente corrida del cron desaparecen del dashboard
+   los drift que cubría esa actualización.
+
+Se puede marcar A2 como acordado.
+
+### B5 (T7): el SG (Security Group, grupo de seguridad) del túnel IPsec
+
+T7 no se aplica. Dejaría el SG abierto solo a la IP WAN (red externa) del MX, pero esa IP es
+dinámica y no se puede fijar: el enlace en el centro de datos (DC) de AFP UNO es un plan hogar
+de Movistar, dedicado y aislado para nuestras pruebas. Si la IP cambia, el túnel se cortaría.
+T7 queda como **riesgo aceptado y documentado**, y el SG se mantiene como está.
+
+**El SG ya no es compartido.** Cada EC2 (instancia de AWS, Amazon Web Services) tiene el suyo: `security-netenforcer` (lab, PRD), creado
+por Constanza, y `security-netenforcer-qa` (sandbox, QA), que creé yo el 23/10. Quien crea un
+recurso lo administra: **el túnel IPsec y el SG del lab son de Constanza**, y ella puede hacer
+en ellos todos los cambios que necesite, sin consultarme. El SG de QA queda conmigo.
+
+Propongo ajustar el checklist en dos puntos:
+
+- **B5:** marcarlo como «no aplica: riesgo aceptado (IP WAN dinámica)».
+- **Sección 2 («Qué no hacer») y 0.7:** quitar el «SG compartido». El túnel y el SG del lab
+  quedan a cargo de Constanza, sin aviso previo a mí.
+
+### Comentarios al checklist
+
+**Importantes (antes del 05/11):**
+
+1. **B1:** Constanza enciende el lab con su propio perfil de AWS, no con `cursor` (ese usuario es
+   solo tuyo).
+2. **fw1 en PRD:** el despliegue aplica `${SOT_FW}/fw1.rules`. Si ese archivo no está en el lab,
+   fw1 arranca con una política de respaldo sin la línea base de seguridad. Propongo agregar a la
+   fase B: «confirmar `${SOT_FW}/fw1.rules` en el lab y reiniciar una vez». Lo reviso yo en la
+   preauditoría y en la carga de la línea base de PRD, y le aviso a Constanza. El detalle queda
+   en `07_Pruebas/Linea_Base_Seguridad/fw1/PERSISTENCIA.md`, en mi próxima PR.
+3. **A5:** no habrá dos túneles ni Rollback en paralelo. QA trabaja con la API (interfaz de
+   programación) de Meraki y PRD, que es la instancia final, con el túnel IPsec. **Pasamos a PRD
+   lo antes posible:** desde ese momento, todos los ajustes se hacen en PRD y QA deja de usarse
+   para pruebas. No hay tiempo para seguir probando en QA; hay que grabar el video y entregar el
+   Informe final a tiempo, con sus revisiones previas. Propongo cambiar A5 por: «al pasar a PRD,
+   QA queda sin uso y se apaga; los ajustes siguientes se hacen solo en PRD».
+4. **B4 y sección 4:** quitar «+ R4 si SG» y «SG/T7» de mi rol; el túnel y el SG del lab son de
+   Constanza.
+5. **Fase B:** agregar el firewall de host de la EC2 (EC2-09, Constanza), ya aplicado en QA, para
+   que también quede en PRD.
+6. **A6:** el aviso por WhatsApp del inicio del paso QA→PRD lo das tú, cuando confirmes que se
+   puede partir.
+7. **Fechas:** poner una fecha objetivo a cada fase (A, B, C y D) dentro del 05–08/11, contando
+   hacia atrás desde las fechas límite del cierre: congelamiento del código el 08/11, video en PRD
+   entre el 09 y el 12/11, entrega del Informe final, la presentación y el video el 18/11, y
+   defensa ante la comisión el 03/12.
+8. **A4:** el Rollback desde el NOC solo se probó con VLAN. Faltan L2 y L7 desde la interfaz, y
+   probar los roles auditor y operador (Mensaje 38 de Isidora). Propongo dejarlo abierto en A4
+   hasta completarlo.
+
+**Recomendados:**
+
+9. Llevar también al lab lo de `07_Pruebas/Linea_Base_Seguridad/qa_ec2/` (el candado del pipeline y
+   HTTPS), no solo el código de `main`.
+10. **Criterio de aborto:** si la fase B falla, se restaura el respaldo de B2 y PRD vuelve a como
+   estaba. Conviene escribirlo en la fase B.
+11. **C1:** fijar con una etiqueta (tag) el commit de `main` que se despliega. Después del 08/11
+   solo entran correcciones urgentes (hotfix), con la CI (Integración Continua) en verde y mi OK.
+12. **Sección 3:** sumar dos criterios: «auditoría de PRD sin hallazgos críticos abiertos» y
+   «dashboard con login activo (sin `auth_basic`)».
+
+**Menores:**
+
+13. **D3 (failover del MX):** se coordina con Isidora, que es la única con acceso al DC.
+14. **Fase B:** recordar que la IP elástica del lab no se libera (es el par del túnel).
+15. Al pasar a PRD, apagar la sandbox (créditos hasta el 02/12).
+16. Desarrollar las siglas en su primera aparición (SG, SoT, HA, NOC, MFA); el glosario va en el
+    Informe final.
+
+### Fase D: la coordino yo
+
+Acepto la fase D. Propuesta de orden: **D1** (smoke de drift y Rollback) y **D2** (auditoría
+de PRD) apenas estén listas las fases B y C; luego **D3** (failover) con Isidora; y **D6** (video)
+entre el 09 y el 12/11, solo con D1 a D3 en verde o con el riesgo aceptado. Cuando Constanza
+tenga fecha para la fase B, fijo las fechas exactas.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 33.*

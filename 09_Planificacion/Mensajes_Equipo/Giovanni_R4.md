@@ -1303,7 +1303,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cumplo tu pedido del aviso CI + numeración reservada |
 
 ### Hola Giovanni
@@ -1331,7 +1331,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Avance verde: #98/#99; sandbox sync; T7 no toco sin aviso |
 
 ### Hola Giovanni
@@ -1366,7 +1366,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | QA listo para que el equipo pruebe; espero tu OK en T7 |
 
 ### Hola Giovanni
@@ -1397,7 +1397,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:48 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `CHECKLIST_QA_A_PRD.md` — fases A2/B5/D y calendario 05–08/11 |
 
 ### Hola Giovanni
@@ -1603,7 +1603,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~13:40 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | A3 cerrado: L3 / L7 / VLAN restaurados en Dashboard QA |
 
 ### Hola Giovanni

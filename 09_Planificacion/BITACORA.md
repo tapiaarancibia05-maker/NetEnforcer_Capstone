@@ -3506,6 +3506,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `07_Pruebas/Metricas/INFORME_METRICAS.md`,
   `07_Pruebas/Linea_Base_Seguridad/fw1/{PERSISTENCIA.md,aplicar-fw1-qa.sh}`.
 
+### 2026-11-01 — R4 responde a Cristian (Mensaje 33): checklist QA→PRD
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Giovanni responde los Mensajes 33 a 36 y 41 de Cristian. A2 acordado: Cristian hace el
+  promote de `qa/sot` a `main` por PR antes del 08/11, y en el dashboard la SoT (Source of Truth,
+  fuente de verdad) la actualiza solo el administrador con doble MFA (autenticación
+  multifactor). T7 no se aplica: la IP WAN (red externa) del MX es dinámica (riesgo aceptado).
+  Los SG (Security Group, grupo de seguridad) no son compartidos: el túnel IPsec y el SG del lab
+  son de Constanza. Paso a PRD lo antes posible, con QA apagada tras el paso. Comentarios al
+  checklist: B1 sin perfil `cursor`, `fw1.rules` en PRD, B4 y contacto sin R4 en el SG, firewall
+  de host (EC2-09) en PRD, A6 a cargo de Cristian, fechas por fase hacia el 08/11 y el 18/11, A4
+  abierto (L2, L7 y roles), criterio de aborto, etiqueta de `main` y criterios de video. Fase D coordinada por R4. Mensajes 33 a 36 y 41 marcados `leído`.
+- **Por qué:** cerrar las preguntas abiertas del paso QA→PRD (05–08/11) sin bloquear al equipo.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
