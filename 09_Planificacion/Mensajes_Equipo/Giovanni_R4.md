@@ -1550,3 +1550,42 @@ Saludos,
 ---
 
 *Fin del mensaje 39.*
+
+## Mensaje 40 — EC2-09 aplicado en QA y PR para revisar
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 03:05 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Firewall de host en la sandbox (PR #108), PR #107 lista y sandbox encendida |
+
+### Hola Giovanni
+
+Implementé un firewall en el servidor de la sandbox (QA). Sirve para que el servidor se proteja
+solo y no dependa únicamente del grupo de seguridad de AWS. Con esto se cierra EC2-09.
+
+- Deja pasar solo lo necesario: el túnel, el dashboard (443), SSM, los contenedores del lab y la
+  API de Meraki. Cierra lo que no se usaba desde afuera: SSH, gns3 y el puerto 80 (ayuda con
+  EC2-05).
+- Lo probé en QA y siguieron funcionando el dashboard, la API, los 21 contenedores, OSPF y el
+  túnel. Se aplica solo al arrancar y se deshace con `systemctl stop netenforcer-host-fw`.
+- PRD no lo toqué; va en el paso QA→PRD.
+
+**Te pido:**
+
+1. Revisar la [PR #108](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/108)
+   (firewall) y la [PR #107](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/107)
+   (este buzón; CI en verde).
+2. La sandbox quedó **encendida**. Si nadie la va a usar, ¿la puedes apagar tú? Mi Claude Code no
+   tiene permiso para detenerla.
+
+Lo siguiente de la auditoría: FRR-03 y FRR-04 (con Cristian, por la SoT) y después EC2-08,
+EC2-10, EC2-12 y FRR-05.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 40.*

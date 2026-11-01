@@ -3403,6 +3403,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Constanza_R1}.md`; bitácora.
 - **Notas:** siguen pendientes de R1 en la auditoría: EC2-05, 08, 09, 10, 12 y FRR-03, 04, 05.
 
+### 2026-11-01 — Constanza: avisos a Giovanni y Cristian (EC2-09, HA a PRD y FRR-03/04)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** Mensaje 40 a Giovanni (EC2-09 aplicado en QA, revisión de las PR #107 y #108, sandbox
+  encendida) y Mensaje 32 a Cristian (R1 toma su bloque del checklist QA→PRD, aviso del firewall
+  de la sandbox y coordinación de FRR-03/04 con la SoT `qa/sot`).
+- **Por qué:** cerrar el día con los responsables avisados de lo que depende de ellos.
+- **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
