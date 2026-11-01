@@ -3636,6 +3636,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Constanza_R1,Isidora_R3}.md`,
   `BITACORA.md`.
 
+### 2026-11-01 — R3: Isidora corrige la pista del rol operador en el NOC
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora cambió el texto del recuadro de cuenta a «Incluye Rollback, no Actualizar SoT»
+  (punto 2 del Mensaje 37 de Giovanni). El permiso no cambia: ya estaba bien en la API y en el botón.
+- **Por qué:** el texto anterior decía que el operador podía Actualizar SoT, y solo puede el admin.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

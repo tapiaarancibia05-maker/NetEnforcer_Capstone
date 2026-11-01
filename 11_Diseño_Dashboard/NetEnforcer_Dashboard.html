@@ -1424,7 +1424,7 @@
   /* ---- Recuadro de cuenta (botón de perfil) ----
      Vive fuera de #app, como el modal: render() reconstruye la barra en cada refresco
      y lo cerraría. Se cierra con Escape, clic fuera, al cambiar el tamaño o al salir. */
-  const ROLE_HINT = { lector:'Solo lectura del NOC', auditor:'Lectura, revisión y evidencia', operador:'Incluye Rollback y Actualizar SoT', admin:'Acceso total y gestión de usuarios' };
+  const ROLE_HINT = { lector:'Solo lectura del NOC', auditor:'Lectura, revisión y evidencia', operador:'Incluye Rollback, no Actualizar SoT', admin:'Acceso total y gestión de usuarios' };
   const profile = { node:null };
   function profileContent(){
     const u = auth.enabled && auth.user;
