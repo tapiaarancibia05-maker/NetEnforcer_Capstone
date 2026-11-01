@@ -11,13 +11,48 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **QA-MRK live** (protocolo Msg 30) — precondition del paso QA→PRD |
-| **Estado** | `pendiente` — checklist en `09_Planificacion/CHECKLIST_QA_A_PRD.md` |
-| **Prioridad** | P1 |
-| **Hecho cuando** | Aviso WhatsApp → respaldo → `--simular` → Rollback → GET = respaldo → bitácora |
-| **Cómo arrancar** | Ver checklist fase **A3**. Luego apoyo R1 en fase **B/C** (05–08/11). |
-| **En paralelo** | T9 MFA; smoke L2-02/03; revisar checklist con Constanza |
-| **No hacer aún** | Clonar sandbox→lab a ciegas · T7 sin OK Gio · capturas/video hasta PRD listo |
+| **Tarea** | **Pauta 01/11** — ver bloque «Sesión 2026-11-01» abajo |
+| **Estado** | `en_curso` |
+| **Prioridad** | P1 = Meraki live + responder buzón (Isi 31, Conny 32) |
+| **Hecho cuando** | Mensajes `leído` + QA-MRK protocolo OK (o aplazado con bitácora) + acuerdo FRR-03/04 |
+| **Cómo arrancar** | Leer Msg 31/32 → NOC con login `cristian` → `--simular` Meraki |
+| **En paralelo** | Coordinar FRR-03/04 → `qa/sot` con Constanza; no pisar `AUTH_*` en `.env` |
+| **No hacer aún** | Clonar sandbox→lab · T7 sin OK Gio · capturas PRD · apagar sandbox sin avisar a Conny (la dejó ON) |
+
+---
+
+## Sesión 2026-11-01 (domingo Chile) — pauta de trabajo
+
+**Repo local:** al día con `origin/main` (`f129073`, +#105/#106 Isidora).  
+**EC2:** sandbox `running` · lab `stopped`.  
+**PRs abiertas (ajenas):** [#108](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/108) host-fw QA (CI verde); [#109](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/109) docs Conny (Msg 32 a ti).
+
+### Orden sugerido hoy
+
+| # | Prioridad | Qué hacer | Notas |
+|---|-----------|-----------|-------|
+| 1 | P0 | Leer / marcar **Msg 31** (Isi) y **Msg 32** (Conny, tras merge #109 o desde la PR) | Login QA + no sobrescribir `AUTH_*`; FRR-03/04 |
+| 2 | P0 | Obtener clave temporal `cristian` (canal privado Isi) → login NOC QA → cambiar clave + MFA | Sin esto no hay Rollback desde UI |
+| 3 | P1 | **QA-MRK live** (checklist A3 / Msg 30): WhatsApp → respaldo → `rollback-meraki --simular` → Rollback L3/L7/VLAN → GET → bitácora | API: sesión cookie o `X-Service-Token` solo GET |
+| 4 | P1 | Responder a Constanza: fecha para meter **banner + password vtysh** en `qa/sot` (FRR-03/04) | Ella aplica en lab containers; tú promotes a SoT QA |
+| 5 | P2 | Smoke L2-02/03 si sobra tiempo (master / MTU) vía NOC tras login | L2-01 ya OK 31/10 |
+| 6 | P2 | T9 MFA IAM `Cursor` (consola AWS) | Manual; no bloquea Meraki |
+| 7 | Fin día | Bitácora + mensajes respuesta Isi/Conny; **apagar sandbox** (Conny pidió a Gio; tú puedes) | Lab no tocar |
+
+### Cuidado operativo (Msg 31 Isi)
+
+- Sync/código a sandbox: **no** pisar `AUTH_PROVIDER`, `AUTH_SECRET_KEY`, `AUTH_COOKIE_SECURE`, `AUTH_SERVICE_TOKEN_FILE`.
+- `curl` local a `/api/*` → 401; usar sesión o service token (solo GET).
+- Backups `db-sot`: ya hay `auth_*` reales en QA.
+
+### Espera (sin bloqueo de la pauta)
+
+| Ítem | Quién |
+|------|--------|
+| Merge #108 / #109 | Gio o Conny |
+| T7 SG IPsec | Gio (Msg 34–36) |
+| HA en lab (B1–B4) | Constanza avisa antes de encender lab |
+| Capturas PRD / GH-01 | 05–08/11 / GitHub Pro |
 
 ---
 
