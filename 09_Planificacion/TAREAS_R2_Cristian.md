@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Pauta 01/11** — login NOC `cristian` (A4) + FRR cuando Conny avise |
+| **Tarea** | **Pauta 01/11** — FRR-03/04 cuando Conny avise; fin de día |
 | **Estado** | `en_curso` |
-| **Prioridad** | P0 = clave temporal Isi → login QA; P1 = promote FRR-03/04 a `qa/sot` |
-| **Hecho cuando** | Rollback desde UI OK (A4) + SoT FRR al día tras apply de Conny |
-| **Cómo arrancar** | Pedir/usar clave `cristian` (canal privado Isi); FRR aún sin banner en contenedores |
-| **En paralelo** | No pisar `AUTH_*`; sandbox ON (`host-fw` active); #113 en `main` |
+| **Prioridad** | P1 = promote FRR a `qa/sot` (espera Conny); A3/A4 ✅ |
+| **Hecho cuando** | SoT FRR al día tras apply de Conny; sandbox apagada al cerrar |
+| **Cómo arrancar** | Esperar aviso Conny (banner/password en fwa/fwb/r1–r4) |
+| **En paralelo** | No pisar `AUTH_*`; sandbox ON hasta fin de sesión |
 | **No hacer aún** | Clonar sandbox→lab · T7 sin OK Gio · capturas PRD |
 
 ---

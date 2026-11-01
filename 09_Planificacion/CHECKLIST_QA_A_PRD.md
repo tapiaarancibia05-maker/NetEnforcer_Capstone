@@ -41,7 +41,7 @@ running-config FRR de QA ni tocar la WAN de los MX.
 | A1 | Lista de nodos HA a desplegar en PRD (`lab.clab.yml.ha2` o acuerdo) | **R1** + R2 | YAML acordado; backup del `lab.clab.yml` canónico | ⬜ |
 | A2 | Decidir SoT PRD: ¿portar piezas de `qa/sot` a `main` con PR? (T8) | **Equipo** (Gio) | Acuerdo escrito + PR SoT si aplica | ⬜ |
 | A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | Escenarios QA-MRK-01/03/04 OK | ✅ 01/11 ~13:40 (SSM + `apply_meraki_sot`; GET OK) |
-| A4 | NOC: Rollback L2/L7/VLAN habilitado en UI si hacía falta | **R3** | Msg 31 Isi; botón no dice «no soportado» | ⬜ |
+| A4 | NOC: Rollback L2/L7/VLAN habilitado en UI si hacía falta | **R3** + R2 | Msg 31 Isi; botón no dice «no soportado» | ✅ 01/11 ~14:17 (VLAN 40 vía NOC `cristian`; GET `SCL01-WIFI-CORP`; RB-meraki-20261101T171656Z) |
 | A5 | Apagar sandbox si nadie prueba; no mezclar túneles QA/PRD | **R1/R2** | Créditos; un solo peer IPsec activo a la vez | ⬜ |
 | A6 | Aviso WhatsApp: «empezamos paso QA→PRD» | **R2 o R4** | Equipo enterado | ⬜ |
 

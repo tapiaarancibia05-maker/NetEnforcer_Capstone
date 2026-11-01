@@ -1870,3 +1870,33 @@ Cristian (R2)
 
 *Fin del mensaje 34.*
 
+---
+
+## Mensaje 35 — A4 OK: Rollback VLAN desde tu NOC con `cristian`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~14:17 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Checklist A4 cerrado (VLAN rename); motor «Conforme» |
+
+### Hola Isi
+
+Probé Rollback desde el NOC QA con mi cuenta `cristian` (tras cambiar clave + MFA):
+
+1. Inyecté drift VLAN 40 → `SCL01-WIFI-CORP-DRIFT`.
+2. Rollback en UI → `RB-meraki-20261101T171656Z`, verificación del motor **Conforme**.
+3. GET Meraki: nombre restaurado `SCL01-WIFI-CORP`.
+
+Checklist **A4 ✅** para VLAN. Si quieres evidencia L2 o L7 desde el mismo botón, lo
+coordinamos; el motor ya pasó esos escenarios por SSM (A3).
+
+Gracias por el login sin `auth_basic`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 35.*
+
