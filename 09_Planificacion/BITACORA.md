@@ -3392,6 +3392,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** QA ya no usa `auth_basic` y las llamadas a la API sin sesión responden 401.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
+### 2026-11-01 — Constanza: MFA activado en AWS (auditoría AWS-09)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** Constanza (R1) activó el MFA de su usuario IAM `Constanza` con una app de
+  autenticación (31/10, 18:34 Chile), verificado con `aws iam list-mfa-devices`. Aviso a Giovanni
+  en su buzón (Mensaje 39). Además, se borró de GitHub la rama vieja `r1/constanza-fix-peer-ip`
+  (sus arreglos ya están en `main` por la PR #54); queda una copia local de respaldo. Mensajes 17
+  a 21 del buzón de R1 leídos (regla de CI en verde, protocolo Meraki en QA y checklist QA→PRD).
+- **Por qué:** el usuario era administrador sin MFA (Mensaje 15 §2, control AWS-09).
+- **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Constanza_R1}.md`; bitácora.
+- **Notas:** siguen pendientes de R1 en la auditoría: EC2-05, 08, 09, 10, 12 y FRR-03, 04, 05.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

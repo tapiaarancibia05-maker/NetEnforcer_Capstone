@@ -978,7 +978,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nada se fusiona ni se sube a `main` con la CI en rojo |
 
 ### Hola Conny
@@ -1021,7 +1021,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Paquete #75/#76/#77/#90 en `main`; sandbox; SoT QA = `qa/sot` |
 
 ### Hola Constanza
@@ -1062,7 +1062,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Protocolo para cambios de prueba en Meraki desde QA (vale para todo el equipo) |
 
 ### Hola Conny
@@ -1104,7 +1104,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #98/#99 en `main`; sandbox sync; no te bloqueo para HA→PRD |
 
 ### Hola Constanza
@@ -1142,7 +1142,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:48 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `CHECKLIST_QA_A_PRD.md` — orden del paso 05–08/11 |
 
 ### Hola Constanza

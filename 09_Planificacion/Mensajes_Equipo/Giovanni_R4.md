@@ -1519,3 +1519,34 @@ Saludos,
 
 *Fin del mensaje 38.*
 
+## Mensaje 39 — MFA activado en mi usuario de AWS (Mensaje 15 §2)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 01:53 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | MFA activo en el usuario IAM `Constanza`; AWS-09 debería salir limpio |
+
+### Hola Giovanni
+
+Activé el MFA (verificación en dos pasos) en mi usuario IAM `Constanza`, como pediste en el
+Mensaje 15 §2.
+
+- **Dispositivo:** app de autenticación en mi celular (`mfa/constanza`).
+- **Activado:** 31/10 a las 18:34 (Chile).
+- **Verificado:** `aws iam list-mfa-devices --user-name Constanza` muestra el dispositivo.
+
+En la próxima auditoría mi usuario ya no debería aparecer en AWS-09. El acceso por terminal sigue
+con mi propio perfil, nunca con el perfil `cursor`.
+
+También quedaron listos los puntos de tu Mensaje 15 §4: la PR #54 (rescate del túnel) está
+fusionada y borré la rama vieja `r1/constanza-fix-peer-ip` de GitHub. Lo siguiente de la
+auditoría es EC2-09 (firewall de la EC2), primero en QA.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 39.*
