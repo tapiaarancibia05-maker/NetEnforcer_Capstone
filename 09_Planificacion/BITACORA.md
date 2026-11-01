@@ -3475,6 +3475,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** desbloquear login NOC para probar Rollback UI (checklist A4).
 - **Archivos:** EC2 QA `auth_*`; `Mensajes_Equipo/Isidora_R3.md`; bitácora.
 
+### 2026-11-01 ~14:17 — A4 PASS: Rollback VLAN desde NOC (`cristian`)
+- **Fase:** 7 — Testing / remediación UI
+- **Qué:** Drift VLAN 40 (`SCL01-WIFI-CORP-DRIFT`) inyectado por SSM; Rollback desde el
+  NOC QA como `cristian` → registro `RB-meraki-20261101T171656Z`, UI «Conforme». GET
+  Meraki confirma `SCL01-WIFI-CORP`. Checklist **A4 ✅** (VLAN; L2/L7 UI pendientes si
+  el video los pide).
+- **Por qué:** cerrar el camino operador NOC → motor Meraki antes de QA→PRD.
+- **Archivos:** EC2 QA; `CHECKLIST_QA_A_PRD.md` A4; Msg Isi 35; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
