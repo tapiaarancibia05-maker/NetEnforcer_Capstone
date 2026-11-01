@@ -3367,6 +3367,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `TAREAS_R2_Cristian.md`, `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4}.md`,
   `BITACORA.md`.
 
+### 2026-10-31 ~22:00 — Isidora lee los mensajes 24 a 32 y confirma las 8 horas
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Isidora marca como leídos los mensajes 24 a 32 de su buzón y responde a Giovanni
+  (Mensaje 37) que recibió la aprobación de "recordar dispositivo" por 8 horas.
+- **Por qué:** cerrar el acuerdo antes de seguir con las pruebas del login en QA y las
+  indicaciones de Cristian.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

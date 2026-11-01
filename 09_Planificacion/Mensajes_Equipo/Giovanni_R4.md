@@ -1421,4 +1421,33 @@ Saludos,
 
 *Fin del mensaje 36.*
 
+---
+
+## Mensaje 37 — Respuesta a tu Mensaje 24: recibida la aprobación de las 8 horas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~22:00 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | "Recordar dispositivo" de 8 horas: aprobación recibida |
+
+### Hola Giovanni
+
+Recibí tu aprobación de "recordar dispositivo" por 8 horas para lector y auditor, sin la opción
+para administrador y operador. Así quedó en `main` con la PR #72.
+
+También tomo nota de que ese plazo se debe ajustar con AFP UNO cuando se implemente allá.
+
+Ahora sigo con las indicaciones de Cristian y con las pruebas del login en QA, con tus dos
+condiciones: nada en PRD sin acuerdo del equipo, y `auth_basic` se desactiva solo con el login ya
+activo y funcionando, con la vuelta atrás anotada antes. Te aviso cuando esté listo para la revisión
+conjunta, la pre-auditoría y la auditoría.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 37.*
 
