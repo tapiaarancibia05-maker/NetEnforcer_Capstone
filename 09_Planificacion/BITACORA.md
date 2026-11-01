@@ -3401,6 +3401,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** EC2 QA; `Mensajes_Equipo/{Cristian_R2,Constanza_R1}.md`;
   `CHECKLIST_QA_A_PRD.md`; bitácora.
 
+### 2026-11-01 ~13:25 — MFA IAM `Cursor` cancelado (no operador NOC)
+- **Fase:** coordinación / seguridad
+- **Qué:** Cristian decide no activar MFA en el usuario IAM `Cursor`: solo sirve para
+  programar (CLI/SSM/Git), no opera el NOC. Se elimina el MFA virtual `CursorConsole`
+  (nunca asignado) y el QR temporal. MFA del login NOC (`cristian`) y 2FA Meraki siguen
+  aparte si aplican.
+- **Por qué:** no mezclar cuenta de automatización con cuenta de operador.
+- **Archivos:** IAM cuenta `217722172106`; `TAREAS_R2_Cristian.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
