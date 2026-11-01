@@ -319,6 +319,14 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
         "preparar_grabacion": lambda d: acciones.plan_preparar_grabacion(
             sesion, _cuerpo(d, "minutos", int, 30)
         ),
+        "roles": lambda d: acciones.plan_roles(
+            sesion,
+            _cuerpo(d, "usuario", str),
+            _cuerpo(d, "clave", str),
+            _cuerpo(d, "otp", str),
+            bool(d.get("a4")),
+            bool(d.get("verificar_tls")),
+        ),
     }
 
     @app.post("/api/planes/ejecutar")

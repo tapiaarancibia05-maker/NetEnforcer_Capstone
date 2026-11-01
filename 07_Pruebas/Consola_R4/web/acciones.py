@@ -33,6 +33,7 @@ from consola_r4 import (
     linea_base,
     meraki_lb,
     preauditoria,
+    roles,
 )
 from consola_r4.nucleo import (
     RAIZ,
@@ -923,7 +924,10 @@ def plan_revertir_cambio(sesion: Sesion, cid: str) -> Plan:
     if cambio["tipo"] == "meraki":
         return _plan_revertir_meraki(sesion, cambio["ref"])
     entorno = sesion.entorno
-    origen = cambio.get("detalle") or "QA"  # el lab anota su entorno en `detalle`
+    # El entorno va en su propio campo (antes del 01/11 iba en `detalle`, que se pisa al revertir).
+    origen = cambio.get("entorno") or (
+        cambio["detalle"] if cambio.get("detalle") in ("QA", "PRD") else "QA"
+    )
     if origen != entorno:
         raise GuardaError(
             f"Ese cambio se hizo en {origen} y la sesión está en {entorno}: el script de reversión "
@@ -1076,6 +1080,7 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
                         f"Línea base del lab: {linea_base.TITULOS[grupo]}",
                         res["REVERSION"],
                         entorno,
+                        entorno=entorno,
                     )
             else:
                 falta = f" (falta {res['FALTA']})" if "FALTA" in res else ""
@@ -1372,6 +1377,11 @@ def tarea_revisiones(t: Tarea, sesion: Sesion) -> dict[str, Any]:
                 for x in salida.splitlines()
                 if x.startswith("would reformat")
             )
+        if r.returncode != 0:
+            # Qué falló, en el registro detallado: sin esto la página solo muestra el total.
+            for linea in salida.splitlines():
+                if linea.startswith(("FAILED", "ERROR", "E  ")) or ".py:" in linea[:120]:
+                    t.log(f"[{clave}] {linea[:300]}")
         t.paso(clave, titulo, "ok" if r.returncode == 0 else "falla", ultima[-400:])
         resultado[clave] = {"ok": r.returncode == 0, "resumen": ultima[-400:]}
     return resultado
@@ -1690,7 +1700,7 @@ def plan_drift(
         if sin_noc:
             raise GuardaError(
                 "El Rollback del NOC aún no restaura: " + ", ".join(sin_noc) + ". Quítalos o "
-                "desmarca «Dejar para el NOC» (pedido a R2 en su Mensaje 25)."
+                "desmarca «Dejar para el NOC»."
             )
     hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
     cliente = _cliente_meraki() if hay_meraki else None
@@ -2081,5 +2091,130 @@ def plan_ciclo_volver(sesion: Sesion) -> Plan:
             "Si el modo demo no estaba activo, no cambia nada.",
         ],
         "No aplica: es la reversión del modo demo.",
+        ejecutar_plan,
+    )
+
+
+# ================================================================= 10 · roles del NOC
+
+
+def plan_roles(
+    sesion: Sesion, admin: str, clave: str, otp: str, a4: bool, verificar_tls: bool
+) -> Plan:
+    """Prueba de roles del NOC (DSH-01) y, opcional, A4. La clave y el código MFA viven solo en
+    memoria de este plan: no van a `datos` (que vuelve al navegador) ni a los registros."""
+    sesion.requiere_aws()
+    admin = admin.strip()
+    if not admin or not clave or not re.fullmatch(r"\d{6}", otp.strip()):
+        raise GuardaError("Completa tu usuario, tu clave y el código MFA de 6 dígitos.")
+    _ec2_lista(sesion, True)
+    entorno = sesion.entorno
+    secretos = {"clave": clave, "otp": otp.strip()}
+    resumen = [
+        f"Crear {', '.join(roles.PREFIJO + r for r in roles.ROLES_PRUEBA)} en el NOC de {entorno} "
+        f"con tu cuenta «{admin}» y registrar su MFA.",
+        "Medir la matriz de permisos de cada rol (ver, usuarios, Rollback, Actualizar SoT, apagar "
+        "el MFA) con pedidos que la API rechaza antes de tocar nada.",
+        "Eliminar las 3 cuentas al terminar, aunque algo falle.",
+    ]
+    if a4:
+        resumen.append(
+            "A4: drift QA-L2-01 (acc2) y QA-MRK-03 (primera regla L7 del MX real) con Rollback del "
+            "operador de prueba desde la API del NOC; la consola revierte al final de cada uno."
+        )
+    resumen.append(
+        "El código MFA vence en alrededor de un minuto: confirma enseguida. La clave y el código "
+        "no se guardan."
+    )
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        ctx = sesion.ctx
+        clave_, otp_ = secretos.pop("clave"), secretos.pop("otp")  # se usan una sola vez
+        t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)")
+        ip = roles.ip_publica(ctx)
+        if not ip:
+            t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "falla", "la EC2 no tiene IP pública")
+            t.etiqueta = "falla"
+            return {"error": "sin IP pública"}
+        if not verificar_tls:
+            import urllib3
+
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        t.paso(
+            "noc",
+            "Ubicar el NOC (HTTPS de la EC2)",
+            "ok",
+            (
+                "certificado verificado"
+                if verificar_tls
+                else "certificado autofirmado (sin verificar)"
+            ),
+        )
+        durante: Any = None
+        if a4:
+
+            def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+                return preauditoria.ssm_ejecutar(ctx, script, intentos, f"R4 A4 {entorno}")
+
+            try:
+                cliente: Any = _cliente_meraki()
+            except GuardaError:
+                cliente = None
+
+            def a4_web(sesiones: dict[str, roles.Noc]) -> list[dict[str, Any]]:
+                t.paso("a4", "A4: Rollback L2 y L7 como operador", "corriendo")
+                return roles.correr_a4(
+                    sesiones, ssm, cliente, sesion.config["meraki"]["red_id"], t.log
+                )
+
+            durante = a4_web
+
+        t.paso("roles", "Cuentas de prueba y matriz de permisos", "corriendo")
+        inf = roles.prueba(f"https://{ip}", verificar_tls, admin, clave_, otp_, durante=durante)
+        del clave_, otp_
+        t.paso(
+            "roles",
+            "Cuentas de prueba y matriz de permisos",
+            "falla" if inf.error or inf.fallas else "ok",
+            inf.error or f"{len(inf.filas) - len(inf.fallas)}/{len(inf.filas)} como se esperaba",
+        )
+        if a4:
+            ok_a4 = bool(inf.a4) and all(a["ok"] for a in inf.a4)
+            t.paso(
+                "a4",
+                "A4: Rollback L2 y L7 como operador",
+                "ok" if ok_a4 else "falla",
+                " · ".join(f"{a.get('escenario', '')} {a['detalle']}" for a in inf.a4) or "—",
+            )
+        t.paso(
+            "limpieza",
+            "Eliminar las cuentas de prueba",
+            "ok" if inf.limpio else "falla",
+            f"creadas {len(inf.creadas)} · eliminadas {len(inf.eliminadas)}",
+        )
+        ruta = roles.guardar(inf, entorno)
+        registrar(
+            f"prueba de roles del NOC ({len(inf.fallas)} fallas, A4 {len(inf.a4)}, web)",
+            ctx,
+            ruta.name,
+        )
+        t.etiqueta = "falla" if inf.error or inf.fallas or not inf.limpio else "verificada"
+        return {
+            "filas": inf.filas,
+            "a4": inf.a4,
+            "observaciones": inf.observaciones,
+            "creadas": inf.creadas,
+            "eliminadas": inf.eliminadas,
+            "informe": ruta.name,
+            "error": inf.error,
+        }
+
+    return Plan(
+        "roles",
+        f"Prueba de roles del NOC de {entorno}",
+        Riesgo.COMPARTIDO,
+        entorno,
+        resumen,
+        "Las cuentas de prueba se eliminan al terminar; A4 revierte cada drift al final.",
         ejecutar_plan,
     )

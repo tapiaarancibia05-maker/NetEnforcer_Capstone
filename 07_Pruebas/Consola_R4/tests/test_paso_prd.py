@@ -62,13 +62,19 @@ def test_solo_los_scripts_que_usan_la_sot_la_leen() -> None:
 
 
 @pytest.mark.skipif(not shutil.which("bash"), reason="sin bash")
-def test_lectura_de_la_sot_falla_sin_carpeta(tmp_path: Path) -> None:
-    """Sin systemctl ni la SoT por defecto, el encabezado se detiene (FALTA=) sin tocar nada."""
+def test_lectura_de_la_sot_falla_sin_carpeta() -> None:
+    """Sin systemctl ni la SoT por defecto, el encabezado se detiene (FALTA=) sin tocar nada.
+
+    Ruta de estilo Linux y sin exigir el código exacto: en Windows, `bash` puede ser Git Bash o el
+    de WSL (este último no entiende rutas C:\\ y devuelve 1 en vez de 3).
+    """
     script = "set -eu\n" + linea_base._SOT_EC2.replace(
-        linea_base.SOT_FRR_POR_DEFECTO, str(tmp_path / "no-existe" / "frr")
+        linea_base.SOT_FRR_POR_DEFECTO, "/no-existe-ne-r4/sot/frr"
     )
+    script += 'echo "NO DEBIO LLEGAR AQUI"\n'
     r = subprocess.run(["bash"], input=script.encode("utf-8"), capture_output=True)
-    assert r.returncode == 3 and b"FALTA=" in r.stdout
+    assert r.returncode != 0 and b"FALTA=/no-existe-ne-r4/sot/fw" in r.stdout
+    assert b"NO DEBIO LLEGAR" not in r.stdout
 
 
 def test_carga_en_prd_pide_la_palabra_prd() -> None:
@@ -192,3 +198,11 @@ def test_sg_443_con_login_e_ike_t7_no_son_falla_y_otro_puerto_si() -> None:
     reglas.append({"IpProtocol": "tcp", "FromPort": 8080, "ToPort": 8080, "IpRanges": todo})
     fila = _evaluar("sg_sin_0000", ["sg"], {"x": 1}, {"sg_reglas": reglas})
     assert fila["cumple"] is False and "tcp 8080-8080" in fila["evidencia"]
+
+
+def test_el_entorno_del_cambio_no_se_pierde_al_marcarlo() -> None:
+    cid = historial.registrar_cambio(
+        "lab", "Línea base", "/root/rollback-lb-fw-9.sh", "PRD", entorno="PRD"
+    )
+    historial.marcar(cid, "fallido", "33/36 controles cumplen")  # pisa `detalle`
+    assert historial.buscar(cid)["entorno"] == "PRD"

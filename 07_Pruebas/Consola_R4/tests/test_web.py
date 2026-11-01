@@ -317,8 +317,8 @@ def test_drift_en_prd_pide_escribir_prd(monkeypatch):
 
 def test_drift_noc_rechaza_lo_que_el_rollback_no_restaura(monkeypatch):
     sesion = _sesion_drift(monkeypatch, "QA")
-    with pytest.raises(GuardaError, match="QA-MRK-01"):
-        acciones.plan_drift(sesion, ["QA-FW-01", "QA-MRK-01"], True, False, noc=True)
+    with pytest.raises(GuardaError, match="QA-MRK-05"):
+        acciones.plan_drift(sesion, ["QA-FW-01", "QA-MRK-05"], True, False, noc=True)
     plan = acciones.plan_drift(sesion, ["QA-FW-01"], True, False, noc=True)
     assert any("Dejar para el NOC" in x for x in plan.resumen)
 
@@ -368,7 +368,7 @@ def test_preparar_grabacion_limpio_activa_el_modo_demo(monkeypatch):
 
 def test_catalogo_marca_lo_que_resuelve_el_noc():
     filas = {f["id"]: f for f in acciones.catalogo_drift()}
-    assert filas["QA-FW-01"]["noc"] and not filas["QA-MRK-01"]["noc"]
+    assert filas["QA-FW-01"]["noc"] and filas["QA-MRK-01"]["noc"] and not filas["QA-MRK-05"]["noc"]
 
 
 # ------------------------------------------------------------------ página

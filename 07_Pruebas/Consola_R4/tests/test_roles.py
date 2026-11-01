@@ -9,6 +9,7 @@ import pytest
 
 from consola_r4 import roles
 
+SECRETO_ADMIN = "JBSWY3DPEHPK3PXP"  # pragma: allowlist secret (base32 de ejemplo, no es real)
 PERMISOS = {  # dashboard/auth/routes.py
     "lector": {"ver"},
     "auditor": {"ver", "revisar", "exportar"},
@@ -33,7 +34,7 @@ class NocFalso:
 
     def __init__(self, sot_pide_mfa: bool = False, falla_al_crear: str = "") -> None:
         self.usuarios: dict[str, dict[str, Any]] = {
-            "giovanni": {"rol": "admin", "clave": "k", "secreto": "JBSWY3DPEHPK3PXP", "temp": False}
+            "giovanni": {"rol": "admin", "clave": "k", "secreto": SECRETO_ADMIN, "temp": False}
         }
         self.sot_pide_mfa = sot_pide_mfa
         self.falla_al_crear = falla_al_crear
@@ -91,7 +92,7 @@ class SesionFalsa:
             if cuerpo["username"] == "x" or cuerpo["username"] == srv.falla_al_crear:
                 return Resp(400)
             srv.usuarios[cuerpo["username"]] = {"rol": cuerpo["role"], "clave": "tmp", "temp": True}
-            return Resp(201, {"tempPassword": "tmp"})
+            return Resp(201, {"tempPassword": "tmp"})  # pragma: allowlist secret
         if ruta == "/api/auth/mfa-switch":
             return Resp(400) if "usuarios" in permisos else Resp(403)
         if ruta.endswith("/rollback"):
@@ -171,4 +172,67 @@ def test_informe_sin_claves(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     inf = _prueba(NocFalso())
     texto = roles.guardar(inf, "QA").read_text(encoding="utf-8")
     assert "| lector | Rollback | denegado (403) | 403 | ✅ |" in texto
-    assert "JBSWY3DP" not in texto and "tmp" not in texto
+    assert SECRETO_ADMIN not in texto and "tmp" not in texto
+
+
+# --- Consola web (pestaña 10) ------------------------------------------------------------
+
+
+def _sesion_web(monkeypatch: pytest.MonkeyPatch, entorno: str = "QA") -> Any:
+    from web import acciones
+
+    config = {
+        "perfil_aws": "r4-giovanni",
+        "region": "us-east-1",
+        "ec2": {"QA": {"nombre": "sandbox", "id": "i-qa"}, "PRD": {"nombre": "lab", "id": "i-p"}},
+        "meraki": {"org_id": "1", "red_id": "L_1"},
+    }
+    sesion = acciones.Sesion(config)
+    sesion.entorno = entorno
+    monkeypatch.setattr(sesion, "requiere_aws", lambda: None)
+    monkeypatch.setattr(acciones.preauditoria, "estado_ec2", lambda ctx: "running")
+    return sesion
+
+
+def test_plan_web_no_devuelve_la_clave_ni_el_codigo(monkeypatch: pytest.MonkeyPatch) -> None:
+    from web import acciones
+
+    plan = acciones.plan_roles(
+        _sesion_web(monkeypatch), "giovanni", "S3cr3t0!", "123456", True, False
+    )
+    vista = str(plan.vista())
+    assert "S3cr3t0!" not in vista and "123456" not in vista
+    assert plan.palabra == "CONFIRMO" and any("A4" in x for x in plan.resumen)
+    plan_prd = acciones.plan_roles(
+        _sesion_web(monkeypatch, "PRD"), "giovanni", "k", "123456", False, True
+    )
+    assert plan_prd.palabra == "PRD"
+
+
+def test_plan_web_exige_datos_completos(monkeypatch: pytest.MonkeyPatch) -> None:
+    from consola_r4.nucleo import GuardaError
+    from web import acciones
+
+    with pytest.raises(GuardaError, match="6 dígitos"):
+        acciones.plan_roles(_sesion_web(monkeypatch), "giovanni", "k", "12ab", False, False)
+
+
+def test_plan_web_corre_y_usa_los_secretos_una_sola_vez(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from web import acciones
+    from web.tareas import Tarea
+
+    srv = NocFalso()
+    otp = roles.totp(srv.usuarios["giovanni"]["secreto"])
+    monkeypatch.setattr(roles, "ip_publica", lambda ctx: "203.0.113.10")
+    monkeypatch.setattr(roles, "SALIDA", tmp_path)
+    real = roles.prueba
+    monkeypatch.setattr(roles, "prueba", lambda *a, **k: real(*a, **{**k, "http": srv.sesion}))
+    plan = acciones.plan_roles(_sesion_web(monkeypatch), "giovanni", "k", otp, False, False)
+    t = Tarea("roles", plan.titulo)
+    r = plan.ejecutar(t)
+    assert t.etiqueta == "verificada" and not r["error"] and len(r["filas"]) == 24
+    assert r["creadas"] == r["eliminadas"] and "203.0.113.10" not in str(r)
+    with pytest.raises(KeyError):  # la clave y el código ya no existen en el plan
+        plan.ejecutar(Tarea("roles", plan.titulo))

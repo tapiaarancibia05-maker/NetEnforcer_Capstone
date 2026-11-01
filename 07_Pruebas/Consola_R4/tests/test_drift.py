@@ -251,8 +251,10 @@ def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo, tmp_path: 
 def test_puede_noc_segun_lo_que_restaura_el_rollback(catalogo) -> None:
     assert drift.puede_noc(_por_id(catalogo, "QA-FW-01"))
     assert drift.puede_noc(_por_id(catalogo, "QA-MRK-02"))  # puerto de switch
-    assert not drift.puede_noc(_por_id(catalogo, "QA-MRK-01"))  # firewall L3 de Meraki
-    assert not any(drift.puede_noc(e) for e in catalogo if e["tipo"] == "l2")
+    assert drift.puede_noc(_por_id(catalogo, "QA-MRK-01"))  # firewall L3 de Meraki (PR #90)
+    l2 = [e for e in catalogo if e["tipo"] == "l2" and e["esperado"] == "drift"]
+    assert l2 and all(drift.puede_noc(e) for e in l2)  # PR #99
+    assert not drift.puede_noc(_por_id(catalogo, "QA-MRK-05"))  # AP apagado: no es Rollback
 
 
 def test_script_esperar_noc_espera_sync_de_verdad() -> None:

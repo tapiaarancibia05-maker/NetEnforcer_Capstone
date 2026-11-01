@@ -11,7 +11,7 @@ const PESTANAS = [
   ['inicio', '1', 'Inicio'], ['ec2', '2', 'EC2'], ['meraki', '3', 'Meraki'],
   ['preauditoria', '4', 'Pre-auditoría'], ['linea_base', '5', 'Línea base'],
   ['drift', '6', 'Drift'], ['auditoria', '7', 'Auditoría'], ['git', '8', 'Git'],
-  ['cierre', '9', 'Cierre'], ['resumen', 'Σ', 'Resumen'],
+  ['cierre', '9', 'Cierre'], ['roles', '10', 'Roles NOC'], ['resumen', 'Σ', 'Resumen'],
 ];
 
 // ------------------------------------------------------------------ utilidades
@@ -294,14 +294,14 @@ const VISTAS = {
       <div class="fila-botones"><button class="btn primario" data-accion="lb-meraki">▶ Ver brechas</button>
       <button class="btn peligro oculto" id="lb-revertir" data-accion="lb-meraki-revertir">↶ Revertir la última carga</button></div></div>
       <div class="resultado" id="lb-meraki-res"></div>${LIMPIAR}<div class="tareas" id="lb-meraki-tareas"></div></div>
-      <div class="panel"><div class="panel-cab"><div><div class="panel-titulo"><span class="punto"></span>5 · Línea base del lab (QA)</div>
-      <p class="sub">Mide, corrige en QA reaplicando la SoT (con reversión en la EC2) y genera el paquete para PRD.</p></div>
+      <div class="panel"><div class="panel-cab"><div><div class="panel-titulo"><span class="punto"></span>5 · Línea base del lab (QA o PRD)</div>
+      <p class="sub">Mide, corrige en el lab del entorno elegido reaplicando la SoT (con reversión en la EC2) y genera el paquete para PRD. En PRD pide escribir «PRD».</p></div>
       <div class="fila-botones"><label class="casilla"><input type="checkbox" id="lb-lab-ec2" checked> Con el lab</label>
       <button class="btn primario" data-accion="lb-lab-medir">▶ Medir</button>
       <button class="btn" data-accion="lb-paquete">Paquete para PRD</button></div></div>
       <div class="resultado" id="lb-lab-res"></div>${LIMPIAR}<div class="tareas" id="lb-lab-tareas"></div></div>
       <div class="panel"><div class="panel-cab"><div><div class="panel-titulo"><span class="punto"></span>Historial de cambios (guardado en disco)</div>
-      <p class="sub">Cada carga en Meraki o en el lab de QA, con su estado y su reversión. Sobrevive a reiniciar la consola.</p></div>
+      <p class="sub">Cada carga en Meraki o en el lab (QA o PRD), con su estado y su reversión. Sobrevive a reiniciar la consola.</p></div>
       <div class="fila-botones"><button class="btn" data-accion="historial-refrescar">↻ Actualizar</button></div></div>
       <div class="resultado" id="historial-res"></div><div class="tareas" id="historial-tareas"></div></div>`;
     },
@@ -355,6 +355,21 @@ const VISTAS = {
          <p class="sub">🎬 Video: <button class="btn chico primario" data-accion="preparar-grabacion">Preparar grabación</button> revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido.</p>`);
     },
     alMostrar(v) { if (!E.catalogo.length) cargarCatalogo(); cargarPendientes(); },
+  },
+  roles: {
+    montar(v) {
+      v.innerHTML = esqueleto('roles', '10 · Prueba de roles del NOC (DSH-01) y Rollback como operador (A4)',
+        `<button class="btn primario" data-accion="roles">▶ Preparar prueba</button>`,
+        `<p class="sub">Con tu cuenta de administrador se crean gio.lector, gio.auditor y gio.operador, se prueba qué puede hacer cada rol y se eliminan al terminar. La clave y el código MFA se usan una sola vez y no se guardan.</p>
+         <div class="fila-botones">
+           <label class="casilla">Usuario <input type="text" id="roles-usuario" value="giovanni" autocomplete="off" spellcheck="false"></label>
+           <label class="casilla">Clave <input type="password" id="roles-clave" autocomplete="off"></label>
+           <label class="casilla">Código MFA <input type="text" id="roles-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" size="7"></label>
+           <label class="casilla" title="Cambia el lab (acc2) y el MX (regla L7) unos minutos; avisa por WhatsApp antes"><input type="checkbox" id="roles-a4"> Incluir A4 (L2 y L7)</label>
+           <label class="casilla" title="En QA el certificado es autofirmado"><input type="checkbox" id="roles-tls"> Certificado de una CA real</label>
+         </div>
+         <p class="sub">El código MFA vence en alrededor de un minuto: escríbelo al final y confirma enseguida.</p>`);
+    },
   },
   resumen: {
     montar(v) {
@@ -479,6 +494,7 @@ const ACCIONES = {
     if (!grupos.length) return aviso('Elige al menos una corrección.', 'falla');
     const t = await conPlan('lb_lab', { grupos }, $('#lb-lab-tareas'));
     if (t && t.resultado) aviso(`Paquete PRD: ${t.resultado.paquete}`);
+    cargarHistorial();  // la carga agrega su reversión al historial
   },
   async 'lb-paquete'() {
     const t = await lectura('lb_paquete', {}, $('#lb-lab-tareas'));
@@ -600,6 +616,23 @@ const ACCIONES = {
   'ciclo-estado'() { return lectura('ciclo_estado', {}, tareasDe('drift')); },
   'preparar-grabacion'() { return conPlan('preparar_grabacion', { minutos: Number($('#ciclo-minutos').value) }, tareasDe('drift')); },
 
+  // 10 · roles del NOC
+  async roles() {
+    const campos = ['#roles-clave', '#roles-otp'].map(s => $(s));
+    const datos = {
+      usuario: $('#roles-usuario').value.trim(), clave: campos[0].value, otp: campos[1].value.trim(),
+      a4: $('#roles-a4').checked, verificar_tls: $('#roles-tls').checked,
+    };
+    campos.forEach(c => { c.value = ''; });  // no quedan en la página
+    marcar('roles', 'corriendo');
+    const t = await conPlan('roles', datos, tareasDe('roles'));
+    if (!t || !t.resultado) return marcar('roles', 'pendiente');
+    E.resultados.roles = { ...t.resultado, hora: t.fin };
+    pintarRoles(t.resultado);
+    const r = t.resultado;
+    marcar('roles', r.error || (r.filas || []).some(f => !f.ok) || (r.creadas || []).length !== (r.eliminadas || []).length ? 'falla' : 'ok');
+  },
+
   // resumen
   exportar() { descargar(`resumen_consola_r4_${marcaLocal()}.md`, taparIp(resumenMd())); },
 
@@ -609,7 +642,7 @@ const ACCIONES = {
     let palabra = '';
     if (destino === 'PRD') {
       palabra = await abrirModal({ titulo: 'Cambiar a PRD', riesgo: '🔴 producción', entorno: 'PRD', palabra: 'PRD',
-        resumen: ['Las opciones pasan a apuntar al lab canónico (netenforcer-lab).', 'La consola no enciende ni apaga PRD; el drift en PRD pide escribir «PRD» (solo con acuerdo del equipo).'],
+        resumen: ['Las opciones pasan a apuntar al lab canónico (netenforcer-lab).', 'La consola no enciende ni apaga PRD; la línea base, su reversión y el drift en PRD piden escribir «PRD» (fase D del paso QA→PRD).'],
         reversion: 'Volver a QA con el mismo botón.' });
       if (palabra === null) return;
     }
@@ -630,6 +663,22 @@ const ACCIONES = {
 };
 
 // ------------------------------------------------------------------ pintores
+
+function pintarRoles(r) {
+  const filas = (r.filas || []).map(f => `<tr><td>${esc(f.rol)}</td><td>${esc(f.accion)}</td><td>${esc(f.esperado)}</td>
+    <td class="mono">${esc(f.codigo)}</td><td>${led(f.ok ? 'ok' : 'falla')}</td></tr>`);
+  const a4 = (r.a4 || []).map(a => `<li>${led(a.ok ? 'ok' : 'falla')} ${esc(a.escenario || '')} ${esc(a.equipo)}: ${siglas(a.detalle)}</li>`).join('');
+  const obs = (r.observaciones || []).map(o => `<li>${siglas(o)}</li>`).join('');
+  const limpio = (r.creadas || []).length === (r.eliminadas || []).length;
+  res('roles').innerHTML = `<div class="rejilla">${tarjeta(`${(r.filas || []).filter(f => f.ok).length}/${(r.filas || []).length}`, 'como se esperaba')}
+    ${tarjeta(`${(r.eliminadas || []).length}/${(r.creadas || []).length}`, 'cuentas de prueba eliminadas')}</div>
+    ${r.error ? `<p class="error">${esc(r.error)}</p>` : ''}
+    ${tabla(['Rol', 'Acción', 'Esperado', 'HTTP', ''], filas)}
+    ${a4 ? `<h3>A4: Rollback como operador</h3><ul>${a4}</ul>` : ''}
+    ${obs ? `<div class="estudio"><b>Observaciones:</b><ul>${obs}</ul></div>` : ''}
+    ${limpio ? '' : '<p class="error">Quedaron cuentas de prueba: revísalas en el NOC.</p>'}
+    ${r.informe ? `<p class="sub">Informe: ${enlaceArchivo('auditoria', r.informe, r.informe)}</p>` : ''}`;
+}
 
 function pintarInicio(d) {
   const g = d.git;
@@ -743,10 +792,10 @@ function pintarLbMeraki(r) {
 function pintarLbLab(r) {
   $('#lb-lab-res').innerHTML = `<div class="rejilla">${tarjeta(r.totales, r.parcial ? 'medición parcial (sin el lab)' : 'medición')}</div>
     ${tabla(['ID', 'Control', 'Equipos que fallan', 'Corrección', 'Responsable en PRD'], r.items.map(i => `<tr><td class="mono">${esc(i.id)}</td><td>${siglas(i.control)}</td>
-      <td>${esc(i.equipos.join(', '))}</td><td>${i.automatica ? ins('automática en QA', 'ok') : ins('manual', 'aviso')} ${siglas(i.como)}</td><td>${esc(i.responsable)}</td></tr>`))}
-    ${r.aplicable ? `<p class="sub">Elige qué corregir en QA (cada carga deja su reversión en la EC2):</p>
+      <td>${esc(i.equipos.join(', '))}</td><td>${i.automatica ? ins(`automática en ${E.sesion.entorno}`, 'ok') : ins('manual', 'aviso')} ${siglas(i.como)}</td><td>${esc(i.responsable)}</td></tr>`))}
+    ${r.aplicable ? `<p class="sub">Elige qué corregir en ${esc(E.sesion.entorno)} (cada carga deja su reversión en la EC2):</p>
       <div class="fila-botones">${Object.entries(r.grupos).map(([g, titulo]) => `<label class="casilla"><input type="checkbox" class="lb-grupo" value="${esc(g)}" checked> ${siglas(titulo)}</label>`).join('')}
-      <button class="btn peligro" data-accion="lb-lab-aplicar">Cargar en QA las elegidas</button></div>`
+      <button class="btn peligro" data-accion="lb-lab-aplicar">Cargar en ${esc(E.sesion.entorno)} las elegidas</button></div>`
     : '<div class="fila-botones"><span class="sub">No hay correcciones automáticas aplicables (o falta el lab, o es PRD).</span></div>'}`;
 }
 
@@ -758,7 +807,7 @@ async function cargarHistorial() {
     E.historial = h;
     const claseEstado = { aplicado: 'ok', revertido: 'pendiente' };
     caja.innerHTML = tabla(['Fecha', 'Dónde', 'Cambio', 'Respaldo / reversión', 'Estado', ''], h.cambios.map(c => `<tr>
-      <td class="mono">${esc(c.fecha)}</td><td>${c.tipo === 'meraki' ? 'Meraki (sitio real)' : 'Lab de QA'}</td>
+      <td class="mono">${esc(c.fecha)}</td><td>${c.tipo === 'meraki' ? 'Meraki (sitio real)' : `Lab de ${esc(c.entorno || (['QA', 'PRD'].includes(c.detalle) ? c.detalle : 'QA'))}`}</td>
       <td>${siglas(c.titulo)}${c.detalle ? `<div class="sub">${siglas(c.detalle)}</div>` : ''}</td><td class="mono">${esc(c.ref)}</td>
       <td>${led(claseEstado[c.estado] || 'aviso')} ${esc(c.estado)}</td>
       <td>${c.revertible ? `<button class="btn chico peligro" data-accion="revertir-cambio" data-id="${esc(c.id)}">Revertir</button>`
@@ -888,6 +937,7 @@ function pintarResumen() {
     ['6 Drift', (E.driftCorridas || []).length && E.driftCorridas.map(c => `${c.hora}: detectados ${c.metricas.detectados} · falsos positivos ${c.metricas.falsos_positivos} · detección ${c.metricas.deteccion_prom_s ?? '—'} s`).join(' | '), R.drift && R.drift.hora],
     ['7 Auditoría', R.auditoria && `${R.auditoria.filas.filter(f => f.estado === 'falla').length} fallas · ${R.auditoria.filas.filter(f => f.estado === 'riesgo_aceptado').length} riesgos aceptados (${R.auditoria.carpeta})`, R.auditoria && R.auditoria.hora],
     ['8 Revisiones CI', R.revisiones && Object.entries(R.revisiones).filter(([k]) => k !== 'hora').map(([k, v]) => `${k} ${v.ok ? 'OK' : 'FALLA'}`).join(' · '), R.revisiones && R.revisiones.hora],
+    ['10 Roles del NOC', R.roles && `${R.roles.filas.filter(f => f.ok).length}/${R.roles.filas.length} como se esperaba · A4 ${R.roles.a4.filter(a => a.ok).length}/${R.roles.a4.length} · cuentas eliminadas ${R.roles.eliminadas.length}/${R.roles.creadas.length}`, R.roles && R.roles.hora],
   ];
   E.filasResumen = filas;
   $('#resumen-res').innerHTML = tabla(['Opción', 'Resultado', 'Hora'], filas.map(([o, t, h]) => `<tr><td>${esc(o)}</td><td>${t ? siglas(t) : '<span class="vacio">sin correr</span>'}</td><td class="mono">${esc(h || '')}</td></tr>`));

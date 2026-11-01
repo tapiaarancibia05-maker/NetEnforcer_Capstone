@@ -27,7 +27,8 @@ from typing import Any
 
 import requests
 
-from consola_r4.nucleo import RAIZ
+from consola_r4 import drift
+from consola_r4.nucleo import RAIZ, Contexto, ejecutar
 
 PREFIJO = "gio."
 ROLES_PRUEBA = ("lector", "auditor", "operador")
@@ -35,6 +36,8 @@ SONDA_ID = "__auditoria_r4__"
 SONDA = {"confirm": "no-coincide", "operator": "", "reason": ""}
 CABECERA = {"X-Requested-With": "NetEnforcer"}  # la API la exige en toda escritura (CSRF)
 SALIDA = RAIZ / "Local_NoGit" / "auditoria_resultados"
+A4_ESCENARIOS = ("QA-L2-01", "QA-MRK-03")  # Rollback L2 y L7 desde el NOC como operador
+Ssm = Callable[[str, int], tuple[str, str, str]]
 
 # (acción, método, ruta, cuerpo, roles que la tienen permitida). Lo permitido debe responder
 # distinto de 401/403 (la validación lo frena sin cambiar nada); lo denegado, 403.
@@ -266,6 +269,61 @@ def prueba(
             )
         adm.pedir("POST", "/api/auth/logout")
     return inf
+
+
+def ip_publica(ctx: Contexto) -> str:
+    """IP pública de la EC2 del entorno (el NOC se publica por HTTPS en ella); "" si no tiene."""
+    cfg = ctx.config
+    _, out = ejecutar(
+        [
+            "aws", "ec2", "describe-instances", "--instance-ids", ctx.ec2["id"],
+            "--query", "Reservations[0].Instances[0].PublicIpAddress", "--output", "text",
+            "--profile", cfg["perfil_aws"], "--region", cfg["region"],
+        ],
+        timeout=60,
+    )  # fmt: skip
+    return out.strip() if out.strip() not in ("", "None") else ""
+
+
+def correr_a4(
+    sesiones: dict[str, Noc],
+    ssm: Ssm,
+    cliente: Any,
+    red: str,
+    aviso: Callable[[str], None] = lambda texto: None,
+) -> list[dict[str, Any]]:
+    """A4: inyecta el drift L2 y el L7 del catálogo; cuando el NOC lo muestra, el operador de
+    prueba aplica el Rollback por la API (como el botón). Al final la consola revierte igual."""
+    catalogo = {e["id"]: e for e in drift.cargar()}
+    salida: list[dict[str, Any]] = []
+    for eid in A4_ESCENARIOS:
+        e = catalogo[eid]
+
+        def pausa(r: drift.Resultado, e: dict[str, Any] = e) -> None:
+            if r.obtenido == "drift":
+                res = rollback_como(
+                    sesiones["operador"], e["equipo"], f"Prueba A4 de R4 ({e['id']}) como operador"
+                )
+                salida.append({**res, "escenario": e["id"]})
+            else:
+                salida.append(
+                    {"escenario": e["id"], "equipo": e["equipo"], "ok": False,
+                     "detalle": f"el NOC no mostró drift ({r.obtenido or '—'})"}
+                )  # fmt: skip
+
+        aviso(f"{eid} {e['equipo']}: {e['titulo']}")
+        if e["tipo"] == "meraki":
+            if cliente is None:
+                salida.append(
+                    {"escenario": eid, "equipo": e["equipo"], "ok": False,
+                     "detalle": "sin MERAKI_API_KEY"}
+                )  # fmt: skip
+                continue
+            r = drift.correr_meraki(e, cliente, red, ssm, pausa)
+        else:
+            r = drift.correr_lab(e, ssm, pausa)
+        aviso(f"{eid}: {r.veredicto} · restaurado: {'sí' if r.restaurado else 'NO'}")
+    return salida
 
 
 def guardar(inf: Informe, entorno: str, ahora: datetime | None = None) -> Path:

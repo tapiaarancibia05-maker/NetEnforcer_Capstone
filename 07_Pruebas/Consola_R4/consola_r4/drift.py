@@ -42,10 +42,11 @@ API_NOC = "http://127.0.0.1:8000/api/devices"
 # Configuración de la API en la EC2 (EnvironmentFile de netenforcer-api y la del código).
 ENV_API = ("/opt/netenforcer/app/.env", "/opt/netenforcer/app/03_Codigo_Fuente/.env")
 TIPOS = ("frr", "iptables", "l2", "meraki")
-# Lo que restaura hoy el botón Rollback del NOC (remediacion/rollback.py): FRR, iptables y
-# puertos de switch Meraki. El resto (L2, Meraki L3/L7/VLAN) lo pidió R4 a R2 (Mensaje 25).
-TIPOS_NOC = ("frr", "iptables")
-MUTACIONES_NOC = ("puerto_habilitar",)
+# Lo que restaura hoy el botón Rollback del NOC (remediacion/rollback.py): FRR, iptables, L2 del
+# lab (PR #99) y en Meraki puertos de switch, firewall L3 y L7 y nombres de VLAN (PR #90; A3 y A4
+# validados en QA el 01/11). Un AP apagado (offline) no se restaura con Rollback.
+TIPOS_NOC = ("frr", "iptables", "l2")
+MUTACIONES_NOC = ("puerto_habilitar", "l3_permitir_todo", "l7_quitar_primera", "vlan_renombrar")
 LIMITE_NOC_S = 900
 
 Ssm = Callable[[str, int], tuple[str, str, str]]  # (script, intentos) → (estado, salida, errores)

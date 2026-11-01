@@ -79,9 +79,17 @@ def tareas_recientes(n: int = 30) -> list[dict[str, Any]]:
 
 
 def registrar_cambio(
-    tipo: str, titulo: str, ref: str, detalle: str = "", estado: str = "aplicado"
+    tipo: str,
+    titulo: str,
+    ref: str,
+    detalle: str = "",
+    estado: str = "aplicado",
+    entorno: str = "",
 ) -> str:
-    """Anota un cambio aplicado; `ref` es la carpeta de respaldo (Meraki) o el script (lab)."""
+    """Anota un cambio aplicado; `ref` es la carpeta de respaldo (Meraki) o el script (lab).
+
+    `entorno` (QA o PRD) queda en su propio campo: `detalle` se reemplaza al revertir.
+    """
     cid = f"{tipo}-{datetime.now():%Y%m%d%H%M%S}-{len(_leer(CAMBIOS)) + 1}"
     _agregar(
         CAMBIOS,
@@ -93,6 +101,7 @@ def registrar_cambio(
             "ref": ref,
             "estado": estado,
             "detalle": detalle,
+            **({"entorno": entorno} if entorno else {}),
         },
     )
     return cid
