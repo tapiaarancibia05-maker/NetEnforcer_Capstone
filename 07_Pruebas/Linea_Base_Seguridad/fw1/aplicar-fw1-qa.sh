@@ -7,8 +7,9 @@
 #   bash aplicar-fw1-qa.sh estado     # muestra reglas y sysctl actuales
 #
 # Solo corre en la sandbox (QA): en el lab (PRD) se niega, salvo NE_PERMITIR_PRD=1.
-# El cambio no sobrevive a un redeploy de Containerlab: para dejarlo fijo hay que
-# actualizar lab.clab.yml y la SoT (04_Source_of_Truth/fw1/fw1.rules) con acuerdo del equipo.
+# Persistencia: en cada arranque, deploy-lab-merged-ec2.sh reaplica la política de fw1 desde
+# la SoT de la topología (${SOT_FW}/fw1.rules, en QA propuesta_ha/fw/fw1.rules, que incluye
+# esta línea base). Este script queda para aplicar o revertir a mano; ver PERSISTENCIA.md.
 
 set -euo pipefail
 

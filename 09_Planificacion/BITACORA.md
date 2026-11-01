@@ -3492,6 +3492,34 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** no perder avance de la sesión ni filtrar scripts temporales a GitHub.
 - **Archivos:** `.gitignore`; bitácora. Sin secretos en el respaldo.
 
+### 2026-10-31 — R4: informe de métricas y persistencia de fw1
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) `07_Pruebas/Metricas/INFORME_METRICAS.md`: indicadores con meta (detección,
+  precisión, falsos positivos, exactitud del diff, restauración, conmutación por falla y
+  cobertura), resultados de QA con su fuente, evolución del 22/10 al 30/10, MTTR (tiempo medio
+  de reparación) estimado, lecciones y tabla pendiente para PRD. (2) fw1: se verifica que la
+  línea base ya persiste en cada arranque (el despliegue reaplica `propuesta_ha/fw/fw1.rules`,
+  que la contiene completa); `PERSISTENCIA.md` documenta el mecanismo, la evidencia del 29/10,
+  el riesgo para PRD si falta la SoT de firewalls y la lista para el paso del 05–08/11; se
+  corrige el encabezado de `aplicar-fw1-qa.sh`.
+- **Por qué:** entregables de R4 que no dependen del paso a PRD.
+- **Archivos:** `07_Pruebas/Metricas/INFORME_METRICAS.md`,
+  `07_Pruebas/Linea_Base_Seguridad/fw1/{PERSISTENCIA.md,aplicar-fw1-qa.sh}`.
+
+### 2026-11-01 — R4 responde a Cristian (Mensaje 33): checklist QA→PRD
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Giovanni responde los Mensajes 33 a 36 y 41 de Cristian. A2 acordado: Cristian hace el
+  promote de `qa/sot` a `main` por PR antes del 08/11, y en el dashboard la SoT (Source of Truth,
+  fuente de verdad) la actualiza solo el administrador con doble MFA (autenticación
+  multifactor). T7 no se aplica: la IP WAN (red externa) del MX es dinámica (riesgo aceptado).
+  Los SG (Security Group, grupo de seguridad) no son compartidos: el túnel IPsec y el SG del lab
+  son de Constanza. Paso a PRD lo antes posible, con QA apagada tras el paso. Comentarios al
+  checklist: B1 sin perfil `cursor`, `fw1.rules` en PRD, B4 y contacto sin R4 en el SG, firewall
+  de host (EC2-09) en PRD, A6 a cargo de Cristian, fechas por fase hacia el 08/11 y el 18/11, A4
+  abierto (L2, L7 y roles), criterio de aborto, etiqueta de `main` y criterios de video. Fase D coordinada por R4. Mensajes 33 a 36 y 41 marcados `leído`.
+- **Por qué:** cerrar las preguntas abiertas del paso QA→PRD (05–08/11) sin bloquear al equipo.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
