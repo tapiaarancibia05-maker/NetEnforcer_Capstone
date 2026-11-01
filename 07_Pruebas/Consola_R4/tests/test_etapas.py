@@ -247,7 +247,7 @@ def test_anotar_reemplaza_estado_ec2(tmp_path: Path) -> None:
 
 def test_menu_opcion_8_visible_y_bloqueada() -> None:
     op = {o.clave: o for o in r4.MENU}
-    assert [o.clave for o in r4.MENU] == [str(n) for n in range(1, 10)]
+    assert [o.clave for o in r4.MENU] == [str(n) for n in range(1, 11)]  # 10: roles del NOC
     assert op["8"].accion is None and "bloqueada" in op["8"].bloqueo
     assert all(op[k].accion is not None for k in ("1", "2", "3", "4", "5", "6", "7", "9"))
     assert "drift" in op["6"].titulo.lower() and "Cierre" in op["9"].titulo

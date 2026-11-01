@@ -3544,6 +3544,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Cristian_R2,Giovanni_R4}.md`,
   `BITACORA.md`.
 
+### 2026-11-01 — R4: consola para el paso QA→PRD, pre-auditoría v0.5 y prueba de roles del NOC
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) La consola R4 carga la línea base, revierte y hace drift también en PRD, siempre con
+  la palabra PRD (encender o apagar el lab sigue bloqueado); la SoT (Source of Truth, fuente de
+  verdad) de la topología se lee en cada EC2 desde `SOT_FRR` y no se aplica nada si falta.
+  (2) Hallazgo: en QA, `SOT_FRR` lo fija un override local del arranque que no estaba en el
+  repositorio; sin él, PRD desplegaría `sot/frr` y fw1 arrancaría sin la línea base. Se versiona
+  como `qa_ec2/netenforcer-lab-boot.service.d/sot-ha.conf`. (3) Pre-auditoría v0.5: 36 controles
+  para QA y PRD (nuevos R5, R7, R8, W1 y E1–E4); medición real en QA: 32/36. (4) Riesgos
+  aceptados acotados por evidencia: `Cursor` sin MFA (autenticación multifactor) hasta el 08/11 y
+  T7 (IKE en el SG, Security Group, del lab). (5) Opción 10: prueba de roles del NOC (Network
+  Operations Center, centro de operaciones de red) con cuentas temporales y A4 (Rollback como
+  operador). (6) `MARCO_NORMATIVO.md` v1.1.
+- **Por qué:** dejar la consola lista para la fase D en PRD y la auditoría completa.
+- **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Auditoria_Seguridad/`,
+  `07_Pruebas/Linea_Base_Seguridad/`, `BITACORA.md`.
+- **Notas:** fallan en QA R7/R8 (FRR-03/04), L1 (syslog con 3 orígenes) y E2 (auditd); la línea
+  base de Meraki v1.1 no tiene brechas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -3,8 +3,9 @@
 Reutiliza los módulos de `consola_r4` (los mismos de la terminal). Cada acción de lectura corre
 como tarea con pasos; cada acción que cambia algo se arma primero como `Plan` (solo lectura) y se
 ejecuta solo tras la confirmación escrita (ver `seguridad.py`). Las reglas del equipo se mantienen:
-nunca trabajar en main, QA primero, PRD sin encender, apagar ni inyectar desde la consola, Meraki
-con respaldo y reversión, y Git solo después de revisar los mensajes del equipo.
+nunca trabajar en main, PRD (el lab) no se enciende ni se apaga desde la consola, Meraki con
+respaldo y reversión, y Git solo después de revisar los mensajes del equipo. Desde el paso QA→PRD
+(01/11) la línea base, su reversión y el drift también corren en PRD, siempre con la palabra PRD.
 """
 
 from __future__ import annotations
@@ -921,17 +922,22 @@ def plan_revertir_cambio(sesion: Sesion, cid: str) -> Plan:
         )
     if cambio["tipo"] == "meraki":
         return _plan_revertir_meraki(sesion, cambio["ref"])
-    if sesion.ctx.es_prd:
-        raise GuardaError("PRD: la consola no revierte cambios del lab canónico.")
+    entorno = sesion.entorno
+    origen = cambio.get("detalle") or "QA"  # el lab anota su entorno en `detalle`
+    if origen != entorno:
+        raise GuardaError(
+            f"Ese cambio se hizo en {origen} y la sesión está en {entorno}: el script de reversión "
+            f"vive en la EC2 de {origen}. Cambia de entorno para revertirlo."
+        )
     script = cambio["ref"]
     if not historial.reversion_lab_valida(script):
         raise GuardaError("La reversión del lab no tiene el formato esperado.")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         sesion.requiere_aws()
-        t.paso("revertir", f"Ejecutar {script} en la EC2 de QA")
+        t.paso("revertir", f"Ejecutar {script} en la EC2 de {entorno}")
         estado, salida, errores = preauditoria.ssm_ejecutar(
-            sesion.ctx, f"bash {script}", comentario="R4 revertir linea base QA"
+            sesion.ctx, f"bash {script}", comentario=f"R4 revertir linea base {entorno}"
         )
         for linea in salida.splitlines():
             t.log(linea)
@@ -947,16 +953,21 @@ def plan_revertir_cambio(sesion: Sesion, cid: str) -> Plan:
             return {"ok": False}
         t.paso("verificar", "Medir de nuevo los controles del lab")
         filas = preauditoria.ejecutar_preauditoria(sesion.ctx, con_ec2=True)
-        sesion.medicion_lab = {"filas": filas, "con_ec2": True, "fecha": datetime.now().isoformat()}
+        sesion.medicion_lab = {
+            "filas": filas,
+            "con_ec2": True,
+            "fecha": datetime.now().isoformat(),
+            "entorno": entorno,
+        }
         totales = preauditoria.totales(filas)
         t.paso("verificar", "Medir de nuevo los controles del lab", "ok", totales)
         historial.marcar(cid, "revertido", totales)
         t.etiqueta = "revertida"
         borrador = historial.borrador_bitacora(
-            f"{cambio['titulo']}: revertida en QA",
-            f"Se ejecutó {script} en netenforcer-sandbox; medición posterior: {totales}.",
+            f"{cambio['titulo']}: revertida en {entorno}",
+            f"Se ejecutó {script} en {sesion.ctx.ec2['nombre']}; medición posterior: {totales}.",
             "Reversión pedida desde la consola R4.",
-            "EC2 de QA (fuera de Git)",
+            f"EC2 de {entorno} (fuera de Git)",
         )
         registrar(f"línea base del lab revertida ({script}, web)", sesion.ctx, "ok")
         return {"ok": True, "totales": totales, "borrador": borrador.name}
@@ -965,8 +976,11 @@ def plan_revertir_cambio(sesion: Sesion, cid: str) -> Plan:
         "revertir_cambio",
         f"Revertir: {cambio['titulo']}",
         Riesgo.COMPARTIDO,
-        sesion.entorno,
-        [f"bash {script} en la EC2 de QA", "Después se miden de nuevo los controles del lab."],
+        entorno,
+        [
+            f"bash {script} en la EC2 de {entorno}",
+            "Después se miden de nuevo los controles del lab.",
+        ],
         "Volver a cargar la línea base desde «Medir».",
         ejecutar_plan,
     )
@@ -999,30 +1013,42 @@ def tarea_lb_lab_medir(t: Tarea, sesion: Sesion, con_ec2: bool) -> dict[str, Any
     t.paso("medir", "Medir los controles del lab", "ok", preauditoria.totales(filas))
     items = linea_base.plan(filas)
     scripts = linea_base.scripts_para(items, sesion.config["meraki"]["red_id"]) if items else {}
-    sesion.medicion_lab = {"filas": filas, "con_ec2": con, "fecha": datetime.now().isoformat()}
+    sesion.medicion_lab = {
+        "filas": filas,
+        "con_ec2": con,
+        "fecha": datetime.now().isoformat(),
+        "entorno": sesion.entorno,
+    }
     preauditoria.guardar_completa(filas, sesion.entorno)
     return {
         "totales": preauditoria.totales(filas),
         "items": _items_vista(items),
         "grupos": {g: linea_base.TITULOS[g] for g in scripts},
-        "aplicable": bool(scripts) and con and not sesion.ctx.es_prd,
+        "aplicable": bool(scripts) and con,
         "parcial": not con,
     }
 
 
 def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
-    if sesion.ctx.es_prd:
-        raise GuardaError("PRD: la consola no aplica cambios en el lab; usa el paquete de cambio.")
+    entorno = sesion.entorno
     if not sesion.medicion_lab or not sesion.medicion_lab["con_ec2"]:
-        raise GuardaError("Primero mide el lab con la EC2 de QA encendida.")
+        raise GuardaError(f"Primero mide el lab con la EC2 de {entorno} encendida.")
+    if sesion.medicion_lab.get("entorno", "QA") != entorno:
+        raise GuardaError(
+            f"La última medición es de {sesion.medicion_lab.get('entorno', 'QA')}: mide de nuevo "
+            f"en {entorno} antes de cargar (el plan depende del lab medido)."
+        )
     items = linea_base.plan(sesion.medicion_lab["filas"])
     scripts = linea_base.scripts_para(items, sesion.config["meraki"]["red_id"])
     if grupos:  # solo las brechas que se eligieron en la página
         scripts = {g: s for g, s in scripts.items() if g in grupos}
     if not scripts:
         raise GuardaError("No hay correcciones automáticas pendientes (o no elegiste ninguna).")
-    resumen = [f"{linea_base.TITULOS[g]} en QA" for g in scripts]
-    resumen.append("Cada carga deja /root/rollback-lb-<grupo>-<fecha>.sh en la EC2 de QA.")
+    resumen = [f"{linea_base.TITULOS[g]} en {entorno}" for g in scripts]
+    resumen.append(
+        f"Cada carga deja /root/rollback-lb-<grupo>-<fecha>.sh en la EC2 de {entorno}. La SoT se "
+        "lee en la EC2 (SOT_FRR del arranque del lab); si no existe, no se aplica nada."
+    )
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         ctx = sesion.ctx
@@ -1030,7 +1056,7 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
         for grupo, script in scripts.items():
             t.paso(grupo, linea_base.TITULOS[grupo])
             estado, salida, errores = preauditoria.ssm_ejecutar(
-                ctx, script, comentario=f"R4 carga linea base QA ({grupo})"
+                ctx, script, comentario=f"R4 carga linea base {entorno} ({grupo})"
             )
             res = linea_base.leer_resultado(salida)
             for linea in salida.splitlines():
@@ -1049,7 +1075,7 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
                         "lab",
                         f"Línea base del lab: {linea_base.TITULOS[grupo]}",
                         res["REVERSION"],
-                        "QA",
+                        entorno,
                     )
             else:
                 falta = f" (falta {res['FALTA']})" if "FALTA" in res else ""
@@ -1065,6 +1091,7 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
                 "filas": filas,
                 "con_ec2": True,
                 "fecha": datetime.now().isoformat(),
+                "entorno": entorno,
             }
             t.paso(
                 "verificar", "Medir de nuevo después de la carga", "ok", preauditoria.totales(filas)
@@ -1086,27 +1113,28 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
         if aplicado:
             titulos = ", ".join(linea_base.TITULOS[g] for g in aplicado)
             resultado["borrador"] = historial.borrador_bitacora(
-                f"Línea base en QA: {titulos}",
-                f"Carga en netenforcer-sandbox: {titulos}. Medición posterior: "
+                f"Línea base en {entorno}: {titulos}",
+                f"Carga en {ctx.ec2['nombre']}: {titulos}. Medición posterior: "
                 f"{preauditoria.totales(filas)}. Reversión: "
                 + ", ".join(r.get("REVERSION", "—") for r in aplicado.values())
                 + ".",
-                "Cerrar brechas de la línea base de seguridad en QA antes de proponerlas a PRD.",
-                f"EC2 de QA; paquete Local_NoGit/R4/paquetes_prd/{ruta.name} (fuera de Git)",
+                f"Cerrar brechas de la línea base de seguridad en {entorno}.",
+                f"EC2 de {entorno}; paquete Local_NoGit/R4/paquetes_prd/{ruta.name} (fuera de Git)",
             ).name
             resultado["siguiente"] = (
-                "Que el arreglo sea permanente: llevarlo al script de arranque o a la SoT de QA "
-                "(si no, se pierde en el próximo redespliegue)."
+                "Que el arreglo sea permanente: llevarlo al script de arranque o a la SoT de "
+                f"{entorno} (si no, se pierde en el próximo redespliegue)."
             )
         return resultado
 
     return Plan(
         "lb_lab",
-        "Cargar la línea base en el lab de QA",
+        f"Cargar la línea base en el lab de {entorno}",
         Riesgo.COMPARTIDO,
         sesion.entorno,
         resumen,
-        "«Revertir» en el historial de cambios (scripts /root/rollback-lb-*.sh en la EC2 de QA).",
+        "«Revertir» en el historial de cambios (scripts /root/rollback-lb-*.sh en la EC2 de "
+        f"{entorno}).",
         ejecutar_plan,
     )
 
@@ -1682,7 +1710,7 @@ def plan_drift(
     if hay_meraki:
         resumen.append("Incluye Meraki: el sitio real (no tiene QA).")
     if entorno == "PRD":
-        resumen.append("PRD: el lab canónico. Solo con acuerdo del equipo (p. ej. el video).")
+        resumen.append("PRD: el lab canónico (fase D del paso QA→PRD y el video).")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         ctx = sesion.ctx
