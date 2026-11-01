@@ -2,8 +2,8 @@
 # Publica el dashboard (HTML/dist) en nginx de la EC2.
 # La API sigue en 127.0.0.1:8000. nginx reenvía /api.
 #
-# En QA (sandbox): tras el bind HTTP, si existe https-qa.sh (cert + htpasswd),
-# se reaplican HTTPS + auth_basic. Ver 07_Pruebas/Linea_Base_Seguridad/qa_ec2/.
+# En QA (sandbox): tras el bind HTTP, si existe https-qa.sh, se reaplica HTTPS y el
+# acceso (login de la API o auth_basic). Ver 07_Pruebas/Linea_Base_Seguridad/qa_ec2/.
 #
 # Uso en la EC2, con el tar.gz del dist:
 #   sudo bash publicar-dashboard-ec2.sh /tmp/netenforcer-dashboard.tgz

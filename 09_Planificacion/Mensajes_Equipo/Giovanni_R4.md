@@ -1451,3 +1451,71 @@ Saludos,
 
 *Fin del mensaje 37.*
 
+---
+
+## Mensaje 38 — Login del NOC activo en QA, sin `auth_basic`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~23:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Avance del login en QA y lo que queda para la revisión conjunta |
+
+### Hola Giovanni
+
+El login con usuarios ya está activo en QA y reemplaza a `auth_basic`.
+
+| Tema | Estado en QA |
+|------|--------------|
+| Login del NOC | Activo con `AUTH_PROVIDER=local` |
+| `auth_basic` | Retirado de nginx ([PR #106](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/106)) |
+| Front | Publicado desde `main`, con `login.html` y "recordar dispositivo" de 8 horas |
+| Cuentas | Las 7 acordadas, cada una con clave temporal y MFA propio |
+| Probado en navegador | `isidora` (admin) y `usuario1` (lector) |
+| Sin probar | `usuario2` (auditor) y `usuario3` (operador) |
+
+PRD no se tocó.
+
+### Tus dos condiciones
+
+1. **Solo en QA:** así se hizo.
+2. **Nunca sin protección:** probé el login por un túnel SSM, sin `auth_basic`, mientras el acceso
+   público seguía protegido. Después quité `auth_basic`. Además, `https-qa.sh` lo repone solo si el
+   `.env` no tiene `AUTH_PROVIDER`.
+
+Tuve que quitarlo porque los dos no conviven en el navegador: el 401 de la API hace que deje de
+enviar la clave de nginx y no se llega al login.
+
+### Lo que te cambia
+
+- **Entrada al NOC:** la clave de `auth_basic` ya no se pide. Tu cuenta es `giovanni` (admin) y te
+  entrego la clave temporal por un canal privado. Al entrar debes cambiarla y registrar tu MFA.
+- **Consola R4 y pre-auditoría:** dejé `AUTH_SERVICE_TOKEN_FILE` configurado para sus lecturas
+  directas. Comprobé que el token responde 200 directo a la API y 401 a través de nginx. No ejecuté
+  la consola ni la pre-auditoría.
+- **Pruebas sin sesión:** ahora responden 401 `/api/devices`, `/api/users`, `/api/auth/me` y el
+  Rollback. La página principal y `login.html` responden 200 sin sesión, pero sin datos.
+
+### Pendiente antes de la auditoría
+
+- Probar auditor y operador. Operador es el rol que puede ejecutar Rollback.
+- Probar Rollback L2, L7 y VLAN desde el NOC (A4 del checklist).
+
+### Respaldos
+
+Están en la sandbox, solo para root, en `/opt/netenforcer/backups/`:
+
+- `login-20261101T011159Z`: antes del login.
+- `login-activo-20261101T015006Z`: versión actual.
+
+Por ahora sigo con mejoras de diseño en mi equipo y no haré cambios en QA. La instancia quedó
+encendida; apágala si nadie la necesita.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 38.*
+

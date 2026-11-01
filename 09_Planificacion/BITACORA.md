@@ -3374,6 +3374,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cerrar el acuerdo antes de seguir con las pruebas del login en QA y las
   indicaciones de Cristian.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+### 2026-10-31 ~23:00 — Isidora activa el login del NOC en QA y retira auth_basic
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Isidora activa `AUTH_PROVIDER=local` en la sandbox, publica el front de `main` y crea las
+  7 cuentas acordadas. `https-qa.sh` deja de pedir `auth_basic` cuando el `.env` tiene
+  `AUTH_PROVIDER`; sin esa variable, `auth_basic` sigue activo.
+- **Por qué:** con los dos activos, el 401 de la API hace que el navegador deje de enviar la clave de
+  nginx y no se llega al login. El ingreso de administrador se probó antes por túnel SSM, sin
+  `auth_basic`. Isidora validó también lector; quedan sin probar auditor y operador.
+- **Archivos:** `07_Pruebas/Linea_Base_Seguridad/qa_ec2/https-qa.sh`,
+  `05_Laboratorio/Scripts_Setup/{ensure-https-qa-ec2,publicar-dashboard-ec2}.sh`, `BITACORA.md`.
+
+### 2026-10-31 ~23:30 — Isidora informa el avance del login en QA
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Isidora informa a Giovanni (Mensaje 38) y a Cristian (Mensaje 31) el estado del login en
+  QA, lo que cambia para cada uno y lo pendiente antes de la auditoría.
+- **Por qué:** QA ya no usa `auth_basic` y las llamadas a la API sin sesión responden 401.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
 ## Historial de fases (marcar al completar)
 
