@@ -1429,7 +1429,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~22:00 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | "Recordar dispositivo" de 8 horas: aprobación recibida |
 
 ### Hola Giovanni
@@ -1459,7 +1459,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~23:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Avance del login en QA y lo que queda para la revisión conjunta |
 
 ### Hola Giovanni
@@ -1527,7 +1527,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 01:53 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | MFA activo en el usuario IAM `Constanza`; AWS-09 debería salir limpio |
 
 ### Hola Giovanni
@@ -1561,7 +1561,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 03:05 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Firewall de host en la sandbox (PR #108), PR #107 lista y sandbox encendida |
 
 ### Hola Giovanni

@@ -2245,3 +2245,43 @@ Saludos,
 ---
 
 *Fin del mensaje 33.*
+
+---
+
+## Mensaje 34 — Tres ajustes a tus diagramas de arquitectura y AWS-09 de `Cursor`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tres ajustes a tus diagramas de arquitectura y AWS-09 de `Cursor` |
+
+### Hola Cristian
+
+Revisé tus dos diagramas (componentes de software y "Cómo funciona"). Están muy claros; la
+arquitectura de software es tuya, así que solo te dejo tres ajustes para que reflejen lo que ya
+está en `main`.
+
+### Ajustes a los diagramas
+
+1. **Meraki (diagrama de componentes):** la flecha dice «PUT puertos firewall L3». El Rollback ya
+   cubre también **L7 y VLAN** (PR #90) y lo validaste en A3. Conviene sumarlos.
+2. **Nota al pie (QA):** dice que QA usa «la misma arquitectura». QA no tiene túnel IPsec: trabaja
+   solo con la API (interfaz de programación) de Meraki. Solo PRD usa el túnel.
+3. **«Cómo funciona», paso 5a:** «aprobar el cambio» no muestra el flujo acordado. Solo el
+   administrador lo hace: MFA (autenticación multifactor) al entrar, revisión de la solicitud,
+   bitácora y segundo MFA antes de aplicar.
+
+### AWS-09 del usuario `Cursor`
+
+Verifiqué hoy que `Cursor` tiene clave de consola activa y no tiene MFA. Lo dejamos como
+**riesgo aceptado** hasta el paso a PRD, porque necesitas esa consola para los ajustes finales. No
+tienes que cambiar nada; queda anotado en la auditoría.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 34.*
