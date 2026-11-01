@@ -29,7 +29,7 @@ BIND="${DASH}/bind-dashboard.sh"
 if [[ -f "${BIND}" ]] && ! grep -q 'https-qa.sh' "${BIND}"; then
   cat >> "${BIND}" <<'EOF'
 
-# T6 / QA: reaplicar TLS + auth_basic tras el bind HTTP.
+# T6 / QA: reaplicar TLS + acceso (login de la API o auth_basic) tras el bind HTTP.
 if [[ -x /opt/netenforcer/dashboard/https-qa.sh ]]; then
   /opt/netenforcer/dashboard/https-qa.sh || true
 fi
@@ -47,4 +47,6 @@ fi
 echo "=== verify ==="
 curl -s -o /dev/null -w "http=%{http_code}\n" http://127.0.0.1/ || true
 curl -sk -o /dev/null -w "https_noauth=%{http_code}\n" https://127.0.0.1/ || true
-echo "ensure-https-qa: OK (espera http=301 https_noauth=401 si hay cert+htpasswd)"
+curl -s -o /dev/null -w "api_sin_sesion=%{http_code}\n" http://127.0.0.1:8000/api/devices || true
+echo "ensure-https-qa: OK (espera http=301; con login: https_noauth=200 y api_sin_sesion=401;"
+echo "sin login: https_noauth=401)"
