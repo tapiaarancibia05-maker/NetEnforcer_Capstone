@@ -3563,6 +3563,49 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** fallan en QA R7/R8 (FRR-03/04), L1 (syslog con 3 orígenes) y E2 (auditd); la línea
   base de Meraki v1.1 no tiene brechas.
 
+### 2026-11-01 — R4: Documento de Diseño de Arquitectura v1.1 (borrador)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `02_Arquitectura_Diseno/Documento_Diseno_Arquitectura.md` v1.1 con alcance de R4:
+  contexto, despliegue, flujo, datos, seguridad, ambientes, decisiones y atributos de calidad. La
+  vista de componentes de software es de Cristian (R2) y se remite a sus diagramas de
+  `Diagramas_Arquitectura/`. Al día con el paso QA→PRD (QA solo con la API de Meraki, PRD con el
+  túnel; después del paso todo se ajusta en PRD), el riesgo aceptado T7, el firewall de host, la
+  prueba de roles del NOC y el segundo MFA pendiente en «Actualizar SoT».
+- **Por qué:** entregable de R4 para el Informe Final y la defensa.
+- **Archivos:** `02_Arquitectura_Diseno/Documento_Diseno_Arquitectura.md`, `BITACORA.md`.
+- **Notas:** pendiente la topología de PRD después de la fase B y medir en PRD los atributos de la
+  sección 10 (fase D).
+
+### 2026-11-01 — R4: prueba de roles del NOC también en la consola web
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la opción 10 (prueba de roles del NOC, DSH-01, y Rollback como operador, A4) pasa a la
+  consola web como pestaña «10 · Roles NOC», con el mismo flujo de plan, confirmación y tarea en
+  vivo. La clave y el código MFA (autenticación multifactor) se usan una sola vez: no vuelven al
+  navegador, no se registran y se borran del plan al ejecutarlo. La búsqueda de la IP del NOC y el
+  recorrido de A4 quedan en `consola_r4/roles.py`, compartidos por la terminal y la web.
+- **Por qué:** la prueba completa de la consola se hace en la web, que es la que usa R4.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`consola_r4/roles.py`, `r4.py`, `web/acciones.py`,
+  `web/servidor.py`, `web/didactica.py`, `web/static/app.js`, `web/static/index.html`,
+  `tests/test_roles.py`, `README.md`), `BITACORA.md`.
+
+### 2026-11-01 — R4: prueba completa de la consola web en QA y correcciones
+- **Fase:** 7 — Testing y cierre
+- **Qué:** prueba de las opciones de la consola web contra los equipos reales de QA: inicio, EC2,
+  Meraki (SSID encendido y apagado), pre-auditoría (33/36), línea base de Meraki (0 brechas) y del
+  lab (reenvío de syslog cargado y revertido; L1 corregido), drift (QA-FW-01 detectado en 9 s,
+  NEG-01 sin falso positivo, QA-L2-01 resuelto con Rollback desde el NOC), ciclo del pipeline,
+  auditoría formal con PDF y prueba de roles del NOC (24/24; A4: Rollback L2 y L7 del operador
+  de prueba, con las 3 cuentas eliminadas). Correcciones durante la prueba: falsos positivos de
+  secretos en `test_roles.py` (GH-05), entorno propio en el historial de cambios, textos con «QA»
+  fijo, refresco del historial tras una carga y escenarios que restaura el Rollback del NOC (L2 y
+  Meraki L3, L7 y VLAN).
+- **Por qué:** validar la consola antes de la auditoría completa y del paso QA→PRD.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`consola_r4/drift.py`, `web/historial.py`,
+  `web/acciones.py`, `web/static/app.js`, `tests/`), `BITACORA.md`.
+- **Notas:** hallazgos para el equipo (por mensaje, con el PDF de la auditoría): Rollback
+  rechazado si el cron corre entre abrir y confirmar; Rollback de Meraki que queda en
+  `pending_pipeline`; «Actualizar SoT» sin segundo MFA; persistencia del reenvío de syslog.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

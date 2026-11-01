@@ -44,7 +44,6 @@ from consola_r4.nucleo import (  # noqa: E402
     confirmar,
     consola,
     elegir_entorno,
-    ejecutar,
     explicar,
     meraki_key,
     registrar,
@@ -582,62 +581,22 @@ def _cierre(ctx: Contexto) -> None:
     registrar("cierre de sesión", ctx, str(ruta))
 
 
-A4_ESCENARIOS = ("QA-L2-01", "QA-MRK-03")  # Rollback L2 y L7 desde el NOC como operador
-
-
-def _ip_publica(ctx: Contexto) -> str:
-    cfg = ctx.config
-    _, out = ejecutar(
-        [
-            "aws", "ec2", "describe-instances", "--instance-ids", ctx.ec2["id"],
-            "--query", "Reservations[0].Instances[0].PublicIpAddress", "--output", "text",
-            "--profile", cfg["perfil_aws"], "--region", cfg["region"],
-        ],
-        timeout=60,
-    )  # fmt: skip
-    return out.strip() if out.strip() not in ("", "None") else ""
-
-
 def _a4(ctx: Contexto) -> Callable[[dict[str, roles.Noc]], list[dict]]:
-    """Inyecta drift L2 y L7; en la pausa, el operador de prueba aplica el Rollback del NOC."""
-    catalogo = {e["id"]: e for e in drift.cargar()}
+    """A4 con la sesión del operador de prueba (ver roles.correr_a4)."""
 
     def correr(sesiones: dict[str, roles.Noc]) -> list[dict]:
-        salida: list[dict] = []
         key = meraki_key()
-        cliente = meraki_lb.Cliente(key) if key else None
 
         def ssm(script: str, intentos: int) -> tuple[str, str, str]:
             return preauditoria.ssm_ejecutar(ctx, script, intentos, f"R4 A4 {ctx.entorno}")
 
-        for eid in A4_ESCENARIOS:
-            e = catalogo[eid]
-
-            def pausa(r: drift.Resultado, e: dict = e) -> None:
-                if r.obtenido == "drift":
-                    res = roles.rollback_como(
-                        sesiones["operador"],
-                        e["equipo"],
-                        f"Prueba A4 de R4 ({e['id']}) como operador",
-                    )
-                    salida.append({**res, "escenario": e["id"]})
-                else:
-                    salida.append(
-                        {"escenario": e["id"], "equipo": e["equipo"], "ok": False,
-                         "detalle": f"el NOC no mostró drift ({r.obtenido or '—'})"}
-                    )  # fmt: skip
-
-            consola.print(f"[bold]{eid}[/] {e['equipo']}: {e['titulo']}")
-            if e["tipo"] == "meraki":
-                if cliente is None:
-                    salida.append({"escenario": eid, "equipo": e["equipo"], "ok": False,
-                                   "detalle": "sin MERAKI_API_KEY"})  # fmt: skip
-                    continue
-                r = drift.correr_meraki(e, cliente, ctx.config["meraki"]["red_id"], ssm, pausa)
-            else:
-                r = drift.correr_lab(e, ssm, pausa)
-            consola.print(f"  {r.veredicto} · restaurado: {'sí' if r.restaurado else 'NO'}")
-        return salida
+        return roles.correr_a4(
+            sesiones,
+            ssm,
+            meraki_lb.Cliente(key) if key else None,
+            ctx.config["meraki"]["red_id"],
+            lambda texto: consola.print(f"[bold]A4[/] {texto}"),
+        )
 
     return correr
 
@@ -657,7 +616,7 @@ def _roles(ctx: Contexto) -> None:
             f"[yellow]Se necesita la EC2 de {ctx.entorno} encendida (ahí vive el NOC).[/]"
         )
         return
-    ip = _ip_publica(ctx)
+    ip = roles.ip_publica(ctx)
     if not ip:
         consola.print("[red]La EC2 no tiene IP pública: no se llega al NOC.[/]")
         return
