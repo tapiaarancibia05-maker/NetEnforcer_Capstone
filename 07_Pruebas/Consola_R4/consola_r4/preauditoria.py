@@ -34,6 +34,8 @@ def sh(c):
 def dx(n, c):
     return sh(f"docker exec {X}-{n} {c}")
 f = {}
+VIVOS = set(sh("docker ps --format '{{.Names}}'").split())
+f["contenedores"] = sorted(n[len(X) + 1:] for n in VIVOS if n.startswith(X + "-"))
 for n in ("fw1", "fwa", "fwb"):
     s = dx(n, "iptables -S")
     f[n] = {"politicas": dict(re.findall(r"^-P (INPUT|FORWARD|OUTPUT) (\w+)", s, re.M)),
@@ -48,7 +50,9 @@ for n in ("r1", "r2", "r3", "r4", "fwa", "fwb"):
               "ospf_auth": rc.count("ip ospf authentication message-digest"),
               "log_syslog": "log syslog" in rc,
               "syslog_remoto": "-R" in dx(n, "ps -o args"),
-              "ospf_full": dx(n, "vtysh -c 'show ip ospf neighbor'").count("Full")})
+              "ospf_full": dx(n, "vtysh -c 'show ip ospf neighbor'").count("Full"),
+              "vtysh_clave": bool(re.search(r"^(password|enable password)\b", rc, re.M)),
+              "banner": bool(re.search(r"^banner motd", rc, re.M))})
     if n in ("r1", "r2"):
         d.update({"bgp_in": "route-map RM-ISP-IN in" in rc,
                   "bgp_out": "route-map RM-ISP-OUT out" in rc,
@@ -114,6 +118,35 @@ try:
 except OSError:
     f["secretos"] = {"permisos": None, "root": False}
 f["meraki_m4"] = {"cron": os.path.exists("/etc/cron.d/netenforcer-meraki-eventos")}
+# RADIUS: secreto de fábrica (testing123) en clients.conf, también después de un reinicio (RAD-01).
+rad = next((n for n in sorted(VIVOS) if "radius" in n), "")
+cli = sh(f"docker exec {rad} sh -c 'cat /etc/raddb/clients.conf /etc/freeradius/3.0/clients.conf "
+         "/etc/freeradius/clients.conf 2>/dev/null'") if rad else ""
+f["radius"]["secreto_fabrica"] = bool(re.search(r"^[^#]*secret\s*=\s*testing123", cli, re.M))
+f["radius"]["leido"] = bool(cli)
+# Switches L2 del lab (bridge Linux): mismo criterio que el extractor del motor (sin lo ni eth0).
+L2 = ("for i in /sys/class/net/*; do n=$(basename $i); case $n in lo|eth0) continue;; esac; "
+      "[ -d $i/bridge ] && continue; m=none; b=0; [ -e $i/master ] && "
+      "m=$(basename $(readlink $i/master)) && b=$(cat /sys/class/net/$m/mtu); "
+      "echo $n $(( $(cat $i/flags) & 1 )) $(cat $i/mtu) $m $b; done")
+for n in ("acc1", "acc2", "acc3", "sw-transito-aaa"):
+    filas = [l.split() for l in dx(n, "sh -c '" + L2 + "'").splitlines() if len(l.split()) == 5]
+    # MTU: la del puerto debe ser la de su puente (el drift L2-03 cambia la de un solo puerto).
+    f.setdefault(n, {})["l2"] = {"puertos": len(filas),
+                                 "abajo": [p for p, a, _, _, _ in filas if a != "1"],
+                                 "sin_puente": [p for p, _, _, m, _ in filas if m == "none"],
+                                 "mtu": [p for p, _, mt, m, b in filas if m != "none" and mt != b]}
+# Servidor (EC2): hora, auditd, firewall de host y la SoT que despliega el arranque del lab.
+pol = re.search(r"^-P INPUT (\w+)", sh("iptables -S INPUT"), re.M)
+env = sh("systemctl show netenforcer-lab-boot -p Environment --value")
+sf = (re.search(r"SOT_FRR=(\S+)", env) or [None, "/opt/netenforcer/lab/sot/frr"])[1]
+sot = os.path.dirname(sf)
+f["host"] = {"ntp": sh("timedatectl show -p NTPSynchronized --value").strip() == "yes",
+             "auditd": sh("systemctl is-active auditd").strip() == "active",
+             "input": pol.group(1) if pol else None,
+             "host_fw": sh("systemctl is-enabled netenforcer-host-fw").strip(),
+             "sot": sot, "sot_frr_fijado": "SOT_FRR=" in env,
+             "fw1_rules": os.path.exists(os.path.join(sot, "fw", "fw1.rules"))}
 print(json.dumps(f))
 """
 
@@ -399,11 +432,62 @@ def consumo_api(overview: dict[str, Any]) -> tuple[bool, str]:
 Verif = Callable[[dict[str, Any], list[str]], tuple[bool, str]]
 
 
+# Riesgos aceptados por Giovanni: no cuentan como falla, pero quedan a la vista en la evidencia.
+ACEPTADOS: dict[str, dict[str, str]] = {
+    "iam_mfa": {"Cursor": "riesgo aceptado 01/11: consola de Cristian hasta el paso a PRD"},
+}
+
+
 def _por_equipo(
     h: dict[str, Any], equipos: list[str], prueba: Callable[[dict], bool]
 ) -> tuple[bool, str]:
-    fallan = [e for e in equipos if not prueba(h["ec2"].get(e, {}))]
+    vivos = h["ec2"].get("contenedores")  # None = recolector anterior: no se sabe
+
+    def no_existe(e: str) -> bool:
+        return vivos is not None and e not in vivos
+
+    fallan = [
+        f"{e} (no existe)" if no_existe(e) else e
+        for e in equipos
+        if no_existe(e) or not prueba(h["ec2"].get(e, {}))
+    ]
     return not fallan, "todos cumplen" if not fallan else "fallan: " + ", ".join(fallan)
+
+
+def _sg_abierto(h: dict[str, Any], e: list[str]) -> tuple[bool, str]:
+    """A1 con el criterio de la auditoría (AWS-01): 443 con login no es falla; IKE es T7."""
+    abiertas, notas = [], []
+    for p in h["aws"]["sg_reglas"]:
+        if not any(r.get("CidrIp") == "0.0.0.0/0" for r in p.get("IpRanges", [])):
+            continue
+        proto, desde, hasta = p.get("IpProtocol"), p.get("FromPort"), p.get("ToPort")
+        regla = f"{proto} {desde}-{hasta}"
+        if proto == "tcp" and desde == hasta == 443:
+            notas.append(f"{regla}: HTTPS publicado con inicio de sesión (A2)")
+        elif proto == "udp" and {desde, hasta} <= {500, 4500}:
+            notas.append(f"{regla}: IKE, riesgo aceptado T7 (WAN del MX dinámica)")
+        else:
+            abiertas.append(regla)
+    return not abiertas, (
+        f"{len(h['aws']['sg_reglas'])} reglas de entrada · abiertas a internet: "
+        + (", ".join(abiertas) or "ninguna fuera de lo aceptado")
+        + (" · " + "; ".join(notas) if notas else "")
+    )
+
+
+def _l2_ok(d: dict[str, Any]) -> bool:
+    l2 = d.get("l2") or {}
+    return bool(l2.get("puertos")) and not (l2["abajo"] or l2["sin_puente"] or l2["mtu"])
+
+
+def _iam_mfa(h: dict[str, Any], e: list[str]) -> tuple[bool, str]:
+    aceptados = ACEPTADOS["iam_mfa"]
+    sin = [u["usuario"] for u in h["aws"]["iam"] if not u["mfa"]]
+    abiertos = [u for u in sin if u not in aceptados]
+    nota = "; ".join(f"{u}: {aceptados[u]}" for u in sin if u in aceptados)
+    return not abiertos, "sin MFA: " + (", ".join(abiertos) or "ninguno") + (
+        f" · {nota}" if nota else ""
+    )
 
 
 VERIFICACIONES: dict[str, Verif] = {
@@ -464,23 +548,12 @@ VERIFICACIONES: dict[str, Verif] = {
         )
         or "HTTPS, login, 301 y HSTS",
     ),
-    "sg_sin_0000": lambda h, e: (
-        not any(
-            r.get("CidrIp") == "0.0.0.0/0"
-            for p in h["aws"]["sg_reglas"]
-            for r in p.get("IpRanges", [])
-        ),
-        f"{len(h['aws']['sg_reglas'])} reglas de entrada",
-    ),
+    "sg_sin_0000": _sg_abierto,
     "sin_ssh_publico": lambda h, e: (
         not any(p.get("FromPort") == 22 for p in h["aws"]["sg_reglas"]),
         "sin puerto 22 abierto",
     ),
-    "iam_mfa": lambda h, e: (
-        all(u["mfa"] for u in h["aws"]["iam"]),
-        "sin MFA: "
-        + (", ".join(u["usuario"] for u in h["aws"]["iam"] if not u["mfa"]) or "ninguno"),
-    ),
+    "iam_mfa": _iam_mfa,
     "ebs_cifrado": lambda h, e: (
         all(v["cifrado"] for v in h["aws"]["volumenes"]),
         f"{sum(v['cifrado'] for v in h['aws']['volumenes'])}/{len(h['aws']['volumenes'])} cifrados",
@@ -518,6 +591,40 @@ VERIFICACIONES: dict[str, Verif] = {
         "recolector por API activo" if h["ec2"]["meraki_m4"]["cron"] else "sin recolector",
     ),
     "meraki_api_sana": lambda h, e: consumo_api(h["meraki"]["api"]),
+    # --- Desde el 01/11 (v0.5): FRR-03/04, RAD-01, switches L2, servidor y SoT de la topología ---
+    "frr_vtysh_clave": lambda h, e: _por_equipo(h, e, lambda d: d["vtysh_clave"]),
+    "frr_banner": lambda h, e: _por_equipo(h, e, lambda d: d["banner"]),
+    "radius_secreto": lambda h, e: (
+        h["ec2"]["radius"]["leido"] and not h["ec2"]["radius"]["secreto_fabrica"],
+        (
+            "clients.conf no leído"
+            if not h["ec2"]["radius"]["leido"]
+            else (
+                "secreto de fábrica (testing123)"
+                if h["ec2"]["radius"]["secreto_fabrica"]
+                else "sin secreto de fábrica"
+            )
+        ),
+    ),
+    "l2_puertos": lambda h, e: _por_equipo(h, e, _l2_ok),
+    "ec2_ntp": lambda h, e: (
+        h["ec2"]["host"]["ntp"],
+        "hora sincronizada" if h["ec2"]["host"]["ntp"] else "NTPSynchronized=no",
+    ),
+    "ec2_auditd": lambda h, e: (
+        h["ec2"]["host"]["auditd"],
+        "auditd activo" if h["ec2"]["host"]["auditd"] else "auditd inactivo",
+    ),
+    "ec2_host_fw": lambda h, e: (
+        h["ec2"]["host"]["input"] == "DROP",
+        f"INPUT {h['ec2']['host']['input']} · netenforcer-host-fw {h['ec2']['host']['host_fw']}",
+    ),
+    "sot_topologia": lambda h, e: (
+        h["ec2"]["host"]["sot_frr_fijado"] and h["ec2"]["host"]["fw1_rules"],
+        f"SoT {h['ec2']['host']['sot']}"
+        + ("" if h["ec2"]["host"]["sot_frr_fijado"] else " (por defecto: falta SOT_FRR)")
+        + (" · fw1.rules ✓" if h["ec2"]["host"]["fw1_rules"] else " · sin fw1.rules"),
+    ),
     "meraki_firmware": lambda h, e: (
         (
             h["meraki"]["firmware"]
@@ -533,8 +640,13 @@ VERIFICACIONES: dict[str, Verif] = {
 
 
 # Verificaciones que leen hechos del lab (SSM): sin EC2 quedan no verificables.
-USA_EC2 = {k for k in VERIFICACIONES if k.startswith(("fw_", "ospf_", "syslog_", "bgp_"))} | {
+USA_EC2 = {
+    k for k in VERIFICACIONES if k.startswith(("fw_", "ospf_", "syslog_", "bgp_", "frr_", "ec2_"))
+} | {
     "radius_sin_texto_claro",
+    "radius_secreto",
+    "l2_puertos",
+    "sot_topologia",
     "secretos_protegidos",
     "dashboard_https",
     "meraki_eventos",

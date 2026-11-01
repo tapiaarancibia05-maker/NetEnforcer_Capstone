@@ -67,6 +67,26 @@ def test_riesgo_aceptado_limitado_a_un_equipo():
     assert estados == ["riesgo_aceptado", "falla"]
 
 
+def test_riesgo_acotado_por_evidencia_no_tapa_hallazgos_nuevos():
+    cursor = {**ACEPTA_MRK08, "id": "AWS-09", "evidencia_igual": "Sin MFA: Cursor"}
+    ike = {**ACEPTA_MRK08, "id": "AWS-01", "evidencia_contiene": ["udp 500-500", "udp 4500-4500"]}
+
+    def h(id_, evidencia):
+        return Hallazgo(id_, "aws", "x", "t", "falla", "Media", evidencia, "r")
+
+    salida = riesgos.aplicar(
+        [
+            h("AWS-09", "Sin MFA: Cursor"),
+            h("AWS-09", "Sin MFA: Cursor, nuevo"),
+            h("AWS-01-1", "sg (lab): udp 4500-4500 desde internet"),
+            h("AWS-01-2", "sg (lab): tcp 8080-8080 desde internet"),
+        ],
+        [cursor, ike],
+        hoy=date(2026, 11, 1),
+    )
+    assert [x.estado for x in salida] == ["riesgo_aceptado", "falla", "riesgo_aceptado", "falla"]
+
+
 def test_cumple_no_se_vuelve_riesgo_aceptado():
     ok = Hallazgo("MRK-08", "meraki", "Meraki org", "t", "cumple", "Info", "e")
     assert riesgos.aplicar([ok], [ACEPTA_MRK08])[0].estado == "cumple"
@@ -191,9 +211,11 @@ def test_aceptacion_sin_firma_del_auditor_sigue_en_falla():
     assert h.estado == "riesgo_aceptado"
 
 
-def test_aws09_mfa_no_esta_aceptado():
-    ids = {r["id"] for r in riesgos.cargar()}
-    assert "AWS-09" not in ids and {"AWS-06", "AWS-11"} <= ids
+def test_aws09_solo_acepta_a_cursor():
+    """Decisión del 01-11-2026: Cursor sin MFA es riesgo aceptado; cualquier otro usuario, no."""
+    (aws09,) = [r for r in riesgos.cargar() if r["id"] == "AWS-09"]
+    assert aws09["evidencia_igual"] == "Sin MFA: Cursor" and aws09["revisar_antes"]
+    assert {"AWS-06", "AWS-11"} <= {r["id"] for r in riesgos.cargar()}
 
 
 def test_mensaje_de_r3_va_a_su_buzon_con_el_numero_siguiente(tmp_path) -> None:

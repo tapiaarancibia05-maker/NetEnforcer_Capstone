@@ -32,6 +32,7 @@ from consola_r4 import (  # noqa: E402
     linea_base,
     meraki_lb,
     preauditoria,
+    roles,
 )
 from consola_r4.nucleo import (  # noqa: E402
     Contexto,
@@ -43,6 +44,7 @@ from consola_r4.nucleo import (  # noqa: E402
     confirmar,
     consola,
     elegir_entorno,
+    ejecutar,
     explicar,
     meraki_key,
     registrar,
@@ -289,11 +291,12 @@ def _linea_base_meraki(ctx: Contexto) -> None:
 def _linea_base_lab(ctx: Contexto) -> None:
     explicar(
         "Carga de línea base de políticas",
-        "Mide los controles, corrige en QA los que fallan reaplicando la SoT de QA (con respaldo "
-        "y reversión) y vuelve a medir. Siempre genera el paquete de cambio para PRD.",
+        "Mide los controles, corrige en el lab los que fallan reaplicando la SoT de la topología "
+        "(con respaldo y reversión) y vuelve a medir. Siempre genera el paquete de cambio para "
+        "PRD.",
         "La línea base se puede perder (reinicios, cambios a mano); corregirla con el mismo "
-        "procedimiento cada vez evita errores y deja evidencia. PRD lo aplica cada responsable "
-        "cuando el equipo lo acuerde.",
+        "procedimiento cada vez evita errores y deja evidencia. Desde el paso QA→PRD (01/11) "
+        "también se aplica en PRD, solo con la palabra PRD.",
         "aws ssm send-command: iptables-restore · sysctl -p · frr-reload.py · syslogd -R",
     )
     con_ec2 = _preparar_ec2(ctx, "medición")
@@ -308,25 +311,20 @@ def _linea_base_lab(ctx: Contexto) -> None:
     else:
         linea_base.mostrar_plan(items)
         scripts = linea_base.scripts_para(items, ctx.config["meraki"]["red_id"])
-        if ctx.es_prd:
-            consola.print(
-                "[bold red]PRD: la consola no aplica cambios.[/] Usa el paquete de cambio con "
-                "cada responsable, cuando el equipo lo acuerde."
-            )
-        elif not scripts:
+        if not scripts:
             consola.print("No hay correcciones automáticas: todas son manuales (ver el paquete).")
         elif not con_ec2:
             consola.print("[yellow]Sin la EC2 encendida no se aplica nada en el lab.[/]")
         elif confirmar(
             Riesgo.COMPARTIDO,
-            "cargar en QA: " + ", ".join(linea_base.TITULOS[g] for g in scripts),
+            f"cargar en {ctx.entorno}: " + ", ".join(linea_base.TITULOS[g] for g in scripts),
             ctx,
             reversion="cada carga deja /root/rollback-lb-<grupo>-<fecha>.sh en la EC2",
         ):
             for grupo, script in scripts.items():
                 consola.print(f"Cargando: {linea_base.TITULOS[grupo]}…")
                 estado, salida, errores = preauditoria.ssm_ejecutar(
-                    ctx, script, comentario=f"R4 carga linea base QA ({grupo})"
+                    ctx, script, comentario=f"R4 carga linea base {ctx.entorno} ({grupo})"
                 )
                 res = linea_base.leer_resultado(salida)
                 for linea in salida.splitlines():
@@ -429,7 +427,7 @@ def _auditoria(ctx: Contexto) -> None:
 
 def _drift(ctx: Contexto) -> None:
     explicar(
-        "Pruebas de drift con reversión (QA)",
+        "Pruebas de drift con reversión (QA o PRD)",
         "Inyecta cambios controlados del catálogo (BGP, OSPF, VRRP, firewalls, L2 y Meraki), "
         "espera a verlos en el NOC, los revierte y mide el tiempo de detección y de restauración. "
         "Los controles negativos verifican que no haya falsos positivos.",
@@ -439,11 +437,14 @@ def _drift(ctx: Contexto) -> None:
         "PUT Dashboard API Meraki",
     )
     if ctx.es_prd:
-        consola.print("[bold red]Las pruebas de drift solo corren en QA.[/]")
-        return
+        consola.print(
+            "[bold yellow]PRD:[/] el lab canónico (fase D del paso QA→PRD). Cada inyección se "
+            "confirma escribiendo PRD y se revierte al final del escenario."
+        )
     if _preparar_ec2(ctx, "pruebas de drift") is not True:
         consola.print(
-            "[yellow]Se necesita la EC2 de QA encendida (el NOC y el pipeline viven ahí).[/]"
+            f"[yellow]Se necesita la EC2 de {ctx.entorno} encendida (el NOC y el pipeline viven "
+            "ahí).[/]"
         )
         return
     catalogo = drift.cargar()
@@ -486,7 +487,7 @@ def _drift(ctx: Contexto) -> None:
     hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
     if not confirmar(
         Riesgo.COMPARTIDO,
-        f"inyectar {len(elegidos)} escenarios de drift en QA"
+        f"inyectar {len(elegidos)} escenarios de drift en {ctx.entorno}"
         + (" y en Meraki (sitio real)" if hay_meraki else ""),
         ctx,
         reversion="automática al final de cada escenario; en la EC2 queda "
@@ -503,7 +504,7 @@ def _drift(ctx: Contexto) -> None:
             cliente = meraki_lb.Cliente(key)
 
     def ssm(script: str, intentos: int) -> tuple[str, str, str]:
-        return preauditoria.ssm_ejecutar(ctx, script, intentos, "R4 prueba de drift QA")
+        return preauditoria.ssm_ejecutar(ctx, script, intentos, f"R4 prueba de drift {ctx.entorno}")
 
     def pausa(r: drift.Resultado) -> None:
         consola.print(f"  NOC: [bold]{r.obtenido or '—'}[/] en {r.deteccion_s} s")
@@ -581,6 +582,146 @@ def _cierre(ctx: Contexto) -> None:
     registrar("cierre de sesión", ctx, str(ruta))
 
 
+A4_ESCENARIOS = ("QA-L2-01", "QA-MRK-03")  # Rollback L2 y L7 desde el NOC como operador
+
+
+def _ip_publica(ctx: Contexto) -> str:
+    cfg = ctx.config
+    _, out = ejecutar(
+        [
+            "aws", "ec2", "describe-instances", "--instance-ids", ctx.ec2["id"],
+            "--query", "Reservations[0].Instances[0].PublicIpAddress", "--output", "text",
+            "--profile", cfg["perfil_aws"], "--region", cfg["region"],
+        ],
+        timeout=60,
+    )  # fmt: skip
+    return out.strip() if out.strip() not in ("", "None") else ""
+
+
+def _a4(ctx: Contexto) -> Callable[[dict[str, roles.Noc]], list[dict]]:
+    """Inyecta drift L2 y L7; en la pausa, el operador de prueba aplica el Rollback del NOC."""
+    catalogo = {e["id"]: e for e in drift.cargar()}
+
+    def correr(sesiones: dict[str, roles.Noc]) -> list[dict]:
+        salida: list[dict] = []
+        key = meraki_key()
+        cliente = meraki_lb.Cliente(key) if key else None
+
+        def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+            return preauditoria.ssm_ejecutar(ctx, script, intentos, f"R4 A4 {ctx.entorno}")
+
+        for eid in A4_ESCENARIOS:
+            e = catalogo[eid]
+
+            def pausa(r: drift.Resultado, e: dict = e) -> None:
+                if r.obtenido == "drift":
+                    res = roles.rollback_como(
+                        sesiones["operador"],
+                        e["equipo"],
+                        f"Prueba A4 de R4 ({e['id']}) como operador",
+                    )
+                    salida.append({**res, "escenario": e["id"]})
+                else:
+                    salida.append(
+                        {"escenario": e["id"], "equipo": e["equipo"], "ok": False,
+                         "detalle": f"el NOC no mostró drift ({r.obtenido or '—'})"}
+                    )  # fmt: skip
+
+            consola.print(f"[bold]{eid}[/] {e['equipo']}: {e['titulo']}")
+            if e["tipo"] == "meraki":
+                if cliente is None:
+                    salida.append({"escenario": eid, "equipo": e["equipo"], "ok": False,
+                                   "detalle": "sin MERAKI_API_KEY"})  # fmt: skip
+                    continue
+                r = drift.correr_meraki(e, cliente, ctx.config["meraki"]["red_id"], ssm, pausa)
+            else:
+                r = drift.correr_lab(e, ssm, pausa)
+            consola.print(f"  {r.veredicto} · restaurado: {'sí' if r.restaurado else 'NO'}")
+        return salida
+
+    return correr
+
+
+def _roles(ctx: Contexto) -> None:
+    explicar(
+        "Prueba de roles del NOC (DSH-01 y A4)",
+        "Con tu cuenta de administrador crea gio.lector, gio.auditor y gio.operador, registra su "
+        "MFA, prueba qué puede hacer cada rol y las elimina al terminar. Opcional: A4, el Rollback "
+        "L2 y L7 desde el NOC como operador (drift controlado con reversión).",
+        "NCG 278 D.5 a) pide menor privilegio y D.5 b) más de un factor: no basta con que la API "
+        "rechace sin sesión, hay que probar que cada rol hace solo lo suyo.",
+        "POST /api/auth/login · POST/DELETE /api/users · matriz de permisos · POST …/rollback",
+    )
+    if _preparar_ec2(ctx, "la prueba de roles") is not True:
+        consola.print(
+            f"[yellow]Se necesita la EC2 de {ctx.entorno} encendida (ahí vive el NOC).[/]"
+        )
+        return
+    ip = _ip_publica(ctx)
+    if not ip:
+        consola.print("[red]La EC2 no tiene IP pública: no se llega al NOC.[/]")
+        return
+    verificar = (
+        Prompt.ask(
+            "¿El certificado del NOC es de una CA real? (s = verificarlo · n = autofirmado de QA)",
+            choices=["s", "n"],
+            default="n" if not ctx.es_prd else "s",
+        )
+        == "s"
+    )
+    if not verificar:
+        import urllib3
+
+        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        consola.print("[yellow]Certificado autofirmado: el canal va cifrado pero sin verificar.[/]")
+    admin = Prompt.ask("Tu usuario administrador del NOC", default="giovanni")
+    clave = Prompt.ask("Tu clave del NOC (no se muestra ni se guarda)", password=True)
+    otp = Prompt.ask("Tu código MFA de 6 dígitos (de la app)")
+    hacer_a4 = (
+        Prompt.ask(
+            "¿Incluir A4 (Rollback L2 y L7 como operador; cambia el lab y el MX unos minutos)?",
+            choices=["s", "n"],
+            default="n",
+        )
+        == "s"
+    )
+    if not confirmar(
+        Riesgo.COMPARTIDO,
+        f"crear y eliminar 3 cuentas de prueba en el NOC de {ctx.entorno}"
+        + (" y correr A4 (QA-L2-01 y QA-MRK-03)" if hacer_a4 else ""),
+        ctx,
+        reversion="las cuentas se eliminan al terminar; A4 revierte cada drift al final",
+    ):
+        return
+    inf = roles.prueba(
+        f"https://{ip}", verificar, admin, clave, otp, durante=_a4(ctx) if hacer_a4 else None
+    )
+    del clave, otp
+    t = Table(title=f"Roles del NOC · {ctx.entorno}")
+    for c in ("Rol", "Acción", "Esperado", "HTTP", ""):
+        t.add_column(c)
+    for f in inf.filas:
+        t.add_row(f["rol"], f["accion"], f["esperado"], str(f["codigo"]), "✅" if f["ok"] else "❌")
+    consola.print(t)
+    for a in inf.a4:
+        consola.print(
+            f"A4 {a.get('escenario', '')} {a['equipo']}: {'✅' if a['ok'] else '❌'} {a['detalle']}"
+        )
+    for o in inf.observaciones:
+        consola.print(f"[yellow]Observación:[/] {o}")
+    if inf.error:
+        consola.print(f"[red]Error:[/] {inf.error}")
+    consola.print(
+        f"Cuentas creadas: {len(inf.creadas)} · eliminadas: {len(inf.eliminadas)}"
+        + ("" if inf.limpio else " · [bold red]revisa a mano en el NOC[/]")
+    )
+    ruta = roles.guardar(inf, ctx.entorno)
+    consola.print(f"[green]Informe:[/] {ruta}")
+    registrar(
+        f"prueba de roles del NOC ({len(inf.fallas)} fallas, A4 {len(inf.a4)})", ctx, str(ruta)
+    )
+
+
 MENU: list[Opcion] = [
     Opcion(
         "1",
@@ -627,6 +768,13 @@ MENU: list[Opcion] = [
         bloqueo="🔒 bloqueada hasta validar las opciones 5, 7 y 9 (mientras: /pr en Claude Code)",
     ),
     Opcion("9", "Cierre de sesión (Git, EC2 y nota)", Riesgo.COMPARTIDO, _cierre, aws="opcional"),
+    Opcion(
+        "10",
+        "Prueba de roles del NOC (DSH-01) y Rollback como operador (A4)",
+        Riesgo.COMPARTIDO,
+        _roles,
+        aws="requerido",
+    ),
 ]
 
 
