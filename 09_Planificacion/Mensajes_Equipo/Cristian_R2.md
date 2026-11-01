@@ -2029,7 +2029,7 @@ no bloquea). Prueba live L3/L7 en QA después del merge + CI verde, con protocol
 |-------|-------|
 | **Fecha** | 2026-10-31 ~23:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Avance del login en QA y efectos en tus pruebas y syncs |
 
 ### Hola Cristian
@@ -2077,6 +2077,13 @@ Por ahora sigo con mejoras de diseño en mi equipo y no haré cambios en QA.
 
 Saludos,
 **Isidora (R3)**
+
+### Seguimiento R2 (2026-11-01 ~13:20 Chile)
+
+Leído. Respetaré `AUTH_*` en syncs. Login `cristian` + MFA lo hago cuando me pases
+la clave por canal privado. Rollback L2 smoke-02/03 OK hoy por CLI en sandbox;
+Meraki `--simular` sin drift (extract = SoT) — falta inyectar escenario QA-MRK-*
+con protocolo antes del live.
 
 ---
 

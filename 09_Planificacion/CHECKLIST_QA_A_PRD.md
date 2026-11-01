@@ -21,8 +21,8 @@ running-config FRR de QA ni tocar la WAN de los MX.
 |---|-----------|--------|
 | 0.1 | Motor remediación en `main` (L3/L7/VLAN + Msg 30 + L2) | ✅ #76/#90/#98/#99 |
 | 0.2 | Catálogo drift QA 29/10 (detectados/restaurados) | ✅ resultados en `07_Pruebas/` |
-| 0.3 | Código sync en sandbox (smoke L2-01) | ✅ 31/10 |
-| 0.4 | Prueba Meraki **live** L3/L7 en QA (protocolo Msg 30) | ⏳ pendiente R2 |
+| 0.3 | Código sync en sandbox (smoke L2-01/02/03) | ✅ 31/10 + **01/11** (-02/-03) |
+| 0.4 | Prueba Meraki **live** L3/L7 en QA (protocolo Msg 30) | ⏳ `--simular` sin drift 01/11; falta inyectar |
 | 0.5 | Topología HA ya en PRD | ❌ dueña R1 |
 | 0.6 | Lab encendido + `main` desplegado en PRD | ❌ |
 | 0.7 | OK equipo / Gio para SG compartido (T7) si aplica | ⏳ Msg 34–35 |

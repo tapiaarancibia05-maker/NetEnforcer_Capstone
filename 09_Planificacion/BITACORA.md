@@ -3392,6 +3392,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** QA ya no usa `auth_basic` y las llamadas a la API sin sesión responden 401.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
+### 2026-11-01 ~13:20 — Pauta baja→alta: L2-02/03 OK; MFA QR; Meraki sin drift
+- **Fase:** 7 — Testing
+- **Qué:** Cristian arranca desde P2: (1) MFA IAM virtual `CursorConsole` + QR local (falta
+  activar con 2 TOTP); (2) smoke QA-L2-02/03 OK en sandbox; (3) `rollback-meraki --simular`
+  sin divergencias; (4) Msg 31 Isi `leído`; Msg 22 a Constanza (FRR-03/04 → `qa/sot`).
+- **Por qué:** cerrar smoke L2 restante y coordinar SoT con R1.
+- **Archivos:** EC2 QA; `Mensajes_Equipo/{Cristian_R2,Constanza_R1}.md`;
+  `CHECKLIST_QA_A_PRD.md`; bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
