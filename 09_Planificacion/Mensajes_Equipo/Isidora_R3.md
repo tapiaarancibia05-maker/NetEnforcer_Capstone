@@ -1943,3 +1943,34 @@ Saludos,
 ---
 
 *Fin del mensaje 36.*
+
+---
+
+## Mensaje 37 — Prueba de roles del NOC en QA: 24/24 y 4 ajustes
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Resultado de la prueba de roles (DSH-01, A4) y ajustes del NOC |
+
+### Hola Isidora
+
+Probé el login y los roles del NOC en QA con cuentas temporales (`gio.lector`, `gio.auditor` y `gio.operador`, ya eliminadas). **24/24 permisos como se esperaba**, y el Rollback como operador (A4) funcionó en L2 y en L7, a nombre del operador en el expediente. DSH-01 sin sesión: cumple. Muy buen trabajo. El informe de la auditoría va en PDF por WhatsApp; QA ya está libre.
+
+### Ajustes del NOC
+
+1. **«Actualizar SoT» sin segundo MFA:** la API solo exige el rol administrador. Falta el flujo acordado: solicitud desde el NOC, bitácora y segundo MFA (autenticación multifactor) antes de aplicar (DSH-01, con Cristian).
+2. **Texto del rol operador:** la pista dice «Incluye Rollback y Actualizar SoT», pero el operador no tiene Actualizar SoT (eso es correcto). Corregir el texto.
+3. **Rollback rechazado por el cron:** si el pipeline corre entre abrir el cuadro y confirmar, la API responde 400. En el NOC, mostrar un aviso claro («el equipo se volvió a revisar») y recargar el cuadro solo (con Cristian, que revisa el motor).
+4. **«Marcar revisada»:** hoy solo queda en el navegador, sin registro en el servidor. Sugerencia: guardarlo en el expediente.
+
+Además, con Cristian: las claves de prueba de `03_Codigo_Fuente/tests/dashboard/test_auth.py` aparecen como posibles secretos (GH-05, falsos positivos); hay que registrarlas en `.secrets.baseline` o marcarlas con `# pragma: allowlist secret`.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 37.*

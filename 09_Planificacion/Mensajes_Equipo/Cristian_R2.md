@@ -2285,3 +2285,46 @@ Saludos,
 ---
 
 *Fin del mensaje 34.*
+
+---
+
+## Mensaje 35 — Auditoría QA del 01/11 y hallazgos de la prueba de la consola
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | 4 correcciones de la auditoría y 5 hallazgos del motor y del NOC |
+
+### Hola Cristian
+
+Gracias por autorizar R7 y R8. El informe completo de la auditoría de QA (01/11, 20:22) va en PDF por WhatsApp. Resultado: 6 corregidos (aviso legal FRR-04), 6 pasaron a riesgo aceptado (FRR-03) y 0 nuevos. QA ya está libre para trabajar.
+
+### Correcciones de la auditoría a tu cargo
+
+| ID | Severidad | Qué hacer | Cómo verificar |
+|----|-----------|-----------|----------------|
+| GH-05 | Alta | Son claves de prueba del login en `03_Codigo_Fuente/tests/dashboard/test_auth.py` (falsos positivos). Registrarlas en `.secrets.baseline` o marcar cada línea con `# pragma: allowlist secret` (coordínalo con Isidora, el archivo es del login). | `detect-secrets scan` sin hallazgos en ese archivo |
+| AWS-10 | Media | Rotar la access key de `cristian` (más de 90 días) o usar `aws login` | La auditoría deja de listarla |
+| GH-01 | Media | Protección de `main` (requiere GitHub Pro del dueño del repositorio) | Regla de protección activa |
+| GH-08 | Baja | Revisar las cadenas de alta entropía y registrarlas en `.secrets.baseline` | La auditoría deja de listarlas |
+
+### Hallazgos de la prueba de la consola (motor)
+
+1. **Rollback rechazado por el cron:** si el pipeline corre entre abrir el cuadro de Rollback y confirmar, la API responde 400, porque `expectedLastCheck` compara la **hora** y no el **contenido** del drift. Evidencia: `acc2`, 19:10:05 (400) y 19:11:34 (200). Propuesta: comparar un resumen del diff, o que el NOC recargue el cuadro con un aviso claro (con Isidora).
+2. **Rollback de Meraki en `pending_pipeline`:** el tuyo de las 14:16 y el de la prueba de las 19:36 (`gio.operador`) no pasan a `sync`, aunque el GET confirma que el cambio se aplicó.
+3. **Severidad:** un puerto de host apagado (`eth3` de `acc2`) se marca «Crítico». ¿Es la severidad que quieres para ese caso?
+4. **L1 (syslog):** el reenvío de algunos equipos estaba caído (3 a 4 orígenes); la consola lo reaplicó desde la SoT. Conviene revisar que el arranque del lab lo deje activo después de cada reinicio.
+5. **Sync a QA:** cuando sincronices `main` a la sandbox, incluye `deploy-lab-merged-ec2.sh` (PR #122): ahora copia `propuesta_ha/vtysh.conf` (aviso legal) y así sobrevive a un reinicio.
+
+Además, con Isidora: «Actualizar SoT» todavía no pide el segundo MFA (autenticación multifactor) del administrador (DSH-01).
+
+Cuando cierres algo, avísame y vuelvo a correr la auditoría.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 35.*
