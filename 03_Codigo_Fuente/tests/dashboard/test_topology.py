@@ -432,3 +432,17 @@ def test_load_dynamic_meraki_nodes_usa_lldp(tmp_path: Path) -> None:
     assert ("meraki", "meraki-q2jn-aaaa-aaaa") in hub
     assert ("meraki", "meraki-q2dx-bbbb-bbbb") not in hub
     assert ("meraki", "meraki-q2kd-cccc-cccc") not in hub
+
+
+def test_meraki_running_usa_el_estado_de_la_api() -> None:
+    estados = {"Q2AA-0001": "online", "Q2AA-0002": "offline"}
+    assert topo._meraki_running("meraki-q2aa-0001", estados) is True
+    assert topo._meraki_running("meraki-q2aa-0002", estados) is False
+    assert topo._meraki_running("meraki-q2aa-0003", estados) is None
+    assert topo._meraki_running("meraki", {}) is True
+
+
+def test_enlace_de_meraki_offline_queda_down() -> None:
+    link = {"a": "meraki-q2aa-0001", "b": "meraki-q2aa-0002", "kind": "access"}
+    running = {"meraki-q2aa-0001": True, "meraki-q2aa-0002": False}
+    assert topo._link_state(link, running, {}, {})[0] == "down"

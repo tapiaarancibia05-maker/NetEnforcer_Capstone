@@ -464,6 +464,8 @@
   table.grid td.mono{font-size:12px; white-space:nowrap;}
   .cell-name{font-family:var(--font-mono); font-weight:600; color:var(--brand);}
   .cell-sub{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .estado-ico{display:inline-flex; color:var(--ec);}
+  .estado-ico svg{width:18px; height:18px; stroke-width:3;}
   .rev-check{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:6px; cursor:pointer;
     border:1.5px solid var(--text-faint); background:transparent; color:transparent; transition:background .15s, border-color .15s, color .15s;}
   .rev-check:hover:not(:disabled){border-color:var(--brand);}
@@ -788,6 +790,24 @@
   const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint', online:'--sev-sync', offline:'--sev-critico' };
   const statusPill = st => pillVar(STATUS_VAR[st] || '--text-faint', STATUS_LABEL[st] || st || '—');
   const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', 'meraki-ap':'AP Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
+  // Inventario: una palabra para el tipo de equipo (sin dato, se deduce del rol o del modelo).
+  const TIPO_EQUIPO = { switch:'Switch', 'meraki-switch':'Switch', router:'Router', firewall:'Firewall', meraki:'Firewall', 'meraki-ap':'AP', host:'Host', service:'Servidor', server:'Servidor', 'meraki-net':'Red' };
+  const MODELO_MERAKI = /^(MX|MS|MR|CW)/i;
+  function modeloEquipo(d){
+    const tipo = String(d.type || ''), meraki = tipo.match(/^Cisco Meraki\s+(.+)$/i);
+    if (meraki) return meraki[1];
+    if (tipo) return tipo;
+    return MODELO_MERAKI.test(String(d.role || '')) ? d.role : '—';
+  }
+  function tipoEquipo(d){
+    if (TIPO_EQUIPO[d.kind]) return TIPO_EQUIPO[d.kind];
+    const pista = `${d.role || ''} ${modeloEquipo(d)}`;
+    if (/MX|firewall/i.test(pista)) return 'Firewall';
+    if (/MS|switch/i.test(pista)) return 'Switch';
+    if (/(MR|CW|AP)|MR\d|CW\d/i.test(pista)) return 'AP';
+    if (/router/i.test(pista)) return 'Router';
+    return '—';
+  }
   const isMerakiAp = d => !!(d && (d.role === 'AP' || d.kind === 'meraki-ap' || (d.type || '').toUpperCase().includes(' MR') || /^MR|^CW/i.test(String(d.type || ''))));
 
   /* ----------------------------- Estado ----------------------------- */
@@ -818,6 +838,8 @@
     slotSel: null,
     evFilter: 'todos',
     evSearch: '',
+    invSearch: '',
+    connSearch: '',
     evScope: null,   // { label, ids:Set|null } cuando se llega desde un gráfico del Inicio
   };
 
@@ -1377,6 +1399,9 @@
   /* ------------------------------ Render ------------------------------ */
   function render(resetScroll){
     const root = document.getElementById('app');
+    // El refresco de datos redibuja la página: quien está escribiendo en un buscador no pierde el foco.
+    const activo = document.activeElement && document.activeElement.matches('input.search[id]') ? document.activeElement : null;
+    const buscando = activo && { id:activo.id, pos:activo.selectionStart };
     const oldMain = root.querySelector('.main');
     const scrollTop = oldMain && !resetScroll ? oldMain.scrollTop : 0;
     root.innerHTML = '';
@@ -1396,6 +1421,8 @@
     root.appendChild(el('div', {class:'toast' + (state.toast ? ' show' : ''), role:'status', 'aria-live':'polite'}, [state.toast ? ICONS.check() : null, state.toast || '']));
     const newMain = root.querySelector('.main');
     if (newMain && scrollTop) newMain.scrollTop = scrollTop;
+    const buscador = buscando && document.getElementById(buscando.id);
+    if (buscador) { buscador.focus(); try { buscador.setSelectionRange(buscando.pos, buscando.pos); } catch (er) {} }
   }
 
   const staleLive = () => live.lastOk && (Date.now() - live.lastOk) / 1000 > (REFRESH_MS / 1000) * 3;
@@ -2143,20 +2170,44 @@
   }
 
   /* ---------------------------- Inventario ---------------------------- */
+  // Conformidad contra la SoT, solo con símbolos: el nombre queda en el tooltip y para lectores de
+  // pantalla. Un AP no tiene SoT: si está en línea o no se ve en Conectividad.
+  const ESTADO_ICONO = { sync:'check', drift:'x', 'no-data':'alertCircle', unmonitored:'minus' };
+  function estadoInventario(estado){
+    const st = estado === 'online' || estado === 'offline' ? 'unmonitored' : estado;
+    const nombre = STATUS_LABEL[st] || st || 'Sin estado';
+    return el('span', {class:'estado-ico', style:`--ec:var(${STATUS_VAR[st] || '--text-faint'})`, role:'img', title:nombre, 'aria-label':nombre}, [ICONS[ESTADO_ICONO[st] || 'minus']()]);
+  }
+  // Búsqueda sin distinguir mayúsculas ni tildes; todas las palabras deben aparecer.
+  const sinTildes = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function coincide(busqueda, campos){
+    const texto = sinTildes(campos.join(' '));
+    return sinTildes(busqueda).split(/\s+/).filter(Boolean).every(p => texto.includes(p));
+  }
+  function cajaBusqueda(id, placeholder, etiqueta, clave){
+    const caja = el('input', {id, class:'search', type:'search', placeholder, value:state[clave], 'aria-label':etiqueta});
+    caja.addEventListener('input', e => { state[clave] = e.target.value; render(); });
+    return caja;
+  }
+  const estadoSotNombre = d => STATUS_LABEL[d.status === 'online' || d.status === 'offline' ? 'unmonitored' : d.status] || '';
   function renderInventario(){
-    const inv = inventory();
+    const todos = inventory();
+    const inv = todos.filter(d => coincide(state.invSearch, [d.label, d.id, d.role, d.ip, tipoEquipo(d), modeloEquipo(d), estadoSotNombre(d)]));
     const rows = inv.map(d => el('tr', {tabindex:'0', onclick:() => goDevice(d.id), onkeydown:e => { if (e.key === 'Enter') goDevice(d.id); }}, [
       el('td', {}, [el('div', {class:'cell-name'}, [d.label]), el('div', {class:'cell-sub'}, [d.role || ''])]),
-      el('td', {}, [statusPill(d.status)]),
+      el('td', {}, [estadoInventario(d.status)]),
       el('td', {class:'mono'}, [devAddr(d)]),
-      el('td', {}, [d.type || KIND_LABEL[d.kind] || '—']),
+      el('td', {}, [tipoEquipo(d)]),
+      el('td', {}, [modeloEquipo(d)]),
     ]));
     return el('div', {}, [
-      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Inventario de equipos']), el('div', {class:'sub'}, [`${inv.length} equipos`])])]),
+      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Inventario de equipos']), el('div', {class:'sub'}, [`${todos.length} equipos`])])]),
       el('section', {class:'panel'}, [
+        el('div', {class:'toolbar'}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(inv.length)])]),
+          cajaBusqueda('inv-search', 'Buscar por hostname, IP, equipo o modelo', 'Buscar en el inventario', 'invSearch')]),
         el('div', {class:'table-wrap'}, [el('table', {class:'grid'}, [
-          el('thead', {}, [el('tr', {}, ['Equipo','Conformidad SoT','Dirección','Tecnología'].map(h => el('th', {}, [h])))]),
-          el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'4', style:'text-align:center; color:var(--text-faint); padding:28px'}, [live.lastOk ? '— Sin equipos —' : 'Esperando datos del motor…'])])]),
+          el('thead', {}, [el('tr', {}, ['Hostname','SoT','IP','Equipo','Modelo'].map(h => el('th', h === 'SoT' ? {style:'text-transform:none'} : {}, [h])))]),
+          el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'5', style:'text-align:center; color:var(--text-faint); padding:28px'}, [state.invSearch.trim() ? 'Ningún equipo coincide con la búsqueda.' : live.lastOk ? '— Sin equipos —' : 'Esperando datos del motor…'])])]),
         ])]),
       ]),
     ]);
@@ -2224,14 +2275,19 @@
     const t = live.topo;
     if (!t) return el('div', {class:'empty-scope'}, [ICONS.wifi(), el('h2', {}, ['Sin datos de conectividad']), el('p', {}, [live.error ? 'No hay conexión con el motor.' : 'Esperando datos del motor…'])]);
     const hv = { up:'--sev-sync', down:'--sev-critico', unknown:'--text-faint' };
-    const nodeRows = (t.nodes || []).map(n => el('div', {class:'conn-row'}, [
+    const q = state.connSearch;
+    const saludTxt = n => n.health === 'up' ? 'Up' : n.health === 'down' ? 'Down' : 'Sin dato';
+    const nodos = (t.nodes || []).filter(n => coincide(q, [n.label, n.id, n.role, n.ip, tipoEquipo(n), saludTxt(n)]));
+    const enlaces = (t.links || []).filter(l => coincide(q, [tName(l.a), tName(l.b), l.a, l.b, l.aIf, l.bIf, l.subnet, T_STATE_TXT[tLinkState(l)]]));
+    const sinCoincidencias = que => el('p', {class:'np-note', style:'padding:18px 16px'}, [`Ningún ${que} coincide con la búsqueda.`]);
+    const nodeRows = nodos.map(n => el('div', {class:'conn-row'}, [
       el('span', {class:'dot', style:`--pc:var(${hv[n.health] || '--text-faint'})`}),
       el('span', {class:'mono', style:'font-weight:600; min-width:120px'}, [n.label || n.id]),
       el('span', {class:'grow muted'}, [n.role || '']),
       el('span', {class:'mono muted'}, [merakiSerial(n) ? '' : n.ip || '']),
-      pillVar(hv[n.health] || '--text-faint', n.health === 'up' ? 'Up' : n.health === 'down' ? 'Down' : 'Sin dato'),
+      pillVar(hv[n.health] || '--text-faint', saludTxt(n)),
     ]));
-    const linkRows = (t.links || []).map(l => {
+    const linkRows = enlaces.map(l => {
       const st = tLinkState(l);
       return el('div', {class:'conn-row'}, [
         el('span', {class:'dot', style:`--pc:var(${T_STATE_VAR[st]})`}),
@@ -2242,8 +2298,10 @@
     });
     return el('div', {}, [
       el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Estado de conectividad'])])]),
-      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.wifi(), 'Equipos (contenedores del lab)'])]), el('div', {}, nodeRows)]),
-      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.topology(), 'Enlaces'])]), el('div', {}, linkRows)]),
+      el('section', {class:'panel'}, [el('div', {class:'toolbar', style:'border-bottom:none'}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(nodos.length + enlaces.length)])]),
+        cajaBusqueda('conn-search', 'Buscar por equipo, IP, interfaz o subred', 'Buscar en conectividad', 'connSearch')])]),
+      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.wifi(), 'Equipos'])]), el('div', {}, nodeRows.length || !q.trim() ? nodeRows : [sinCoincidencias('equipo')])]),
+      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.topology(), 'Enlaces'])]), el('div', {}, linkRows.length || !q.trim() ? linkRows : [sinCoincidencias('enlace')])]),
     ]);
   }
   function renderVpn(){
