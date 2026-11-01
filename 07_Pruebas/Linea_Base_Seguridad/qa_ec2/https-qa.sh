@@ -5,9 +5,17 @@
 # netenforcer-dashboard.service.d/https-qa.conf. Reversion: /root/rollback-https-boot.sh
 # El certificado (/etc/nginx/ssl/ne-qa.*) y el archivo de usuarios (/etc/nginx/.htpasswd-netenforcer)
 # viven solo en la EC2: nunca en Git.
+# Con AUTH_PROVIDER en el .env, la sesión la exige la API y nginx no pide auth_basic: el 401 de la
+# API hace que el navegador deje de enviar la clave de nginx y no se llega al login. Sin
+# AUTH_PROVIDER, auth_basic sigue activo: el NOC nunca queda sin una de las dos protecciones.
 set -eu
-if [ ! -f /etc/nginx/ssl/ne-qa.crt ] || [ ! -f /etc/nginx/.htpasswd-netenforcer ]; then
-  echo "https-qa: sin certificado o htpasswd; el dashboard queda en HTTP"; exit 0
+LOGIN_API=no
+if grep -Eq '^AUTH_PROVIDER=.+' /opt/netenforcer/app/.env 2>/dev/null; then LOGIN_API=si; fi
+if [ ! -f /etc/nginx/ssl/ne-qa.crt ]; then
+  echo "https-qa: sin certificado; el dashboard queda en HTTP"; exit 0
+fi
+if [ "$LOGIN_API" = no ] && [ ! -f /etc/nginx/.htpasswd-netenforcer ]; then
+  echo "https-qa: sin login ni htpasswd; el dashboard queda en HTTP"; exit 0
 fi
 # Límite de solicitudes por IP (el NOC refresca seguido: margen amplio) y control de acceso
 # (vacío = según el SG; "allow 127.0.0.1; deny all;" = solo por túnel SSM).
@@ -33,8 +41,7 @@ server {
   add_header Referrer-Policy no-referrer always;
   include /etc/nginx/ne-acceso.conf;
   limit_req zone=ne_por_ip burst=40 nodelay;
-  auth_basic "NetEnforcer QA";
-  auth_basic_user_file /etc/nginx/.htpasswd-netenforcer;
+  #NE_AUTH_BASIC
   root /var/www/netenforcer-dashboard;
   index index.html;
 
@@ -54,6 +61,12 @@ server {
   }
 }
 EOF
+if [ "$LOGIN_API" = si ]; then
+  sed -i '/#NE_AUTH_BASIC/d' /etc/nginx/sites-available/ne-dashboard
+else
+  sed -i 's|^  #NE_AUTH_BASIC$|  auth_basic "NetEnforcer QA";\n  auth_basic_user_file /etc/nginx/.htpasswd-netenforcer;|' \
+    /etc/nginx/sites-available/ne-dashboard
+fi
 nginx -t
 systemctl reload nginx
 echo https-qa-aplicado

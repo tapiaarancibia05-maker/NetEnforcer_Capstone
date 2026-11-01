@@ -3367,6 +3367,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `TAREAS_R2_Cristian.md`, `Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4}.md`,
   `BITACORA.md`.
 
+### 2026-10-31 ~23:00 — Isidora activa el login del NOC en QA y retira auth_basic
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Isidora activa `AUTH_PROVIDER=local` en la sandbox, publica el front de `main` y crea las
+  7 cuentas acordadas. `https-qa.sh` deja de pedir `auth_basic` cuando el `.env` tiene
+  `AUTH_PROVIDER`; sin esa variable, `auth_basic` sigue activo.
+- **Por qué:** con los dos activos, el 401 de la API hace que el navegador deje de enviar la clave de
+  nginx y no se llega al login. El ingreso de administrador se probó antes por túnel SSM, sin
+  `auth_basic`. Queda pendiente el primer ingreso de lector, auditor y operador en QA.
+- **Archivos:** `07_Pruebas/Linea_Base_Seguridad/qa_ec2/https-qa.sh`,
+  `05_Laboratorio/Scripts_Setup/{ensure-https-qa-ec2,publicar-dashboard-ec2}.sh`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
