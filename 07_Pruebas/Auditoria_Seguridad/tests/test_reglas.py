@@ -53,6 +53,16 @@ def test_frr_cumple_con_autenticacion_y_logs(datos_lab):
     assert h["FRR-05-r1"].severidad == "Baja"  # solo recordatorio de CVE
 
 
+def test_frr04_acepta_el_aviso_en_vtysh_conf(datos_lab):
+    """FRR guarda el banner de vtysh en vtysh.conf: no aparece en show running-config (01-11)."""
+    c = datos_lab["ec2"]["contenedores"]["lista"][0]
+    c["detalle"]["running"] = "frr version 10.0.0\nhostname r1\ninterface eth1\nexit\n"
+    c["detalle"]["vtysh_conf"] = "! SoT\nbanner motd line Acceso solo para personal autorizado\n"
+    assert "FRR-04-r1" not in _por_id(evaluar(datos_lab))
+    c["detalle"]["vtysh_conf"] = ""
+    assert _por_id(evaluar(datos_lab))["FRR-04-r1"].estado == "falla"
+
+
 def test_fw1(datos_lab):
     h = _por_id(evaluar(datos_lab))
     assert h["FW-01-fw1"].estado == "cumple"  # FORWARD DROP

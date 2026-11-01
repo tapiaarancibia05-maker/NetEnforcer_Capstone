@@ -653,7 +653,7 @@ def reglas_frr(nodo: str, det: dict, puertos: list[dict], imagen: str = "") -> l
             )
         )
 
-    if not re.search(r"^banner motd", running, re.M):
+    if not re.search(r"^banner motd", running + "\n" + (det.get("vtysh_conf") or ""), re.M):
         out.append(
             _falla(
                 f"FRR-04-{nodo}",
@@ -661,7 +661,7 @@ def reglas_frr(nodo: str, det: dict, puertos: list[dict], imagen: str = "") -> l
                 nodo,
                 "Sin aviso legal de acceso",
                 "Baja",
-                "No hay `banner motd`.",
+                "No hay `banner motd` (ni en la configuración ni en /etc/frr/vtysh.conf).",
                 "Banner: acceso solo para personal autorizado, actividad registrada (apoya la "
                 "persecución bajo la Ley 21.459).",
                 iso="5.10",

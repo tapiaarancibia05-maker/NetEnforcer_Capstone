@@ -3606,6 +3606,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   rechazado si el cron corre entre abrir y confirmar; Rollback de Meraki que queda en
   `pending_pipeline`; «Actualizar SoT» sin segundo MFA; persistencia del reenvío de syslog.
 
+### 2026-11-01 — R4: aviso legal en los routers (R8, FRR-04) y R7 como riesgo aceptado
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) R8: el aviso legal de acceso (Ley 21.459) es de vtysh y vive en `vtysh.conf`, no
+  en `show running-config`; se agrega `05_Laboratorio/dev/propuesta_ha/vtysh.conf` y el arranque
+  (`deploy-lab-merged-ec2.sh`) lo copia a cada router si existe (si no, vacío como antes). Aplicado
+  en los 6 routers de QA con respaldo y reversión (`/root/rollback-r8-vtysh-20261101-230623.sh`);
+  pre-auditoría 34/36 y 0 drift en el NOC. Se corrige la medición de FRR-04 (auditoría) y R8
+  (pre-auditoría), que solo miraban `show running-config`. (2) R7 / FRR-03 (vtysh sin contraseña)
+  pasa a riesgo aceptado con compensación. Autorización de Cristian (R2) por WhatsApp.
+- **Por qué:** cerrar hallazgos de la auditoría antes del paso QA→PRD sin agregar secretos a la SoT.
+- **Archivos:** `05_Laboratorio/dev/propuesta_ha/vtysh.conf`,
+  `05_Laboratorio/Scripts_Setup/deploy-lab-merged-ec2.sh`, `07_Pruebas/Auditoria_Seguridad/`,
+  `07_Pruebas/Consola_R4/consola_r4/`, `BITACORA.md`.
+- **Notas:** el aviso sobrevive a un reinicio de QA cuando el script nuevo llegue a la EC2 (sync de
+  R2 desde `main`).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

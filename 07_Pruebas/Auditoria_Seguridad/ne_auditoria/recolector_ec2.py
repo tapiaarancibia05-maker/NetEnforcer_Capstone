@@ -235,6 +235,8 @@ def recolectar_frr(c):
         "version": dexec(c, "vtysh -c 'show version' | head -1")[1],
         "running": ocultar(dexec(c, "vtysh -c 'show running-config'", 40)[1]),
         "vecinos_ospf": dexec(c, "vtysh -c 'show ip ospf neighbor'")[1],
+        # El aviso legal (banner motd) es de vtysh: vive en vtysh.conf, no en show running-config.
+        "vtysh_conf": ocultar(dexec(c, "cat /etc/frr/vtysh.conf")[1]),
     }
 
 

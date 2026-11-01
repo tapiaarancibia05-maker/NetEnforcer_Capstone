@@ -45,6 +45,7 @@ for n in ("fw1", "fwa", "fwb"):
             "rp_filter": dx(n, "sysctl -n net.ipv4.conf.all.rp_filter").strip()}
 for n in ("r1", "r2", "r3", "r4", "fwa", "fwb"):
     rc = dx(n, "vtysh -c 'show running-config'")
+    vc = dx(n, "cat /etc/frr/vtysh.conf")
     d = f.setdefault(n, {})
     d.update({"ospf_p2p": rc.count("ip ospf network point-to-point"),
               "ospf_auth": rc.count("ip ospf authentication message-digest"),
@@ -52,7 +53,8 @@ for n in ("r1", "r2", "r3", "r4", "fwa", "fwb"):
               "syslog_remoto": "-R" in dx(n, "ps -o args"),
               "ospf_full": dx(n, "vtysh -c 'show ip ospf neighbor'").count("Full"),
               "vtysh_clave": bool(re.search(r"^(password|enable password)\b", rc, re.M)),
-              "banner": bool(re.search(r"^banner motd", rc, re.M))})
+              # El aviso legal es de vtysh (vtysh.conf): no aparece en show running-config.
+              "banner": bool(re.search(r"^banner motd", rc + "\n" + vc, re.M))})
     if n in ("r1", "r2"):
         d.update({"bgp_in": "route-map RM-ISP-IN in" in rc,
                   "bgp_out": "route-map RM-ISP-OUT out" in rc,
@@ -436,6 +438,18 @@ Verif = Callable[[dict[str, Any], list[str]], tuple[bool, str]]
 ACEPTADOS: dict[str, dict[str, str]] = {
     "iam_mfa": {"Cursor": "riesgo aceptado 01/11: consola de Cristian hasta el paso a PRD"},
 }
+# Controles completos aceptados (riesgos_aceptados.yaml de la auditoría): cuentan como cumplidos.
+CONTROL_ACEPTADO: dict[str, str] = {
+    "frr_vtysh_clave": "riesgo aceptado 01/11 (FRR-03): docker exec no pediría la clave; "
+    "compensa SSM con IAM y MFA",
+}
+
+
+def _aceptado(clave: str, resultado: tuple[bool, str]) -> tuple[bool, str]:
+    cumple, evidencia = resultado
+    if cumple or clave not in CONTROL_ACEPTADO:
+        return cumple, evidencia
+    return True, f"{evidencia} · {CONTROL_ACEPTADO[clave]}"
 
 
 def _por_equipo(
@@ -592,7 +606,9 @@ VERIFICACIONES: dict[str, Verif] = {
     ),
     "meraki_api_sana": lambda h, e: consumo_api(h["meraki"]["api"]),
     # --- Desde el 01/11 (v0.5): FRR-03/04, RAD-01, switches L2, servidor y SoT de la topología ---
-    "frr_vtysh_clave": lambda h, e: _por_equipo(h, e, lambda d: d["vtysh_clave"]),
+    "frr_vtysh_clave": lambda h, e: _aceptado(
+        "frr_vtysh_clave", _por_equipo(h, e, lambda d: d["vtysh_clave"])
+    ),
     "frr_banner": lambda h, e: _por_equipo(h, e, lambda d: d["banner"]),
     "radius_secreto": lambda h, e: (
         h["ec2"]["radius"]["leido"] and not h["ec2"]["radius"]["secreto_fabrica"],

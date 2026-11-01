@@ -115,3 +115,16 @@ riesgos:
     aprobado_por: Giovanni (R4)
     fecha: 2026-11-01
     revisar_antes: 2026-12-03
+
+  - id: FRR-03
+    justificacion: >-
+      vtysh sin contraseña local (R7): en el laboratorio el acceso administrativo a FRR es por
+      `docker exec` desde la EC2, que no pediría esa contraseña (hallazgo H3); agregarla sumaría un
+      secreto a la SoT y podría generar drift falso por el cifrado tipo 7.
+    compensacion: >-
+      Acceso a la EC2 solo por SSM con usuario IAM personal y MFA, registrado en CloudTrail y en el
+      registro AAA. En la implementación real en AFP UNO los routers usarían AAA (TACACS+ o
+      RADIUS).
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-01
+    revisar_antes: 2026-12-03
