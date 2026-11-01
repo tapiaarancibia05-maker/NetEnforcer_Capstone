@@ -2020,3 +2020,65 @@ no bloquea). Prueba live L3/L7 en QA después del merge + CI verde, con protocol
 ---
 
 *Fin del mensaje 30.*
+
+---
+
+## Mensaje 31 — Login activo en QA: gracias por `AUTH_DSN` y qué cambia para ti
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-10-31 ~23:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Avance del login en QA y efectos en tus pruebas y syncs |
+
+### Hola Cristian
+
+Las tablas, el rol `netenforcer_auth` y `AUTH_DSN` que dejaste funcionaron sin cambios. Ya activé el
+login en QA y quité `auth_basic`.
+
+| Tema | Estado en QA |
+|------|--------------|
+| Login del NOC | Activo con `AUTH_PROVIDER=local` |
+| `auth_basic` | Retirado de nginx ([PR #106](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/106)) |
+| Front | Publicado desde `main`, con `login.html` y "recordar dispositivo" de 8 horas |
+| Cuentas | Las 7 acordadas, cada una con clave temporal y MFA propio |
+| Probado en navegador | `isidora` (admin) y `usuario1` (lector) |
+| Sin probar | `usuario2` (auditor) y `usuario3` (operador) |
+
+PRD no se tocó.
+
+### Lo que te cambia
+
+- **Entrada al NOC:** tu cuenta es `cristian` (admin) y te entrego la clave temporal por un canal
+  privado. Al entrar debes cambiarla y registrar tu MFA.
+- **Llamadas a la API:** toda `/api/*` exige sesión. Un `curl` a `127.0.0.1:8000/api/devices` ahora
+  responde 401. Para lecturas locales usa la cabecera `X-Service-Token`, con el token del archivo
+  indicado en `AUTH_SERVICE_TOKEN_FILE`. Solo sirve para `GET` directo a la API.
+- **Sync a `main`:** no sobrescribas estas variables del `.env`: `AUTH_PROVIDER`, `AUTH_SECRET_KEY`,
+  `AUTH_COOKIE_SECURE` y `AUTH_SERVICE_TOKEN_FILE`. Sin `AUTH_SECRET_KEY` no se pueden leer los
+  secretos MFA ya registrados.
+- **Backups de `db-sot`:** las tablas `auth_*` ya tienen cuentas y MFA reales de QA.
+
+### Lo que no se tocó
+
+No cambié el motor, el pipeline, `qa/sot` ni PRD. En el servidor solo cambié el `.env`, nginx, el
+front, las tablas `auth_*` y `https-qa.sh`, este último también en su copia dentro de
+`/opt/netenforcer/app`.
+
+### Tu Mensaje 32
+
+- **A4:** en el código, el botón Rollback no se oculta según el tipo de equipo y no existe el aviso
+  "no soportado". Falta probarlo en QA con un drift de prueba.
+- **C4 y C5:** siguen pendientes hasta que el lab esté listo. Para PRD hay que definir
+  `AUTH_PROVIDER`, `AUTH_SECRET_KEY` y `AUTH_SERVICE_TOKEN_FILE` antes de activar el login.
+
+Por ahora sigo con mejoras de diseño en mi equipo y no haré cambios en QA.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 31.*
+

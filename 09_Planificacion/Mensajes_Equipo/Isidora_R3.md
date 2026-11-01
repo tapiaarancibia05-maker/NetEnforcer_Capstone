@@ -1462,7 +1462,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | "Recordar dispositivo" de 8 horas aprobado; revisión del login cuando esté arriba en QA |
 
 ### Hola Isidora
@@ -1509,7 +1509,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~16:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Esquema listo; usuario aparte `netenforcer_auth`; variable `AUTH_DSN` |
 
 ### Hola Isidora
@@ -1552,7 +1552,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~18:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | QA-MRK-03/04: el botón Rollback ya no debería decir «no soportado» en L7/VLAN |
 
 ### Hola Isidora
@@ -1581,7 +1581,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nada se fusiona ni se sube a `main` con la CI en rojo |
 
 ### Hola Isi
@@ -1624,7 +1624,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `qa/sot` write listo; atribución + Rollback L3/L7/VLAN en `main` |
 
 ### Hola Isidora
@@ -1678,7 +1678,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Protocolo para cambios de prueba en Meraki desde QA (vale para todo el equipo) |
 
 ### Hola Isi
@@ -1720,7 +1720,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Voy a sincronizar código de `netenforcer-sandbox` a `main` (Msg 30 + L2) |
 
 ### Hola Isi
@@ -1752,7 +1752,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ya puedes avanzar UI / pruebas en QA con el motor al día |
 
 ### Hola Isi
@@ -1790,7 +1790,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:48 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Fase C4/C5 y A4 del checklist de promoción |
 
 ### Hola Isi
