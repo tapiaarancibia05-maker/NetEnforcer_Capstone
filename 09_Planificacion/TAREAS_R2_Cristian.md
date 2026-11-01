@@ -36,7 +36,7 @@
 | 3 | P1 | **QA-MRK live** (checklist A3 / Msg 30): WhatsApp → respaldo → `rollback-meraki --simular` → Rollback L3/L7/VLAN → GET → bitácora | API: sesión cookie o `X-Service-Token` solo GET |
 | 4 | P1 | Responder a Constanza: fecha para meter **banner + password vtysh** en `qa/sot` (FRR-03/04) | Ella aplica en lab containers; tú promotes a SoT QA |
 | 5 | P2 | Smoke L2-02/03 si sobra tiempo (master / MTU) vía NOC tras login | L2-01 ya OK 31/10 |
-| 6 | P2 | T9 MFA IAM `Cursor` (consola AWS) | Manual; no bloquea Meraki |
+| 6 | — | ~~T9 MFA IAM `Cursor`~~ | **Cancelado 01/11:** `Cursor` solo programa (CLI/SSM); no es operador NOC |
 | 7 | Fin día | Bitácora + mensajes respuesta Isi/Conny; **apagar sandbox** (Conny pidió a Gio; tú puedes) | Lab no tocar |
 
 ### Cuidado operativo (Msg 31 Isi)
@@ -104,7 +104,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 |---|-----------|--------|---------|--------------|
 | **QA-MRK** | P1 | Prueba live L3/L7/VLAN (+ simular primero) | R4 #30 | protocolo completo + bitácora |
 | **QA-L2** | P2 | Smoke QA-L2-02/03 (master / MTU) vía NOC | R4 #25 | sync tras Rollback |
-| **T9** | P2 | MFA consola IAM `Cursor` + 2FA Meraki (manual) | R4 #6/#21 | MFADevices ≠ vacío |
+| **T9** | P2 | MFA IAM `Cursor` / 2FA Meraki | R4 #6/#21 | **IAM Cursor: cancelado** (solo prog.). 2FA Meraki / MFA NOC `cristian` = aparte |
 | **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **pausada** — Msg 34/35; espera OK Gio |
 | **INF-cap** | P1 | Capturas Rollback + expediente | R4 Word | **`pendiente` — PRD 05–08/11** |
 | **GH-01** | P1 | Proteger `main` | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
