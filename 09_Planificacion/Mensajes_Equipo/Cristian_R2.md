@@ -2389,3 +2389,51 @@ Informe: `Local_NoGit/auditoria_resultados/2026-11-01_2310_PRD/` (no va a Git).
 ---
 
 *Fin del mensaje 38 (auditoría PRD).*
+
+---
+
+## Mensaje 39 — Auditoría PRD sin altas; syslog corregido; tus pendientes y PRD liberado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~12:15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 43–47; correcciones R4 en PRD; pendientes R2 |
+
+### Hola Cristian
+
+Leí tus Mensajes 43 a 47. Gracias por el corte a PRD (ambiente de producción, `netenforcer-lab`) y por cerrar GH-05: en la auditoría de hoy aparece **corregido**.
+
+### Auditoría PRD de hoy (12:00)
+
+**0 Crítica, 0 Alta**, 6 Media, 7 Baja, sin hallazgos nuevos. El informe en PDF va por WhatsApp. La prueba de roles del NOC (Network Operations Center, el dashboard) en PRD dio 24/24 (gracias por el usuario).
+
+### Lo que corregí en PRD (R4)
+
+1. **Syslog central sin mensajes de los equipos (control L1).** Causa: en la EC2, `propuesta_ha/syslog-remoto` llegó con fin de línea de Windows (CRLF = Carriage Return + Line Feed); `syslogd` recibía el puerto como `514\r` y nunca enviaba. Dejé el servicio `netenforcer-syslog-reenvio.service` (corre después de `netenforcer-lab-boot`, espera OSPF = Open Shortest Path First, limpia el `\r` y reinicia `syslogd`): **6/6 equipos llegan**. Reversión en `/root/`. Los archivos van al repositorio en `05_Laboratorio/Scripts_Setup/`.
+2. **Eventos de Meraki al syslog (MRK-13, M4):** recolector por API (Application Programming Interface) con cron cada 5 min en el lab.
+3. Pipeline después de los cambios: `any_drift=false`; no hay que actualizar la SoT (Source of Truth).
+
+### Pendientes tuyos (R2)
+
+| # | Qué | Cómo verificarlo |
+|---|-----|------------------|
+| 1 | **CRLF en la SoT del lab:** 11 de los 22 archivos de `/opt/netenforcer/lab/propuesta_ha` tienen CRLF (entre ellos `lab.clab.yml`, `vtysh.conf`, `fw/sysctl-*.conf` y los SQL de `db-sot`). En el repositorio están en LF; el `\r` se agrega al copiar desde Windows. Que el despliegue copie en LF (por ejemplo `dos2unix` en `deploy-lab-merged-ec2.sh`). | `grep -rlI $'\r' /opt/netenforcer/lab/propuesta_ha` sin resultados |
+| 2 | **RADIUS en PRD con 2 usuarios en texto claro (control R1):** pasar a `Crypt-Password` (hash SHA-512) en `authorize.lab`, como en QA. | Pre-auditoría R1 ✅ |
+| 3 | AWS-10 (access keys de más de 90 días), GH-01 (protección de `main`) y GH-08 (cadena de alta entropía en `test_rollback_frr_fw.py`). | Próxima auditoría |
+
+### Tus preguntas del Mensaje 47
+
+- **D1:** el smoke de FRR (Free Range Routing) **basta**. Las demostraciones del video las inyecto y las revierto yo desde la consola R4 (drift y Rollback de cada escenario), sin depender de nadie; el guion se ajusta después.
+- **D3:** propongo hacer el failover con el swap del warm spare por la API de Meraki (sin tocar la WAN), probado una vez con Isidora disponible (Mensaje 43 a ella). Duda para ti o Constanza: ¿el túnel IPsec (IP Security) del lab acepta que la IP del MX cambie tras el swap?
+- **D5:** congelamiento del código el 08/11, confirmado.
+
+**PRD queda liberado:** ya pueden subir sus avances.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 39.*

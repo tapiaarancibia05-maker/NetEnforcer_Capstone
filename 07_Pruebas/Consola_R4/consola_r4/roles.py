@@ -146,6 +146,13 @@ class Informe:
         return set(self.creadas) == set(self.eliminadas)
 
 
+def resumen(inf: Informe) -> str:
+    """Texto del registro: un error que cortó la prueba no puede leerse como «0 fallas»."""
+    if inf.error:
+        return f"error: {inf.error}"
+    return f"{len(inf.fallas)} fallas, A4 {len(inf.a4)}"
+
+
 def matriz(sesiones: dict[str, Noc]) -> list[dict[str, Any]]:
     """Cada rol contra cada acción: esperado (permitido o denegado) frente a lo obtenido."""
     filas = []

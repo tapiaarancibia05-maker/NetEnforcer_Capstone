@@ -2194,7 +2194,7 @@ def plan_roles(
         )
         ruta = roles.guardar(inf, entorno)
         registrar(
-            f"prueba de roles del NOC ({len(inf.fallas)} fallas, A4 {len(inf.a4)}, web)",
+            f"prueba de roles del NOC ({roles.resumen(inf)}, web)",
             ctx,
             ruta.name,
         )

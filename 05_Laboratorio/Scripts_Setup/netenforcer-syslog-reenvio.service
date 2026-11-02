@@ -1,0 +1,15 @@
+# Reenvío de syslog de los equipos FRR tras el arranque del lab (R4, control L1).
+# Instalar: /etc/systemd/system/ + /opt/netenforcer/netenforcer-syslog-reenvio.sh;
+# systemctl daemon-reload && systemctl enable netenforcer-syslog-reenvio.service
+[Unit]
+Description=NetEnforcer: reenvio de syslog de los equipos FRR tras el arranque (R4)
+After=netenforcer-lab-boot.service docker.service
+Wants=netenforcer-lab-boot.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/netenforcer/netenforcer-syslog-reenvio.sh
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

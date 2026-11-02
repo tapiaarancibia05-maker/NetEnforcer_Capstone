@@ -116,6 +116,31 @@ riesgos:
     fecha: 2026-11-01
     revisar_antes: 2026-12-03
 
+  - id: MRK-07
+    justificacion: >-
+      El Dashboard de Meraki debe ser alcanzable desde cualquier dispositivo del equipo, incluidos
+      celulares, y todos tienen IP dinámica según dónde se conecten; limitar el inicio de sesión a
+      rangos de IP dejaría al equipo sin acceso, incluida la operación en el centro de datos.
+    compensacion: >-
+      2FA obligatorio en la organización (M1), bloqueo tras 5 intentos fallidos y cierre por 30
+      min de inactividad (M2), y cuentas personales sin compartir. En la implementación real en
+      AFP UNO se recomienda limitar el acceso a las IP corporativas o a la VPN de administración.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-02
+    revisar_antes: 2026-12-03
+
+  - id: MRK-12
+    justificacion: >-
+      El filtro de contenido del MX requiere la licencia Advanced Security y la organización
+      Meraki del laboratorio está en «License Required» (MRK-01); no se puede activar.
+    compensacion: >-
+      Firewall L3 con segmentación y denegación explícita (M3), laboratorio aislado de la red de
+      AFP UNO y eventos de Meraki en el syslog central (M4). En la implementación real en AFP UNO
+      se recomienda la licencia Advanced Security con filtro de contenido e IDS/IPS.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-02
+    revisar_antes: 2026-12-03
+
   - id: FRR-03
     justificacion: >-
       vtysh sin contraseña local (R7): en el laboratorio el acceso administrativo a FRR es por

@@ -154,6 +154,11 @@ def test_admin_con_codigo_malo_no_crea_nada() -> None:
     srv = NocFalso()
     inf = roles.prueba("https://noc", False, "giovanni", "k", "000000", http=srv.sesion)
     assert "no pudo entrar" in inf.error and not inf.creadas
+    assert roles.resumen(inf).startswith("error: ")  # el registro no dice «0 fallas»
+
+
+def test_resumen_sin_error_cuenta_fallas() -> None:
+    assert roles.resumen(roles.Informe()) == "0 fallas, A4 0"
 
 
 def test_a4_rollback_como_operador_queda_a_su_nombre() -> None:

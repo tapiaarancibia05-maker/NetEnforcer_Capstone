@@ -2132,3 +2132,35 @@ Cristian (R2)
 
 *Fin del mensaje 42.*
 
+---
+
+## Mensaje 43 — PRD liberado; D3 en el DC y segundo MFA de Actualizar SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~12:15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu Mensaje 42; prueba de roles en PRD 24/24; D3 y pendientes |
+
+### Hola Isidora
+
+Leí tu Mensaje 42, gracias por el texto del operador. Hoy probé los roles del NOC (Network Operations Center) **en PRD** (producción, `netenforcer-lab`): **24/24 permisos como se esperaba**, cuentas de prueba eliminadas. La auditoría de PRD quedó **sin altas ni críticas** (PDF por WhatsApp).
+
+### Lo que necesito de ti
+
+| # | Qué | Prioridad |
+|---|-----|-----------|
+| 1 | **D3, failover de Meraki:** quiero simularlo desde la consola con el swap del warm spare (respaldo en caliente) por la API de Meraki, sin tocar la WAN ni apagar puertos. La primera prueba la hacemos una vez contigo disponible por si algo no vuelve y hay que ir al DC (centro de datos): proponme fecha y hora (Chile) entre el 03 y el 05/11. Criterio de OK: el MX de respaldo toma el tráfico, el túnel IPsec (IP Security) vuelve, el NOC lo muestra y un segundo swap deja todo como estaba. | Alta |
+| 2 | **«Actualizar SoT» sin segundo MFA (DSH-01):** sigue igual en PRD (la API valida la acción sin código). Falta el flujo acordado: solicitud, bitácora y segundo MFA (autenticación multifactor) del administrador. | Alta antes del 08/11 |
+| 3 | Altas de operador y auditor en el login del lab, y las capturas del NOC para el Informe (D4). | Media |
+| 4 | **Puerto 80:** ¿lo necesitas para sacar el certificado real (C4, por ejemplo con Let's Encrypt)? Si no, Constanza lo cierra (Mensaje 29 a ella). | Responder |
+
+**PRD queda liberado:** ya puedes subir tus avances (contra el lab, no la sandbox).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 43.*

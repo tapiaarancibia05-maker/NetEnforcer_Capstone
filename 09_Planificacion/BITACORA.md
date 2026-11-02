@@ -3854,6 +3854,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** texto fuera del repo (WhatsApp). Pendiente incluir en PR #131 o
   commit follow-up en `r2/prd-corte-solo-lab`.
 
+### 2026-11-02 ~12:20 — R4: auditoría PRD sin altas; syslog y eventos Meraki corregidos en PRD
+- **Fase:** 7 — paso QA→PRD (fase D, auditoría PRD)
+- **Qué:** pre-auditoría PRD 32/36 → 34/36 y auditoría PRD 0 Crítica / 0 Alta / 6 Media / 7 Baja
+  (GH-05 corregido, MRK-13 compensado, MRK-07 y MRK-12 riesgo aceptado). Prueba de roles del NOC
+  (Network Operations Center) en PRD 24/24. Control L1: el syslog central no recibía de los equipos
+  porque `syslog-remoto` llegó a la EC2 con CRLF (Carriage Return + Line Feed) y `syslogd` leía
+  el puerto como `514\r`; nuevo servicio `netenforcer-syslog-reenvio` (después de lab-boot, limpia
+  el `\r` y prueba 6/6). Recolector de eventos Meraki por API (Application Programming Interface)
+  instalado en PRD (M4). Consola: el registro de la prueba de roles muestra el error en vez de
+  «0 fallas». Mensajes 39 a Cristian, 43 a Isidora y 29 a Constanza; buzón R4 al día (42–47).
+- **Por qué:** dejar PRD sin altas y liberado para que el equipo suba sus avances.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/netenforcer-syslog-reenvio.{sh,service}`,
+  `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`, `07_Pruebas/Consola_R4/**`,
+  `09_Planificacion/Mensajes_Equipo/*.md`, bitácora.
+- **Notas:** cambios en PRD con OK de Giovanni y reversión en `/root/` del lab; pipeline
+  `any_drift=false` después de los cambios (no hay que actualizar la SoT). Informe completo
+  fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-02_1158_PRD/`).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
