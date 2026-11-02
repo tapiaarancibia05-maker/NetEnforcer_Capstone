@@ -4020,6 +4020,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `propuesta_ha/lab.clab.yml`, `dev/lab.clab.yml`, harden/crypt,
   example, bitácora.
 
+### 2026-11-02 ~19:45 — Prueba reboot lab-boot: bind + harden
+- **Fase:** 7 — lab PRD
+- **Qué:** Reboot EC2 + lab-boot. Primer intento falló: `docker cp` sobre
+  `authorize.lab` bind-mount → busy. Harden actualizado (omite cp si hay bind).
+  Re-ejecución: RAD-01_OK, enlace up, `lab-boot.ready` OK.
+- **Por qué:** validar persistencia post-reinicio del fix RADIUS/fw1.
+- **Archivos:** `harden-radius-ec2.sh` (bind-aware), bitácora; sync en EC2.
+- **Notas:** pendiente PR del ajuste bind-aware si aún no está en `main`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

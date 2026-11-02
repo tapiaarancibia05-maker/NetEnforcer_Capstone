@@ -66,17 +66,35 @@ if n:
     print(f"  Crypt-Password: escapados $ → $$ en {n} usuario(s)")
 PY
 
-# /etc/raddb → /etc/freeradius (symlink en la imagen). FreeRADIUS corre como freerad:
-# docker cp deja root:root y el daemon falla con "Permission denied" al $INCLUDE.
-RADDB_AUTH="${RAD}:/etc/freeradius/mods-config/files/authorize.lab"
-RADDB_CLIENTS_LAB="${RAD}:/etc/freeradius/clients.lab.conf"
-RADDB_CLIENTS="${RAD}:/etc/freeradius/clients.conf"
-RADDB_AUTHORIZE="${RAD}:/etc/freeradius/mods-config/files/authorize"
+# /etc/raddb → /etc/freeradius (symlink). Con binds de clab, docker cp sobre
+# authorize.lab/clients.lab.conf falla ("device or resource busy"): el host manda.
+_is_bind_dest() {
+  local dest="$1"
+  docker inspect -f '{{range .Mounts}}{{println .Destination}}{{end}}' "${RAD}" \
+    | grep -qx "${dest}"
+}
 
-docker cp "${AUTH_LAB}" "${RADDB_AUTH}"
-docker cp "${CLIENTS_LAB}" "${RADDB_CLIENTS_LAB}"
-docker cp "${RADDB_CLIENTS}" /tmp/clients.conf
-docker cp "${RADDB_AUTHORIZE}" /tmp/authorize
+AUTH_DEST="/etc/freeradius/mods-config/files/authorize.lab"
+CLIENTS_LAB_DEST="/etc/freeradius/clients.lab.conf"
+CLIENTS_DEST="/etc/freeradius/clients.conf"
+AUTHORIZE_DEST="/etc/freeradius/mods-config/files/authorize"
+
+docker start "${RAD}" >/dev/null 2>&1 || true
+sleep 2
+
+if _is_bind_dest "${AUTH_DEST}"; then
+  echo "  authorize.lab: bind mount (host ${AUTH_LAB})"
+else
+  docker cp "${AUTH_LAB}" "${RAD}:${AUTH_DEST}"
+fi
+if _is_bind_dest "${CLIENTS_LAB_DEST}"; then
+  echo "  clients.lab.conf: bind mount (host ${CLIENTS_LAB})"
+else
+  docker cp "${CLIENTS_LAB}" "${RAD}:${CLIENTS_LAB_DEST}"
+fi
+
+docker cp "${RAD}:${CLIENTS_DEST}" /tmp/clients.conf
+docker cp "${RAD}:${AUTHORIZE_DEST}" /tmp/authorize
 sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
 sed -i '/authorize\.lab/d' /tmp/authorize
 printf '%s\n' '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
@@ -95,22 +113,20 @@ if "testing123" not in text and secret not in text:
 path.write_text(text.replace("testing123", secret), encoding="utf-8")
 PY
 
-docker cp /tmp/clients.conf "${RADDB_CLIENTS}"
-docker cp /tmp/authorize "${RADDB_AUTHORIZE}"
+docker cp /tmp/clients.conf "${RAD}:${CLIENTS_DEST}"
+docker cp /tmp/authorize "${RAD}:${AUTHORIZE_DEST}"
 
-# docker cp deja root:root; freerad necesita leer authorize.lab (si no → exit 1 y
-# fw1 eth3 en LOWERLAYERDOWN / enlace rojo en el NOC).
-docker start "${RAD}" >/dev/null 2>&1 || true
-sleep 2
+# Permisos: binds quedan 644 en host; archivos internos del contenedor → freerad.
 docker exec -u root "${RAD}" chown freerad:freerad \
-  /etc/freeradius/mods-config/files/authorize.lab \
-  /etc/freeradius/mods-config/files/authorize \
-  /etc/freeradius/clients.lab.conf \
-  /etc/freeradius/clients.conf
-docker exec -u root "${RAD}" chmod 640 \
-  /etc/freeradius/mods-config/files/authorize.lab \
-  /etc/freeradius/clients.lab.conf
-
+  "${AUTHORIZE_DEST}" "${CLIENTS_DEST}" || true
+if ! _is_bind_dest "${AUTH_DEST}"; then
+  docker exec -u root "${RAD}" chown freerad:freerad "${AUTH_DEST}" || true
+  docker exec -u root "${RAD}" chmod 640 "${AUTH_DEST}" || true
+fi
+if ! _is_bind_dest "${CLIENTS_LAB_DEST}"; then
+  docker exec -u root "${RAD}" chown freerad:freerad "${CLIENTS_LAB_DEST}" || true
+  docker exec -u root "${RAD}" chmod 640 "${CLIENTS_LAB_DEST}" || true
+fi
 if [ "${RESTART_RADIUS}" = "1" ]; then
   docker restart "${RAD}"
   sleep 4
