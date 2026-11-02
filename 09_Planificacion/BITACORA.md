@@ -3886,6 +3886,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   antes: corta las demos). Volver a encender GNS3:
   `docker update --restart=always gns3-server && docker start gns3-server`.
 
+### 2026-11-02 — R1: Tailscale apagado en PRD; EC2-10 y EC2-05 a riesgo aceptado (Msg 48 a R4)
+- **Fase:** 7 — paso QA→PRD (correcciones de la auditoría PRD a cargo de R1)
+- **Qué:** `tailscaled` deshabilitado y detenido en PRD (instalado al inicio por R1, sin uso; sale de
+  EC2-05). EC2-10: se revisó quitar privilegios por nodo y se decide mantenerlos (el rollback L2
+  escribe en `/sys`; FRR y fw1 necesitan sysctl). Se pide a R4 riesgo aceptado para EC2-10 y para
+  EC2-05 en udp/500-4500 (IPsec) y tcp/22 (SSH de respaldo, bloqueado por el firewall de host).
+- **Por qué:** cerrar lo que no se usa y documentar lo que debe quedar, sin tocar PRD antes del video.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md` (Mensaje 48), bitácora.
+- **Notas:** volver a activar Tailscale: `systemctl enable --now tailscaled`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

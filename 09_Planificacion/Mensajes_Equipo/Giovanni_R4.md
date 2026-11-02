@@ -1859,3 +1859,58 @@ Cristian (R2)
 
 *Fin del mensaje 47.*
 
+---
+
+## Mensaje 48 — Correcciones de la auditoría PRD: lo hecho y 3 riesgos para aceptar
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-12 y EC2-05 avanzados (PR #133); EC2-10 y parte de EC2-05 como riesgo aceptado |
+
+### Hola Giovanni
+
+Avancé con las correcciones de tu Mensaje 29. Esto es lo que hice y lo que te pido.
+
+**Hecho (PR #133):**
+
+- **EC2-12:** `syslog-ng` y `freeradius-server` quedan con versión fija (4.12.0 y 3.2.10, más el
+  digest de la imagen que hoy corre en PRD) en las dos topologías. Los contenedores toman la
+  versión fija en el próximo redespliegue del lab; hasta entonces la auditoría los sigue mostrando.
+  El redespliegue corta las demos, así que lo coordinamos antes.
+- **GNS3 apagado en PRD:** lo había instalado yo al principio y no se usa (el lab es Containerlab).
+  Escuchaba en el puerto 3080 y corría privilegiado: sale de EC2-05, EC2-10 y EC2-12. Quedó
+  detenido y sin arranque automático; el contenedor y sus datos se conservan.
+- **Tailscale apagado en PRD:** también lo instalé yo al principio; su único equipo conectado no
+  aparece hace 24 días. Sale de EC2-05. Quedó deshabilitado, sin desinstalar.
+- Después de los cambios revisé: túnel `ESTABLISHED`, dashboard 200, DNS OK.
+
+**Te pido dejar como riesgo aceptado (`riesgos_aceptados.yaml`):**
+
+| Hallazgo | Qué queda | Por qué no se corrige |
+|---|---|---|
+| EC2-05 | udp/500 y udp/4500 (charon) | Es el túnel IPsec con el Meraki: tiene que escuchar hacia afuera |
+| EC2-05 | tcp/22 (SSH) | Lo mantenemos como acceso de respaldo. El firewall de host (EC2-09) ya lo bloquea desde afuera |
+| EC2-10 | Contenedores del lab privilegiados | Ver abajo |
+
+**Sobre EC2-10:** revisé nodo por nodo y decidí dejarlos privilegiados:
+
+- **Switches acc1–3 y sw-transito-aaa:** el rollback L2 del motor escribe en
+  `/sys/class/net/<bridge>/bridge/` (`stp_state`). Sin privilegios Docker monta `/sys` de solo
+  lectura y **el rollback L2 fallaría**.
+- **FRR (r1–r4, isp1–2, fwa, fwb) y fw1:** FRR y `sysctl ip_forward` necesitan privilegios
+  (`/proc/sys` es de solo lectura sin ellos).
+- Los hosts de prueba y radius/syslog/db-sot podrían ir sin privilegios, pero no quiero tocar PRD
+  antes del video por una ganancia menor; si quieres lo dejamos como mejora para después.
+
+**Me queda:** FRR-05 (revisión de CVE de FRR 10.0.0) y AWS-01-1 (puerto 80) cuando Isidora
+responda el Mensaje 43.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 48.*
