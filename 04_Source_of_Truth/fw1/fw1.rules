@@ -1,15 +1,45 @@
 # Source of Truth — fw1 (iptables filter)
-# Promovido ticket=CHG-LAB-20261002 at=2026-10-02T23:08:36Z
+# Promovido ticket=QA-BASELINE-20261027 at=2026-10-27T23:12:17Z
+# Actualizado 2026-10-28: FORWARD db-sot (eth5/TCP 5432) alineado con lab boot HA
 # Comparar con: iptables-save -t filter (normalizado por diff_engine)
 
 *filter
-:INPUT ACCEPT [0:0]
+:INPUT DROP [0:0]
 :FORWARD DROP [0:0]
-:OUTPUT ACCEPT [0:0]
+:OUTPUT DROP [0:0]
+:LOG_DROP - [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -m conntrack --ctstate INVALID -j LOG_DROP
+-A INPUT -s 172.20.20.0/24 -i eth0 -p tcp --dport 22 -j ACCEPT
+-A INPUT -s 172.20.20.0/24 -i eth0 -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A INPUT -j LOG_DROP
 -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -m conntrack --ctstate INVALID -j LOG_DROP
 -A FORWARD -i eth1 -o eth2 -p icmp -j ACCEPT
 -A FORWARD -i eth1 -o eth2 -p tcp --dport 22 -j ACCEPT
--A FORWARD -i eth2 -o eth1 -j DROP
+-A FORWARD -i eth2 -o eth1 -j LOG_DROP
 -A FORWARD -i eth1 -o eth3 -j ACCEPT
 -A FORWARD -i eth3 -o eth1 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -s 10.2.20.0/24 -d 10.2.30.10/32 -i eth2 -o eth3 -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A FORWARD -s 10.3.0.0/16 -d 10.2.30.10/32 -i eth2 -o eth3 -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A FORWARD -s 10.2.20.0/24 -d 10.2.40.10/32 -i eth2 -o eth4 -p udp -m udp --dport 514 -j ACCEPT
+-A FORWARD -s 10.3.0.0/16 -d 10.2.40.10/32 -i eth2 -o eth4 -p udp -m udp --dport 514 -j ACCEPT
+# Historial promote SoT (db-sot detrás de fw1 eth5): núcleo/perímetro → Postgres TCP/5432
+-A FORWARD -s 10.2.20.0/24 -d 10.2.50.10/32 -i eth2 -o eth5 -p tcp --dport 5432 -j ACCEPT
+-A FORWARD -s 10.3.0.0/16 -d 10.2.50.10/32 -i eth2 -o eth5 -p tcp --dport 5432 -j ACCEPT
+-A FORWARD -i eth5 -o eth2 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -j LOG_DROP
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A OUTPUT -p udp -m udp --dport 53 -j ACCEPT
+-A OUTPUT -p tcp --dport 53 -j ACCEPT
+-A OUTPUT -p udp -m udp --dport 123 -j ACCEPT
+-A OUTPUT -p udp -m udp --dport 514 -j ACCEPT
+-A OUTPUT -p udp -m multiport --dports 1812,1813 -j ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A OUTPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+-A OUTPUT -j LOG_DROP
+-A LOG_DROP -m limit --limit 10/min --limit-burst 20 -j LOG --log-prefix "FW1-DROP "
+-A LOG_DROP -j DROP
 COMMIT

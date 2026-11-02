@@ -1,44 +1,221 @@
 # Source of Truth — Meraki (promovido)
-# ticket=CHG-LAB-20261002 at=2026-10-02T23:08:36Z
-# mx-wan public-ip 186.106.89.245 (IPsec right en ec2-gw; CHG-LAB-20261002)
+# ticket=QA-MERAKI-BLINDSPOT-20261028 at=2026-10-29T02:08:02Z
 
-organization DuocUC
-device MX PRIMARY model MX100 serial Q2JN-STXX-JB35
-device MX Primario model MX100 serial Q2JN-NVG5-GC56
-network NetEnforcer_Duoc
+organization Net_EnforcerDuoc_2
+device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35
+device MX100_RESPALDO model MX100 serial Q2JN-NVG5-GC56
+device NE-LAB-AP1-P1 model MR42 serial Q2KD-CZ6X-S4BD
+device NE-LAB-AP2-P2 model MR42 serial Q2KD-EGKU-XMM8
+device Perimetral 1 model MS120-24 serial Q2DX-XLMJ-7GGD
+device Perimetral 2 model MS120-24 serial Q2DX-XKL5-9MW3
+network Net_EnforcerDuoc_2
 vlan 1
- name Default_LABPrueba
+ name Default
  subnet 192.168.128.0/24
  appliance-ip 192.168.128.1
  dhcp Run a DHCP server
  dns upstream_dns
+ reserved-ip 192.168.128.1-192.168.128.10
+ fixed-ip 192.168.128.22 Perimetral 2
+ fixed-ip 192.168.128.11 Perimetral 1
 vlan 10
- name Prueba_isi
- subnet 192.168.10.0/24
- appliance-ip 192.168.10.1
+ name SCL01-USR-CORP
+ subnet 10.40.10.0/24
+ appliance-ip 10.40.10.1
  dhcp Run a DHCP server
  dns upstream_dns
-vlan 30
- name THOR
- subnet 192.168.30.0/24
- appliance-ip 192.168.30.1
+ reserved-ip 10.40.10.2-10.40.10.20
+vlan 20
+ name SCL01-VOZ
+ subnet 10.40.20.0/24
+ appliance-ip 10.40.20.1
  dhcp Run a DHCP server
+ dns upstream_dns
+ reserved-ip 10.40.20.2-10.40.20.20
+vlan 30
+ name SCL01-SRV
+ subnet 10.40.30.0/24
+ appliance-ip 10.40.30.1
+ dhcp Do not respond to DHCP requests
  dns upstream_dns
 vlan 40
- name GIO_PRUEBA
- subnet 192.168.40.0/24
- appliance-ip 192.168.40.1
+ name SCL01-WIFI-CORP
+ subnet 10.40.40.0/24
+ appliance-ip 10.40.40.1
  dhcp Run a DHCP server
  dns upstream_dns
-firewall allow tcp 192.168.128.0/24:Any -> Any:8443 PRUEBANET_ENFORCER
+ reserved-ip 10.40.40.2-10.40.40.20
+ reserved-ip 10.40.40.21-10.40.40.49
+ reserved-ip 10.40.40.52-10.40.40.254
+ fixed-ip 10.40.40.50 Isidora-Notebook
+ fixed-ip 10.40.40.51 Isidora-iPhone
+vlan 50
+ name SCL01-WIFI-INV
+ subnet 10.40.50.0/24
+ appliance-ip 10.40.50.1
+ dhcp Run a DHCP server
+ dns opendns
+vlan 60
+ name SCL01-IOT-SEG
+ subnet 10.40.60.0/24
+ appliance-ip 10.40.60.1
+ dhcp Run a DHCP server
+ dns upstream_dns
+ reserved-ip 10.40.60.2-10.40.60.20
+vlan 66
+ name Default_Prueba
+ subnet 10.10.66.0/24
+ appliance-ip 10.10.66.1
+ dhcp Run a DHCP server
+ dns upstream_dns
+vlan 100
+ name Gestion_Switches
+ subnet 192.168.100.0/24
+ appliance-ip 192.168.100.1
+ dhcp Run a DHCP server
+ dns upstream_dns
+firewall allow any 192.168.100.0/24:Any -> Any:Any LB01 gestión de switches hacia la nube Meraki
+firewall deny any Any:Any -> 192.168.100.0/24:Any LB02 nadie más llega a la red de gestión
+firewall deny any 10.40.50.0/24:Any -> 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16:Any LB03 invitados aislados de toda red privada (RFC 1918)
+firewall allow any 10.40.50.0/24:Any -> Any:Any LB04 invitados solo a Internet
+firewall allow tcp 10.40.10.0/24,10.40.40.0/24:Any -> 10.40.30.0/24:443 LB05 usuarios y Wi-Fi corporativo a servidores solo por HTTPS
+firewall deny any Any:Any -> 10.40.30.0/24:Any LB06 resto del acceso a servidores denegado
+firewall allow tcp 10.40.10.0/24,10.40.40.0/24:Any -> 10.40.60.0/24:443,631,9100 LB07 usuarios a impresoras (IPP, RAW y HTTPS)
+firewall deny any Any:Any -> 10.40.60.0/24:Any LB08 resto del acceso a IoT y seguridad física denegado
+firewall deny any 10.40.60.0/24:Any -> 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16:Any LB09 IoT sin acceso a redes internas
+firewall allow any 10.40.0.0/16,192.168.128.0/24:Any -> Any:Any LB10 redes del sitio hacia Internet
+firewall deny any Any:Any -> Any:Any LB11 denegación explícita (línea base)
 firewall allow Any Any:Any -> Any:Any Default rule
+firewall-l7 deny applicationCategory meraki:layer7/category/8
+firewall-l7 deny applicationCategory meraki:layer7/category/17
+firewall-l7 deny applicationCategory meraki:layer7/category/20
+mx-port 2 enabled trunk vlan None allowed all
+mx-port 3 enabled trunk vlan 1 allowed all
+mx-port 4 disabled trunk vlan None allowed all
+mx-port 5 disabled trunk vlan None allowed all
+mx-port 6 disabled trunk vlan None allowed all
+mx-port 7 disabled trunk vlan None allowed all
+mx-port 8 disabled trunk vlan None allowed all
+mx-port 9 disabled trunk vlan None allowed all
+mx-port 10 disabled trunk vlan None allowed all
+mx-port 11 disabled trunk vlan None allowed all
+switch-stp rstp enabled
+switch-stp priority Perimetral 1 4096
+switch-stp priority Perimetral 2 8192
+switch-dhcp-guard policy block
+switch-dhcp-guard allow-server ac:17:c8:a2:67:b0
+switch-dhcp-guard allow-server ac:17:c8:a2:6e:88
+switch-dhcp-guard allow-server cc:03:d9:a2:67:b0
+switch-dhcp-guard alert-email enabled
+switch-storm broadcast 30
+switch-storm multicast 30
+switch-storm unknown-unicast 30
+switch-port Perimetral 1 1 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
+switch-port Perimetral 1 2 enabled trunk vlan 100 voice None allowed 40,50,100 stp-guard bpdu guard name SCL01-AP
+switch-port Perimetral 1 3 disabled trunk vlan 100 voice None allowed 40,50,100 stp-guard bpdu guard name SCL01-AP
+switch-port Perimetral 1 4 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 1 5 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 1 6 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 1 7 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 1 8 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 1 9 enabled access vlan 30 voice None allowed all stp-guard bpdu guard name SCL01-SRV
+switch-port Perimetral 1 10 enabled access vlan 30 voice None allowed all stp-guard bpdu guard name SCL01-SRV
+switch-port Perimetral 1 11 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 12 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 13 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 14 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 15 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 16 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 17 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 18 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 19 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 20 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 21 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 22 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 23 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
+switch-port Perimetral 1 24 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
+switch-port Perimetral 1 25 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 26 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 27 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 1 28 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 1 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
+switch-port Perimetral 2 2 enabled trunk vlan 100 voice None allowed 40,50,100 stp-guard bpdu guard name SCL01-AP
+switch-port Perimetral 2 3 disabled trunk vlan 100 voice None allowed 40,50,100 stp-guard bpdu guard name SCL01-AP
+switch-port Perimetral 2 4 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 2 5 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 2 6 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 2 7 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 2 8 enabled access vlan 10 voice 20 allowed all stp-guard bpdu guard name SCL01-USR
+switch-port Perimetral 2 9 enabled access vlan 30 voice None allowed all stp-guard bpdu guard name SCL01-SRV
+switch-port Perimetral 2 10 enabled access vlan 30 voice None allowed all stp-guard bpdu guard name SCL01-SRV
+switch-port Perimetral 2 11 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 12 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 13 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 14 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 15 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 16 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 17 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 18 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 19 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 20 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 21 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 22 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 23 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
+switch-port Perimetral 2 24 enabled trunk vlan 1 voice None allowed all stp-guard disabled name None
+switch-port Perimetral 2 25 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 26 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 27 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+switch-port Perimetral 2 28 disabled access vlan 999 voice None allowed all stp-guard bpdu guard name SIN_USO
+alert ampMalwareBlocked disabled
+alert ampMalwareDetected enabled
+alert applianceDown enabled
+alert cellularUpDown disabled
+alert clientConnectivity disabled
+alert dhcp6naRenumber disabled
+alert dhcp6pdRenumber disabled
+alert dhcpNoLeases enabled
+alert failoverEvent enabled
+alert gatewayDown disabled
+alert gatewayToRepeater disabled
+alert highWirelessUsage disabled
+alert ip6Conflict disabled
+alert ipConflict enabled
+alert newDhcpServer enabled
+alert onboarding disabled
+alert portDown disabled
+alert portError disabled
+alert portSpeed disabled
+alert powerSupplyDown disabled
+alert prefixStarvation disabled
+alert repeaterDown disabled
+alert rogueAp disabled
+alert rogueDhcp enabled
+alert rpsBackup disabled
+alert settingsChanged enabled
+alert snr disabled
+alert switchCriticalTemperature disabled
+alert switchDown enabled
+alert udldError enabled
+alert uplinkIp6Conflict disabled
+alert usageAlert disabled
+alert vpnConnectivityChange enabled
+alert vrrp disabled
+alert weeklyPresence disabled
+alert weeklyUmbrella disabled
 vpn mode hub
- vpn subnet 192.168.10.0/24 use-vpn yes
+ vpn subnet 10.10.66.0/24 use-vpn yes
+ vpn subnet 10.40.10.0/24 use-vpn no
+ vpn subnet 10.40.20.0/24 use-vpn no
+ vpn subnet 10.40.30.0/24 use-vpn no
+ vpn subnet 10.40.40.0/24 use-vpn no
+ vpn subnet 10.40.50.0/24 use-vpn no
+ vpn subnet 10.40.60.0/24 use-vpn no
+ vpn subnet 192.168.100.0/24 use-vpn yes
  vpn subnet 192.168.128.0/24 use-vpn yes
- vpn subnet 192.168.30.0/24 use-vpn yes
- vpn subnet 192.168.40.0/24 use-vpn yes
-vpn peer VPN-PRUEBA public-ip 54.166.12.174
-vpn peer VPN-PRUEBA private-subnet 10.10.1.0/24
-vpn peer VPN-PRUEBA private-subnet 172.20.20.0/24
-vpn peer VPN-PRUEBA ike-version 2
-vpn peer VPN-PRUEBA remote-id 54.166.12.174
+vpn peer netenforcer-lab-ec2 public-ip 54.166.12.174
+vpn peer netenforcer-lab-ec2 private-subnet 10.10.1.0/24
+vpn peer netenforcer-lab-ec2 private-subnet 172.20.20.0/24
+vpn peer netenforcer-lab-ec2 ike-version 2
+vpn peer netenforcer-qa public-ip 32.195.162.133
+vpn peer netenforcer-qa private-subnet 172.21.20.0/24
+vpn peer netenforcer-qa ike-version 2

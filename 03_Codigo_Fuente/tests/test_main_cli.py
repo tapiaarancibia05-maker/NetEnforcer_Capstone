@@ -107,7 +107,22 @@ def test_extract_monitored_uses_sot_registry(
 ) -> None:
     result = runner.invoke(cli_main.cli, ["extract", "--monitored"])
     assert result.exit_code == 0, result.output
-    assert fake_nornir["hosts"] == ["r1", "r2", "r3", "r4", "sw1", "fw1", "meraki"]
+    assert fake_nornir["hosts"] == [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "isp1",
+        "isp2",
+        "fw1",
+        "fwa",
+        "fwb",
+        "acc1",
+        "acc2",
+        "acc3",
+        "sw-transito-aaa",
+        "meraki",
+    ]
 
 
 def test_extract_fails_when_nothing_saved(
