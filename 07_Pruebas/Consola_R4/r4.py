@@ -676,9 +676,7 @@ def _roles(ctx: Contexto) -> None:
     )
     ruta = roles.guardar(inf, ctx.entorno)
     consola.print(f"[green]Informe:[/] {ruta}")
-    registrar(
-        f"prueba de roles del NOC ({len(inf.fallas)} fallas, A4 {len(inf.a4)})", ctx, str(ruta)
-    )
+    registrar(f"prueba de roles del NOC ({roles.resumen(inf)})", ctx, str(ruta))
 
 
 MENU: list[Opcion] = [

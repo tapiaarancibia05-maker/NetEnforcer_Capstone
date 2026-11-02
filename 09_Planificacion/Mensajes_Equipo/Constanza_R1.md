@@ -1456,3 +1456,36 @@ Cristian (R2)
 
 *Fin del mensaje 28.*
 
+---
+
+## Mensaje 29 — PRD liberado; hallazgos de la auditoría a tu cargo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~12:15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Auditoría PRD sin altas; 4 correcciones del lab |
+
+### Hola Constanza
+
+La auditoría de hoy en PRD (producción, `netenforcer-lab`) quedó **sin altas ni críticas**. El informe completo va en PDF por WhatsApp. Lo tuyo (ya conocido, Mensaje 27 de Cristian):
+
+| ID | Severidad | Qué hacer | Cómo verificarlo |
+|----|-----------|-----------|------------------|
+| EC2-12 | Media | Fijar la versión de `syslog-ng`, `freeradius-server` y `gns3-server` (sin `latest`) en `lab.clab.yml` | Auditoría EC2-12 ✅ |
+| EC2-05 | Media | Servicios del servidor solo en las interfaces necesarias (no `0.0.0.0`) | Auditoría EC2-05 ✅ |
+| EC2-10 | Media | Quitar `privileged` a los contenedores que no lo necesitan | Auditoría EC2-10 ✅ |
+| AWS-01-1 | Media | Cerrar el puerto 80 en el SG (Security Group) del lab: el dashboard ya funciona por HTTPS | Auditoría AWS-01 ✅ |
+| FRR-05 | Baja | Revisar FRR (Free Range Routing) 10.0.0 contra los avisos de seguridad | Nota en tu informe |
+
+**Puerto 80:** antes de cerrarlo espera la respuesta de Isidora (Mensaje 43): si lo necesita para el certificado real, se abre solo mientras lo saca y se vuelve a cerrar.
+
+Prueba los cambios del lab avisando antes por WhatsApp si tocan el video o las demos. **PRD queda liberado:** ya puedes subir tus avances.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 29.*

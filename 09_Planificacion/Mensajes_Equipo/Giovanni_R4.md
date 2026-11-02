@@ -1640,7 +1640,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~21:05 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 36 y 37: texto del operador y ajustes pendientes |
 
 ### Hola Giovanni
@@ -1680,7 +1680,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~21:35 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | A2/B5/A5/fechas/SG aplicados; A4 parcial; Msg 34–35 en cola |
 
 ### Hola Giovanni
@@ -1724,7 +1724,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~21:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | SVG/MD diagramas; fingerprint drift; expediente post-pipeline |
 
 ### Hola Giovanni
@@ -1762,7 +1762,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:18 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Smoke Rollback PRD OK; auditoría 0 crítica; coordina D3 DC + video |
 
 ### Hola Giovanni
@@ -1803,7 +1803,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:30 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alta GH-05 resuelta; D4 PNG no es gate de PRD |
 
 ### Hola Giovanni
@@ -1831,7 +1831,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~00:32 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | A2/A5 cerrados — checklist R4 |
 
 ### Hola Giovanni
