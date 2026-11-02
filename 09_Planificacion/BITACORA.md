@@ -4029,6 +4029,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `harden-radius-ec2.sh` (bind-aware), bitácora; sync en EC2.
 - **Notas:** pendiente PR del ajuste bind-aware si aún no está en `main`.
 
+### 2026-11-02 ~19:50 — Merge #141 + sync harden post lab-boot
+- **Fase:** 7 — lab PRD
+- **Qué:** CI verde y squash-merge de PR `#141` (`fix(lab): harden RADIUS
+  compatible con binds de clab`) a `main` (`b923c8a`). Sync de
+  `harden-radius-ec2.sh` a `/opt/netenforcer/` (+ fallback app). Re-harden:
+  binds detectados, `RAD-01_OK`, `NO_TESTING123_OK`, eth fw1/radius `up`.
+  Lab ya en `LAB_BOOT_OK` / pipeline sin drift desde el reboot.
+- **Por qué:** dejar en Git y en EC2 el harden bind-aware validado en el reboot.
+- **Archivos:** merge en `main`; sync EC2; bitácora.
+- **Notas:** sandbox no tocada. EC2 lab sigue `running`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
