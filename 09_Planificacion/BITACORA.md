@@ -3951,6 +3951,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `test_rollback_frr_fw.py`, bitácora.
 - **Notas:** AWS-10 y GH-01 siguen pendientes (rotar key / Pro).
 
+### 2026-11-02 ~18:15 — AWS-10 cerrado (keys `cristian` rotadas)
+- **Fase:** 7 — auditoría / seguridad (R2)
+- **Qué:** Cristian confirma rotación de access keys IAM `cristian` (AWS-10).
+  Se actualiza backlog R2; Msg **50** a Giovanni (también reporta GH-08/#135 y
+  GH-01 aún pendiente de Pro). Msg 38–39 del buzón R2 pasan a `leído`.
+- **Por qué:** cerrar el pendiente Media de la auditoría PRD (Msg 39).
+- **Archivos:** `TAREAS_R2_Cristian.md`, `Mensajes_Equipo/Giovanni_R4.md` (Msg 50),
+  `Mensajes_Equipo/Cristian_R2.md`, bitácora.
+- **Notas:** sin secretos en repo; verificar en próxima auditoría R4 que AWS-10
+  desaparezca del informe.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

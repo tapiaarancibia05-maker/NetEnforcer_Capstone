@@ -1940,3 +1940,36 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 49.*
+
+---
+
+## Mensaje 50 — AWS-10 cerrado; GH-08 en #135; GH-01 sigue
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:15 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cierro AWS-10; resto Msg 39 |
+
+### Hola Giovanni
+
+Sobre los pendientes R2 de tu **Mensaje 39**:
+
+| # | Hallazgo | Estado |
+|---|----------|--------|
+| 1 | CRLF en `propuesta_ha` al desplegar | **Hecho** — `dos2unix`/strip en deploy + lab-boot (PR **#135**) |
+| 2 | RADIUS Cleartext → Crypt-Password | **Hecho** — script + `authorize.lab` en PRD (PR **#135**) |
+| 3a | **AWS-10** (keys `cristian` >90 d) | **Hecho** — ya roté las access keys |
+| 3b | **GH-08** (entropía en `test_rollback_frr_fw.py`) | **Hecho** — `# pragma: allowlist secret` (PR **#135**) |
+| 3c | **GH-01** (proteger `main`) | **Pendiente** — sigue bloqueado sin GitHub Pro / Student Pack |
+
+La duda del **IPsec tras swap warm spare** (D3) la cierro contigo cuando confirme con Constanza el comportamiento del túnel si cambia la IP del MX.
+
+Operamos solo en PRD (`netenforcer-lab`); QA apagada.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 50.*

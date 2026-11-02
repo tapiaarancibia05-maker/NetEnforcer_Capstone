@@ -11,28 +11,25 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Sesión noche 01/11** — buzón Gio 33–35 + Isi 36 (ver plan abajo) |
+| **Tarea** | **PRD post-corte (02/11)** — GH-01 + IPsec/D3 con Conny/Gio + bugs UI con Isi |
 | **Estado** | `en_curso` |
-| **Prioridad** | P0 = checklist + diagramas + sync QA; P1 = bugs Rollback/GH-05 con Isi |
-| **Hecho cuando** | Msg 33–36 `leído` + respuestas enviadas; checklist A2/B5/A5/A4 actualizado; sync sandbox |
-| **Cómo arrancar** | Leer Msg 33 (checklist/T7) → 34 (diagramas) → 35 (auditoría) → 36 (Isi) |
-| **En paralelo** | Sandbox `running` (Isi publicó #125); no pisar `AUTH_*` |
-| **No hacer aún** | Promote `qa/sot`→`main` sin acuerdo · T7 (no aplica) · capturas PRD |
+| **Prioridad** | P1 = GH-01 (Pro); P1 = IPsec post warm-spare; P2 = Rollback/Meraki UI con Isi |
+| **Hecho cuando** | GH-01 activo o documentado bloqueado; respuesta IPsec a Gio; bugs Isi priorizados o aplazados a post-video |
+| **Cómo arrancar** | Ambiente **solo PRD** (`netenforcer-lab`); SoT = `main` |
+| **En paralelo** | D3/D5/D6 = Gio (+ Isi en DC); no tocar sandbox |
+| **No hacer aún** | Reabrir QA · capturas D4 (N/A) · force a `main` |
 
-### Plan de trabajo ahora (01/11 noche)
+### Plan de trabajo ahora (02/11 tarde)
 
 | # | Pri | Qué | Origen | Notas |
 |---|-----|-----|--------|-------|
-| 1 | P0 | Actualizar `CHECKLIST_QA_A_PRD.md` (A2 acordado, B5 N/A, A5→apagar QA al pasar PRD, fechas 05–08/11, fw1.rules, host-fw PRD, A4 parcial) | Gio **Msg 33** | Responder a Gio |
-| 2 | P0 | Ajustar diagramas arquitectura (L7+VLAN en Meraki; nota QA sin IPsec; paso 5a SoT = admin + 2 MFA) | Gio **Msg 34** | AWS-09 Cursor = riesgo aceptado (nada que hacer) |
-| 3 | P0 | Sync `main` → sandbox **sin** pisar `AUTH_*`; incluir `deploy-lab-merged-ec2.sh` + `vtysh.conf` (FRR-04) | Gio **Msg 35** §5 + Isi **Msg 36** | Sandbox ya ON |
-| 4 | P1 | GH-05: baseline / pragma en `test_auth.py` (con Isi) | Gio **Msg 35** + Isi **Msg 36** | Coordinar |
-| 5 | P1 | Bug Rollback: `expectedLastCheck` por hora → contenido o aviso UI (con Isi) | Gio **Msg 35** §1 | Motor R2 + UI R3 |
-| 6 | P1 | Meraki queda `pending_pipeline` tras Rollback OK (GET ya SoT) | Gio **Msg 35** §2 | Investigar estado post-rollback |
-| 7 | P2 | Severidad puerto host apagado = «Crítico» ¿OK? | Gio **Msg 35** §3 | Decidir / documentar |
-| 8 | P2 | Syslog L1 persistente en boot lab | Gio **Msg 35** §4 | Revisar lab-boot |
-| 9 | P2 | AWS-10 rotar key `cristian` · GH-01/GH-08 (Pro / baseline) | Gio **Msg 35** | GH-01 sigue bloqueado sin Pro |
-| — | — | ~~FRR-03/04 promote~~ | — | **FRR-04** ya R4/`vtysh.conf`; **FRR-03** riesgo aceptado (Gio) |
+| 1 | — | ~~CRLF deploy + RADIUS Crypt + GH-08~~ | Gio **Msg 39** | **hecho** — PR **#135** |
+| 2 | — | ~~AWS-10 rotar key `cristian`~~ | Gio **Msg 35/39** | **hecho** 02/11 (Cristian) · Msg 50 a Gio |
+| 3 | P1 | GH-01 proteger `main` | auditoría / Msg 39 | Bloqueado sin GitHub Pro / Student Pack |
+| 4 | P1 | Responder IPsec tras swap warm spare Meraki (con Constanza) | Gio **Msg 39** | Duda D3 |
+| 5 | P2 | Bug Rollback: `expectedLastCheck` / aviso UI si cron invalida | Gio **Msg 35** + Isi | Con R3 |
+| 6 | P2 | Meraki `pending_pipeline` tras Rollback OK | Gio **Msg 35** | Investigar |
+| 7 | P2 | 2.º MFA en Actualizar SoT | Isi **Msg 36** | Tras GH-01 preferible |
 
 ---
 
@@ -122,7 +119,9 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 | **T9** | P2 | MFA IAM `Cursor` / 2FA Meraki | R4 #6/#21 | **IAM Cursor: cancelado** (solo prog.). 2FA Meraki / MFA NOC `cristian` = aparte |
 | **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **pausada** — Msg 34/35; espera OK Gio |
 | **INF-cap** | — | Capturas Rollback + expediente | R4 Word | **`cancelada` 02/11** — D4 fuera de tareas R2 |
+| **AWS-10** | P2 | Rotar access key `cristian` (>90 d) | auditoría Msg 39 | **`completada` 02/11** — Msg 50 Gio |
 | **GH-01** | P1 | Proteger `main` | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
+| **GH-08** | P2 | Alta entropía `test_rollback_frr_fw` | Msg 39 | **`completada`** — pragma #135 |
 | **T8** | P2 | Foto SoT `qa/sot`→`main` | R4 #9 | `parcial` — solo con acuerdo equipo |
 | **T1–T6, T10** | — | (histórico) | — | `completada` |
 | **Msg18** | — | change-control API/UI | R3 | `completada` (Isidora) |
@@ -164,7 +163,8 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 ### En espera / no bloquear
 
 - **T7:** SG compartido QA/PRD — Gio decide (Msg 34/35).
-- **GH-01 / capturas PRD:** ventana 05–08/11 y GitHub Pro.
+- **GH-01:** GitHub Pro / Student Pack (no bloquea video).
+- **AWS-10:** cerrado 02/11 (keys `cristian` rotadas).
 - **T8 SoT foto:** acuerdo de equipo antes de `qa/sot`→`main` (checklist A2).
 - **Alertas Slack/Teams:** fuera de foco.
 - **Deploy key write:** retiro cierre QA **02/12**.
