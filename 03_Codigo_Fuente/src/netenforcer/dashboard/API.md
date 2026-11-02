@@ -132,10 +132,16 @@ Snapshot para `topologia.html` (auto-refresh ~8s). La API lo cachea 4 s
 ### `POST /api/devices/{device_id}/sot/refresh` y `POST /api/devices/{device_id}/rollback`
 
 Botones **Actualizar SoT** y **Rollback** del NOC. Body JSON del modal:
-`operator`, `reason` (≥ 10 caracteres), `confirm` (= `device_id`), `expectedLastCheck`
+`operator`, `reason` (≥ 10 caracteres), `confirm` (= `device_id`),
+`expectedLastCheck` (aviso suave: si el cron refresca la hora no tumba el Rollback),
+`expectedDriftFingerprint` (recomendado: copiar `driftFingerprint` del
+`GET /api/devices/{id}`; si no coincide con el drift actual → **400**),
 y opcional `reviewed`. En Meraki, `simulate` / `simular: true` (Msg 30) calcula el plan
 sin PUT (`status: simulated`, sin expediente ni pipeline). Errores de validación → **400**
-con `detail` legible. Lógica en `dashboard/actions.py`.
+con `detail` legible. Lógica en `dashboard/actions.py` + `remediacion/rollback.py`.
+
+`GET /api/devices` y `GET /api/devices/{id}` incluyen `driftFingerprint` (16 hex del
+SHA-256 de líneas `added`/`removed` del diff; ignora `unchanged`).
 
 ### `GET /api/change-control?limit=50&host_id=&action=`
 

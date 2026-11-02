@@ -281,9 +281,12 @@ def rollback_host(
         operator: Usuario que confirma en el dashboard.
         reason: Nota (≥ 10 caracteres en el front).
         confirm: Debe coincidir con ``host_id``.
-        expected_last_check: Hora del extract al abrir el modal (informativa).
-        expected_drift_fingerprint: Huella del diff revisado; si coincide con el
-            drift actual, se acepta aunque ``last_check`` haya cambiado (cron).
+        expected_last_check: Hora del extract al abrir el modal. Solo aviso suave
+            (log) si difiere; no rechaza el Rollback por sí sola (el cron refresca
+            mtime sin cambiar el drift).
+        expected_drift_fingerprint: Huella del diff revisado (``driftFingerprint``
+            del GET). Si se envía y no coincide con el drift actual → 400. Si
+            coincide, se acepta aunque ``last_check`` haya cambiado.
         settings: Settings opcional.
         simulate: Si True (Msg 30), Meraki solo calcula el plan sin PUT; FRR/fw
             no soportan simulación y se rechazan.
@@ -324,22 +327,26 @@ def rollback_host(
     last_check_mismatch = bool(
         expected_last_check and before.last_check and expected_last_check != before.last_check
     )
-    if last_check_mismatch:
-        # Preferir huella de contenido (Msg 35 Gio): el cron no debe tumbar el modal.
-        if expected_fp and expected_fp == current_fp:
+    # Gate duro = contenido del drift (Msg 35). last_check = aviso suave (cron).
+    if expected_fp:
+        if expected_fp != current_fp:
+            raise RollbackError(
+                "El drift cambió desde que revisaste el diff; vuelve a actualizar y confirma"
+            )
+        if last_check_mismatch:
             logger.info(
                 "Rollback %s: last_check distinto pero drift igual (%s); se acepta",
                 host_id,
                 current_fp,
             )
-        elif expected_fp and expected_fp != current_fp:
-            raise RollbackError(
-                "El drift cambió desde que revisaste el diff; vuelve a actualizar y confirma"
-            )
-        else:
-            raise RollbackError(
-                "El equipo cambió desde que revisaste el diff; vuelve a actualizar y confirma"
-            )
+    elif last_check_mismatch:
+        logger.warning(
+            "Rollback %s: last_check distinto (%s → %s) y sin expectedDriftFingerprint; "
+            "aviso suave (se acepta). El NOC debería enviar la huella del GET.",
+            host_id,
+            expected_last_check,
+            before.last_check,
+        )
 
     kind = entry.kind
     detail = ""

@@ -27,7 +27,7 @@
 | 2 | — | ~~AWS-10 rotar key `cristian`~~ | Gio **Msg 35/39** | **hecho** 02/11 (Cristian) · Msg 50 a Gio |
 | 3 | P1 | GH-01 proteger `main` | auditoría / Msg 39 | Academic **aprobado** 01/11; beneficios Pack ~**04/11** (+72 h) → entonces branch protection |
 | 4 | — | ~~IPsec tras warm spare~~ | Gio **Msg 39** | **hecho** — Msg 52 Gio + Msg 30 Conny; SSM: timer OK + túnel ESTABLISHED |
-| 5 | P2 | Bug Rollback: `expectedLastCheck` / aviso UI si cron invalida | Gio **Msg 35** + Isi | Con R3 |
+| 5 | P2 | Rollback huella drift (`expectedDriftFingerprint`) | Gio **Msg 35** + Isi | **Motor OK** (tests); UI Isi debe enviar huella del GET |
 | 6 | P2 | Meraki `pending_pipeline` tras Rollback OK | Gio **Msg 35** | Investigar |
 | 7 | P2 | 2.º MFA en Actualizar SoT | Isi **Msg 36** | Tras GH-01 preferible |
 
