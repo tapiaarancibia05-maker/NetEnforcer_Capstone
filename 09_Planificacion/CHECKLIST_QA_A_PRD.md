@@ -3,7 +3,7 @@
 > Ventana calendario: **05–08/11** (congelamiento código **08/11**).  
 > Video en PRD: **09–12/11**. Entrega Informe/presentación/video: **18/11**.  
 > Defensa comisión: **03/12**.  
-> Actualizado: **2026-11-01 ~23:30 (Chile)** — Cristian (R2): GH-05 cerrado; D4 no bloquea PRD.
+> Actualizado: **2026-11-02 ~00:15 (Chile)** — Cristian (R2): A2 promote `qa/sot`→`main`.
 
 **No es un clon ciego de la sandbox.** Se lleva a `netenforcer-lab` lo acordado
 (topología HA, código de `main`, SoT/PRD, HTTPS, seguridad), sin copiar
@@ -59,7 +59,7 @@ deja de usarse para pruebas.
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
 | A1 | Lista de nodos HA a desplegar en PRD (`lab.clab.yml.ha2` o acuerdo) | **R1** + R2 | YAML acordado; backup del `lab.clab.yml` canónico | ✅ `propuesta_ha/lab.clab.yml` → lab (ha2); canónico en B2 |
-| A2 | SoT PRD = promote `qa/sot`→`main` por PR (T8); R2 ejecuta antes del 08/11 | **R2** (+ acuerdo equipo) | PR SoT mergeada; admin NOC: MFA→revisar→bitácora→2.º MFA | ✅ **acordado** Msg 33 Gio (falta ejecutar PR) |
+| A2 | SoT PRD = promote `qa/sot`→`main` por PR (T8); R2 ejecuta antes del 08/11 | **R2** (+ acuerdo equipo) | PR SoT mergeada; admin NOC: MFA→revisar→bitácora→2.º MFA | 🟡 **PR promote** `r2/promote-qa-sot-a2` (SoT HA + registry PRD=HA); sync lab tras merge |
 | A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | QA-MRK-01/03/04 OK | ✅ 01/11 |
 | A4 | NOC: Rollback L2/L7/VLAN + roles auditor/operador | **R3** + R2 + R4 | Botón usable; VLAN R2 ✅; L2/L7 Gio consola 01/11; roles 24/24 Gio | 🟡 **parcial** — reabrir solo si falta evidencia en UI/capturas |
 | A5 | Al pasar a PRD: QA sin uso y apagada; ajustes solo en PRD | **R1/R2** | Sandbox `stopped`; sin pruebas paralelas QA/PRD | ⬜ (reescrito Msg 33) |

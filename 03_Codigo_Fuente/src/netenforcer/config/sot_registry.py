@@ -2,10 +2,12 @@
 
 El inventario SoT depende del ambiente (`NETENFORCER_AMBIENTE`):
 
-- **prd / vacío:** lab canónico — r1–r4, sw1, fw1, meraki.
-- **qa:** sandbox HA — r1–r4, isp1/isp2, fw1, fwa, fwb, acc1–acc3, sw-transito-aaa, meraki
-  (sin sw1; fwa/fwb iptables en ``fw/``; isp FRR/BGP; switches de acceso L2 en ``l2/``;
-  MX/MS vía extract Meraki). RADIUS y syslog son servidores, no equipos de red: fuera del drift.
+- **prd / vacío:** lab canónico en EC2 ``netenforcer-lab`` — topología HA (desde
+  promote A2 ``qa/sot``→``main``, 2026-11): r1–r4, isp1/isp2, fw1, fwa/fwb,
+  acc1–acc3, sw-transito-aaa, meraki. Sin sw1.
+- **qa:** sandbox HA — el mismo perímetro; la EC2 usa rama Git ``qa/sot``.
+
+RADIUS y syslog son servidores, no equipos de red: fuera del drift.
 """
 
 from __future__ import annotations
@@ -32,19 +34,8 @@ class SotEntry:
         return settings.sot_root / self.relative_path
 
 
-# Lab canónico (PRD) y default si no hay ambiente.
-_SOT_PRD: tuple[SotEntry, ...] = (
-    SotEntry("r1", "frr", "frr/r1.conf"),
-    SotEntry("r2", "frr", "frr/r2.conf"),
-    SotEntry("r3", "frr", "frr/r3.conf"),
-    SotEntry("r4", "frr", "frr/r4.conf"),
-    SotEntry("sw1", "frr", "frr/sw1.conf"),
-    SotEntry("fw1", "iptables", "fw1/fw1.rules"),
-    SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
-)
-
-# Sandbox QA (topo HA): sin sw1; ISP + firewalls perimetrales + acceso L2 + Meraki (MX/MS).
-_SOT_QA: tuple[SotEntry, ...] = (
+# Topología HA (QA y PRD tras A2). sw1 quedó fuera del lab HA (acceso = acc*).
+_SOT_HA: tuple[SotEntry, ...] = (
     SotEntry("r1", "frr", "frr/r1.conf"),
     SotEntry("r2", "frr", "frr/r2.conf"),
     SotEntry("r3", "frr", "frr/r3.conf"),
@@ -60,6 +51,9 @@ _SOT_QA: tuple[SotEntry, ...] = (
     SotEntry("sw-transito-aaa", "l2switch", "l2/sw-transito-aaa.conf"),
     SotEntry("meraki", "meraki", "meraki/netenforcer_duoc.txt"),
 )
+
+_SOT_PRD: tuple[SotEntry, ...] = _SOT_HA
+_SOT_QA: tuple[SotEntry, ...] = _SOT_HA
 
 
 def _ambiente(settings: Settings | None = None) -> str:

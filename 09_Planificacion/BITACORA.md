@@ -3794,6 +3794,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** GH-08 (1 cadena base64 en `test_rollback_frr_fw.py`) sigue Baja, fuera de
   este cierre. Falta commit/PR a `main` cuando Cristian lo pida.
 
+### 2026-11-02 ~00:15 — A2: promote SoT `qa/sot` → `main` (HA)
+- **Fase:** 7 — paso QA→PRD (A2 / T8)
+- **Qué:** Traer a `main` el árbol `04_Source_of_Truth/` de `origin/qa/sot` (FRR HA
+  r1–r4, fw1, fwa/fwb, l2 acc*, Meraki baseline) y alinear
+  `sot_registry` PRD al perímetro HA (sin sw1). Objetivo: eliminar el drift masivo
+  en lab causado por SoT canónica vieja vs topología HA desplegada.
+- **Por qué:** checklist A2 acordado Msg 33 Gio; lab PRD ya corre `propuesta_ha`.
+- **Archivos:** `04_Source_of_Truth/**`, `sot_registry.py`, tests registry/CLI,
+  checklist, bitácora. Rama `r2/promote-qa-sot-a2`.
+- **Notas:** tras merge: sync SoT en `netenforcer-lab` + pipeline; Meraki puede
+  seguir con drift residual si el Dashboard divergió del baseline QA. No se tocó
+  WAN MX.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
