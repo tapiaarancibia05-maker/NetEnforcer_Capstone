@@ -3643,6 +3643,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** el texto anterior decía que el operador podía Actualizar SoT, y solo puede el admin.
 - **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
 
+### 2026-11-01 — R3: Isidora ajusta el diseño del NOC e incorpora la conectividad real de Meraki
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora cambió el Inventario (columnas por SoT con iconos y buscador), Conectividad
+  (estado real de Meraki según la API y buscador), los textos del Inicio (Sync, Drift, «NetEnforcer,
+  Monitoreo de Drift», «Alerta drift detectado», «Equipos por sitio») y Configuración (pestaña Roles y
+  permisos, MFA con iconos, botón Desactivar MFA en la barra de usuarios).
+- **Por qué:** ajustes de lectura del NOC antes del paso QA→PRD.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`,
+  `03_Codigo_Fuente/tests/dashboard/test_topology.py`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
