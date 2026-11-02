@@ -105,7 +105,11 @@ def test_no_shutdown_sin_interfaces_no_hace_nada() -> None:
 
 def test_render_frr_sustituye_marcadores(tmp_path: Path) -> None:
     secretos = tmp_path / "secretos.env"
-    secretos.write_text("OSPF_KEY=aabbccddeeff0011\nBGP_PASSWORD=bgp-lab\n", encoding="utf-8")
+    # Hex/password de prueba (no secretos reales) — GH-08 auditoría PRD.
+    secretos.write_text(
+        "OSPF_KEY=aabbccddeeff0011\nBGP_PASSWORD=bgp-lab\n",  # pragma: allowlist secret
+        encoding="utf-8",
+    )
     out = rb._render_frr_sot_secrets(_FRR_SOT_CON_MARCADOR, secrets_path=secretos)
     assert "${OSPF_KEY}" not in out
     assert "aabbccddeeff0011" in out
@@ -136,7 +140,10 @@ def test_apply_frr_renderiza_ospf_key_antes_de_copiar(tmp_path: Path, tmp_redire
     sot = tmp_path / "r2.conf"
     sot.write_text(_FRR_SOT_CON_MARCADOR, encoding="utf-8")
     secretos = tmp_path / "secretos.env"
-    secretos.write_text("OSPF_KEY=deadbeefcafebabe\n", encoding="utf-8")
+    secretos.write_text(
+        "OSPF_KEY=deadbeefcafebabe\n",  # pragma: allowlist secret
+        encoding="utf-8",
+    )
     copied: list[str] = []
 
     def _cp(cmd: list[str], **_kwargs: Any) -> None:

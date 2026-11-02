@@ -3,7 +3,7 @@
 > Ventana calendario: **05–08/11** (congelamiento código **08/11**).  
 > Video en PRD: **09–12/11**. Entrega Informe/presentación/video: **18/11**.  
 > Defensa comisión: **03/12**.  
-> Actualizado: **2026-11-02 ~00:38 (Chile)** — Cristian (R2): A6 WhatsApp de corte enviado.
+> Actualizado: **2026-11-02 ~16:05 (Chile)** — Cristian (R2): D4 capturas fuera de alcance.
 
 **No es un clon ciego de la sandbox.** Se lleva a `netenforcer-lab` lo acordado
 (topología HA, código de `main`, SoT/PRD, HTTPS, seguridad), sin copiar
@@ -101,7 +101,7 @@ Orden Gio: **D1 → D2** apenas B+C listos; **D3** con Isidora; **D6** solo con 
 | D1 | Smoke drift + Rollback (FRR / fw / L2 / Meraki) en PRD | **R4** + R2 | Catálogo reducido OK | ✅ **FRR r1** 01/11 — `D1_SMOKE PASS`; `RB-r1-20261102T021630Z`; hostname `r1-D1SMOKE`→`r1`. Catálogo fw/L2/Meraki pendiente Gio/demo |
 | D2 | Auditoría seguridad PRD | **R4** | Informe; sin hallazgos críticos abiertos | ✅ 01/11 — **0 Crítica**; GH-05 (Alta) cerrado 01/11 noche (`pragma` en `test_auth.py`; scan keyword=0). Quedan medias/bajas no bloqueantes |
 | D3 | Failover Meraki (DC) | **R4** + **Isidora** (acceso DC) | Criterio Gio | ⬜ aviso Isi+Gio 01/11 — falta ventana DC |
-| D4 | Capturas Informe R2 (Rollback + expediente) | **R2** + R3 | PNG en `capturas_r2/` | 🟡 PNG UI pendiente — **no bloquea paso a PRD** (evidencia JSON D1 en EC2 basta para operación) |
+| D4 | Capturas Informe R2 (Rollback + expediente) | — | — | ❌ **no aplica** 02/11 — Cristian: fuera de tareas; evidencia JSON D1 en EC2 basta |
 | D5 | Congelamiento código **08/11** | **Equipo** | Solo hotfix + CI verde + OK Gio | ⬜ fecha objetivo intacta |
 | D6 | Guion + video ≤ 4 min en PRD | **R4** coord. | 09–12/11 | ⬜ no grabar hasta D3 (o riesgo aceptado Gio) |
 
@@ -125,7 +125,7 @@ Orden Gio: **D1 → D2** apenas B+C listos; **D3** con Isidora; **D6** solo con 
 - [x] Pipeline + Rollback demostrables (FRR) — Meraki live queda para demo/D3.
 - [x] NOC usable con **login activo** (sin `auth_basic`) + MFA admin enrolado.
 - [x] Auditoría de PRD sin hallazgos **críticos** abiertos (GH-05 cerrado 01/11).
-- [ ] Sin secretos en capturas / video (D4 PNG = informe, no gate de producción).
+- [x] Capturas PNG D4 — **no aplica** (evidencia JSON D1; video sin secretos = criterio D6/Gio).
 - [ ] Gio da OK de grabación (tras D3 o riesgo aceptado).
 
 ---
@@ -135,7 +135,7 @@ Orden Gio: **D1 → D2** apenas B+C listos; **D3** con Isidora; **D6** solo con 
 | Rol | Nombre | En este paso |
 |-----|--------|--------------|
 | R1 | **Constanza** | HA, lab-boot, túnel, SG lab, host-fw PRD, auditoría infra |
-| R2 | Cristian | Código `main`, promote SoT, RADIUS, pipeline, A6 WhatsApp, capturas |
+| R2 | Cristian | Código `main`, promote SoT, RADIUS, pipeline, A6 WhatsApp (D4 capturas = N/A) |
 | R3 | Isidora | NOC/HTTPS/login en PRD; D3 DC con Gio |
 | R4 | Giovanni | Fase D (smoke, auditoría PRD, video, OK final) |
 

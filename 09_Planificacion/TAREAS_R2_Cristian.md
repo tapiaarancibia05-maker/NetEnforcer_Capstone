@@ -121,7 +121,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 | **QA-L2** | P2 | Smoke QA-L2-02/03 (master / MTU) vía NOC | R4 #25 | sync tras Rollback |
 | **T9** | P2 | MFA IAM `Cursor` / 2FA Meraki | R4 #6/#21 | **IAM Cursor: cancelado** (solo prog.). 2FA Meraki / MFA NOC `cristian` = aparte |
 | **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **pausada** — Msg 34/35; espera OK Gio |
-| **INF-cap** | P1 | Capturas Rollback + expediente | R4 Word | **`pendiente` — PRD 05–08/11** |
+| **INF-cap** | — | Capturas Rollback + expediente | R4 Word | **`cancelada` 02/11** — D4 fuera de tareas R2 |
 | **GH-01** | P1 | Proteger `main` | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
 | **T8** | P2 | Foto SoT `qa/sot`→`main` | R4 #9 | `parcial` — solo con acuerdo equipo |
 | **T1–T6, T10** | — | (histórico) | — | `completada` |
@@ -152,7 +152,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 |-------|--------|
 | **Sección Word** | OK (atribución + rollback) |
 | **Horas** | 12 h/sem × 10 = 120 h-h; TeamWork si difiere |
-| **Capturas** | Checklist `capturas_r2/`; obligatorias en **PRD 05–08/11** |
+| **Capturas** | **N/A** 02/11 — D4 eliminada del backlog R2 |
 | **Diagramas** | PNG en `capturas_r2/` (#101) |
 
 ### Paso QA → PRD

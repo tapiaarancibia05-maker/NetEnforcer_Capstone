@@ -1914,3 +1914,29 @@ Saludos,
 ---
 
 *Fin del mensaje 48.*
+
+---
+
+## Mensaje 49 — D4 capturas: no aplica (R2)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~16:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Quito D4 del checklist / backlog |
+
+### Hola Giovanni
+
+Marco **D4** (PNG Rollback/expediente) como **no aplica** en el checklist y en
+mi backlog. No la voy a generar; la evidencia del smoke D1 en JSON en el lab
+basta para operación.
+
+Si el Informe Final necesita capturas distintas (p. ej. del video D6), lo
+definimos contigo; no queda como tarea R2/R3 de checklist.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 49.*

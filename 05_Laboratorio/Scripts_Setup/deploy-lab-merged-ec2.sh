@@ -7,6 +7,26 @@ LAB_ROOT="${LAB_ROOT:-/opt/netenforcer/lab}"
 CLAB_PREFIX="clab-netenforcer-dev"
 SOT_FRR="${SOT_FRR:-/opt/netenforcer/lab/sot/frr}"
 
+# Msg 39 Gio / control L1: copias desde Windows dejan CRLF y rompen syslogd/clab
+# (p. ej. puerto `514\r`). Normalizar LF antes de deploy.
+ne_strip_crlf_tree() {
+  local d
+  for d in "$@"; do
+    [ -d "${d}" ] || continue
+    find "${d}" -type f \( \
+      -name '*.yml' -o -name '*.yaml' -o -name '*.conf' -o -name '*.rules' \
+      -o -name '*.sql' -o -name '*.sh' -o -name '*.md' -o -name 'syslog-remoto' \
+      -o -name 'vtysh.conf' -o -name 'netns-addr.conf' -o -name 'authorize.lab' \
+      -o -name 'clients.lab.conf' \
+      \) -print0 2>/dev/null | xargs -0 -r sed -i 's/\r$//' || true
+  done
+  if [ -f "${LAB_ROOT}/lab.clab.yml" ]; then
+    sed -i 's/\r$//' "${LAB_ROOT}/lab.clab.yml" || true
+  fi
+}
+echo "=== CRLF -> LF (propuesta_ha / frr / aaa) ==="
+ne_strip_crlf_tree "${LAB_ROOT}/propuesta_ha" "${LAB_ROOT}/frr" "${LAB_ROOT}/aaa"
+
 echo "=== SYSLOG HOST DIR (persistencia) ==="
 mkdir -p "${LAB_ROOT}/syslog/logs"
 touch "${LAB_ROOT}/syslog/logs/messages"

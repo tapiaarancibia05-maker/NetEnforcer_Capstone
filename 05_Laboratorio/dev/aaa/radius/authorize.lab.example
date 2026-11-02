@@ -1,11 +1,16 @@
 # Usuarios lab AAA (FreeRADIUS) — plantilla.
-# Copiar a authorize.lab (ignorado por Git) y rellenar passwords:
+# Copiar a authorize.lab (ignorado por Git) y rellenar:
 #   cp authorize.lab.example authorize.lab
+#
+# Preferir Crypt-Password (SHA-512), no Cleartext-Password (control R1 / auditoría).
+# Generar hash en la EC2:
+#   openssl passwd -6 'tu-password'
+# o: sudo bash .../radius-authorize-to-crypt-ec2.sh (convierte Cleartext existentes).
 #
 # No commitear authorize.lab con valores reales.
 
-operador1 Cleartext-Password := "CHANGE_ME_OP1"
+operador1 Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH_OP1"
 	Reply-Message := "NetEnforcer lab - operador1"
 
-operador2 Cleartext-Password := "CHANGE_ME_OP2"
+operador2 Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH_OP2"
 	Reply-Message := "NetEnforcer lab - operador2"

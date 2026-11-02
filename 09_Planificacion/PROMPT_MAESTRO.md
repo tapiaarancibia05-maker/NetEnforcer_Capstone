@@ -208,7 +208,8 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
 - **Fase D (01/11 noche, R2 en lab):** D1 smoke FRR Rollback **PASS**
   (`RB-r1-20261102T021630Z`); D2 auditoría PRD **0 crítica** (informe en
   `Local_NoGit/auditoria_resultados/2026-11-01_2310_PRD/`). Pendiente D3
-  (failover Meraki con Isidora/DC), D4 PNG, D5 freeze 08/11, D6 video con Gio.
+  (failover Meraki con Isidora/DC), D5 freeze 08/11, D6 video con Gio.
+  D4 capturas PNG = **no aplica** (02/11, R2).
 - **CI en verde antes de fusionar (31/10, obligatorio para todos):** ninguna PR
   se fusiona ni se sube nada a `main` con la CI en rojo o sin terminar
   (`gh pr checks <n>` en `pass`). Si alguien insiste, su asistente debe exigir
