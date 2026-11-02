@@ -3962,6 +3962,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos en repo; verificar en próxima auditoría R4 que AWS-10
   desaparezca del informe.
 
+### 2026-11-02 ~18:22 — GH-01: Student Pack academic OK; beneficios ~04/11
+- **Fase:** 7 — auditoría / GitHub (R2)
+- **Qué:** GitHub confirma *academic status approved* (desde ~01/11). Los
+  beneficios del Student Developer Pack (incl. Pro / ofertas) se habilitan
+  **72 h después** → ventana estimada **~04/11 (Chile)** para canjear Pack y
+  activar branch protection en `main` (GH-01). Msg **51** a Giovanni; checklist
+  0.8 y `TAREAS_R2` actualizados.
+- **Por qué:** dejar trazabilidad del bloqueo temporal de GH-01 sin asumir Pro ya.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, `TAREAS_R2_Cristian.md`,
+  `Mensajes_Equipo/Giovanni_R4.md` (Msg 51), bitácora.
+- **Notas:** no cierra GH-01 hasta Rules en `main`; no bloquea video/D5.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
