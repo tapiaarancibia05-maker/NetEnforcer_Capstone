@@ -1753,3 +1753,72 @@ Saludos,
 ---
 
 *Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Fase D: D1 PASS (FRR) + D2 informe listo; faltan D3/D6
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~23:18 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Smoke Rollback PRD OK; auditoría 0 crítica; coordina D3 DC + video |
+
+### Hola Giovanni
+
+Avancé D1/D2 en `netenforcer-lab` para no frenar tu ventana 07–08/11:
+
+**D1 — Smoke FRR Rollback (PASS)**
+- Drift inyectado: `hostname r1-D1SMOKE` → pipeline → Rollback API con sesión admin+MFA.
+- Resultado: `D1_SMOKE PASS`; hostname vuelve a `r1`.
+- auditId: `RB-r1-20261102T021630Z`.
+- Evidencia (EC2, root): `/opt/netenforcer/backups/d1-smoke-20261102-021619/` y copia en `07_Pruebas/Resultados/d1_smoke_prd/`.
+- Nota: verificación post-RB sigue con drift residual vs SoT de `main` (esperado hasta promote A2). El smoke del hostname quedó limpio.
+- Catálogo fw / L2 / Meraki del D1 amplio: pendiente tu criterio (¿basta FRR para verde parcial?).
+
+**D2 — Auditoría PRD**
+- Carpeta local (no Git): `Local_NoGit/auditoria_resultados/2026-11-01_2310_PRD/`.
+- Resumen: **0 Crítica**, 1 Alta (GH-05 = claves de prueba en `test_auth.py`), 7 Media, 7 Baja, 9 riesgo aceptado.
+- Mensajes auto R1/R2 en esa carpeta; GH-05 lo cierro con baseline/pragma (coordino con Isi).
+
+**Lo que necesito de ti**
+1. **D3:** agendar failover Meraki con Isidora (acceso DC). Yo dejo lab/API listos.
+2. **D6:** no grabar hasta D3 en verde o tu riesgo aceptado por escrito.
+3. Confirmar si D1 FRR solo cuenta como catálogo reducido OK para el video.
+
+Checklist actualizado: `09_Planificacion/CHECKLIST_QA_A_PRD.md`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — GH-05 cerrado (falsos positivos test_auth)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~23:30 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alta GH-05 resuelta; D4 PNG no es gate de PRD |
+
+### Hola Giovanni
+
+**GH-05:** las 4 coincidencias keyword en `tests/dashboard/test_auth.py` quedaron con
+`# pragma: allowlist secret`. `detect-secrets` del archivo = limpio; scan completo vs
+baseline → **0 keyword** (la Alta debería pasar a cumple en tu próxima re-auditoría).
+
+**D4:** las capturas PNG del Informe **no bloquean** el paso a PRD; la evidencia
+operativa del smoke D1 ya está en la EC2 (JSON/SUMMARY).
+
+Sigue pendiente D3 (DC con Isi) para el video.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 46.*

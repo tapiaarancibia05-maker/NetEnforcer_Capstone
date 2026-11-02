@@ -203,17 +203,24 @@ def test_sin_sesion_responde_401(
 
 
 def test_post_sin_cabecera_del_noc_se_rechaza(store: FakeStore, client: TestClient) -> None:
-    response = client.post("/api/auth/login", json={"username": "x", "password": "y"})
+    # Sin X-Requested-With: debe ser 403. pragma en la misma línea (GH-05).
+    response = client.post(
+        "/api/auth/login", json={"username": "x", "password": "y"}  # pragma: allowlist secret
+    )
     assert response.status_code == 403
 
 
 def test_clave_incorrecta_no_revela_si_existe(store: FakeStore, client: TestClient) -> None:
     _add(store, "lector1", "lector")
     existe = client.post(
-        "/api/auth/login", json={"username": "lector1", "password": "mala"}, headers=HEADERS
+        "/api/auth/login",
+        json={"username": "lector1", "password": "mala"},  # pragma: allowlist secret
+        headers=HEADERS,
     )
     no_existe = client.post(
-        "/api/auth/login", json={"username": "nadie", "password": "mala"}, headers=HEADERS
+        "/api/auth/login",
+        json={"username": "nadie", "password": "mala"},  # pragma: allowlist secret
+        headers=HEADERS,
     )
     assert existe.status_code == no_existe.status_code == 401
     assert existe.json() == no_existe.json()
@@ -256,7 +263,7 @@ def test_codigo_mfa_no_se_puede_reutilizar(store: FakeStore, client: TestClient)
 
 def test_cinco_fallos_bloquean_y_admin_desbloquea(store: FakeStore, client: TestClient) -> None:
     _add(store, "lector1", "lector")
-    bad = {"username": "lector1", "password": "mala"}
+    bad = {"username": "lector1", "password": "mala"}  # pragma: allowlist secret
     for _ in range(routes.MAX_FAILURES):
         client.post("/api/auth/login", json=bad, headers=HEADERS)
     assert _login(client, "lector1").status_code == 423
@@ -296,7 +303,7 @@ def test_dispositivo_recordado_por_usuario(store: FakeStore, client: TestClient)
     fresh = TestClient(api_module.app)
     fresh.cookies.set(routes.COOKIE_DEVICE + "ana", token, path="/api/auth/login")
     assert _login(fresh, "ana").status_code == 200
-    bad = {"username": "ana", "password": "mala"}
+    bad = {"username": "ana", "password": "mala"}  # pragma: allowlist secret
     assert fresh.post("/api/auth/login", json=bad, headers=HEADERS).status_code == 401
     other = TestClient(api_module.app)
     other.cookies.set(routes.COOKIE_DEVICE + "beto", token, path="/api/auth/login")
@@ -313,15 +320,20 @@ def test_clave_temporal_obliga_a_cambiarla(store: FakeStore, client: TestClient)
     change = "/api/auth/password"
     assert (
         client.post(
-            change, json={"currentPassword": "mala", "newPassword": "x" * 12}, headers=HEADERS
+            change,
+            json={"currentPassword": "mala", "newPassword": "x" * 12},  # pragma: allowlist secret
+            headers=HEADERS,
         ).status_code
         == 400
     )
-    corta = {"currentPassword": PASSWORD, "newPassword": "corta"}
+    corta = {"currentPassword": PASSWORD, "newPassword": "corta"}  # pragma: allowlist secret
     assert client.post(change, json=corta, headers=HEADERS).status_code == 400
     igual = {"currentPassword": PASSWORD, "newPassword": PASSWORD}
     assert client.post(change, json=igual, headers=HEADERS).status_code == 400
-    ok = {"currentPassword": PASSWORD, "newPassword": "una-clave-nueva-1"}
+    ok = {
+        "currentPassword": PASSWORD,
+        "newPassword": "una-clave-nueva-1",  # pragma: allowlist secret
+    }
     assert client.post(change, json=ok, headers=HEADERS).status_code == 204
     assert client.get("/api/sot").status_code == 200
 
@@ -480,10 +492,11 @@ def test_token_de_servicio_solo_lectura_local(
     store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(routes, "_client_host", lambda _request: "127.0.0.1")
-    # pragma: allowlist secret — token de prueba GH-05
-    routes.get_runtime().service_token = "token-de-prueba"  # type: ignore[union-attr]
+    # pragma: allowlist secret — token de servicio de prueba (GH-05)
+    token = "token-de-prueba"  # pragma: allowlist secret
+    routes.get_runtime().service_token = token  # type: ignore[union-attr]
     local = client
-    ok = {"X-Service-Token": "token-de-prueba"}
+    ok = {"X-Service-Token": token}
     assert local.get("/api/sot", headers=ok).status_code == 200
     assert local.get("/api/sot").status_code == 401
     assert local.get("/api/sot", headers={"X-Service-Token": "otro"}).status_code == 401
@@ -607,7 +620,7 @@ def test_store_usa_parametros_y_rechaza_campos_ajenos(monkeypatch: pytest.Monkey
     store.add_event("e", "u", None, None)
     assert all("o'brien" not in sql for sql, _ in log)
     with pytest.raises(ValueError):
-        store.update_user("u", secreto="otro")
+        store.update_user("u", secreto="otro")  # pragma: allowlist secret
 
 
 def test_store_sin_base_informa_no_disponible(monkeypatch: pytest.MonkeyPatch) -> None:

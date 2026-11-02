@@ -1304,3 +1304,120 @@ Saludos,
 ---
 
 *Fin del mensaje 24.*
+
+---
+
+## Mensaje 25 — Inicio preparación PRD: lab encendido + backup B2 (R2)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~22:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Paso QA→PRD arrancado: B1/B2 hechos; falta tu B3–B4 / B7–B10 |
+
+### Hola Constanza
+
+Como dueño del paso a producción, ya arranqué la preparación de `netenforcer-lab`.
+
+### Hecho (R2)
+
+| Ítem | Detalle |
+|------|---------|
+| **B1** | Lab `running` (`i-074bb42f940068d89`), EIP asociada (no liberar). |
+| **B2** | Backup en `/opt/netenforcer/backups/prd-pre-cutover-20261102-005826` (+ symlink `prd-pre-cutover-LATEST`): `lab.clab.yml`, SoT disco, `.env` solo claves/valores no secretos, docker/systemd. Si B3 falla → restaurar desde ahí. |
+
+### Estado actual del lab (importante)
+
+- Topología **canónica** (r1–r4 + `sw1` + AAA). **Todavía no hay HA** (sin isp/fwa/fwb/acc*).
+- `NETENFORCER_GIT_BRANCH=main`; app **sin** `.git` (sync por archivos, igual que QA).
+- `lab-boot` enabled + ready; API y nginx `active`.
+- `netenforcer-host-fw` **inactive** (B9 pendiente).
+- Scripts en disco viejos (oct); falta sync fresco de `main` (C1, lo hago yo después de B3).
+
+### Lo que necesito de ti (Fase B)
+
+1. **A1 / B3** — Confirmar YAML HA (`05_Laboratorio/dev/propuesta_ha/lab.clab.yml` → como en QA `ha2`) y desplegar HA en lab, o avísame si lo despliego yo con tu OK.
+2. **B4** — Túnel IPsec / rutas / peer en **lab** (sin tocar WAN MX).
+3. **B7–B10** — Disco/MFA/auditoría; `fw1.rules`; host-fw; piezas `qa_ec2/` (candado + HTTPS) — ver checklist y Msg 24 Gio (`sot-ha.conf` + `vtysh.conf`).
+
+Checklist: `09_Planificacion/CHECKLIST_QA_A_PRD.md`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 25.*
+
+---
+
+## Mensaje 26 — B3–B10 en lab: lo que ya hice yo (integración)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~22:45 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Fase B casi cerrada en PRD; te quedan finos EC2-05/10/12 |
+
+### Hola Constanza
+
+Como dueño del paso a producción, avancé en el lab lo de B3–B10 para no frenar el calendario:
+
+| Ítem | Estado |
+|------|--------|
+| B3 HA | ✅ isp/fwa/acc* + AAA |
+| B4 IPsec | ✅ túnel ESTABLISHED; EIP ok; WAN MX no tocada |
+| B6 RAD-01 | ✅ harden en lab-boot |
+| B7 | ✅ disco cifrado + `auditd` (EC2-08). MFA IAM = tuyo (Msg 23 Gio) |
+| B8 fw1 | ✅ línea base `fw1.rules` + reinicio |
+| B9 host-fw | ✅ `netenforcer-host-fw` active |
+| B10 | ✅ candado pipeline + HTTPS interim (autofirmado; CA real = C4 con Isi) |
+
+### Lo que aún es tuyo (fino)
+
+- **EC2-05 / EC2-10 / EC2-12** (Msg 24 Gio): servicios en 0.0.0.0, privilegios de contenedores, imágenes `latest`.
+- Revisar si te parece bien el HTTPS interim hasta certificado real.
+
+Checklist: `09_Planificacion/CHECKLIST_QA_A_PRD.md`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 26.*
+
+---
+
+## Mensaje 27 — Auditoría PRD: 9 ítems a tu cargo (EC2/FRR)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~23:18 (Chile) |
+| **De** | Cristian (R2) — reenvío del informe auto R4 |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-05/10/12 + FRR-05; 0 críticas en PRD |
+
+### Hola Constanza
+
+Corrimos la auditoría de seguridad en **PRD** (`netenforcer-lab`). Resumen global:
+0 Crítica / 1 Alta (GitHub GH-05, a cargo mío) / 7 Media / 7 Baja / 9 riesgo aceptado.
+
+A tu cargo (detalle completo por WhatsApp / `Local_NoGit/.../mensaje_para_Constanza_R1.md`):
+
+| ID | Severidad | Qué |
+|----|-----------|-----|
+| EC2-05 | Media | Servicios escuchando en todas las interfaces |
+| EC2-10 | Media | Contenedores con privilegios completos |
+| EC2-12 | Media | Imágenes `latest` sin pin de versión |
+| FRR-05-* | Baja | Revisar avisos CVE de FRR 10.0.0 (fwa/fwb/r1–r4) |
+
+B7 ya cubrió disco cifrado + auditd en lab; estos tres EC2-* son los finos que ya
+habíamos marcado. No bloquean el video si Gio acepta el riesgo, pero conviene
+planificarlos en QA primero.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 27.*
