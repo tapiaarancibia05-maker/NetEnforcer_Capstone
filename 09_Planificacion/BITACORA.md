@@ -3974,6 +3974,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Mensajes_Equipo/Giovanni_R4.md` (Msg 51), bitácora.
 - **Notas:** no cierra GH-01 hasta Rules en `main`; no bloquea video/D5.
 
+### 2026-11-02 ~18:35 — D3/IPsec: respuesta warm spare (Msg 52 Gio / 30 Conny)
+- **Fase:** 7 — paso QA→PRD / D3
+- **Qué:** Respuesta técnica a Gio: el lab **sí** tolera cambio de IP pública del
+  MX vía `netenforcer-peer-ip.timer` (~5 min) + `actualizar-ip-peer-meraki-ec2.sh`.
+  Meraki NetEnforcer por API no depende del túnel. Msg 30 a Constanza para
+  confirmar timer activo en PRD.
+- **Por qué:** cerrar la duda del Msg 39 (R4) que bloqueaba criterio D3 del lado R2.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md` (52), `Constanza_R1.md` (30),
+  `TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** SSM PRD: timer active/enabled, script OK, API key presente,
+  `meraki-mx` ESTABLISHED → OK operativo R2 para D3 (sin IPs en bitácora).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2005,3 +2005,47 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 51.*
+
+---
+
+## Mensaje 52 — D3 / IPsec: sí acepta cambio de IP del MX (con matices)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu duda Msg 39 (warm spare + IPsec) |
+
+### Hola Giovanni
+
+Sobre: *¿el túnel IPsec del lab acepta que la IP del MX cambie tras el swap warm spare?*
+
+**Respuesta corta: sí**, el lab está pensado para IP WAN dinámica del MX.
+
+**Cómo:**
+
+1. EIP del lab (peer local) **no** se libera; es estable.
+2. El peer remoto se actualiza con `netenforcer-peer-ip.timer` (~cada 5 min):
+   Dashboard API → `publicIp` del uplink → `remote_addrs` en swanctl + proxy NFQUEUE
+   → `swanctl --initiate`. Script: `05_Laboratorio/Scripts_Setup/actualizar-ip-peer-meraki-ec2.sh`.
+3. Por eso B5/T7 (SG solo WAN fija) quedó **N/A**: la WAN Movistar cambia.
+4. Si el spare usa el **mismo** uplink/NAT y la IP pública **no** cambia, el túnel
+   sigue sin reconfigurar.
+5. Si la IP **cambia**: hay un **corte corto** (hasta el próximo tick del timer o
+   corrida manual del script); luego debería volver a `ESTABLISHED`.
+6. NetEnforcer Meraki (diff/rollback) usa **API** (`MERAKI_MODO=api`); **no depende**
+   del túnel para D3. El IPsec importa para rutas lab↔LAN Meraki (100/128), no para
+   el swap por API que propones.
+
+**Verificado en PRD ahora (SSM):** timer `netenforcer-peer-ip` **active/enabled**,
+script presente, `MERAKI_API_KEY` en `.env`, túnel `meraki-mx` **ESTABLISHED**.
+
+Avisé a Constanza (Msg 30) por si quiere revalidar ella; del lado R2 queda **OK
+operativo** para tu D3 respecto al IPsec.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 52.*

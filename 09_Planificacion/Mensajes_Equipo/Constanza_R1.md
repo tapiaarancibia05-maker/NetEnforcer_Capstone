@@ -1489,3 +1489,44 @@ Saludos,
 ---
 
 *Fin del mensaje 29.*
+
+---
+
+## Mensaje 30 — D3 / IPsec: ¿peer-ip timer activo en PRD?
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Confirmación para responder a Gio (warm spare + IP del MX) |
+
+### Hola Constanza
+
+Gio pregunta (Msg 39 a mí) si el **túnel IPsec del lab** aguanta que la **IP pública del MX
+cambie** tras un swap de warm spare (D3).
+
+Por diseño del lab (scripts tuyos/R1 + integración):
+
+- `actualizar-ip-peer-meraki-ec2.sh` + timer `netenforcer-peer-ip` cada **5 min**
+- Lee `publicIp` del uplink por API Meraki, actualiza `remote_addrs` en swanctl,
+  ajusta NFQUEUE y **re-inicia** el túnel
+
+Eso implica: **sí acepta cambio de IP**, con un corte breve hasta el próximo ciclo
+del timer (o al forzar el script). Si el warm spare queda detrás del **mismo** NAT
+Movistar y la IP pública no cambia, el túnel ni se entera.
+
+**Verificación R2 en PRD (02/11 ~18:35 Chile, SSM):**
+
+1. `netenforcer-peer-ip.timer` → **active** + **enabled** (próximo tick ~5 min)
+2. Script `/usr/local/sbin/actualizar-ip-peer-meraki-ec2.sh` → presente
+3. `MERAKI_API_KEY` en `.env` → presente (sin valor en este mensaje)
+4. Túnel `meraki-mx` → **ESTABLISHED** (ESP OK)
+
+Si ves algo distinto en tu revisión, avísame. Con esto doy OK operativo a Gio para D3.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 30.*
