@@ -2361,3 +2361,31 @@ Saludos,
 ---
 
 *Fin del mensaje 36.*
+
+---
+
+## Mensaje 38 — Hallazgos auditoría seguridad PRD (auto R4)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 |
+| **De** | Giovanni (R4) — informe automatizado |
+| **Estado** | `nuevo` |
+| **Asunto** | 6 correcciones a tu cargo (1 alta, 4 media, 1 baja) |
+
+### Resumen
+
+| ID | Severidad | Qué hacer |
+|----|-----------|-----------|
+| GH-05 | Alta | Falsos positivos en `test_auth.py` → baseline / pragma allowlist; rotar si hubiera secretos reales |
+| AWS-10 | Media | Rotar access keys >90 días o roles |
+| GH-01 | Media | Protección de `main` (Student Pack / Pro) |
+| GH-02 | Media | Secret scanning GitHub si el plan lo permite |
+| GH-03 | Media | Dependabot alerts + `.github/dependabot.yml` |
+| GH-08 | Baja | Cadenas alta entropía → `.secrets.baseline` |
+
+Informe: `Local_NoGit/auditoria_resultados/2026-11-01_2310_PRD/` (no va a Git).
+
+---
+
+*Fin del mensaje 38 (auditoría PRD).*

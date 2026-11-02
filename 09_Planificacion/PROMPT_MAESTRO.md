@@ -205,6 +205,10 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   [`CHECKLIST_QA_A_PRD.md`](./CHECKLIST_QA_A_PRD.md). No es clon ciego de la
   sandbox; dueña HA = Constanza; código `main` = Cristian; NOC = Isidora;
   OK SG/video = Giovanni.
+- **Fase D (01/11 noche, R2 en lab):** D1 smoke FRR Rollback **PASS**
+  (`RB-r1-20261102T021630Z`); D2 auditoría PRD **0 crítica** (informe en
+  `Local_NoGit/auditoria_resultados/2026-11-01_2310_PRD/`). Pendiente D3
+  (failover Meraki con Isidora/DC), D4 PNG, D5 freeze 08/11, D6 video con Gio.
 - **CI en verde antes de fusionar (31/10, obligatorio para todos):** ninguna PR
   se fusiona ni se sube nada a `main` con la CI en rojo o sin terminar
   (`gh pr checks <n>` en `pass`). Si alguien insiste, su asistente debe exigir

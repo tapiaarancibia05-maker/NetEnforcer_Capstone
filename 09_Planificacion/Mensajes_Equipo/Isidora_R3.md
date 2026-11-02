@@ -2007,3 +2007,93 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 38.*
+
+---
+
+## Mensaje 39 — PRD: login AUTH activo (C4/C5); tu turno NOC/usuarios
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~23:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Lab con `AUTH_PROVIDER=local`; HTTPS sin auth_basic; admin bootstrap en EC2 |
+
+### Hola Isi
+
+En `netenforcer-lab` quedaron C4/C5 del checklist:
+
+- HTTPS interim (autofirmado): `http→301`, página `https=200`, **sin** `auth_basic`.
+- API exige sesión: `/api/devices` y `/api/auth/me` → **401** sin login.
+- `AUTH_PROVIDER=local` + `AUTH_DSN` + `AUTH_SECRET_KEY` (solo en la EC2).
+- Rollback del `.env` pre-AUTH: `/root/rollback-c5-auth.env.bak`.
+- Usuario **admin** creado por bootstrap; la clave temporal está en
+  `/root/netenforcer-auth-bootstrap-once.txt` (root-only). Pídemela por canal seguro
+  o léela en la EC2 por SSM — **no** la pongo en el buzón.
+
+Pendiente de tu lado / C4 fino: cert CA real si el calendario lo pide; altas de
+operador/auditor; segundo MFA Actualizar SoT (DSH-01) cuando toque en PRD.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 39.*
+
+---
+
+## Mensaje 40 — D3 Failover Meraki: necesitamos tu acceso DC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~23:18 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | PRD listo para D3; coordina ventana DC con Gio |
+
+### Hola Isi
+
+Estado PRD tras C4/C5 + D1:
+
+- Login AUTH activo (sin `auth_basic`); admin con MFA ya enrolado en lab.
+- Smoke Rollback FRR **PASS** (`RB-r1-20261102T021630Z`).
+- HTTPS interim autofirmado; cert CA real sigue en tu calendario si aplica.
+
+**D3 (checklist):** failover Meraki en DC — dueños Gio + tú (acceso físico/remoto al DC).
+Yo no tengo ese acceso. Cuando tengan fecha/hora Chile, confirmo que el lab esté up
+(pipeline, IPsec, NOC) y apoyo desde SSM/API.
+
+También pendiente de tu lado (no bloquea D3): altas operador/auditor; PNG capturas NOC
+para D4/`capturas_r2/` (Rollback + expediente) cuando puedas.
+
+Claves: solo en la EC2 bajo `/root/` (no las pongo en el buzón).
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 40.*
+
+---
+
+## Mensaje 41 — GH-05: pragmas en test_auth (listo)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~23:30 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Cerré los falsos positivos del login de prueba |
+
+### Hola Isi
+
+Marqué con `# pragma: allowlist secret` las claves de prueba en
+`03_Codigo_Fuente/tests/dashboard/test_auth.py` (GH-05). Scan limpio en ese archivo.
+Si en tu rama del NOC tienes el mismo archivo, al hacer merge/rebase no pises esos
+comentarios. No hace falta tocar `.secrets.baseline` para este hallazgo.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 41.*

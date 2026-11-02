@@ -3681,6 +3681,119 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Diagramas_Arquitectura/*`, `remediacion/rollback.py`, `dashboard/actions.py`,
   `dashboard/api.py`, `NetEnforcer_Dashboard.html`, `tests/`, `Mensajes_Equipo/*`, bitácora.
 
+### 2026-11-01 ~22:00 — Inicio preparación PRD: B1 lab + B2 backup
+- **Fase:** 7 — paso QA→PRD (integración R2)
+- **Qué:** Verificado `netenforcer-lab` `running` + EIP. Inventario: topología **canónica**
+  (r1–r4+sw1+AAA, sin HA); `lab-boot` ready; API/nginx active; host-fw inactive; app sin `.git`;
+  `NETENFORCER_GIT_BRANCH=main`. Backup B2 en
+  `/opt/netenforcer/backups/prd-pre-cutover-20261102-005826` (symlink `…-LATEST`). Checklist
+  B1/B2 ✅; Msg 25 a Constanza (A1/B3–B4/B7–B10).
+- **Por qué:** criterio de aborto del checklist (restaurar B2 si falla B3); destrabar el paso
+  sin esperar a clonar ciego desde QA.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, `Mensajes_Equipo/Constanza_R1.md`, bitácora.
+- **Notas:** no se desplegó HA ni se tocó WAN MX; sandbox puede seguir `running` de la sesión QA.
+
+### 2026-11-01 ~22:25 — B3: topología HA desplegada en netenforcer-lab
+- **Fase:** 7 — paso QA→PRD (integración R2)
+- **Qué:** Sync `propuesta_ha` + scripts deploy/lab-boot/harden + `sot-ha.conf` a lab (S3
+  presign). Creado `/etc/netenforcer/secretos.env` en EC2 (OSPF/Postgres/RADIUS; no en Git).
+  Redeploy HA: nodos isp1/2, fwa/fwb, acc1–3, r1–4, AAA, db-sot **up** (sin sw1). OSPF Full
+  observado en r1. RAD-01 OK. CRLF de configs Windows corregido (LF en repo local
+  `propuesta_ha`/`frr`).
+- **Por qué:** checklist B3 / condición 0.5 para video en PRD.
+- **Archivos:** `05_Laboratorio/dev/propuesta_ha/*` (LF), `CHECKLIST_QA_A_PRD.md`, bitácora.
+- **Notas:** `lab-boot` salió ≠0 en el oneshot (nsenter eth5 fw1/db-sot flaky); nodos igual
+  operativos (`miss=0`). Pendiente B4 IPsec (Constanza), C1 sync código `main`, B9 host-fw.
+  Aborto = restaurar B2. No se tocó WAN MX.
+
+### 2026-11-01 ~22:35 — B4: IPsec lab verificado (túnel ya up)
+- **Fase:** 7 — paso QA→PRD (integración R2)
+- **Qué:** Inventario + verify en `netenforcer-lab`: `strongswan-starter`, `ike-nfq-proxy` y
+  `netenforcer-peer-ip.timer` active/enabled; SA `meraki-mx` ESTABLISHED + child ESP INSTALLED;
+  rutas `192.168.100.0/24` y `192.168.128.0/24` por `ipsec0`; peer sin cambio; EIP lab sigue
+  asociada. No se reinstaló VPN ni se tocó WAN MX. Ping a `.1` de esas LAN: sin respuesta
+  (no bloquea B4; SA/rutas OK).
+- **Por qué:** cerrar B4 del checklist tras HA (B3).
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, bitácora.
+- **Notas:** siguiente B6 RADIUS persistente / B8–B10 / C1 sync `main`.
+
+### 2026-11-01 ~22:40 — B6: RAD-01 RADIUS persistente en PRD
+- **Fase:** 7 — paso QA→PRD (integración R2)
+- **Qué:** Confirmado `harden-radius-ec2.sh` en `/opt/netenforcer/` y copia fallback bajo
+  `app/.../Scripts_Setup/`; hook RAD-01 en `lab-boot-redeploy-ec2.sh`; `NE_RADIUS_SECRET` en
+  secretos.env; re-harden → `RAD-01_OK` y sin `secret = testing123` activo en `clients.conf`.
+  Limpiado `sot-ha.conf` (línea duplicada + CRLF).
+- **Por qué:** checklist B6 — el recreate de containerlab no debe dejar el secreto de fábrica.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, bitácora (cambios solo en EC2 + docs).
+- **Notas:** quedan B7–B10 (R1/mixto) y C1 sync `main` (R2).
+
+### 2026-11-01 ~22:45 — B7–B10 aplicados en netenforcer-lab (integración R2)
+- **Fase:** 7 — paso QA→PRD
+- **Qué:** (B7) EBS cifrado verificado; `auditd` + reglas EC2-08 (sudo/docker/clab/`/etc`).
+  (B8) Aplicada `propuesta_ha/fw/fw1.rules` + reinicio fw1 → INPUT DROP / LOG_DROP.
+  (B9) Instalado `netenforcer-host-fw` enabled/active (INPUT DROP + NE-HOST-IN; NFQUEUE IPsec
+  intacto). (B10) `pipeline-con-candado.sh` en cron y boot; HTTPS interim autofirmado
+  (`http=301`, `https=401`); htpasswd one-shot solo en EC2 (`/root/…`, no Git). IPsec sigue
+  ESTABLISHED tras apt.
+- **Por qué:** cerrar fase B del checklist antes de C1 sync `main`.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, bitácora; piezas desde `qa_ec2/` + host-fw en la EC2.
+- **Notas:** CA real del dashboard = C4; EC2-05/10/12 finos siguen con Constanza; MFA IAM es
+  personal (Msg 23). Aborto B = restaurar B2.
+
+### 2026-11-01 ~22:55 — C1: sync `main` → lab + tag `prd-deploy-d3292d4`
+- **Fase:** 7 — paso QA→PRD (integración R2)
+- **Qué:** Archive `origin/main` @ `d3292d4` (código, SoT, Scripts_Setup, propuesta_ha,
+  dashboard) → lab vía S3; `.env` preservado; scripts en `/opt/netenforcer/`; marker
+  `DEPLOYED_COMMIT.txt`. Recreado `venv` (el sync sin `.git` no trae venv) + drop-in
+  `PYTHONPATH`; API `IMPORT_OK`; `/api/devices` y `/api/topology` = 200. Tag anotado
+  `prd-deploy-d3292d4` publicado en GitHub (noreply).
+- **Por qué:** checklist C1 / condición 0.6.
+- **Archivos:** checklist, bitácora; tag remoto; cambios en EC2.
+- **Notas:** siguiente C2 (`.env`/SoT post-promote) y C3 (pipeline extract). No force-push.
+
+### 2026-11-01 ~23:05 — C2–C5 en netenforcer-lab
+- **Fase:** 7 — paso QA→PRD (integración R2)
+- **Qué:** (C2) `.env` con `NETENFORCER_AMBIENTE=prd` + branch `main`; sync-sot GitHub OK;
+  db-sot recreado (fix ownership UID 999). (C3) `pip install -e .` + primer pipeline
+  (extracts r1–r4/fw1/meraki); `sw1` comentado en inventario lab. (C4) HTTPS sin
+  `auth_basic` (`https=200`, API `401` sin sesión). (C5) `provision-auth-db` +
+  `AUTH_PROVIDER=local`; usuario `admin`; rollback `.env` en
+  `/root/rollback-c5-auth.env.bak`; bootstrap one-shot en root.
+- **Por qué:** cerrar fase C operativa antes de validación R4 (D).
+- **Archivos:** checklist, bitácora, Msg 39 Isi; cambios en EC2.
+- **Notas:** drift FRR/Meraki vs SoT de `main` canónica es esperado hasta promote A2
+  (`qa/sot`→`main`). Cert CA real sigue pendiente (C4 calendario).
+
+### 2026-11-01 ~23:18 — Fase D: D1 smoke PASS + D2 auditoría PRD
+- **Fase:** 7 — validación PRD (integración R2 / dueño R4)
+- **Qué:** (D1) Smoke FRR en `netenforcer-lab`: inyección `hostname r1-D1SMOKE` → pipeline
+  → login admin con MFA (TOTP) → `POST /api/devices/r1/rollback` → hostname vuelve a `r1`.
+  `D1_SMOKE PASS`; auditId `RB-r1-20261102T021630Z`; evidencia en
+  `/opt/netenforcer/backups/d1-smoke-20261102-021619` y
+  `07_Pruebas/Resultados/d1_smoke_prd/`. Drift residual vs SoT `main` esperado (sin promote
+  A2). (D2) Auditoría PRD `2026-11-01_2310_PRD`: 0 Crítica / 1 Alta (GH-05 test_auth) /
+  7 Media / 7 Baja / 9 riesgo aceptado; informe en `Local_NoGit/auditoria_resultados/`
+  (no Git). Mensajes auto a R1/R2 en esa carpeta.
+- **Por qué:** checklist D1–D2 antes de D3 (DC Isidora) y video D6.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, bitácora, Msg Gio/Isi/Constanza; scripts SSM
+  temporales `_tmp_d1_*` (no secretos).
+- **Notas:** D3 pendiente ventana DC; D4 PNG UI pendiente; D5 freeze 08/11; no grabar D6
+  hasta D3 o OK Gio. Credenciales AUTH solo en root de la EC2.
+
+### 2026-11-01 ~23:30 — GH-05 cerrado; D4 no es gate de PRD
+- **Fase:** 7 — auditoría / paso QA→PRD
+- **Qué:** En `test_auth.py` marqué con `# pragma: allowlist secret` las 4 coincidencias
+  por palabra clave que GH-05 listaba (claves inválidas / cambio obligatorio / `secreto=`
+  de prueba). `detect-secrets scan` del archivo = limpio; vs baseline del repo:
+  **0 hallazgos keyword** (GH-05 cumpliría en re-auditoría). Anotado en checklist que
+  **D4 capturas PNG no bloquean** el paso a producción (evidencia JSON D1 en EC2 basta
+  para operación; PNG es para el Informe).
+- **Por qué:** única Alta abierta de la auditoría PRD; desbloquear criterio de video/PRD.
+- **Archivos:** `03_Codigo_Fuente/tests/dashboard/test_auth.py`, `CHECKLIST_QA_A_PRD.md`,
+  bitácora.
+- **Notas:** GH-08 (1 cadena base64 en `test_rollback_frr_fw.py`) sigue Baja, fuera de
+  este cierre. Falta commit/PR a `main` cuando Cristian lo pida.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

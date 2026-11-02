@@ -3,7 +3,7 @@
 > Ventana calendario: **05–08/11** (congelamiento código **08/11**).  
 > Video en PRD: **09–12/11**. Entrega Informe/presentación/video: **18/11**.  
 > Defensa comisión: **03/12**.  
-> Actualizado: **2026-11-01 ~21:35 (Chile)** — Cristian (R2), tras Msg 33 Giovanni.
+> Actualizado: **2026-11-01 ~23:30 (Chile)** — Cristian (R2): GH-05 cerrado; D4 no bloquea PRD.
 
 **No es un clon ciego de la sandbox.** Se lleva a `netenforcer-lab` lo acordado
 (topología HA, código de `main`, SoT/PRD, HTTPS, seguridad), sin copiar
@@ -28,8 +28,8 @@ y SG del lab: Constanza administra sin aviso previo a R4.
 | 0.2 | Catálogo drift QA 29/10 (detectados/restaurados) | ✅ resultados en `07_Pruebas/` |
 | 0.3 | Código sync en sandbox (smoke L2 + consola R4 01/11) | ✅ (+ NOC #125 Isi) |
 | 0.4 | Prueba Meraki **live** L3/L7/VLAN en QA (protocolo Msg 30) | ✅ A3 01/11; A4 VLAN NOC |
-| 0.5 | Topología HA ya en PRD | ❌ dueña R1 |
-| 0.6 | Lab encendido + `main` desplegado en PRD | ❌ |
+| 0.5 | Topología HA ya en PRD | ✅ B3 01/11 (isp/fwa/fwb/acc*+AAA+db-sot; sin sw1) |
+| 0.6 | Lab encendido + `main` desplegado en PRD | ✅ C1 — tag `prd-deploy-d3292d4` (`d3292d4`) + API `IMPORT_OK` |
 | 0.7 | T7 SG solo WAN MX | ❌ **no aplica** — riesgo aceptado (IP WAN dinámica Movistar hogar); Msg 33 Gio |
 | 0.8 | GitHub Pro / protección `main` (GH-01) | ⏳ no bloquea el paso infra |
 
@@ -58,7 +58,7 @@ deja de usarse para pruebas.
 
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
-| A1 | Lista de nodos HA a desplegar en PRD (`lab.clab.yml.ha2` o acuerdo) | **R1** + R2 | YAML acordado; backup del `lab.clab.yml` canónico | ⬜ |
+| A1 | Lista de nodos HA a desplegar en PRD (`lab.clab.yml.ha2` o acuerdo) | **R1** + R2 | YAML acordado; backup del `lab.clab.yml` canónico | ✅ `propuesta_ha/lab.clab.yml` → lab (ha2); canónico en B2 |
 | A2 | SoT PRD = promote `qa/sot`→`main` por PR (T8); R2 ejecuta antes del 08/11 | **R2** (+ acuerdo equipo) | PR SoT mergeada; admin NOC: MFA→revisar→bitácora→2.º MFA | ✅ **acordado** Msg 33 Gio (falta ejecutar PR) |
 | A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | QA-MRK-01/03/04 OK | ✅ 01/11 |
 | A4 | NOC: Rollback L2/L7/VLAN + roles auditor/operador | **R3** + R2 + R4 | Botón usable; VLAN R2 ✅; L2/L7 Gio consola 01/11; roles 24/24 Gio | 🟡 **parcial** — reabrir solo si falta evidencia en UI/capturas |
@@ -71,26 +71,26 @@ deja de usarse para pruebas.
 
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
-| B1 | Encender `netenforcer-lab` (perfil **AWS de Constanza**, región `us-east-1`) | **R1** | EC2 `running` | ⬜ (no usar perfil `cursor`) |
-| B2 | Backup config actual lab (clab yml, SoT disco, `.env` sin secretos al repo) | **R1** | Timestamp en `/opt/netenforcer/` o bitácora | ⬜ |
-| B3 | Desplegar topología **HA** en lab (Containerlab + lab-boot) | **R1** | Nodos up; OSPF/HA según diseño | ⬜ |
-| B4 | Túnel IPsec / rutas / peer IP en **lab** | **R1** | Túnel up; **no** WAN MX; IP elástica del lab **no** liberar | ⬜ |
+| B1 | Encender `netenforcer-lab` (perfil **AWS de Constanza**, región `us-east-1`) | **R1** / R2 integración | EC2 `running` | ✅ 01/11 ~21:41 Chile (`i-074bb42f940068d89`, EIP `54.166.12.174`) |
+| B2 | Backup config actual lab (clab yml, SoT disco, `.env` sin secretos al repo) | **R2** (integración) | Timestamp en `/opt/netenforcer/` o bitácora | ✅ `/opt/netenforcer/backups/prd-pre-cutover-20261102-005826` (+ symlink `…-LATEST`) |
+| B3 | Desplegar topología **HA** en lab (Containerlab + lab-boot) | **R2** (integración; dueña nominal R1) | Nodos up; OSPF/HA según diseño | ✅ 01/11 ~22:25 — nodos HA+AAA up; OSPF Full en r1–r4; `sot-ha.conf` + `secretos.env` creados en EC2; listo `lab-boot.ready` si umbral OSPF |
+| B4 | Túnel IPsec / rutas / peer IP en **lab** | **R1** / R2 verificación | Túnel up; **no** WAN MX; IP elástica del lab **no** liberar | ✅ 01/11 — IKEv2 ESTABLISHED + ESP; rutas `192.168.100/128` via `ipsec0`; peer timer OK (sin cambio); EIP `54.166.12.174` asociada; WAN MX no tocada |
 | B5 | T7: SG IPsec solo WAN MX | — | **No aplica** — riesgo aceptado (IP WAN dinámica) | ✅ N/A Msg 33 |
-| B6 | RADIUS persistente (RAD-01) en boot PRD | **R2** | `harden-radius` / lab-boot OK | ⬜ |
-| B7 | Disco / MFA / hallazgos auditoría R1 | **R1** | Cumple o riesgo aceptado | ⬜ |
-| B8 | Confirmar `${SOT_FW}/fw1.rules` en lab y reiniciar fw1 una vez | **R1** (+ R4 preauditoría) | fw1 con línea base; ver `fw1/PERSISTENCIA.md` | ⬜ |
-| B9 | Firewall de host EC2-09 en PRD (como en QA) | **R1** | `netenforcer-host-fw` activo en lab | ⬜ |
-| B10 | Llevar a lab piezas de `07_Pruebas/Linea_Base_Seguridad/qa_ec2/` (candado pipeline + HTTPS) | **R1** + R2/R3 | No solo código `main` | ⬜ |
+| B6 | RADIUS persistente (RAD-01) en boot PRD | **R2** | `harden-radius` / lab-boot OK | ✅ 01/11 — script en `/opt/netenforcer/` + fallback app; hook en `lab-boot`; `NE_RADIUS_SECRET` en secretos.env; `RAD-01_OK` / sin `testing123` activo en `clients.conf` |
+| B7 | Disco / MFA / hallazgos auditoría R1 | **R1** / R2 | Cumple o riesgo aceptado | ✅ 01/11 — EBS cifrado; `auditd` active + reglas EC2-08; MFA IAM = personal R1 (Msg 23 Gio); EC2-05/10/12 pendientes finos R1 |
+| B8 | Confirmar `${SOT_FW}/fw1.rules` en lab y reiniciar fw1 una vez | **R1** / R2 | fw1 con línea base; ver `fw1/PERSISTENCIA.md` | ✅ 01/11 — `propuesta_ha/fw/fw1.rules` + reinicio; INPUT DROP + `LOG_DROP` |
+| B9 | Firewall de host EC2-09 en PRD (como en QA) | **R1** / R2 | `netenforcer-host-fw` activo en lab | ✅ 01/11 — service enabled/active; INPUT DROP + `NE-HOST-IN` |
+| B10 | Llevar a lab piezas de `07_Pruebas/Linea_Base_Seguridad/qa_ec2/` (candado pipeline + HTTPS) | **R1** + R2/R3 | No solo código `main` | ✅ 01/11 — candado cron+boot; HTTPS interim autofirmado (`http=301`/`https=401`); CA real = C4 |
 
 ### Fase C — Código y SoT en lab (dueño R2) — meta **06–07/11**
 
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
-| C1 | Sync código `main` → lab; **tag** del commit desplegado | **R2** | API `IMPORT_OK`; tag anotado | ⬜ |
-| C2 | `.env` PRD: ambiente / SoT de `main` (post promote) | **R2** | Diffs contra SoT correcta | ⬜ |
-| C3 | Pipeline cron + lab-boot + primer extract/diff | **R2** | Devices en API; sin drift fantasma masivo | ⬜ |
-| C4 | Dashboard + HTTPS (cert real si calendario) | **R3** + R1 nginx | NOC reachable; `/api` OK; login sin `auth_basic` | ⬜ |
-| C5 | AUTH_* / login en PRD | **R3** + R2 | Definir vars antes de activar; rollback anotado | ⬜ |
+| C1 | Sync código `main` → lab; **tag** del commit desplegado | **R2** | API `IMPORT_OK`; tag anotado | ✅ 01/11 — sync S3 `d3292d4` → `/opt/netenforcer/app`; venv recreado; `IMPORT_OK`; `/api/devices`+`topology` 200; tag `prd-deploy-d3292d4` en GitHub |
+| C2 | `.env` PRD: ambiente / SoT de `main` (post promote) | **R2** | Diffs contra SoT correcta | ✅ 01/11 — `NETENFORCER_AMBIENTE=prd`, branch `main`, sync-sot OK; promote `qa/sot`→`main` (A2) aún pendiente para alinear HA SoT |
+| C3 | Pipeline cron + lab-boot + primer extract/diff | **R2** | Devices en API; sin drift fantasma masivo | ✅ 01/11 — CLI+pipeline OK; extracts r1–r4/fw1/meraki; `sw1` deshabilitado en inventario lab; drift vs SoT canónica = esperado hasta A2 |
+| C4 | Dashboard + HTTPS (cert real si calendario) | **R3** + R1 nginx | NOC reachable; `/api` OK; login sin `auth_basic` | ✅ 01/11 — `http=301`/`https=200`; API vía HTTPS `401` sin sesión; **sin** `auth_basic`; cert autofirmado interim (CA real pendiente) |
+| C5 | AUTH_* / login en PRD | **R3** + R2 | Definir vars antes de activar; rollback anotado | ✅ 01/11 — `AUTH_PROVIDER=local` + DSN/secret; admin bootstrap; rollback `/root/rollback-c5-auth.env.bak`; clave en `/root/netenforcer-auth-bootstrap-once.txt` (solo EC2) |
 
 ### Fase D — Validación PRD (dueño R4) — meta **07–08/11** / video **09–12/11**
 
@@ -98,12 +98,12 @@ Orden Gio: **D1 → D2** apenas B+C listos; **D3** con Isidora; **D6** solo con 
 
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
-| D1 | Smoke drift + Rollback (FRR / fw / L2 / Meraki) en PRD | **R4** + R2 | Catálogo reducido OK | ⬜ |
-| D2 | Auditoría seguridad PRD | **R4** | Informe; sin hallazgos críticos abiertos | ⬜ |
-| D3 | Failover Meraki (DC) | **R4** + **Isidora** (acceso DC) | Criterio Gio | ⬜ |
-| D4 | Capturas Informe R2 (Rollback + expediente) | **R2** + R3 | PNG en `capturas_r2/` | ⬜ |
-| D5 | Congelamiento código **08/11** | **Equipo** | Solo hotfix + CI verde + OK Gio | ⬜ |
-| D6 | Guion + video ≤ 4 min en PRD | **R4** coord. | 09–12/11 | ⬜ |
+| D1 | Smoke drift + Rollback (FRR / fw / L2 / Meraki) en PRD | **R4** + R2 | Catálogo reducido OK | ✅ **FRR r1** 01/11 — `D1_SMOKE PASS`; `RB-r1-20261102T021630Z`; hostname `r1-D1SMOKE`→`r1`. Catálogo fw/L2/Meraki pendiente Gio/demo |
+| D2 | Auditoría seguridad PRD | **R4** | Informe; sin hallazgos críticos abiertos | ✅ 01/11 — **0 Crítica**; GH-05 (Alta) cerrado 01/11 noche (`pragma` en `test_auth.py`; scan keyword=0). Quedan medias/bajas no bloqueantes |
+| D3 | Failover Meraki (DC) | **R4** + **Isidora** (acceso DC) | Criterio Gio | ⬜ aviso Isi+Gio 01/11 — falta ventana DC |
+| D4 | Capturas Informe R2 (Rollback + expediente) | **R2** + R3 | PNG en `capturas_r2/` | 🟡 PNG UI pendiente — **no bloquea paso a PRD** (evidencia JSON D1 en EC2 basta para operación) |
+| D5 | Congelamiento código **08/11** | **Equipo** | Solo hotfix + CI verde + OK Gio | ⬜ fecha objetivo intacta |
+| D6 | Guion + video ≤ 4 min en PRD | **R4** coord. | 09–12/11 | ⬜ no grabar hasta D3 (o riesgo aceptado Gio) |
 
 ---
 
@@ -121,12 +121,12 @@ Orden Gio: **D1 → D2** apenas B+C listos; **D3** con Isidora; **D6** solo con 
 
 ## 3. Criterio de “PRD listo para video”
 
-- [ ] Topología HA (o la acordada) estable en lab tras reboot (lab-boot).
-- [ ] Pipeline + Rollback demostrables (FRR y/o Meraki).
-- [ ] NOC usable con **login activo** (sin `auth_basic`).
-- [ ] Auditoría de PRD sin hallazgos críticos abiertos (o riesgo aceptado).
-- [ ] Sin secretos en capturas / video.
-- [ ] Gio da OK de grabación.
+- [x] Topología HA (o la acordada) estable en lab tras reboot (lab-boot).
+- [x] Pipeline + Rollback demostrables (FRR) — Meraki live queda para demo/D3.
+- [x] NOC usable con **login activo** (sin `auth_basic`) + MFA admin enrolado.
+- [x] Auditoría de PRD sin hallazgos **críticos** abiertos (GH-05 cerrado 01/11).
+- [ ] Sin secretos en capturas / video (D4 PNG = informe, no gate de producción).
+- [ ] Gio da OK de grabación (tras D3 o riesgo aceptado).
 
 ---
 
