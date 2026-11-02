@@ -3807,6 +3807,44 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   seguir con drift residual si el Dashboard divergió del baseline QA. No se tocó
   WAN MX.
 
+### 2026-11-02 ~00:25 — Residuales PRD post-A2: r1 + sw-transito-aaa sync
+- **Fase:** 7 — paso QA→PRD (post-A2)
+- **Qué:** En `netenforcer-lab`: (1) limpié IPs legacy en r1 (`vtysh`) que quedaban
+  tras el promote; (2) recreé el veth perdido `fw1:eth2`↔`sw-transito-aaa:eth1`
+  (`containerlab tools veth create`) y enganché `eth1` a `br0`. Pipeline
+  (`pipeline-con-candado.sh`) → **`any_drift=false`**, todos los hosts `sync 0`
+  (incluye r1 y sw-transito-aaa).
+- **Por qué:** tras #130 el lab casi estaba sync; el enlace AAA no existía en el
+  runtime clab (SoT sí lo esperaba) y r1 arrastraba direcciones viejas.
+- **Archivos:** checklist A2; bitácora; cambios solo en EC2 (sin commit SoT).
+- **Notas:** el link recreado **no** sobrevive un redeploy clab/lab-boot si el
+  deploy vuelve a omitir ese endpoint; si reaparece drift eth1, repetir veth o
+  revisar `lab.clab.yml` al boot. Sandbox no tocada.
+
+### 2026-11-02 ~00:27 — SoT PRD sync + corte: solo producción
+- **Fase:** 7 — paso QA→PRD (A5 / ambiente activo)
+- **Qué:** Re-sync SoT desde `origin/main` en `netenforcer-lab`
+  (`NETENFORCER_GIT_BRANCH=main`, `NETENFORCER_AMBIENTE=prd`); pipeline
+  **`any_drift=false`**. Decisión R2: **solo PRD** de aquí en adelante;
+  sandbox permanece `stopped` / fuera de uso. Actualicé reglas Cursor
+  (`r2-ambiente-qa-activo.mdc`, `r1-pruebas-en-sandbox.mdc`), checklist A5,
+  prompt maestro.
+- **Por qué:** alinear disco lab con SoT canónica post-#130 y cerrar el uso
+  paralelo de QA.
+- **Archivos:** reglas `.cursor/rules/*`, `CHECKLIST_QA_A_PRD.md`,
+  `PROMPT_MAESTRO.md`, bitácora; SoT en EC2.
+- **Notas:** no se encendió sandbox.
+
+### 2026-11-02 ~00:32 — Commit/PR corte PRD + buzón tareas equipo
+- **Fase:** 7 — paso QA→PRD (docs / A5)
+- **Qué:** Rama `r2/prd-corte-solo-lab`: reglas ambiente PRD, checklist/prompt/
+  bitácora, fix `login.html` anti-loop 414, mensajes R1/R3/R4 con tablas de
+  tareas pendientes. Push + PR a `main` (sin merge hasta CI verde).
+- **Por qué:** respaldo GitHub del corte y avisar al equipo qué sigue.
+- **Archivos:** `.cursor/rules/r*-*.mdc`, `09_Planificacion/**`, 
+  `11_Diseño_Dashboard/login.html` (+ dashboard si aplica).
+- **Notas:** A6 WhatsApp de corte lo envía Cristian fuera del repo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -1421,3 +1421,38 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 27.*
+
+---
+
+## Mensaje 28 — Corte a PRD + tus tareas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~00:32 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Solo `netenforcer-lab` — checklist R1 |
+
+### Hola Constanza
+
+**Corte:** ambiente activo = **`netenforcer-lab` (PRD)**. Sandbox `stopped` /
+fuera de uso (sin pruebas paralelas QA/PRD). SoT lab = `main` (#130); pipeline
+sin drift.
+
+**Tus tareas ahora (R1):**
+
+| # | Tarea | Prioridad |
+|---|--------|-----------|
+| 1 | Mantener **túnel IPsec + SG lab** (`security-netenforcer`) y HA estables para demos/video | Alta |
+| 2 | Cerrar finos auditoría Msg 27: **EC2-05 / EC2-10 / EC2-12** (y FRR-05 si aplica) **en lab**, no en sandbox | Media |
+| 3 | No encender sandbox salvo que lo pida el equipo por escrito | Alta |
+| 4 | Si experimentas infra (nginx, topología, consola): **solo lab**, avisar antes si toca demos | Media |
+
+Checklist: `09_Planificacion/CHECKLIST_QA_A_PRD.md` (A5 ✅).
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 28.*
+
