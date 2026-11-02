@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "3"
+VERSION = "4"
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -209,7 +209,42 @@ def recolectar_host():
         accion: sonda_accion_noc(accion) for accion in ("sot/refresh", "rollback")
     }
     datos["netenforcer"] = ne
+    datos["inventario"] = inventario_host()
     return datos
+
+
+def _unidades(comando):
+    """Nombres de unidades de un listado de systemctl (salta la marca ● de las fallidas)."""
+    rc, out = sh(comando + " --plain --no-legend --no-pager 2>/dev/null")
+    nombres = set()
+    for linea in out.splitlines():
+        unidad = next((t for t in linea.split() if "." in t), None)
+        if unidad:
+            nombres.add(unidad)
+    return sorted(nombres)
+
+
+def inventario_host():
+    """Lo que corre o está instalado en el servidor, para compararlo con lo declarado (EC2-14)."""
+    cron_d = (
+        sorted(n for n in os.listdir("/etc/cron.d") if not n.startswith("."))
+        if (os.path.isdir("/etc/cron.d"))
+        else []
+    )
+    spool = "/var/spool/cron/crontabs"
+    crontabs = sorted(os.listdir(spool)) if os.path.isdir(spool) else []
+    return {
+        "servicios_activos": _unidades("systemctl list-units --type=service --state=running"),
+        "servicios_habilitados": _unidades(
+            "systemctl list-unit-files --type=service --state=enabled"
+        ),
+        "timers": _unidades("systemctl list-units --type=timer --all"),
+        "cron_d": cron_d,
+        "crontabs_usuarios": crontabs,
+        "paquetes": sorted(
+            p for p in sh("dpkg-query -W -f='${Package}\\n' 2>/dev/null")[1].split() if p
+        ),
+    }
 
 
 # ------------------------------------------------------------------ contenedores
@@ -365,17 +400,25 @@ def recolectar_host_lab(c):
 
 
 def recolectar_contenedores():
-    rc, out = run(["docker", "ps", "--format", "{{.Names}}|{{.Image}}"])
+    # -a: un contenedor detenido (p. ej. RADIUS caído) no debe desaparecer de la auditoría.
+    rc, out = run(["docker", "ps", "-a", "--format", "{{.Names}}|{{.Image}}|{{.State}}"])
     if rc != 0:
         return {"error": out, "lista": []}
     lista = []
     for linea in out.splitlines():
         if "|" not in linea:
             continue
-        nombre, imagen = linea.split("|", 1)
+        nombre, imagen, estado = (linea.split("|", 2) + ["running"])[:3]
         nodo = nombre.replace(PREFIJO_CLAB, "", 1) if nombre.startswith(PREFIJO_CLAB) else nombre
         tipo = tipo_contenedor(nodo, imagen)
-        c = {"nombre": nombre, "nodo": nodo, "imagen": imagen, "tipo": tipo}
+        c = {
+            "nombre": nombre,
+            "nodo": nodo,
+            "imagen": imagen,
+            "tipo": tipo,
+            "estado": estado,
+            "del_lab": nombre.startswith(PREFIJO_CLAB),
+        }
         origen = {}  # destino → carpeta del host de cada montaje
         rc, ins = run(["docker", "inspect", nombre])
         if rc == 0:
@@ -392,6 +435,10 @@ def recolectar_contenedores():
                 )
             except (ValueError, IndexError):
                 pass
+        if estado != "running":
+            # Detenido: no se puede entrar con docker exec; las reglas lo informan (EC2-13).
+            lista.append(c)
+            continue
         c["so"] = os_release(dexec(nombre, "cat /etc/os-release 2>/dev/null")[1])
         c["puertos"] = puertos_contenedor(nombre)
         detalle = {

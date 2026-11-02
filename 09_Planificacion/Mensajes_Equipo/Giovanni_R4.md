@@ -1867,7 +1867,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-12 y EC2-05 avanzados (PR #133); EC2-10 y parte de EC2-05 como riesgo aceptado |
 
 ### Hola Giovanni
@@ -1923,7 +1923,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~16:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Quito D4 del checklist / backlog |
 
 ### Hola Giovanni
@@ -1949,7 +1949,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~18:15 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cierro AWS-10; resto Msg 39 |
 
 ### Hola Giovanni
@@ -1982,7 +1982,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~18:22 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Student Pack aprobado; faltan ~72 h para beneficios |
 
 ### Hola Giovanni
@@ -2014,7 +2014,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~18:35 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu duda Msg 39 (warm spare + IPsec) |
 
 ### Hola Giovanni

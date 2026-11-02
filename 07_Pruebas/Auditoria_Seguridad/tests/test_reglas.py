@@ -12,12 +12,79 @@ def test_ec2_detecta_debilidades_del_host(datos_lab):
     h = _por_id(evaluar(datos_lab))
     assert h["EC2-01"].estado == "falla" and h["EC2-01"].severidad == "Alta"
     assert h["EC2-04"].estado == "falla"  # HTTP sin TLS
-    assert h["EC2-05"].estado == "falla" and "50080" in h["EC2-05"].evidencia
-    assert "8000" not in h["EC2-05"].evidencia  # uvicorn en 127.0.0.1 no cuenta
+    assert h["EC2-05-tcp50080"].estado == "falla"
+    assert "docker-proxy" in h["EC2-05-tcp50080"].evidencia
+    assert "EC2-05-tcp8000" not in h  # uvicorn en 127.0.0.1 no cuenta
     assert h["EC2-06"].estado == "falla"  # .env 644
     assert h["EC2-07"].estado == "cumple"
     assert h["EC2-12"].estado == "falla" and "latest" in h["EC2-12"].evidencia
     assert h["EC2-01"].responsable == "R1 (Constanza)"
+
+
+def test_ec2_05_un_hallazgo_por_puerto(datos_lab):
+    host = datos_lab["ec2"]["host"]
+    host["puertos"] += [
+        {"proto": "udp", "local": "0.0.0.0:500", "proceso": "charon"},
+        {"proto": "udp", "local": "[::]:500", "proceso": "charon"},
+        {"proto": "tcp", "local": "0.0.0.0:53", "proceso": "dnsmasq"},
+    ]
+    h = _por_id(evaluar(datos_lab))
+    ids = sorted(i for i in h if i.startswith("EC2-05"))
+    assert ids == ["EC2-05-tcp50080", "EC2-05-tcp53", "EC2-05-udp500"]
+    assert h["EC2-05-udp500"].evidencia == "Abierto fuera de localhost: udp/500 (charon)"
+
+
+def test_ec2_05_cumple_sin_puertos_expuestos(datos_lab):
+    datos_lab["ec2"]["host"]["puertos"] = []
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-05"].estado == "cumple"
+
+
+def test_ec2_10_un_hallazgo_por_contenedor(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-10-r1"].estado == "falla" and h["EC2-10-fw1"].estado == "falla"
+    assert "EC2-10-radius" not in h  # el fixture no lo marca privilegiado
+    assert "EC2-10" not in h
+
+
+def test_ec2_13_servicio_de_seguridad_detenido(datos_lab):
+    radius = datos_lab["ec2"]["contenedores"]["lista"][2]
+    radius.update(estado="exited", del_lab=True)
+    radius.pop("detalle")
+    h = _por_id(evaluar(datos_lab))
+    falla = h["EC2-13-radius"]
+    assert falla.estado == "falla" and falla.severidad == "Alta"
+    assert falla.responsable == "R2 (Cristian)"
+    assert not any(i.startswith("RAD-") for i in h)  # detenido: no se revisa por dentro
+
+
+def test_ec2_13_nodo_del_lab_detenido_y_ajeno_ignorado(datos_lab):
+    lista = datos_lab["ec2"]["contenedores"]["lista"]
+    lista[0].update(estado="exited", del_lab=True)  # r1
+    lista.append(
+        {
+            "nombre": "gns3-server",
+            "nodo": "gns3-server",
+            "imagen": "jsimonetti/gns3-server:latest",
+            "tipo": "otro",
+            "estado": "exited",
+            "del_lab": False,
+            "privilegiado": True,
+        }
+    )
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-13-r1"].severidad == "Media"
+    assert "EC2-13-gns3-server" not in h  # fuera del lab: no es un nodo de la topología
+    assert "EC2-10-gns3-server" not in h and "EC2-10-r1" not in h  # solo los que corren
+    assert "gns3" not in h["EC2-12"].evidencia
+
+
+def test_ec2_13_servicio_de_seguridad_ausente(datos_lab):
+    lista = datos_lab["ec2"]["contenedores"]["lista"]
+    datos_lab["ec2"]["contenedores"]["lista"] = [c for c in lista if c["tipo"] != "syslog"]
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-13-syslog"].estado == "falla" and h["EC2-13-syslog"].severidad == "Alta"
+    assert "EC2-13-radius" not in h
 
 
 def test_ec2_no_verificable_si_esta_apagada():
@@ -192,7 +259,7 @@ def test_ssh_por_socket_no_es_desactivado(datos_lab):
     host["puertos"].append({"proto": "udp", "local": "10.0.0.5%ens5:68", "proceso": "dhcp"})
     h = _por_id(evaluar(datos_lab))
     assert h["EC2-03"].estado == "falla" and "socket" in h["EC2-03"].evidencia
-    assert "udp/68" not in h["EC2-05"].evidencia  # cliente DHCP no es un servicio
+    assert "EC2-05-udp68" not in h  # cliente DHCP no es un servicio
 
 
 def test_router_sin_configuracion(datos_lab):
