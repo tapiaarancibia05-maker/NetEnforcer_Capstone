@@ -3872,6 +3872,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `any_drift=false` después de los cambios (no hay que actualizar la SoT). Informe completo
   fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-02_1158_PRD/`).
 
+### 2026-11-02 — R1: EC2-12 versiones fijas; GNS3 apagado en PRD
+- **Fase:** 7 — paso QA→PRD (correcciones de la auditoría PRD a cargo de R1)
+- **Qué:** EC2-12: `syslog-ng` y `freeradius-server` pasan de `latest` a la versión que corre en
+  PRD con digest (4.12.0 y 3.2.10) en las dos topologías. El contenedor `gns3-server` (lanzado a
+  mano en agosto, sin uso: el lab es Containerlab) quedó detenido y sin arranque automático; el
+  contenedor y sus datos se conservan. Mensajes 22–29 del buzón R1 marcados como leídos.
+- **Por qué:** lab reproducible (EC2-12) y quitar un servicio expuesto en `0.0.0.0:3080` y
+  privilegiado que no se usa (EC2-05, EC2-10, EC2-12).
+- **Archivos:** `05_Laboratorio/dev/lab.clab.yml`, `05_Laboratorio/dev/propuesta_ha/lab.clab.yml`,
+  `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, bitácora.
+- **Notas:** radius y syslog toman la versión fija en el próximo redespliegue del lab (avisar
+  antes: corta las demos). Volver a encender GNS3:
+  `docker update --restart=always gns3-server && docker start gns3-server`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

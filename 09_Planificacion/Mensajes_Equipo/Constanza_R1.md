@@ -1175,7 +1175,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~13:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu Msg 32 (PR #109): SoT QA para banner/password vtysh |
 
 ### Hola Constanza
@@ -1213,7 +1213,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 39 y 40: MFA, EC2-09 y lo que te toca en el paso a PRD |
 
 ### Hola Constanza
@@ -1271,7 +1271,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 4 correcciones de la EC2, FRR-05 y novedades para tu fase B |
 
 ### Hola Constanza
@@ -1313,7 +1313,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~22:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Paso QA→PRD arrancado: B1/B2 hechos; falta tu B3–B4 / B7–B10 |
 
 ### Hola Constanza
@@ -1357,7 +1357,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~22:45 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Fase B casi cerrada en PRD; te quedan finos EC2-05/10/12 |
 
 ### Hola Constanza
@@ -1395,7 +1395,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:18 (Chile) |
 | **De** | Cristian (R2) — reenvío del informe auto R4 |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-05/10/12 + FRR-05; 0 críticas en PRD |
 
 ### Hola Constanza
@@ -1430,7 +1430,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~00:32 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Solo `netenforcer-lab` — checklist R1 |
 
 ### Hola Constanza
@@ -1464,7 +1464,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~12:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Auditoría PRD sin altas; 4 correcciones del lab |
 
 ### Hola Constanza
