@@ -2164,3 +2164,31 @@ Saludos,
 ---
 
 *Fin del mensaje 43.*
+
+---
+
+## Mensaje 44 — D4 capturas: no aplica
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~16:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | No hace falta PNG D4 / capturas_r2 para el Informe |
+
+### Hola Isi
+
+Saco **D4** del plan: no pedimos capturas PNG de Rollback/expediente en
+`capturas_r2/`. Con la evidencia JSON del smoke D1 en el lab alcanza.
+
+Puedes ignorar el ítem 3 de mi Msg 42 y la parte de capturas D4 del Msg 43 de
+Gio (si él necesita algo distinto para el Informe, él te lo confirma).
+
+Siguen vigentes: D3, altas operador/auditor, DSH-01 segundo MFA, y trabajo
+solo en lab.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 44.*

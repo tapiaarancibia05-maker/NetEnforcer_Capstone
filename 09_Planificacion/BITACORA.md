@@ -3919,6 +3919,37 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Fuentes:** NVD/SentinelOne (CVE-2024-44070, CVE-2025-61105/61106/61107, CVE-2026-37459),
   Ubuntu USN-8376-1 (CVE-2026-37457/37458, CVE-2026-28532), releasealert.dev (versiones FRR).
 - **Archivos:** bitácora.
+### 2026-11-02 ~16:05 — D4 capturas fuera de tareas R2
+- **Fase:** 7 — paso QA→PRD (checklist)
+- **Qué:** Cristian elimina D4 (PNG Rollback/expediente) del backlog R2 y del
+  checklist: estado **no aplica**. Evidencia operativa = JSON D1 en EC2.
+- **Por qué:** no es necesario para el cierre / video.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, `TAREAS_R2_Cristian.md`,
+  `PROMPT_MAESTRO.md`, mensajes Isi/Gio, bitácora.
+- **Notas:** no cambia D3/D5/D6.
+
+### 2026-11-02 ~17:05 — P0 Msg 39: CRLF deploy + RADIUS Crypt en PRD
+- **Fase:** 7 — auditoría / harden PRD (R2)
+- **Qué:** (1) `deploy-lab-merged-ec2.sh` y `lab-boot-redeploy-ec2.sh` normalizan
+  CRLF→LF en `propuesta_ha`/frr/aaa antes de deploy; scripts instalados en
+  `/opt/netenforcer/` del lab. (2) `radius-authorize-to-crypt-ec2.sh` +
+  `authorize.lab` en Crypt-Password (SHA-512); 0 Cleartext; RAD-01 OK.
+  Plantilla `authorize.lab.example` actualizada.
+- **Por qué:** pendientes R2 del Msg 39 Gio (CRLF L1 + control R1 RADIUS).
+- **Archivos:** Scripts_Setup deploy/lab-boot/radius-crypt; aaa example;
+  bitácora; cambios en EC2 lab.
+- **Notas:** radtest omitido (sin `NE_USER`/`NE_PASS` en env SSM). Pendiente
+  responder a Gio sobre IPsec tras swap warm spare (con Constanza).
+
+### 2026-11-02 ~17:20 — PR WIP: D4 N/A + P0 + GH-08
+- **Fase:** 7 — docs / seguridad
+- **Qué:** Rama con D4 fuera de alcance, scripts CRLF/Crypt, Msg 49 Gio / 44 Isi,
+  y `# pragma: allowlist secret` en hex de prueba de `test_rollback_frr_fw.py`
+  (GH-08).
+- **Por qué:** respaldar en GitHub el corte/P0 y cerrar la Baja GH-08.
+- **Archivos:** Scripts_Setup, aaa example, checklist/prompt/tareas/buzón,
+  `test_rollback_frr_fw.py`, bitácora.
+- **Notas:** AWS-10 y GH-01 siguen pendientes (rotar key / Pro).
 
 ## Historial de fases (marcar al completar)
 

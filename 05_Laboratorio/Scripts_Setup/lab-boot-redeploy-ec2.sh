@@ -67,6 +67,12 @@ fi
 
 # QA HA: la topología canónica vive en propuesta_ha (incluye db-sot detrás de fw1).
 # Cada boot re-sincroniza lab.clab.yml para que un yml viejo no quite el nodo.
+# CRLF desde Windows rompe parsers (Msg 39 Gio) — normalizar antes de copiar.
+if [ -d "${LAB_ROOT}/propuesta_ha" ]; then
+  find "${LAB_ROOT}/propuesta_ha" -type f -print0 2>/dev/null \
+    | xargs -0 -r sed -i 's/\r$//' || true
+  log "CRLF strip en propuesta_ha"
+fi
 HA_YML="${LAB_ROOT}/propuesta_ha/lab.clab.yml"
 if [ -f "${HA_YML}" ] && grep -q 'db-sot:' "${HA_YML}"; then
   cp -a "${HA_YML}" "${LAB_ROOT}/lab.clab.yml"
