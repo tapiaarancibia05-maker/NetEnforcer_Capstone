@@ -3986,6 +3986,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** SSM PRD: timer active/enabled, script OK, API key presente,
   `meraki-mx` ESTABLISHED → OK operativo R2 para D3 (sin IPs en bitácora).
 
+### 2026-11-02 ~18:50 — Rollback: `expectedDriftFingerprint` gate duro + tests
+- **Fase:** 7 — remediación / Msg 35
+- **Qué:** `last_check` queda aviso suave (log); la huella de contenido del diff
+  es el gate duro. Tests nuevos (huella estable, rechazo si cambia, soft sin
+  fingerprint, body→`rollback_host`). `API.md` documenta el contrato.
+- **Por qué:** el cron no debe tumbar Rollback válidos (hallazgo Gio).
+- **Archivos:** `remediacion/rollback.py`, `tests/remediacion/test_rollback_frr_fw.py`,
+  `tests/dashboard/test_actions_rollback_history.py`, `dashboard/API.md`,
+  `TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** falta que el NOC (Isidora) envíe `expectedDriftFingerprint` desde
+  `driftFingerprint` del GET. 26 tests locales OK. Msg **45** a Isi con el contrato.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

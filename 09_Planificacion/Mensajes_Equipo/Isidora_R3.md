@@ -2192,3 +2192,59 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Contrato Rollback: `expectedDriftFingerprint` (Msg 35)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | NOC debe enviar la huella del drift en el POST de Rollback |
+
+### Hola Isi
+
+Cerré del lado motor el hallazgo de Gio (Msg 35): el cron ya **no** tumba un
+Rollback solo porque cambió la hora del extract. La validación dura es el
+**contenido** del diff.
+
+### Contrato API (PRD / `main`)
+
+1. **GET** `/api/devices` y `/api/devices/{id}` ya traen:
+   - `lastCheck` — hora del extract (informativa)
+   - `driftFingerprint` — 16 hex (SHA-256 de líneas `added`/`removed`; ignora `unchanged`)
+
+2. **POST** `/api/devices/{id}/rollback` — body del modal:
+
+| Campo | Obligatorio | Rol |
+|-------|-------------|-----|
+| `operator`, `reason` (≥10), `confirm` | sí | igual que hoy |
+| `expectedDriftFingerprint` | **recomendado** | copiar `driftFingerprint` del GET al abrir el modal |
+| `expectedLastCheck` | opcional | aviso suave; si solo cambia la hora, **no** hay 400 |
+
+3. **Comportamiento motor**
+
+| Situación | Resultado |
+|-----------|-----------|
+| Huella igual, `lastCheck` distinto (cron) | **200** — Rollback OK |
+| Huella distinta (drift real cambió) | **400** — «El drift cambió…» |
+| Sin huella + solo hora distinta | **200** + warning en log (hasta que el NOC mande huella) |
+
+Detalle: `03_Codigo_Fuente/src/netenforcer/dashboard/API.md` (sección acciones).
+
+### Qué te pido en el NOC
+
+Al abrir Rollback, guardar `driftFingerprint` del detalle del equipo y enviarlo
+como `expectedDriftFingerprint` en el confirm. Si llega 400 por drift cambiado,
+toast: recargar ficha / modal y volver a confirmar.
+
+Esto es independiente del 2.º MFA de Actualizar SoT (DSH-01); ese sigue en tu
+cola con Gio.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 45.*

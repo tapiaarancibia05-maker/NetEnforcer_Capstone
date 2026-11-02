@@ -213,7 +213,6 @@ def test_rollback_sin_entrada_o_sin_archivo_sot(tmp_path: Path) -> None:
     [
         (None, {}, "no encontrado"),
         (_device("r4", status="sync"), {}, "solo aplica a equipos con drift"),
-        (_device("r4"), {"expected_last_check": "2026-10-27 09:00:00"}, "cambió"),
     ],
 )
 def test_rollback_valida_estado_del_equipo(
@@ -262,6 +261,17 @@ def test_rollback_traduce_fallo_tecnico_a_error_de_negocio(tmp_path: Path) -> No
 # --- rollback_host: aplicación y verificación ------------------------------
 
 
+def test_drift_fingerprint_ignora_unchanged_y_es_estable() -> None:
+    line_rm = MagicMock(type="removed", text=" description vieja")
+    line_ok = MagicMock(type="unchanged", text="hostname r4")
+    fp1 = rb.drift_fingerprint([line_ok, line_rm])
+    fp2 = rb.drift_fingerprint([line_rm])
+    fp3 = rb.drift_fingerprint([{"type": "removed", "text": " description vieja"}])
+    assert fp1 == fp2 == fp3
+    assert len(fp1) == 16
+    assert fp1 != rb.drift_fingerprint([MagicMock(type="added", text=" description nueva")])
+
+
 def test_rollback_acepta_si_fingerprint_igual_aunque_last_check_cambie(tmp_path: Path) -> None:
     """Msg 35: el cron refresca mtime; misma huella de drift → no rechazar."""
     (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
@@ -283,6 +293,46 @@ def test_rollback_acepta_si_fingerprint_igual_aunque_last_check_cambie(tmp_path:
             expected_drift_fingerprint=fp,
         )
     assert result.status == "applied"
+
+
+def test_rollback_rechaza_si_fingerprint_distinto(tmp_path: Path) -> None:
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    device = _device("r4")
+    device.diff = [MagicMock(type="removed", text=" description vieja")]
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=device),
+    ):
+        with pytest.raises(RollbackError, match="El drift cambió"):
+            _call(
+                "r4",
+                _settings(tmp_path),
+                expected_last_check=device.last_check,
+                expected_drift_fingerprint="deadbeefdeadbeef",
+            )
+
+
+def test_rollback_last_check_distinto_sin_fingerprint_es_aviso_suave(tmp_path: Path) -> None:
+    """Sin huella, last_check viejo no tumba el Rollback (aviso en log)."""
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    device = _device("r4", last_check="2026-10-28 10:05:00")
+    device.diff = [MagicMock(type="removed", text=" description vieja")]
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=device),
+        patch.object(rb, "_apply_frr_sot"),
+        patch.object(rb, "extract_via_docker", return_value=_FRR_SOT),
+        patch.object(rb, "_git_sot_commit", return_value="abc1234"),
+        patch.object(rb.logger, "warning") as warn,
+    ):
+        result = _call(
+            "r4",
+            _settings(tmp_path),
+            expected_last_check="2026-10-28 10:00:00",
+        )
+    assert result.status == "applied"
+    assert warn.called
+    assert "expectedDriftFingerprint" in warn.call_args.args[0]
 
 
 def test_rollback_frr_verifica_sync_y_guarda_extract(tmp_path: Path) -> None:
