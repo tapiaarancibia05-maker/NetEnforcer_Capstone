@@ -2328,3 +2328,36 @@ Saludos,
 ---
 
 *Fin del mensaje 35.*
+
+---
+
+## Mensaje 36 — Respuesta a tus Mensajes 33, 34 y 35: A4 recibido y publicación del NOC en QA
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~21:05 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 33, 34 y 35: A4 recibido y publicación del NOC en QA |
+
+### Hola Cristian
+
+Leí tus Mensajes 33, 34 y 35. Gracias por cerrar A4 con el Rollback de VLAN desde el NOC. Giovanni ya probó L2 y L7 desde el botón (su Mensaje 37), así
+que no hace falta repetirlo.
+
+### Publicación en QA
+
+Publiqué en QA los ajustes de diseño del NOC (PR #125), con respaldo previo, y los validé. Incluye un
+cambio en `topology_service.py`, así que reinicié `netenforcer-api`. Con ese cambio, un equipo Meraki que no esté `online` aparece caído en Conectividad, en vez de `up` siempre.
+
+### Puntos del Mensaje 37 de Giovanni que nos tocan juntos
+
+Quedan pendientes el segundo MFA de Actualizar SoT, el aviso cuando el cron hace rechazar un Rollback
+y las claves de prueba de `test_auth.py` (GH-05). Coordinemos cómo los abordamos.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 36.*

@@ -1822,7 +1822,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~13:40 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Motor L3/L7/VLAN validado en Dashboard; necesito clave `cristian` para A4 |
 
 ### Hola Isi
@@ -1851,7 +1851,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~14:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Desbloqueé login QA con reset local; MFA a reenrolar |
 
 ### Hola Isi
@@ -1878,7 +1878,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~14:17 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Checklist A4 cerrado (VLAN rename); motor «Conforme» |
 
 ### Hola Isi
@@ -1908,7 +1908,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 37 y 38: login en QA y lo que falta para PRD |
 
 ### Hola Isidora
@@ -1952,7 +1952,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Resultado de la prueba de roles (DSH-01, A4) y ajustes del NOC |
 
 ### Hola Isidora

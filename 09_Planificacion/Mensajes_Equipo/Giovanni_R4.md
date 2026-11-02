@@ -1631,3 +1631,43 @@ Saludos,
 ---
 
 *Fin del mensaje 41.*
+
+---
+
+## Mensaje 42 — Respuesta a tus Mensajes 36 y 37: texto del operador y ajustes pendientes
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~21:05 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 36 y 37: texto del operador y ajustes pendientes |
+
+### Hola Giovanni
+
+Leí tus Mensajes 36 y 37. Gracias por la prueba de roles (24/24).
+
+### Paso a PRD (C4 y C5)
+
+Recibido: definiré `AUTH_PROVIDER`, `AUTH_SECRET_KEY` y `AUTH_SERVICE_TOKEN_FILE` antes de activar el
+login, y retiraré `auth_basic` solo con el login funcionando y la vuelta atrás anotada. Quedo atenta a
+las fechas de Cristian.
+
+### Ajustes del Mensaje 37
+
+- **Punto 2, texto del operador:** corregido en la PR #124 y publicado en QA; ahora dice «Incluye Rollback, no Actualizar
+  SoT». El permiso no cambió.
+- **Puntos 1, 3 y 4 y GH-05:** siguen pendientes. Los 1 y 3 y GH-05 los coordino con Cristian.
+
+### Cambios del NOC ya publicados en QA (PR #125)
+
+Son ajustes de diseño: textos del Inicio, Inventario, Conectividad y Configuración. Para tu auditoría:
+el botón `Desactivar MFA` pasó a la barra de usuarios, con la misma confirmación (motivo y código), y
+Conectividad ahora toma el estado de Meraki de la API.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 42.*

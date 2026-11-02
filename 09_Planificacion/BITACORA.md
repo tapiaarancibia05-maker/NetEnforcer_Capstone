@@ -3636,6 +3636,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Constanza_R1,Isidora_R3}.md`,
   `BITACORA.md`.
 
+### 2026-11-01 — R3: Isidora responde los mensajes 33 a 37
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora marcó como leídos sus mensajes 33 a 37 y respondió a Cristian (Mensaje 36) y a
+  Giovanni (Mensaje 42): A4 recibido, C4 y C5 para PRD, pista del operador corregida y aviso de la
+  publicación del NOC en QA (PR #125, validada por Isidora).
+- **Por qué:** dejar el buzón al día antes del paso QA→PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Cristian_R2,Giovanni_R4}.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
