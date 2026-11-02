@@ -11,13 +11,28 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Pauta 01/11** — FRR-03/04 cuando Conny avise; fin de día |
+| **Tarea** | **Sesión noche 01/11** — buzón Gio 33–35 + Isi 36 (ver plan abajo) |
 | **Estado** | `en_curso` |
-| **Prioridad** | P1 = promote FRR a `qa/sot` (espera Conny); A3/A4 ✅ |
-| **Hecho cuando** | SoT FRR al día tras apply de Conny; sandbox apagada al cerrar |
-| **Cómo arrancar** | Esperar aviso Conny (banner/password en fwa/fwb/r1–r4) |
-| **En paralelo** | No pisar `AUTH_*`; sandbox ON hasta fin de sesión |
-| **No hacer aún** | Clonar sandbox→lab · T7 sin OK Gio · capturas PRD |
+| **Prioridad** | P0 = checklist + diagramas + sync QA; P1 = bugs Rollback/GH-05 con Isi |
+| **Hecho cuando** | Msg 33–36 `leído` + respuestas enviadas; checklist A2/B5/A5/A4 actualizado; sync sandbox |
+| **Cómo arrancar** | Leer Msg 33 (checklist/T7) → 34 (diagramas) → 35 (auditoría) → 36 (Isi) |
+| **En paralelo** | Sandbox `running` (Isi publicó #125); no pisar `AUTH_*` |
+| **No hacer aún** | Promote `qa/sot`→`main` sin acuerdo · T7 (no aplica) · capturas PRD |
+
+### Plan de trabajo ahora (01/11 noche)
+
+| # | Pri | Qué | Origen | Notas |
+|---|-----|-----|--------|-------|
+| 1 | P0 | Actualizar `CHECKLIST_QA_A_PRD.md` (A2 acordado, B5 N/A, A5→apagar QA al pasar PRD, fechas 05–08/11, fw1.rules, host-fw PRD, A4 parcial) | Gio **Msg 33** | Responder a Gio |
+| 2 | P0 | Ajustar diagramas arquitectura (L7+VLAN en Meraki; nota QA sin IPsec; paso 5a SoT = admin + 2 MFA) | Gio **Msg 34** | AWS-09 Cursor = riesgo aceptado (nada que hacer) |
+| 3 | P0 | Sync `main` → sandbox **sin** pisar `AUTH_*`; incluir `deploy-lab-merged-ec2.sh` + `vtysh.conf` (FRR-04) | Gio **Msg 35** §5 + Isi **Msg 36** | Sandbox ya ON |
+| 4 | P1 | GH-05: baseline / pragma en `test_auth.py` (con Isi) | Gio **Msg 35** + Isi **Msg 36** | Coordinar |
+| 5 | P1 | Bug Rollback: `expectedLastCheck` por hora → contenido o aviso UI (con Isi) | Gio **Msg 35** §1 | Motor R2 + UI R3 |
+| 6 | P1 | Meraki queda `pending_pipeline` tras Rollback OK (GET ya SoT) | Gio **Msg 35** §2 | Investigar estado post-rollback |
+| 7 | P2 | Severidad puerto host apagado = «Crítico» ¿OK? | Gio **Msg 35** §3 | Decidir / documentar |
+| 8 | P2 | Syslog L1 persistente en boot lab | Gio **Msg 35** §4 | Revisar lab-boot |
+| 9 | P2 | AWS-10 rotar key `cristian` · GH-01/GH-08 (Pro / baseline) | Gio **Msg 35** | GH-01 sigue bloqueado sin Pro |
+| — | — | ~~FRR-03/04 promote~~ | — | **FRR-04** ya R4/`vtysh.conf`; **FRR-03** riesgo aceptado (Gio) |
 
 ---
 

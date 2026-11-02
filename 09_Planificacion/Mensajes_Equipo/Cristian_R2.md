@@ -2130,7 +2130,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Revisión de `CHECKLIST_QA_A_PRD.md` y respuestas pendientes |
 
 ### Hola Cristian
