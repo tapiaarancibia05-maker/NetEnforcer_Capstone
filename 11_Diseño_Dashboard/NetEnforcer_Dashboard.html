@@ -165,7 +165,6 @@
   .np-side-head .u-avatar{width:34px; height:34px;}
   .u-avatar{flex:none; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--brand); background:color-mix(in srgb, var(--brand) 14%, transparent); text-transform:uppercase;}
   .u-name{font-weight:600;}
-  .u-sub{font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint);}
   .u-you{margin-left:6px; font-size:10.5px; font-weight:600; padding:1px 7px; border-radius:999px; background:var(--surface-3); color:var(--text-muted); font-family:var(--font-ui);}
   .perm-grid td, .perm-grid th{text-align:center;}
   .perm-grid td:first-child, .perm-grid th:first-child{text-align:left;}
@@ -464,6 +463,8 @@
   table.grid td.mono{font-size:12px; white-space:nowrap;}
   .cell-name{font-family:var(--font-mono); font-weight:600; color:var(--brand);}
   .cell-sub{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .estado-ico{display:inline-flex; color:var(--ec);}
+  .estado-ico svg{width:18px; height:18px; stroke-width:3;}
   .rev-check{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:6px; cursor:pointer;
     border:1.5px solid var(--text-faint); background:transparent; color:transparent; transition:background .15s, border-color .15s, color .15s;}
   .rev-check:hover:not(:disabled){border-color:var(--brand);}
@@ -788,6 +789,24 @@
   const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint', online:'--sev-sync', offline:'--sev-critico' };
   const statusPill = st => pillVar(STATUS_VAR[st] || '--text-faint', STATUS_LABEL[st] || st || '—');
   const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', 'meraki-ap':'AP Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
+  // Inventario: una palabra para el tipo de equipo (sin dato, se deduce del rol o del modelo).
+  const TIPO_EQUIPO = { switch:'Switch', 'meraki-switch':'Switch', router:'Router', firewall:'Firewall', meraki:'Firewall', 'meraki-ap':'AP', host:'Host', service:'Servidor', server:'Servidor', 'meraki-net':'Red' };
+  const MODELO_MERAKI = /^(MX|MS|MR|CW)/i;
+  function modeloEquipo(d){
+    const tipo = String(d.type || ''), meraki = tipo.match(/^Cisco Meraki\s+(.+)$/i);
+    if (meraki) return meraki[1];
+    if (tipo) return tipo;
+    return MODELO_MERAKI.test(String(d.role || '')) ? d.role : '—';
+  }
+  function tipoEquipo(d){
+    if (TIPO_EQUIPO[d.kind]) return TIPO_EQUIPO[d.kind];
+    const pista = `${d.role || ''} ${modeloEquipo(d)}`;
+    if (/MX|firewall/i.test(pista)) return 'Firewall';
+    if (/MS|switch/i.test(pista)) return 'Switch';
+    if (/(MR|CW|AP)|MR\d|CW\d/i.test(pista)) return 'AP';
+    if (/router/i.test(pista)) return 'Router';
+    return '—';
+  }
   const isMerakiAp = d => !!(d && (d.role === 'AP' || d.kind === 'meraki-ap' || (d.type || '').toUpperCase().includes(' MR') || /^MR|^CW/i.test(String(d.type || ''))));
 
   /* ----------------------------- Estado ----------------------------- */
@@ -818,6 +837,8 @@
     slotSel: null,
     evFilter: 'todos',
     evSearch: '',
+    invSearch: '',
+    connSearch: '',
     evScope: null,   // { label, ids:Set|null } cuando se llega desde un gráfico del Inicio
   };
 
@@ -869,7 +890,7 @@
   //   online  → sin SoT (AP, hosts, servicios) pero en línea / contenedor arriba
   //   down    → AP offline o nodo caído
   //   nodata  → el motor aún no tiene extract
-  // Así, sin drift ni caídas, "En sincronía" = total de equipos aunque se agreguen equipos nuevos.
+  // Así, sin drift ni caídas, "Sync" = total de equipos aunque se agreguen equipos nuevos.
   function opState(d){
     if (d.status === 'drift') return 'drift';
     if (d.status === 'offline' || d.health === 'down') return 'down';
@@ -1377,6 +1398,9 @@
   /* ------------------------------ Render ------------------------------ */
   function render(resetScroll){
     const root = document.getElementById('app');
+    // El refresco de datos redibuja la página: quien está escribiendo en un buscador no pierde el foco.
+    const activo = document.activeElement && document.activeElement.matches('input.search[id]') ? document.activeElement : null;
+    const buscando = activo && { id:activo.id, pos:activo.selectionStart };
     const oldMain = root.querySelector('.main');
     const scrollTop = oldMain && !resetScroll ? oldMain.scrollTop : 0;
     root.innerHTML = '';
@@ -1396,6 +1420,8 @@
     root.appendChild(el('div', {class:'toast' + (state.toast ? ' show' : ''), role:'status', 'aria-live':'polite'}, [state.toast ? ICONS.check() : null, state.toast || '']));
     const newMain = root.querySelector('.main');
     if (newMain && scrollTop) newMain.scrollTop = scrollTop;
+    const buscador = buscando && document.getElementById(buscando.id);
+    if (buscador) { buscador.focus(); try { buscador.setSelectionRange(buscando.pos, buscando.pos); } catch (er) {} }
   }
 
   const staleLive = () => live.lastOk && (Date.now() - live.lastOk) / 1000 > (REFRESH_MS / 1000) * 3;
@@ -1412,8 +1438,8 @@
     ]);
     const kpis = el('div', {class:'kpis'}, [
       el('div', {class:'kpi'}, [el('span', {}, ['Total', el('br'), 'equipos']), el('b', {}, [String(all.length)])]),
-      el('div', {class:'kpi ok', title:syncTip}, [el('span', {}, ['En', el('br'), 'sincronía']), el('b', {}, [String(nSync)])]),
-      el('div', {class:'kpi bad'}, [el('span', {}, ['Desviados', el('br'), '(drift)']), el('b', {}, [String(nDrift)])]),
+      el('div', {class:'kpi ok', title:syncTip}, [el('span', {}, ['Sync']), el('b', {}, [String(nSync)])]),
+      el('div', {class:'kpi bad'}, [el('span', {}, ['Drift']), el('b', {}, [String(nDrift)])]),
       nOther ? el('div', {class:'kpi warn', title:`${c.down} caídos u offline · ${c.nodata} sin datos del motor`}, [el('span', {}, ['Caídos /', el('br'), 'sin datos']), el('b', {}, [String(nOther)])]) : null,
     ]);
     const profileBtn = el('button', {class:'btn btn-icon profile-btn', id:'profile-btn', title:'Cuenta', 'aria-label':'Cuenta y preferencias',
@@ -1424,7 +1450,7 @@
   /* ---- Recuadro de cuenta (botón de perfil) ----
      Vive fuera de #app, como el modal: render() reconstruye la barra en cada refresco
      y lo cerraría. Se cierra con Escape, clic fuera, al cambiar el tamaño o al salir. */
-  const ROLE_HINT = { lector:'Solo lectura del NOC', auditor:'Lectura, revisión y evidencia', operador:'Incluye Rollback y Actualizar SoT', admin:'Acceso total y gestión de usuarios' };
+  const ROLE_HINT = { lector:'Solo lectura del NOC', auditor:'Lectura, revisión y evidencia', operador:'Incluye Rollback, no Actualizar SoT', admin:'Acceso total y gestión de usuarios' };
   const profile = { node:null };
   function profileContent(){
     const u = auth.enabled && auth.user;
@@ -1564,14 +1590,14 @@
     const inv = inventory();
     const segs = SITES.map(o => ({ label:o.label, color:o.color, value:inv.filter(o.match).length }));
     return el('button', {class:'panel chart-card', title:'Ver eventos de drift en Eventos de auditoría', onclick:() => openDriftEvents('Todos los sitios', null)}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.building(), 'Equipos UNO AFP']), el('span', {}, ['por sitio'])]),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.building(), 'Equipos por sitio'])]),
       el('div', {class:'chart-body'}, [donut(segs, inv.length, 'equipos', 170), legendList(segs)]),
     ]);
   }
   function typeChart(t){
     const devs = inventory().filter(t.match), c = opCounts(devs);
     // AP (sin SoT): solo presencia Online / Offline según la API de Meraki.
-    // Resto: Sync (conformes, y en línea sin SoT, igual que el KPI "En sincronía") y Drift.
+    // Resto: Sync (conformes, y en línea sin SoT, igual que el KPI "Sync") y Drift.
     // "Sin datos" aparece solo si hay equipos caídos o sin extract, para que la suma cuadre.
     const segs = t.id === 'ap' ? [
       { label:'Online', color:'--chart-ok', value:c.sync + c.online + c.drift, keep:true },
@@ -1603,7 +1629,7 @@
     });
     const driftPanel = el('div', {class:'panel drift-panel'}, [
       el('div', {class:'panel-head'}, [
-        el('span', {class:'title'}, [ICONS.shieldAlert(), 'Equipos con drift registrado']),
+        el('span', {class:'title'}, [ICONS.shieldAlert(), 'Alerta drift detectado']),
         el('button', {class:'btn btn-sm', onclick:() => { state.view = 'topologia'; render(true); }}, [ICONS.topology(), 'Ver en la topología']),
       ]),
       el('div', {class:'drift-body'}, [
@@ -1612,7 +1638,7 @@
       ]),
     ]);
     return el('main', {class:'main'}, [el('div', {class:'main-inner' + (state.sidebarCollapsed ? ' full' : '')}, [el('div', {class:'home-wrap'}, [
-      el('div', {class:'home-hero'}, [el('h2', {}, ['Bienvenida a NetEnforcer'])]),
+      el('div', {class:'home-hero'}, [el('h2', {}, ['NetEnforcer, Monitoreo de Drift'])]),
       el('div', {class:'home-grid'}, [driftPanel, siteChart()]),
       el('section', {}, [
         el('h3', {class:'section-title'}, ['Equipos con drift por tipo']),
@@ -1644,7 +1670,7 @@
   const MFA_REQUIRED = { lector:true, auditor:true, operador:true, admin:true };
   const PERM_COLS = [['ver','Ver el NOC'], ['revisar','Marcar revisadas'], ['exportar','Exportar evidencia'], ['acciones','Rollback'], ['sot','Actualizar SoT'], ['usuarios','Gestionar usuarios']];
   const ROLE_PERMS = { lector:['ver'], auditor:['ver','revisar','exportar'], operador:['ver','revisar','exportar','acciones'], admin:['ver','revisar','exportar','acciones','sot', 'usuarios'] };
-  const adm = { users:null, error:null, loading:false, q:'', sel:null };
+  const adm = { users:null, error:null, loading:false, q:'', sel:null, tab:'usuarios' };
   const rolePill = r => pillVar(ROLE_VAR[r] || '--text-faint', ROLE_LABEL[r] || r);
 
   async function loadUsers(){
@@ -1664,8 +1690,12 @@
     if (adm.users === null && !adm.loading && !adm.error) loadUsers();
     return el('div', {}, [
       el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Configuración']), el('div', {class:'sub'}, ['Administración del NOC · solo administradores'])])]),
-      el('div', {class:'tabstrip', role:'tablist'}, [el('button', {class:'tab-btn active', role:'tab', 'aria-selected':'true'}, [ICONS.users(), 'Administrar usuarios'])]),
-      renderUsersAdmin(),
+      el('div', {class:'tabstrip', role:'tablist'}, [
+        { id:'usuarios', icon:ICONS.users, label:'Administrar usuarios' },
+        { id:'roles', icon:ICONS.shield, label:'Roles y permisos' },
+      ].map(t => el('button', {class:'tab-btn' + (adm.tab === t.id ? ' active' : ''), role:'tab', 'aria-selected':adm.tab === t.id ? 'true' : 'false',
+        onclick:() => { adm.tab = t.id; render(); }}, [t.icon(), t.label]))),
+      adm.tab === 'roles' ? renderRolesPermisos() : renderUsersAdmin(),
     ]);
   }
 
@@ -1681,27 +1711,33 @@
     const rows = list.map(u => el('tr', {class:adm.sel === u.username ? 'sel' : null, tabindex:'0', 'aria-selected':adm.sel === u.username ? 'true' : 'false',
       onclick:() => pick(u), onkeydown:e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(u); } }}, [
       el('td', {}, [el('div', {class:'u-cell'}, [el('span', {class:'u-avatar', 'aria-hidden':'true'}, [(u.name || u.username).trim().slice(0, 2)]),
-        el('div', {style:'min-width:0'}, [el('div', {class:'u-name'}, [u.name, isMe(u) ? el('span', {class:'u-you'}, ['Tú']) : null]), el('div', {class:'u-sub'}, [u.username])])])]),
+        el('div', {style:'min-width:0'}, [el('div', {class:'u-name'}, [u.name, isMe(u) ? el('span', {class:'u-you'}, ['Tú']) : null])])])]),
       el('td', {}, [rolePill(u.role)]),
-      el('td', {}, [userMfaPill(u)]),
+      el('td', {}, [userMfaIcono(u)]),
       el('td', {}, [userStatusPill(u)]),
       el('td', {class:'mono'}, [fmtIso(u.lastLogin)]),
     ]));
     const empty = adm.error ? `No se pudo leer la lista de usuarios (${adm.error}).` : adm.users === null ? 'Cargando usuarios…' : q ? 'Ningún usuario coincide con la búsqueda.' : 'No hay usuarios.';
     const selUser = adm.sel ? all.find(u => u.username === adm.sel) : null;
+    // Interruptor general del MFA: el detalle va en el tooltip, la ventana de confirmación y el aviso superior.
+    const off = auth.user && auth.user.mfaOff;
+    const mfaBtn = el('button', {class:'btn btn-sm' + (off ? ' btn-brand' : ''), onclick:() => openMfaSwitch(off),
+      title:off ? `Apagado por ${off.disabledBy}. Se reactiva solo el ${fmtIso(off.reactivateAt)}.` : 'Afecta a todos los usuarios. Se reactiva solo a las 24 horas y queda registrado.'}, [ICONS.shield(), off ? 'Reactivar MFA' : 'Desactivar MFA']);
 
     const listPane = el('div', {class:'np-canvas'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.users(), `Usuarios del NOC (${all.length})`]),
-        el('div', {class:'adm-tools'}, [search, el('button', {class:'btn btn-brand btn-sm', onclick:() => openUserForm(null)}, [ICONS.userPlus(), 'Nuevo usuario'])])]),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.users(), `Usuarios (${all.length})`]),
+        el('div', {class:'adm-tools'}, [search, mfaBtn, el('button', {class:'btn btn-brand btn-sm', onclick:() => openUserForm(null)}, [ICONS.userPlus(), 'Nuevo usuario'])])]),
       el('div', {class:'table-wrap'}, [el('table', {class:'grid users-list'}, [
         el('thead', {}, [el('tr', {}, ['Usuario', 'Rol', 'MFA', 'Estado', 'Último acceso'].map(h => el('th', {}, [h])))]),
         el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'5', style:'text-align:center; color:var(--text-faint); padding:28px'}, [empty])])]),
       ])]),
       selUser ? null : el('p', {class:'np-note', style:'padding:10px 16px 14px'}, ['Selecciona un usuario para ver su detalle y administrarlo.']),
     ]);
-    const users = el('section', {class:'np adm-np'}, [el('div', {class:'np-body' + (selUser ? '' : ' no-side')}, [listPane, selUser ? renderUserSide(selUser) : null])]);
+    return el('section', {class:'np adm-np'}, [el('div', {class:'np-body' + (selUser ? '' : ' no-side')}, [listPane, selUser ? renderUserSide(selUser) : null])]);
+  }
 
-    const matrix = el('section', {class:'panel'}, [
+  function renderRolesPermisos(){
+    return el('section', {class:'panel'}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.shield(), 'Roles y permisos']), el('span', {}, ['La API valida cada permiso; el NOC solo oculta lo que no corresponde'])]),
       el('div', {class:'table-wrap'}, [el('table', {class:'grid perm-grid'}, [
         el('thead', {}, [el('tr', {}, [el('th', {}, ['Rol']), ...PERM_COLS.map(c => el('th', {}, [c[1]])), el('th', {}, ['MFA'])])]),
@@ -1710,20 +1746,13 @@
           el('td', {}, [MFA_REQUIRED[r] ? 'Obligatorio' : 'Opcional'])]))),
       ])]),
     ]);
-    const off = auth.user && auth.user.mfaOff;
-    const mfaPanel = el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.shield(), 'Verificación en dos pasos al ingresar']),
-        off ? pillVar('--sev-critico', 'Desactivada') : pillVar('--sev-sync', 'Obligatoria')]),
-      el('div', {style:'padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap'}, [
-        el('span', {class:'muted'}, [off ? `Apagada por ${off.disabledBy}. Se reactiva sola el ${fmtIso(off.reactivateAt)}.` : 'Apagarla deja el ingreso con un solo factor. Se reactiva sola a las 24 horas y queda registrado.']),
-        el('button', {class:'btn btn-sm' + (off ? ' btn-brand' : ' btn-danger'), onclick:() => openMfaSwitch(off)}, [ICONS.shield(), off ? 'Reactivar MFA' : 'Desactivar MFA']),
-      ]),
-    ]);
-    return el('div', {class:'stack'}, [users, mfaPanel, matrix]);
   }
 
   const userStatusPill = u => !u.active ? pillVar('--text-faint', 'Acceso bloqueado') : u.locked ? pillVar('--sev-alto', 'Bloqueo por intentos') : pillVar('--sev-sync', 'Activo');
-  const userMfaPill = u => u.mfa ? pillVar('--sev-sync', 'Activo') : MFA_REQUIRED[u.role] ? pillVar('--sev-critico', 'Falta') : el('span', {class:'muted'}, ['No requerido']);
+  function userMfaIcono(u){
+    const st = u.mfa ? ['check', '--sev-sync', 'Activo'] : MFA_REQUIRED[u.role] ? ['x', '--sev-critico', 'Falta'] : ['minus', '--text-faint', 'No requerido'];
+    return el('span', {class:'estado-ico', style:`--ec:var(${st[1]})`, role:'img', title:st[2], 'aria-label':st[2]}, [ICONS[st[0]]()]);
+  }
   const userColor = u => !u.active ? 'var(--text-faint)' : u.locked ? 'var(--sev-alto)' : `var(${ROLE_VAR[u.role] || '--brand'})`;
 
   // Panel derecho del usuario seleccionado (mismo formato que el detalle de la Topología).
@@ -1749,7 +1778,7 @@
         kv('Sesiones abiertas', String(u.sessions || 0)),
       ]),
       el('div', {class:'np-sec'}, [el('h4', {}, ['Seguridad']),
-        kv('Verificación en dos pasos', userMfaPill(u)),
+        kv('Verificación en dos pasos', userMfaIcono(u)),
         kv('MFA para este rol', MFA_REQUIRED[u.role] ? 'Obligatorio' : 'Opcional'),
         kv('Bloqueo por intentos', u.locked ? el('span', {class:'s-warn'}, ['Sí (5 fallos)']) : 'No'),
         kv('Dispositivos recordados', String(u.trustedDevices || 0)),
@@ -2143,20 +2172,44 @@
   }
 
   /* ---------------------------- Inventario ---------------------------- */
+  // Conformidad contra la SoT, solo con símbolos: el nombre queda en el tooltip y para lectores de
+  // pantalla. Un AP no tiene SoT: si está en línea o no se ve en Conectividad.
+  const ESTADO_ICONO = { sync:'check', drift:'x', 'no-data':'alertCircle', unmonitored:'minus' };
+  function estadoInventario(estado){
+    const st = estado === 'online' || estado === 'offline' ? 'unmonitored' : estado;
+    const nombre = STATUS_LABEL[st] || st || 'Sin estado';
+    return el('span', {class:'estado-ico', style:`--ec:var(${STATUS_VAR[st] || '--text-faint'})`, role:'img', title:nombre, 'aria-label':nombre}, [ICONS[ESTADO_ICONO[st] || 'minus']()]);
+  }
+  // Búsqueda sin distinguir mayúsculas ni tildes; todas las palabras deben aparecer.
+  const sinTildes = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function coincide(busqueda, campos){
+    const texto = sinTildes(campos.join(' '));
+    return sinTildes(busqueda).split(/\s+/).filter(Boolean).every(p => texto.includes(p));
+  }
+  function cajaBusqueda(id, placeholder, etiqueta, clave){
+    const caja = el('input', {id, class:'search', type:'search', placeholder, value:state[clave], 'aria-label':etiqueta});
+    caja.addEventListener('input', e => { state[clave] = e.target.value; render(); });
+    return caja;
+  }
+  const estadoSotNombre = d => STATUS_LABEL[d.status === 'online' || d.status === 'offline' ? 'unmonitored' : d.status] || '';
   function renderInventario(){
-    const inv = inventory();
+    const todos = inventory();
+    const inv = todos.filter(d => coincide(state.invSearch, [d.label, d.id, d.role, d.ip, tipoEquipo(d), modeloEquipo(d), estadoSotNombre(d)]));
     const rows = inv.map(d => el('tr', {tabindex:'0', onclick:() => goDevice(d.id), onkeydown:e => { if (e.key === 'Enter') goDevice(d.id); }}, [
       el('td', {}, [el('div', {class:'cell-name'}, [d.label]), el('div', {class:'cell-sub'}, [d.role || ''])]),
-      el('td', {}, [statusPill(d.status)]),
+      el('td', {}, [estadoInventario(d.status)]),
       el('td', {class:'mono'}, [devAddr(d)]),
-      el('td', {}, [d.type || KIND_LABEL[d.kind] || '—']),
+      el('td', {}, [tipoEquipo(d)]),
+      el('td', {}, [modeloEquipo(d)]),
     ]));
     return el('div', {}, [
-      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Inventario de equipos']), el('div', {class:'sub'}, [`${inv.length} equipos`])])]),
+      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Inventario de equipos']), el('div', {class:'sub'}, [`${todos.length} equipos`])])]),
       el('section', {class:'panel'}, [
+        el('div', {class:'toolbar'}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(inv.length)])]),
+          cajaBusqueda('inv-search', 'Buscar por hostname, IP, equipo o modelo', 'Buscar en el inventario', 'invSearch')]),
         el('div', {class:'table-wrap'}, [el('table', {class:'grid'}, [
-          el('thead', {}, [el('tr', {}, ['Equipo','Conformidad SoT','Dirección','Tecnología'].map(h => el('th', {}, [h])))]),
-          el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'4', style:'text-align:center; color:var(--text-faint); padding:28px'}, [live.lastOk ? '— Sin equipos —' : 'Esperando datos del motor…'])])]),
+          el('thead', {}, [el('tr', {}, ['Hostname','SoT','IP','Equipo','Modelo'].map(h => el('th', h === 'SoT' ? {style:'text-transform:none'} : {}, [h])))]),
+          el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'5', style:'text-align:center; color:var(--text-faint); padding:28px'}, [state.invSearch.trim() ? 'Ningún equipo coincide con la búsqueda.' : live.lastOk ? '— Sin equipos —' : 'Esperando datos del motor…'])])]),
         ])]),
       ]),
     ]);
@@ -2224,14 +2277,19 @@
     const t = live.topo;
     if (!t) return el('div', {class:'empty-scope'}, [ICONS.wifi(), el('h2', {}, ['Sin datos de conectividad']), el('p', {}, [live.error ? 'No hay conexión con el motor.' : 'Esperando datos del motor…'])]);
     const hv = { up:'--sev-sync', down:'--sev-critico', unknown:'--text-faint' };
-    const nodeRows = (t.nodes || []).map(n => el('div', {class:'conn-row'}, [
+    const q = state.connSearch;
+    const saludTxt = n => n.health === 'up' ? 'Up' : n.health === 'down' ? 'Down' : 'Sin dato';
+    const nodos = (t.nodes || []).filter(n => coincide(q, [n.label, n.id, n.role, n.ip, tipoEquipo(n), saludTxt(n)]));
+    const enlaces = (t.links || []).filter(l => coincide(q, [tName(l.a), tName(l.b), l.a, l.b, l.aIf, l.bIf, l.subnet, T_STATE_TXT[tLinkState(l)]]));
+    const sinCoincidencias = que => el('p', {class:'np-note', style:'padding:18px 16px'}, [`Ningún ${que} coincide con la búsqueda.`]);
+    const nodeRows = nodos.map(n => el('div', {class:'conn-row'}, [
       el('span', {class:'dot', style:`--pc:var(${hv[n.health] || '--text-faint'})`}),
       el('span', {class:'mono', style:'font-weight:600; min-width:120px'}, [n.label || n.id]),
       el('span', {class:'grow muted'}, [n.role || '']),
       el('span', {class:'mono muted'}, [merakiSerial(n) ? '' : n.ip || '']),
-      pillVar(hv[n.health] || '--text-faint', n.health === 'up' ? 'Up' : n.health === 'down' ? 'Down' : 'Sin dato'),
+      pillVar(hv[n.health] || '--text-faint', saludTxt(n)),
     ]));
-    const linkRows = (t.links || []).map(l => {
+    const linkRows = enlaces.map(l => {
       const st = tLinkState(l);
       return el('div', {class:'conn-row'}, [
         el('span', {class:'dot', style:`--pc:var(${T_STATE_VAR[st]})`}),
@@ -2242,8 +2300,10 @@
     });
     return el('div', {}, [
       el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Estado de conectividad'])])]),
-      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.wifi(), 'Equipos (contenedores del lab)'])]), el('div', {}, nodeRows)]),
-      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.topology(), 'Enlaces'])]), el('div', {}, linkRows)]),
+      el('section', {class:'panel'}, [el('div', {class:'toolbar', style:'border-bottom:none'}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(nodos.length + enlaces.length)])]),
+        cajaBusqueda('conn-search', 'Buscar por equipo, IP, interfaz o subred', 'Buscar en conectividad', 'connSearch')])]),
+      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.wifi(), 'Equipos'])]), el('div', {}, nodeRows.length || !q.trim() ? nodeRows : [sinCoincidencias('equipo')])]),
+      el('section', {class:'panel'}, [el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.topology(), 'Enlaces'])]), el('div', {}, linkRows.length || !q.trim() ? linkRows : [sinCoincidencias('enlace')])]),
     ]);
   }
   function renderVpn(){

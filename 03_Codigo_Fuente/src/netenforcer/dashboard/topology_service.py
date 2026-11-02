@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
-from netenforcer.dashboard.service import list_devices
+from netenforcer.dashboard.service import _meraki_status_by_serial, list_devices
 from netenforcer.extractor.meraki import parse_link_layer_edges, parse_switch_port_edges
 
 logger = logging.getLogger(__name__)
@@ -845,6 +845,17 @@ def _load_dynamic_lab_nodes(
     return nodes, links, present, set((data.get("nodes") or {}).keys())
 
 
+def _meraki_running(node_id: str, status_by_serial: dict[str, str]) -> bool | None:
+    """Conectividad de un equipo Meraki según la API; ``None`` si la API no informó su estado.
+
+    El nodo ``meraki`` es la configuración de red del par HA, no un equipo: no tiene estado propio.
+    """
+    if not node_id.startswith("meraki-"):
+        return True
+    status = status_by_serial.get(node_id.removeprefix("meraki-").upper())
+    return None if status is None else status == "online"
+
+
 def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> dict[str, Any]:
     """Arma el snapshot de topología para la UI en vivo.
 
@@ -885,12 +896,13 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     _all_links = _fixed_links + _dyn_links + _lab_links
 
     running_map: dict[str, bool | None] = {}
+    status_by_serial = _meraki_status_by_serial(settings)
     for meta in _all_nodes:
         node_id = meta["id"]
         kind = meta.get("kind")
         if kind in ("meraki", "meraki-switch", "meraki-ap"):
-            # Meraki físico: no hay contenedor. El estado Online/Offline va en driftStatus.
-            running_map[node_id] = True
+            # Meraki físico: no hay contenedor; la conectividad viene de la API.
+            running_map[node_id] = _meraki_running(node_id, status_by_serial)
         else:
             running_map[node_id] = _docker_running(f"{_CLAB_PREFIX}-{node_id}")
 
