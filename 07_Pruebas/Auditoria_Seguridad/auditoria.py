@@ -30,7 +30,7 @@ from ne_auditoria import aws as col_aws  # noqa: E402
 from ne_auditoria import github as col_github  # noqa: E402
 from ne_auditoria import meraki as col_meraki  # noqa: E402
 from ne_auditoria.informe import borradores_mensajes, escribir_csv, escribir_html  # noqa: E402
-from ne_auditoria import riesgos  # noqa: E402
+from ne_auditoria import inventario, riesgos  # noqa: E402
 from ne_auditoria.modelo import SEVERIDADES  # noqa: E402
 from ne_auditoria.reglas import evaluar  # noqa: E402
 
@@ -127,7 +127,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # Las fallas del hardware del laboratorio que no se pueden corregir quedan como riesgo
     # aceptado (riesgos_aceptados.yaml): siguen en el informe, pero no van a los mensajes.
-    hallazgos = riesgos.aplicar(evaluar(datos), riesgos.cargar())
+    # EC2-14 (solo PRD): lo no declarado en inventario_prd.yaml se retira de PRD o se justifica.
+    hallazgos = riesgos.aplicar(evaluar(datos) + inventario.evaluar(datos), riesgos.cargar())
     fecha = datetime.now().strftime("%Y-%m-%d")
     meta = {
         "Entorno": datos.get("entorno"),

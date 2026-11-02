@@ -4029,6 +4029,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `harden-radius-ec2.sh` (bind-aware), bitácora; sync en EC2.
 - **Notas:** pendiente PR del ajuste bind-aware si aún no está en `main`.
 
+### 2026-11-02 ~19:50 — R4: auditoría sin temas ocultos (EC2-05/10 por elemento, EC2-13, EC2-14); respuesta al Msg 48
+- **Fase:** 7 — paso QA→PRD (fase D, auditoría PRD)
+- **Qué:** la auditoría de seguridad informa EC2-05 un hallazgo por puerto y EC2-10 uno por
+  contenedor, para que un riesgo aceptado no tape un puerto o contenedor nuevo. Control nuevo
+  EC2-13: el recolector (v4) usa `docker ps -a` y marca como falla un nodo del lab detenido (Alta
+  si es RADIUS = Remote Authentication Dial-In User Service o syslog); antes un contenedor caído
+  desaparecía del informe. Control nuevo EC2-14 (solo PRD): compara contenedores, servicios,
+  timers, cron y paquetes de la EC2 con `inventario_prd.yaml`; lo no declarado se retira de PRD o
+  se justifica. Los riesgos aceptados admiten una lista de ids. Riesgos aceptados del Mensaje 48
+  de Constanza: EC2-05 (udp/500, udp/4500, tcp/22) y EC2-10 de 13 nodos; los otros 7 siguen en
+  falla. Mensaje 31 a Constanza; buzón R4 al día (48–52).
+- **Por qué:** auditar todo lo que corre en PRD y retirar lo que no se usa (lectura de solo
+  lectura por SSM = Systems Manager: Tailscale seguía corriendo y quedaban GNS3, contenedores
+  huérfanos y clientes telnet/ftp).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/{auditoria.py,inventario_prd.yaml,riesgos_aceptados.yaml}`,
+  `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{inventario,recolector_ec2,reglas,riesgos}.py`,
+  `07_Pruebas/Auditoria_Seguridad/tests/*`, `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`,
+  bitácora.
+- **Notas:** 89 pruebas de la auditoría en verde; EC2-14 probado sobre el inventario real de PRD
+  (1 Media, 10 Baja). Sin cambios en PRD.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

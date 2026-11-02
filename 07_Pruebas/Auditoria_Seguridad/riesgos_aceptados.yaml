@@ -4,7 +4,7 @@
 # con su severidad, y no generan mensajes de corrección. Al pasar "revisar_antes" vuelven a ser
 # falla. En la implementación real en AFP UNO ninguna de estas aceptaciones aplica.
 #
-# Campos: id (cubre también id-<equipo>), equipo (opcional), justificacion, compensacion,
+# Campos: id (o lista de ids; cada uno cubre también id-<equipo>), equipo (opcional), justificacion, compensacion,
 # aprobado_por, fecha y revisar_antes (AAAA-MM-DD). Opcionales para acotar la aceptación a una
 # evidencia: evidencia_igual (texto exacto) o evidencia_contiene (lista; basta uno).
 # Nota: el laboratorio tiene un solo ISP (WAN2 sin uso); hoy ningún control lo marca como falla.
@@ -152,4 +152,31 @@ riesgos:
       RADIUS).
     aprobado_por: Giovanni (R4)
     fecha: 2026-11-01
+    revisar_antes: 2026-12-03
+
+  - id: [EC2-05-udp500, EC2-05-udp4500, EC2-05-tcp22]
+    equipo: EC2 PRD (netenforcer-lab)
+    justificacion: >-
+      udp/500 y udp/4500 (charon) son el túnel IPsec con el MX y deben escuchar hacia afuera.
+      tcp/22 (SSH) queda como acceso de respaldo a la EC2 de PRD (Mensaje 48 de Constanza, R1).
+      Cada puerto tiene su propio hallazgo: uno nuevo aparece como falla.
+    compensacion: >-
+      Firewall de host que bloquea el 22 desde afuera (EC2-09), SSH sin root ni contraseñas
+      (EC2-03), acceso administrativo por SSM con MFA e IKEv2 con algoritmos fuertes (AWS-01).
+    aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
+    fecha: 2026-11-02
+    revisar_antes: 2026-12-03
+
+  - id: [EC2-10-acc1, EC2-10-acc2, EC2-10-acc3, EC2-10-sw-transito-aaa, EC2-10-r1, EC2-10-r2,
+         EC2-10-r3, EC2-10-r4, EC2-10-isp1, EC2-10-isp2, EC2-10-fwa, EC2-10-fwb, EC2-10-fw1]
+    equipo: EC2 PRD (netenforcer-lab)
+    justificacion: >-
+      El rollback L2 del motor escribe en /sys/class/net/<bridge>/bridge/ (switches acc1-3 y
+      sw-transito-aaa) y FRR y fw1 necesitan /proc/sys con escritura (ip_forward); sin privilegios
+      Docker los monta de solo lectura (Mensaje 48 de Constanza, R1). Los demás contenedores
+      privilegiados siguen como falla hasta que se justifiquen o se les quite el privilegio.
+    compensacion: >-
+      Laboratorio aislado de la red de AFP UNO; acceso a la EC2 solo por SSM con MFA.
+    aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
+    fecha: 2026-11-02
     revisar_antes: 2026-12-03

@@ -1,0 +1,145 @@
+# Inventario declarado de PRD (netenforcer-lab) · v1.0 · 02-11-2026 · R4
+# Lo que PRD debe correr o tener instalado. La auditoría (EC2-14) compara lo que encuentra en la
+# EC2 de PRD con esta lista: lo no declarado es una falla con la recomendación "retirar de PRD
+# (dejar solo en QA si se usa) o justificar para declararlo". QA no se compara: es el ambiente de
+# pruebas. Agregar algo aquí requiere el acuerdo del responsable (R1) y del auditor (R4).
+# Armado con el inventario real de PRD leído por SSM el 02-11-2026.
+#
+# Se aceptan comodines (fnmatch): getty@*.service.
+
+contenedores:
+  # Topología del lab (Containerlab), 20 nodos.
+  - clab-netenforcer-dev-isp1
+  - clab-netenforcer-dev-isp2
+  - clab-netenforcer-dev-r1
+  - clab-netenforcer-dev-r2
+  - clab-netenforcer-dev-r3
+  - clab-netenforcer-dev-r4
+  - clab-netenforcer-dev-fwa
+  - clab-netenforcer-dev-fwb
+  - clab-netenforcer-dev-fw1
+  - clab-netenforcer-dev-acc1
+  - clab-netenforcer-dev-acc2
+  - clab-netenforcer-dev-acc3
+  - clab-netenforcer-dev-sw-transito-aaa
+  - clab-netenforcer-dev-host1
+  - clab-netenforcer-dev-host2
+  - clab-netenforcer-dev-host3
+  - clab-netenforcer-dev-host-aaa
+  - clab-netenforcer-dev-radius
+  - clab-netenforcer-dev-syslog
+  - clab-netenforcer-dev-db-sot
+
+servicios:
+  proyecto:
+    - netenforcer-api.service
+    - netenforcer-cli-web.service
+    - netenforcer-dashboard.service
+    - netenforcer-host-fw.service
+    - netenforcer-lab-boot.service
+    - netenforcer-syslog-reenvio.service
+    - netenforcer-vpn-routes.service
+    - ike-nfq-proxy.service
+    - strongswan-starter.service
+    - nginx.service
+    - docker.service
+    - containerd.service
+    - snap.amazon-ssm-agent.amazon-ssm-agent.service
+    - auditd.service
+    - chrony.service
+    - ufw.service
+  # Base de la imagen de Ubuntu para EC2. ModemManager, open-vm-tools, udisks2 y vgauth no hacen
+  # falta en una EC2: quitarlos es una mejora de endurecimiento, no un pedido antes del video.
+  base:
+    - acpid.service
+    - apparmor.service
+    - apport.service
+    - blk-availability.service
+    - cloud-config.service
+    - cloud-final.service
+    - cloud-init-local.service
+    - cloud-init.service
+    - console-setup.service
+    - cron.service
+    - dbus.service
+    - dmesg.service
+    - e2scrub_reap.service
+    - ec2-instance-connect-harvest-hostkeys.service
+    - finalrd.service
+    - getty@*.service
+    - serial-getty@*.service
+    - grub-common.service
+    - grub-initrd-fallback.service
+    - hibinit-agent.service
+    - irqbalance.service
+    - keyboard-setup.service
+    - lvm2-monitor.service
+    - ModemManager.service
+    - multipathd.service
+    - networkd-dispatcher.service
+    - open-iscsi.service
+    - open-vm-tools.service
+    - polkit.service
+    - pollinate.service
+    - rsyslog.service
+    - secureboot-db.service
+    - setvtrgb.service
+    - snapd*.service
+    - sysstat.service
+    - systemd-*.service
+    - ua-reboot-cmds.service
+    - ubuntu-advantage.service
+    - ubuntu-fan.service
+    - udisks2.service
+    - unattended-upgrades.service
+    - vgauth.service
+
+timers:
+  proyecto:
+    - netenforcer-peer-ip.timer
+  base:
+    - apport-autoreport.timer
+    - apt-daily-upgrade.timer
+    - apt-daily.timer
+    - dpkg-db-backup.timer
+    - e2scrub_all.timer
+    - fstrim.timer
+    - fwupd-refresh.timer
+    - logrotate.timer
+    - man-db.timer
+    - motd-news.timer
+    - snapd.snap-repair.timer
+    - sysstat-collect.timer
+    - sysstat-summary.timer
+    - systemd-tmpfiles-clean.timer
+    - ua-timer.timer
+    - update-notifier-download.timer
+    - update-notifier-motd.timer
+
+cron:
+  - netenforcer-meraki-eventos
+  - netenforcer-pipeline
+  - e2scrub_all
+  - sysstat
+
+# Crontab propio de algún usuario (/var/spool/cron/crontabs): ninguno declarado.
+crontabs_usuarios: []
+
+# Paquetes que no deben estar en PRD (la lista completa de paquetes del sistema no se declara).
+paquetes_prohibidos:
+  - tailscale
+  - gns3*
+  - telnet
+  - inetutils-telnet
+  - ftp
+  - tnftp
+  - dnsmasq
+  - dnsmasq-base
+  - libvirt-daemon*
+  - qemu-system*
+  - xrdp
+  - "*vnc*server*"
+  - vsftpd
+  - rsh-*
+  - samba
+  - nfs-kernel-server

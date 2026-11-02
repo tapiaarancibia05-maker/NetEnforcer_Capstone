@@ -41,8 +41,9 @@ def _calza(riesgo: dict[str, Any], h: Hallazgo) -> bool:
     # "MRK-23" cubre también "MRK-23-<equipo>"; "equipo" (opcional) lo limita a uno.
     # "evidencia_igual" y "evidencia_contiene" (opcionales) lo limitan a esa evidencia: así una
     # aceptación no tapa un hallazgo nuevo con el mismo id (otro usuario, otro puerto).
-    rid = str(riesgo["id"])
-    mismo_id = h.id == rid or h.id.startswith(f"{rid}-")
+    # "id" puede ser una lista: una misma justificación para varios hallazgos con nombre propio.
+    ids = riesgo["id"] if isinstance(riesgo["id"], list) else [riesgo["id"]]
+    mismo_id = any(h.id == str(rid) or h.id.startswith(f"{rid}-") for rid in ids)
     igual = riesgo.get("evidencia_igual")
     contiene = riesgo.get("evidencia_contiene") or []
     return (
