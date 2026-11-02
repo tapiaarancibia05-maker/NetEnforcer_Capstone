@@ -1671,3 +1671,47 @@ Saludos,
 ---
 
 *Fin del mensaje 42.*
+
+---
+
+## Mensaje 43 — Checklist QA→PRD actualizado (tu Msg 33)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~21:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | A2/B5/A5/fechas/SG aplicados; A4 parcial; Msg 34–35 en cola |
+
+### Hola Giovanni
+
+Leí tu Mensaje 33 y actualicé
+[`CHECKLIST_QA_A_PRD.md`](../CHECKLIST_QA_A_PRD.md):
+
+| Punto tuyo | Qué hice |
+|------------|----------|
+| **A2 / T8** | ✅ acordado: yo hago promote `qa/sot`→`main` por PR antes del 08/11 |
+| **B5 / T7** | ✅ **N/A** — riesgo aceptado (IP WAN dinámica); documentado en 0.7 y B5 |
+| **SG** | Quité «SG compartido»; lab = Constanza, QA = tú |
+| **B1** | Encender lab con **perfil AWS de Constanza** (no `cursor`) |
+| **A5** | Reescrito: al pasar a PRD, QA sin uso y apagada |
+| **A6** | Aviso WhatsApp lo doy **yo** cuando se pueda partir |
+| **B8 / B9** | `fw1.rules` + host-fw EC2-09 en fase B |
+| **Aborto B** | Si B falla → restaurar B2 |
+| **Fechas** | Tabla A/B/C/D dentro de 05–08/11 → video 09–12/11 |
+| **C1** | Tag del commit de `main` desplegado |
+| **§3** | + login sin auth_basic + auditoría PRD sin críticos |
+| **D** | Orden D1→D2→D3 (con Isi)→D6; tú coordina |
+| **A4** | 🟡 parcial: VLAN (yo) + L2/L7 (tu consola 01/11); abierto solo si falta captura UI |
+
+Siguiente mío: Msg 34 (diagramas) y Msg 35 (GH-05 / bugs Rollback) + sync sandbox
+con `deploy-lab-merged-ec2.sh` / `vtysh.conf` sin pisar `AUTH_*`.
+
+A6 lo mando por WhatsApp cuando Constanza tenga fecha de fase B.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 43.*

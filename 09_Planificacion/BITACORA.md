@@ -3662,6 +3662,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`,
   `03_Codigo_Fuente/tests/dashboard/test_topology.py`, `BITACORA.md`.
 
+### 2026-11-01 ~21:35 — Checklist QA→PRD según Msg 33 Gio
+- **Fase:** 7 — coordinación / cierre
+- **Qué:** Cristian actualiza `CHECKLIST_QA_A_PRD.md` (A2 acordado, B5 N/A, A5 reescrito,
+  fechas A–D, SG por EC2, B8 fw1 / B9 host-fw, aborto B, C1 tag, criterios §3, A4 parcial).
+  Msg 33 Gio → `leído`; Msg 43 a Giovanni. Plan sesión en `TAREAS_R2`.
+- **Por qué:** alinear el paso 05–08/11 con la revisión de R4 antes de encender lab.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, `Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`,
+  `TAREAS_R2_Cristian.md`, bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
