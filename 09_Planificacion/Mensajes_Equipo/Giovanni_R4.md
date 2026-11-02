@@ -1914,3 +1914,69 @@ Saludos,
 ---
 
 *Fin del mensaje 48.*
+
+---
+
+## Mensaje 49 — PRD: el tramo fw1 ↔ RADIUS queda sin IP en cada arranque
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Falla del arranque del lab: RADIUS no es alcanzable a través de fw1; qué voy a hacer y en qué afecta |
+
+### Hola Giovanni
+
+Revisando fw1 en PRD encontré una falla del arranque del lab. **No es un hallazgo de tu auditoría**
+(las reglas FW y RAD revisan configuración, no conectividad, y ambas están bien), pero sí afecta
+al diseño del módulo AAA.
+
+**Qué pasa**
+
+| Nodo | Debería tener (`propuesta_ha/netns-addr.conf`) | Tiene hoy en PRD |
+|---|---|---|
+| fw1 `eth3` | 10.2.30.1/24 | Sin IP |
+| radius `eth1` | 10.2.30.10/24 + rutas vía 10.2.30.1 | Sin IP |
+| syslog, db-sot | 10.2.40.10 y 10.2.50.10 | Correctas |
+
+- fw1 está bien: sus 33 reglas son iguales a la SoT y las políticas están en DROP.
+- El RADIUS funciona y escucha en 1812/1813, pero solo se llega por la red de gestión
+  (172.20.20.40), que **no pasa por fw1**.
+
+**Por qué pasa (cada arranque)**
+
+1. `deploy-lab-merged-ec2.sh` asigna las IP de datos con `nsenter` (12:45 de hoy).
+2. `harden-radius-ec2.sh` (RAD-01) hace `docker restart` del radius (12:47). El reinicio borra el
+   enlace fw1:eth3 ↔ radius:eth1; el script lo **recrea, pero sin volver a ponerle las IP**.
+
+**En qué afecta**
+
+- **Diseño:** el documento de arquitectura dice que el RADIUS está detrás de fw1. Hoy ese camino no
+  existe, y las reglas RADIUS de fw1, fwa y fwb (hacia 10.2.30.10) no tienen a dónde llegar.
+- **Video y defensa:** si se muestra un equipo autenticando por el plano de datos o fw1 filtrando
+  RADIUS, falla.
+- **No afecta:** túnel, dashboard, pipeline (sin drift), syslog, db-sot ni el resultado de tu
+  auditoría.
+
+**Lo que voy a hacer (R1: lab-boot y HA)**
+
+1. **En PRD:** asignar las 2 IP que faltan, tal cual `netns-addr.conf`. Solo agrega direcciones, no
+   reinicia nada; se revierte con `ip addr del`.
+2. **En el repo:** que `harden-radius-ec2.sh`, después de recrear el enlace, vuelva a aplicar las IP
+   de fw1:eth3 y radius:eth1 desde `netns-addr.conf`. Como el script es de Cristian (RAD-01), le
+   pido que revise la PR.
+3. Dejar el arranque probado en el próximo redespliegue (el mismo del EC2-12).
+
+**Lo que te pido**
+
+- Si ves algún problema con aplicar el punto 1 antes del video, avísame; si no, lo aplico.
+- Si quieres dejarlo como evidencia, podrías sumar a la auditoría una revisión de que las
+  interfaces de `netns-addr.conf` tengan su IP.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 49.*
