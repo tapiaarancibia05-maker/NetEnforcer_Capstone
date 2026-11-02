@@ -480,7 +480,8 @@ def test_token_de_servicio_solo_lectura_local(
     store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(routes, "_client_host", lambda _request: "127.0.0.1")
-    routes.get_runtime().service_token = "token-de-prueba"  # type: ignore[union-attr]  # pragma: allowlist secret
+    # pragma: allowlist secret — token de prueba GH-05
+    routes.get_runtime().service_token = "token-de-prueba"  # type: ignore[union-attr]
     local = client
     ok = {"X-Service-Token": "token-de-prueba"}
     assert local.get("/api/sot", headers=ok).status_code == 200
