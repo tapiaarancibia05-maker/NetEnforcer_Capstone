@@ -3896,6 +3896,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md` (Mensaje 48), bitácora.
 - **Notas:** volver a activar Tailscale: `systemctl enable --now tailscaled`.
 
+### 2026-11-02 — R1: FRR-05, revisión de CVE de FRR 10.0.0 (decisión)
+- **Fase:** 7 — paso QA→PRD (correcciones de la auditoría PRD a cargo de R1)
+- **Qué:** revisión de avisos públicos (CVE) que afectan a FRR 10.0.0 frente a lo que usa el lab
+  (bgpd en r1/r2, ospfd en r1–r4/fwa/fwb, vrrpd en r3/r4):
+
+  | CVE | Daemon | Aplica al lab | Por qué |
+  |---|---|---|---|
+  | CVE-2024-44070 | bgpd (atributo tunnel-encap) | Sí, en teoría | Lo dispara un vecino BGP con sesión establecida |
+  | CVE-2026-37458, CVE-2026-37459 | bgpd (MP_REACH_NLRI, underflow) | Sí, en teoría | Requieren vecino BGP autenticado |
+  | CVE-2026-37457 | bgpd (FlowSpec) | No | FlowSpec no está configurado |
+  | CVE-2025-61100 a 61107 | ospfd (puntero nulo) | Parcial | Algunos requieren un equipo dentro del dominio OSPF; otros solo `show`/`debug` |
+  | CVE-2026-28532 | ospfd (TLV TE/SR) | No | TE/Segment Routing no están habilitados |
+
+- **Decisión:** riesgo aceptado (bajo) hasta después del cierre. Todos los CVE que aplican son de
+  denegación de servicio y exigen ser vecino BGP u OSPF; todos los vecinos son contenedores del
+  propio lab (isp1/isp2 simulados), sin sesiones de enrutamiento hacia Internet ni por el túnel.
+  No se actualiza antes del video ni del congelamiento del 08/11 para no arriesgar las demos.
+- **Plan:** después del cierre, subir a la última 10.x estable (10.7.x a la fecha) probando primero
+  en un lab aparte; algunos CVE alcanzan hasta 10.6, así que pasar a 10.0.5 no basta.
+- **Por qué:** cerrar FRR-05 con la revisión escrita que pide la auditoría.
+- **Fuentes:** NVD/SentinelOne (CVE-2024-44070, CVE-2025-61105/61106/61107, CVE-2026-37459),
+  Ubuntu USN-8376-1 (CVE-2026-37457/37458, CVE-2026-28532), releasealert.dev (versiones FRR).
+- **Archivos:** bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
