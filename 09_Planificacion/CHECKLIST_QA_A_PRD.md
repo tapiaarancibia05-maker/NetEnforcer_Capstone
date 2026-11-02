@@ -3,7 +3,7 @@
 > Ventana calendario: **05–08/11** (congelamiento código **08/11**).  
 > Video en PRD: **09–12/11**. Entrega Informe/presentación/video: **18/11**.  
 > Defensa comisión: **03/12**.  
-> Actualizado: **2026-11-02 ~00:15 (Chile)** — Cristian (R2): A2 promote `qa/sot`→`main`.
+> Actualizado: **2026-11-02 ~00:38 (Chile)** — Cristian (R2): A6 WhatsApp de corte enviado.
 
 **No es un clon ciego de la sandbox.** Se lleva a `netenforcer-lab` lo acordado
 (topología HA, código de `main`, SoT/PRD, HTTPS, seguridad), sin copiar
@@ -59,11 +59,11 @@ deja de usarse para pruebas.
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
 | A1 | Lista de nodos HA a desplegar en PRD (`lab.clab.yml.ha2` o acuerdo) | **R1** + R2 | YAML acordado; backup del `lab.clab.yml` canónico | ✅ `propuesta_ha/lab.clab.yml` → lab (ha2); canónico en B2 |
-| A2 | SoT PRD = promote `qa/sot`→`main` por PR (T8); R2 ejecuta antes del 08/11 | **R2** (+ acuerdo equipo) | PR SoT mergeada; admin NOC: MFA→revisar→bitácora→2.º MFA | 🟡 **PR promote** `r2/promote-qa-sot-a2` (SoT HA + registry PRD=HA); sync lab tras merge |
+| A2 | SoT PRD = promote `qa/sot`→`main` por PR (T8); R2 ejecuta antes del 08/11 | **R2** (+ acuerdo equipo) | PR SoT mergeada; admin NOC: MFA→revisar→bitácora→2.º MFA | ✅ **#130** 02/11 — SoT HA en `main`; lab pipeline **`any_drift=false`** (r1 IPs legacy + veth `fw1:eth2`↔`sw-transito:eth1` reparados ~00:25) |
 | A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | QA-MRK-01/03/04 OK | ✅ 01/11 |
 | A4 | NOC: Rollback L2/L7/VLAN + roles auditor/operador | **R3** + R2 + R4 | Botón usable; VLAN R2 ✅; L2/L7 Gio consola 01/11; roles 24/24 Gio | 🟡 **parcial** — reabrir solo si falta evidencia en UI/capturas |
-| A5 | Al pasar a PRD: QA sin uso y apagada; ajustes solo en PRD | **R1/R2** | Sandbox `stopped`; sin pruebas paralelas QA/PRD | ⬜ (reescrito Msg 33) |
-| A6 | Aviso WhatsApp: «empezamos paso QA→PRD» | **R2** | Equipo enterado | ⬜ (cuando R2 confirme que se puede partir) |
+| A5 | Al pasar a PRD: QA sin uso y apagada; ajustes solo en PRD | **R1/R2** | Sandbox `stopped`; sin pruebas paralelas QA/PRD | ✅ **02/11** — sandbox `stopped`; R2: solo PRD; reglas Cursor + SoT `main` en lab |
+| A6 | Aviso WhatsApp: «empezamos paso QA→PRD» | **R2** | Equipo enterado | ✅ **02/11 ~00:38** — Cristian envió aviso de corte (solo PRD; sandbox fuera; tareas R1/R3/R4) |
 
 ### Fase B — Infra PRD (dueña R1) — meta **05–06/11**
 
@@ -87,8 +87,8 @@ deja de usarse para pruebas.
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
 | C1 | Sync código `main` → lab; **tag** del commit desplegado | **R2** | API `IMPORT_OK`; tag anotado | ✅ 01/11 — sync S3 `d3292d4` → `/opt/netenforcer/app`; venv recreado; `IMPORT_OK`; `/api/devices`+`topology` 200; tag `prd-deploy-d3292d4` en GitHub |
-| C2 | `.env` PRD: ambiente / SoT de `main` (post promote) | **R2** | Diffs contra SoT correcta | ✅ 01/11 — `NETENFORCER_AMBIENTE=prd`, branch `main`, sync-sot OK; promote `qa/sot`→`main` (A2) aún pendiente para alinear HA SoT |
-| C3 | Pipeline cron + lab-boot + primer extract/diff | **R2** | Devices en API; sin drift fantasma masivo | ✅ 01/11 — CLI+pipeline OK; extracts r1–r4/fw1/meraki; `sw1` deshabilitado en inventario lab; drift vs SoT canónica = esperado hasta A2 |
+| C2 | `.env` PRD: ambiente / SoT de `main` (post promote) | **R2** | Diffs contra SoT correcta | ✅ 01/11 — `NETENFORCER_AMBIENTE=prd`, branch `main`; A2 (#130) sync SoT HA OK 02/11 |
+| C3 | Pipeline cron + lab-boot + primer extract/diff | **R2** | Devices en API; sin drift fantasma masivo | ✅ 02/11 — pipeline PRD sin drift (`any_drift=false`, 14 hosts sync incl. Meraki) |
 | C4 | Dashboard + HTTPS (cert real si calendario) | **R3** + R1 nginx | NOC reachable; `/api` OK; login sin `auth_basic` | ✅ 01/11 — `http=301`/`https=200`; API vía HTTPS `401` sin sesión; **sin** `auth_basic`; cert autofirmado interim (CA real pendiente) |
 | C5 | AUTH_* / login en PRD | **R3** + R2 | Definir vars antes de activar; rollback anotado | ✅ 01/11 — `AUTH_PROVIDER=local` + DSN/secret; admin bootstrap; rollback `/root/rollback-c5-auth.env.bak`; clave en `/root/netenforcer-auth-bootstrap-once.txt` (solo EC2) |
 

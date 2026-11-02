@@ -2097,3 +2097,38 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 41.*
+
+---
+
+## Mensaje 42 — Corte a PRD + tus tareas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~00:32 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Solo lab — checklist R3 / NOC |
+
+### Hola Isi
+
+**Corte:** **solo PRD** (`netenforcer-lab`). Sandbox fuera. SoT = `main`; NOC
+con login/MFA admin ya en lab; pipeline sin drift.
+
+**Tus tareas ahora (R3):**
+
+| # | Tarea | Prioridad |
+|---|--------|-----------|
+| 1 | **D3** con Giovanni: agendar ventana DC (failover Meraki) — tú aportas acceso DC | Alta (bloquea video) |
+| 2 | Altas **operador / auditor** en AUTH del lab (si aún faltan) | Media |
+| 3 | **D4** capturas PNG NOC (Rollback + expediente) → `capturas_r2/` cuando puedas | Media (informe; no gate PRD) |
+| 4 | Cualquier cambio NOC/HTTPS/login: contra **lab**, no sandbox | Alta |
+
+Claves solo en EC2 `/root/` (no en el buzón). Checklist:
+`09_Planificacion/CHECKLIST_QA_A_PRD.md`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 42.*
+

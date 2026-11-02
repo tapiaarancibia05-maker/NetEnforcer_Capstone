@@ -209,7 +209,13 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   // Solo se vuelve a rutas del mismo sitio (evita redirecciones abiertas: //otro.com, https://…).
-  const next = (() => { const n = params.get('next') || '/'; return /^\/(?!\/)/.test(n) && !n.includes('\\') ? n : '/'; })();
+  // next solo a rutas del sitio; nunca devolver a login.html (evita ?next=login.html?next=… → 414).
+  const next = (() => {
+    const n = params.get('next') || '/';
+    if (!/^\/(?!\/)/.test(n) || n.includes('\\')) return '/';
+    if (/^\/login\.html(?:\?|$)/i.test(n)) return '/';
+    return n;
+  })();
   const MOTIVOS = {
     salida: 'Cerraste sesión correctamente.',
     inactividad: 'Tu sesión se cerró por inactividad. Vuelve a ingresar.',

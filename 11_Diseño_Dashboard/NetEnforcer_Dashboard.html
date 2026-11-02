@@ -1051,7 +1051,10 @@
   let leavingTo = null;
   function goLogin(motivo){
     if (leavingTo) return;
-    leavingTo = 'login.html?' + (motivo ? 'motivo=' + motivo + '&' : '') + 'next=' + encodeURIComponent(location.pathname + location.search + location.hash);
+    // No encadenar next=login.html?... (bucle → 414 Request-URI Too Large en nginx).
+    const aqui = location.pathname + location.search + location.hash;
+    const next = /^\/login\.html(?:\?|$)/i.test(location.pathname) ? '/' : aqui;
+    leavingTo = 'login.html?' + (motivo ? 'motivo=' + motivo + '&' : '') + 'next=' + encodeURIComponent(next);
     location.replace(leavingTo);
   }
   async function loadSession(){

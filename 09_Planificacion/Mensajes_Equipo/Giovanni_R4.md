@@ -1822,3 +1822,40 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — Corte a PRD + tus tareas (Fase D)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~00:32 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | A2/A5 cerrados — checklist R4 |
+
+### Hola Giovanni
+
+**Estado lab:** SoT `main` (#130) sync; `NETENFORCER_AMBIENTE=prd`; pipeline
+**`any_drift=false`**. **Solo PRD** de aquí en adelante (sandbox `stopped`).
+A5 ✅. D1 FRR smoke PASS; D2 0 crítica (GH-05 cerrado).
+
+**Tus tareas ahora (R4):**
+
+| # | Tarea | Prioridad |
+|---|--------|-----------|
+| 1 | **D3** failover Meraki: agendar con Isidora (DC) y criterio de OK | Alta (bloquea video) |
+| 2 | Confirmar si **D1 FRR** basta como catálogo reducido para el video, o si pides fw/L2/Meraki extra | Alta |
+| 3 | **D6** guion + video ≤ 4 min en lab — **solo** tras D3 verde o tu riesgo aceptado por escrito | Alta |
+| 4 | **D5** congelamiento código **08/11** (coord. equipo; solo hotfix + CI verde + tu OK) | Fecha fija |
+| 5 | Re-auditoría: marcar GH-05 cumplido si corresponde | Baja |
+
+Yo (R2) cubro A6 WhatsApp de corte + apoyo SSM/API el día D3. Checklist:
+`09_Planificacion/CHECKLIST_QA_A_PRD.md`.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 47.*
+

@@ -225,11 +225,14 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   vacío en `main`; (5) verificar por GET que Meraki quedó igual al respaldo y registrarlo en
   la bitácora; (6) nunca tocar la WAN de los MX ni promover la prueba a la SoT. Reemplaza,
   para QA, el acuerdo del 22/10 (escrituras solo con la key de Giovanni).
-- **SoT `qa/sot` → `main`:** antes del congelamiento (08/11). El promote lo
-  hace una sola persona con permisos de administrador del repositorio, por PR
-  y con acuerdo del equipo.
+- **SoT `qa/sot` → `main`:** ✅ **#130** (02/11). SoT HA en `main`; lab con
+  `NETENFORCER_GIT_BRANCH=main` / `NETENFORCER_AMBIENTE=prd`; sync OK;
+  pipeline `any_drift=false` (02/11 ~00:27 Chile).
+- **Ambiente activo (02/11, R2):** **solo PRD** (`netenforcer-lab`). QA/sandbox
+  fuera de uso (típicamente apagada); no pruebas paralelas QA/PRD. Reglas
+  Cursor: `r2-ambiente-qa-activo.mdc`, `r1-pruebas-en-sandbox.mdc`.
 - **Pendiente:** atribución en la UI (R3), alertas por webhook (R3, acordado
-  el 29/10), pruebas de drift en PRD antes del video (R4). Documento Word de
+  el 29/10), D3 failover Meraki/DC + video (R4). Documento Word de
   cambios nuevos de Constanza: aún no adjunto.
 
 ## 10. Prompt corto para pegar en chat
@@ -240,8 +243,8 @@ Lee .cursorrules y 09_Planificacion/PROMPT_MAESTRO.md.
 Actualiza 09_Planificacion/BITACORA.md al terminar cada cambio.
 Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
-Lab canónico: EC2 netenforcer-lab (Containerlab). SoT en GitHub main; EC2 sync antes del pipeline.
-Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX; timer cada 2 min sincroniza la IP pública del uplink (Movistar). Dashboard público en la IP elástica del lab, puerto 80 (nginx, /api al localhost). Sin Tailscale y sin PC encendido; la EC2 sí. El enlace no tiene login.
+Ambiente activo: SOLO PRD = EC2 netenforcer-lab (sandbox/QA fuera de uso). SoT = GitHub main; sync en lab antes del pipeline.
+Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX; timer cada 2 min sincroniza la IP pública del uplink (Movistar). Dashboard HTTPS en la IP elástica del lab (nginx, /api al localhost) con login/MFA. Sin Tailscale; la EC2 sí debe estar encendida.
 Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
