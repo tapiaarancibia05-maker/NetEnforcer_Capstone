@@ -31,7 +31,7 @@ y SG del lab: Constanza administra sin aviso previo a R4.
 | 0.5 | Topología HA ya en PRD | ✅ B3 01/11 (isp/fwa/fwb/acc*+AAA+db-sot; sin sw1) |
 | 0.6 | Lab encendido + `main` desplegado en PRD | ✅ C1 — tag `prd-deploy-d3292d4` (`d3292d4`) + API `IMPORT_OK` |
 | 0.7 | T7 SG solo WAN MX | ❌ **no aplica** — riesgo aceptado (IP WAN dinámica Movistar hogar); Msg 33 Gio |
-| 0.8 | GitHub Pro / protección `main` (GH-01) | ⏳ no bloquea el paso infra |
+| 0.8 | GitHub Pro / protección `main` (GH-01) | ⏳ academic OK 01/11; Pack ~**04/11** (+72 h); no bloquea el paso infra |
 
 **Veredicto 01/11:** motor + NOC listos para portar; **infra PRD aún no**. Paso = ventana
 **05–08/11** (o antes si Constanza avanza HA). Pasar a PRD lo antes posible; luego QA

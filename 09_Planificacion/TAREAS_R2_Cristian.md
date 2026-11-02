@@ -25,7 +25,7 @@
 |---|-----|-----|--------|-------|
 | 1 | — | ~~CRLF deploy + RADIUS Crypt + GH-08~~ | Gio **Msg 39** | **hecho** — PR **#135** |
 | 2 | — | ~~AWS-10 rotar key `cristian`~~ | Gio **Msg 35/39** | **hecho** 02/11 (Cristian) · Msg 50 a Gio |
-| 3 | P1 | GH-01 proteger `main` | auditoría / Msg 39 | Bloqueado sin GitHub Pro / Student Pack |
+| 3 | P1 | GH-01 proteger `main` | auditoría / Msg 39 | Academic **aprobado** 01/11; beneficios Pack ~**04/11** (+72 h) → entonces branch protection |
 | 4 | P1 | Responder IPsec tras swap warm spare Meraki (con Constanza) | Gio **Msg 39** | Duda D3 |
 | 5 | P2 | Bug Rollback: `expectedLastCheck` / aviso UI si cron invalida | Gio **Msg 35** + Isi | Con R3 |
 | 6 | P2 | Meraki `pending_pipeline` tras Rollback OK | Gio **Msg 35** | Investigar |
@@ -120,7 +120,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 | **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **pausada** — Msg 34/35; espera OK Gio |
 | **INF-cap** | — | Capturas Rollback + expediente | R4 Word | **`cancelada` 02/11** — D4 fuera de tareas R2 |
 | **AWS-10** | P2 | Rotar access key `cristian` (>90 d) | auditoría Msg 39 | **`completada` 02/11** — Msg 50 Gio |
-| **GH-01** | P1 | Proteger `main` | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
+| **GH-01** | P1 | Proteger `main` | auditoría | **`pendiente`** — academic OK 01/11; Pack usable ~**04/11**; luego Rules en `main` |
 | **GH-08** | P2 | Alta entropía `test_rollback_frr_fw` | Msg 39 | **`completada`** — pragma #135 |
 | **T8** | P2 | Foto SoT `qa/sot`→`main` | R4 #9 | `parcial` — solo con acuerdo equipo |
 | **T1–T6, T10** | — | (histórico) | — | `completada` |
@@ -163,7 +163,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 ### En espera / no bloquear
 
 - **T7:** SG compartido QA/PRD — Gio decide (Msg 34/35).
-- **GH-01:** GitHub Pro / Student Pack (no bloquea video).
+- **GH-01:** academic aprobado; beneficios ~04/11 → activar branch protection (no bloquea video).
 - **AWS-10:** cerrado 02/11 (keys `cristian` rotadas).
 - **T8 SoT foto:** acuerdo de equipo antes de `qa/sot`→`main` (checklist A2).
 - **Alertas Slack/Teams:** fuera de foco.

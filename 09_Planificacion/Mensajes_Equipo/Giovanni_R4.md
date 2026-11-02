@@ -1973,3 +1973,35 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 50.*
+
+---
+
+## Mensaje 51 — GH-01: academic OK; Pack usable ~04/11
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:22 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Student Pack aprobado; faltan ~72 h para beneficios |
+
+### Hola Giovanni
+
+Actualización de **GH-01** (protección de `main`):
+
+GitHub ya me marcó *Your academic status has been approved* (desde ayer ~01/11).
+Los beneficios del Student Developer Pack (Partner offers / Pro) se habilitan
+**después de 72 horas** de esa aprobación. Hasta entonces el mensaje no cambia
+y no puedo canjear el Pack ni Copilot.
+
+**Ventana estimada:** ~**04/11 (Chile)** para activar branch protection en
+`main` (PR obligatoria, sin force push, checks en verde si aplica) y cerrar
+GH-01 en la próxima auditoría.
+
+Hasta esa fecha GH-01 sigue pendiente; **no bloquea** el paso infra ni el video.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 51.*
