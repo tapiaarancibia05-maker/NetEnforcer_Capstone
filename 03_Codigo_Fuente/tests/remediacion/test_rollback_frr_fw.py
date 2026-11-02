@@ -255,6 +255,29 @@ def test_rollback_traduce_fallo_tecnico_a_error_de_negocio(tmp_path: Path) -> No
 # --- rollback_host: aplicación y verificación ------------------------------
 
 
+def test_rollback_acepta_si_fingerprint_igual_aunque_last_check_cambie(tmp_path: Path) -> None:
+    """Msg 35: el cron refresca mtime; misma huella de drift → no rechazar."""
+    (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
+    device = _device("r4")
+    device.diff = [MagicMock(type="removed", text=" description vieja")]
+    fp = rb.drift_fingerprint(device.diff)
+    settings = _settings(tmp_path)
+    with (
+        patch.object(rb, "get_entry", return_value=SotEntry("r4", "frr", "r4.conf")),
+        patch("netenforcer.dashboard.service.get_device", return_value=device),
+        patch.object(rb, "_apply_frr_sot"),
+        patch.object(rb, "extract_via_docker", return_value=_FRR_SOT),
+        patch.object(rb, "_git_sot_commit", return_value="abc1234"),
+    ):
+        result = _call(
+            "r4",
+            settings,
+            expected_last_check="2026-10-27 09:00:00",
+            expected_drift_fingerprint=fp,
+        )
+    assert result.status == "applied"
+
+
 def test_rollback_frr_verifica_sync_y_guarda_extract(tmp_path: Path) -> None:
     (tmp_path / "r4.conf").write_text(_FRR_SOT, encoding="utf-8")
     settings = _settings(tmp_path)

@@ -87,7 +87,7 @@ La vista oficial de componentes de software es la de Cristian (R2), en
   `extractor/`, `diff_engine/`, `atribucion/`, `dashboard/`, acciones del operador), estado local
   en la EC2, laboratorio Containerlab, `db-sot` (PostgreSQL 16), Meraki y GitHub.
 - `NetEnforcer_Diagrama_Comision_16x9.png`: «Cómo funciona» para la comisión (extraer, comparar,
-  atribuir, mostrar, y aprobar el cambio o hacer Rollback).
+  atribuir, mostrar; 5a = admin aprueba SoT con MFA→revisar→bitácora→2.º MFA; o Rollback).
 
 Este documento no los repite ni los completa: cualquier ajuste se pide a R2 (Mensaje 34, 01/11).
 

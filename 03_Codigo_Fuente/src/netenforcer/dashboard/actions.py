@@ -135,12 +135,14 @@ def apply_rollback(
     settings = settings or get_settings()
     reviewed = body.get("reviewed") if isinstance(body.get("reviewed"), dict) else None
     simulate = bool(body.get("simulate") or body.get("simular"))
+    expected_fp = body.get("expectedDriftFingerprint") or body.get("expected_drift_fingerprint")
     result = rollback_host(
         host_id,
         operator=str(body.get("operator") or ""),
         reason=str(body.get("reason") or ""),
         confirm=str(body.get("confirm") or ""),
         expected_last_check=body.get("expectedLastCheck"),
+        expected_drift_fingerprint=str(expected_fp) if expected_fp else None,
         settings=settings,
         simulate=simulate,
     )
@@ -157,39 +159,7 @@ def apply_rollback(
             "simulate": True,
         }
 
-    # Expediente PMBOK: best-effort; el rollback ya se aplicó en el equipo.
-    try:
-        from netenforcer.config.sot_registry import get_entry
-        from netenforcer.remediacion.meraki_rollback import sot_host_for
-        from netenforcer.sot.history_db import record_rollback_event
-
-        entry = get_entry(sot_host_for(host_id), settings)
-        sot_relpath = None
-        kind = ""
-        if entry is not None:
-            kind = entry.kind
-            try:
-                sot_relpath = str(entry.resolve(settings).relative_to(settings.sot_root))
-            except ValueError:
-                sot_relpath = str(entry.resolve(settings))
-        record_rollback_event(
-            audit_id=result.audit_id,
-            host_id=result.host_id,
-            operator=result.operator,
-            reason=result.reason,
-            status=result.status,
-            sot_commit=result.sot_commit,
-            verification_status=result.verification_status,
-            kind=kind,
-            sot_relpath=sot_relpath,
-            reviewed=reviewed,
-            detail=result.detail or None,
-            settings=settings,
-        )
-    except Exception as exc:  # noqa: BLE001 — no tumbar respuesta API
-        logger.warning("No se pudo registrar rollback en db-sot: %s", exc)
-
-    # Diff engine global: extract + compare de todos los dispositivos.
+    # Diff engine global primero: así el expediente no queda en pending_pipeline (Msg 35).
     pipeline_payload: dict[str, Any] | None = None
     ver_status = result.verification_status
     ver_detail = result.detail or ""
@@ -218,10 +188,45 @@ def apply_rollback(
             remaining = sum(1 for line in after.diff if line.type != "unchanged")
             extra = f"cambios_restantes={remaining}"
             ver_detail = f"{ver_detail};{extra}" if ver_detail else extra
+        elif ver_status == "pending_pipeline":
+            # Meraki: pipeline OK pero sin DeviceDetail del id pedido → conforme si no hay drift.
+            ver_status = "drift" if any_drift else "sync"
     except Exception as exc:  # noqa: BLE001 — el apply ya ocurrió
         logger.warning("Post-rollback: pipeline de verificación falló: %s", exc)
         if ver_status == "pending_pipeline":
             ver_status = "unknown"
+
+    # Expediente PMBOK: best-effort, con el estado de verificación ya resuelto.
+    try:
+        from netenforcer.config.sot_registry import get_entry
+        from netenforcer.remediacion.meraki_rollback import sot_host_for
+        from netenforcer.sot.history_db import record_rollback_event
+
+        entry = get_entry(sot_host_for(host_id), settings)
+        sot_relpath = None
+        kind = ""
+        if entry is not None:
+            kind = entry.kind
+            try:
+                sot_relpath = str(entry.resolve(settings).relative_to(settings.sot_root))
+            except ValueError:
+                sot_relpath = str(entry.resolve(settings))
+        record_rollback_event(
+            audit_id=result.audit_id,
+            host_id=result.host_id,
+            operator=result.operator,
+            reason=result.reason,
+            status=result.status,
+            sot_commit=result.sot_commit,
+            verification_status=ver_status,
+            kind=kind,
+            sot_relpath=sot_relpath,
+            reviewed=reviewed,
+            detail=ver_detail or None,
+            settings=settings,
+        )
+    except Exception as exc:  # noqa: BLE001 — no tumbar respuesta API
+        logger.warning("No se pudo registrar rollback en db-sot: %s", exc)
 
     return {
         "status": result.status,

@@ -58,7 +58,7 @@
 <text x="845" y="242" font-size="20" fill="#37474F" text-anchor="middle">registros de acceso (AAA / Meraki)</text>
 <path d="M1650,815 L1240,815" fill="none" stroke="#455A64" stroke-width="2.8" marker-end="url(#a)"/>
 <rect x="1324.6" y="780" width="240.8" height="28" fill="#FFFFFF" opacity="0.92"/>
-<text x="1445" y="800" font-size="20" fill="#37474F" text-anchor="middle">5a · aprobar el cambio</text>
+<text x="1445" y="800" font-size="20" fill="#37474F" text-anchor="middle">5a · admin: MFA → revisar → bitácora → 2.º MFA → SoT</text>
 <rect x="1309.0" y="830" width="272.0" height="28" fill="#FFFFFF" opacity="0.92"/>
 <text x="1445" y="850" font-size="20" fill="#37474F" text-anchor="middle">→ nueva versión de la SoT</text>
 <path d="M1810,880 L1810,1020 L250,1020 L250,550" fill="none" stroke="#455A64" stroke-width="2.8" marker-end="url(#a)"/>

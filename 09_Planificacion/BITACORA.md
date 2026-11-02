@@ -3671,6 +3671,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `CHECKLIST_QA_A_PRD.md`, `Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`,
   `TAREAS_R2_Cristian.md`, bitácora.
 
+### 2026-11-01 ~21:50 — Diagramas Msg 34 + Rollback fingerprint / pending_pipeline
+- **Fase:** 7 — Testing / remediación
+- **Qué:** (1) SVG+MD diagramas: Meraki L3/L7/VLAN; QA sin IPsec; 5a admin 2 MFA.
+  (2) `expectedDriftFingerprint` en API/NOC; cron no tumba Rollback si el diff es igual.
+  (3) Expediente db-sot **después** del pipeline (evita `pending_pipeline` falso en Meraki).
+  (4) GH-05 pragma en `test_auth.py`. Msg 34–36 leídos; Msg 44 Gio; Msg 38 Isi.
+- **Por qué:** cerrar hallazgos de la auditoría/consola R4 antes del paso a PRD.
+- **Archivos:** `Diagramas_Arquitectura/*`, `remediacion/rollback.py`, `dashboard/actions.py`,
+  `dashboard/api.py`, `NetEnforcer_Dashboard.html`, `tests/`, `Mensajes_Equipo/*`, bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

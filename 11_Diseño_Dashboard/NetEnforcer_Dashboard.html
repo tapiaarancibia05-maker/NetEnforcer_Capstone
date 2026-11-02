@@ -857,9 +857,9 @@
   // Inventario = nodos de la topología ∪ equipos con SoT (/api/devices).
   function inventory(){
     const map = new Map();
-    (live.devices || []).forEach(d => map.set(d.id, { id:d.id, label:d.id, ip:d.ip, type:d.type, role:d.role, status:d.status, lastCheck:d.lastCheck, monitored:true }));
+    (live.devices || []).forEach(d => map.set(d.id, { id:d.id, label:d.id, ip:d.ip, type:d.type, role:d.role, status:d.status, lastCheck:d.lastCheck, driftFingerprint:d.driftFingerprint || '', monitored:true }));
     ((live.topo && live.topo.nodes) || []).forEach(n => {
-      const e = map.get(n.id) || { id:n.id, status:n.driftStatus || 'unmonitored', lastCheck:n.lastCheck, monitored:false };
+      const e = map.get(n.id) || { id:n.id, status:n.driftStatus || 'unmonitored', lastCheck:n.lastCheck, driftFingerprint:n.driftFingerprint || '', monitored:false };
       Object.assign(e, { label:n.label || n.id, kind:n.kind, zone:n.zone, health:n.health, container:n.container, ospf:n.ospf });
       // 'meraki' es la configuración de red del par HA, no un tercer MX.
       if (n.id === 'meraki') Object.assign(e, { label:'Red Meraki · MX100 HA', kind:'meraki-net' });
@@ -1289,7 +1289,7 @@
   function openAction(id, cfg){
     const d = invById(id), why = actionBlock(d, cfg.kind);
     if (why) { showToast(why); return; }
-    const seen = d.lastCheck, snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
+    const seen = d.lastCheck, seenFp = d.driftFingerprint || '', snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
     const sessionUser = auth.enabled && auth.user ? auth.user.username : null;
     let operator = sessionUser || ''; if (!sessionUser) { try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {} }
     const f = { operator, reason:'', confirm:'', error:null, done:null };
@@ -1301,7 +1301,7 @@
         if (!sessionUser) { try { localStorage.setItem(OPERATOR_KEY, f.operator.trim()); } catch (e) {} }
         f.done = await postJSON('/api/devices/' + encodeURIComponent(id) + cfg.path, {
           trigger:'manual', confirm:id, operator:f.operator.trim(), reason:f.reason.trim(),
-          expectedLastCheck:seen, ...snap.payload });
+          expectedLastCheck:seen, expectedDriftFingerprint:seenFp, ...snap.payload });
         ackDevice(d);
         liveEvents.unshift({ id:'LIVE-' + String(evSeq++).padStart(4, '0'), ts:new Date(), device:id, kind:'op', sev:'medio', level:'warn',
           msg:`${cfg.event(f.done)} (${f.done.auditId || 'sin id'}). Nota: ${f.reason.trim()}`,
@@ -1364,7 +1364,7 @@
             ...quitar.map(l => el('div', {class:'diff-line removed'}, [el('span', {class:'gutter'}, ['-']), el('span', {class:'text'}, [l.x])])),
             ...restaurar.map(l => el('div', {class:'diff-line added'}, [el('span', {class:'gutter'}, ['+']), el('span', {class:'text'}, [l.x])])),
           ]),
-          el('p', {class:'np-note', style:'margin-top:6px'}, [`Cambio detectado ${chileOf(d.lastCheck)}${at && at.user ? ' · hecho por ' + at.user : ''}. Si el equipo cambia antes de confirmar, el motor rechaza la acción.`]),
+          el('p', {class:'np-note', style:'margin-top:6px'}, [`Cambio detectado ${chileOf(d.lastCheck)}${at && at.user ? ' · hecho por ' + at.user : ''}. Si el contenido del drift cambia antes de confirmar, el motor rechaza la acción (un refresco del pipeline con el mismo drift no la tumba).`]),
         ])] };
       },
       done:(r, d) => { const v = r.verification || {}; return [el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [
