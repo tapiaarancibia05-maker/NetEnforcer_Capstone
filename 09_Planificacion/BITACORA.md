@@ -3998,6 +3998,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** falta que el NOC (Isidora) envíe `expectedDriftFingerprint` desde
   `driftFingerprint` del GET. 26 tests locales OK. Msg **45** a Isi con el contrato.
 
+### 2026-11-02 ~19:15 — PRD: enlace fw1↔radius rojo (RADIUS crash-loop)
+- **Fase:** 7 — lab PRD / RAD-01
+- **Qué:** Causa: `docker cp` de `authorize.lab` como root → FreeRADIUS
+  (`freerad`) no podía leer el `$INCLUDE` (Permission denied) → contenedor
+  exit 1 → `fw1:eth3` LOWERLAYERDOWN → NOC enlace rojo. Fix en vivo: chown
+  freerad + recrear veth; `harden-radius-ec2.sh` ahora chown/chmod y limpia
+  eth huérfano; crypt script escapa `$`→`$$`.
+- **Por qué:** el enlace no debía estar caído; era fallo de permisos post-Crypt.
+- **Archivos:** `harden-radius-ec2.sh`, `radius-authorize-to-crypt-ec2.sh`,
+  `authorize.lab.example`, bitácora; scripts sync en `/opt/netenforcer/`.
+- **Notas:** verificado `fw1_eth3=up`, `radius_eth1=up`, radius Up.
+
+### 2026-11-02 ~19:20 — Persistencia RAD-01 post-reboot (lab AAA / clab)
+- **Fase:** 7 — lab PRD
+- **Qué:** Binds de `authorize.lab` + `clients.lab.conf` en `lab.clab.yml`
+  (HA y legacy); harden escapa Crypt `$`→`$$`, chmod 644 en host, chown
+  freerad tras `docker cp`, recrea veth si falta. (Usuarios RADIUS no van a
+  `04_Source_of_Truth/` — secretos; la baseline durable es lab aaa + lab-boot.)
+- **Por qué:** que un reboot/recreate no vuelva a pintar fw1↔radius en rojo.
+- **Archivos:** `propuesta_ha/lab.clab.yml`, `dev/lab.clab.yml`, harden/crypt,
+  example, bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

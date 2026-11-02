@@ -43,8 +43,10 @@ def _repl(match: re.Match[str]) -> str:
     user = match.group(1)
     password = match.group(2)
     hashed = crypt.crypt(password, crypt.METHOD_SHA512)
+    # FreeRADIUS interpreta '$' en el users file: escapar como '$$'.
+    hashed_fr = hashed.replace("$", "$$")
     converted += 1
-    return f'{user} Crypt-Password := "{hashed}"'
+    return f'{user} Crypt-Password := "{hashed_fr}"'
 
 
 new_text, n = pat.subn(_repl, text)

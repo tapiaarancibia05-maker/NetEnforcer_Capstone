@@ -91,6 +91,11 @@ topology:
       kind: linux
       image: freeradius/freeradius-server:3.2.10@sha256:cc7fd136e7b03e7b332d94297530318e824a4ecfedbce54562cced723e71e812
       mgmt-ipv4: 172.20.20.40
+      # Persistencia AAA en el host (RAD-01). Archivos 644 para que freerad lea el bind.
+      # lab-boot → harden-radius-ec2.sh: $INCLUDE + secreto + chown + veth fw1:eth3.
+      binds:
+        - /opt/netenforcer/lab/aaa/radius/authorize.lab:/etc/freeradius/mods-config/files/authorize.lab
+        - /opt/netenforcer/lab/aaa/radius/clients.lab.conf:/etc/freeradius/clients.lab.conf
     syslog:
       kind: linux
       image: balabit/syslog-ng:4.12.0@sha256:4d6aeca8862b934546f6fd56fcf7cdea36f5a4b75683e86b23ff8da388e77beb
