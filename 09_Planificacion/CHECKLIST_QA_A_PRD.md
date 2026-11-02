@@ -21,8 +21,8 @@ running-config FRR de QA ni tocar la WAN de los MX.
 |---|-----------|--------|
 | 0.1 | Motor remediación en `main` (L3/L7/VLAN + Msg 30 + L2) | ✅ #76/#90/#98/#99 |
 | 0.2 | Catálogo drift QA 29/10 (detectados/restaurados) | ✅ resultados en `07_Pruebas/` |
-| 0.3 | Código sync en sandbox (smoke L2-01) | ✅ 31/10 |
-| 0.4 | Prueba Meraki **live** L3/L7 en QA (protocolo Msg 30) | ⏳ pendiente R2 |
+| 0.3 | Código sync en sandbox (smoke L2-01/02/03) | ✅ 31/10 + **01/11** (-02/-03) |
+| 0.4 | Prueba Meraki **live** L3/L7 en QA (protocolo Msg 30) | ⏳ `--simular` sin drift 01/11; falta inyectar |
 | 0.5 | Topología HA ya en PRD | ❌ dueña R1 |
 | 0.6 | Lab encendido + `main` desplegado en PRD | ❌ |
 | 0.7 | OK equipo / Gio para SG compartido (T7) si aplica | ⏳ Msg 34–35 |
@@ -40,8 +40,8 @@ running-config FRR de QA ni tocar la WAN de los MX.
 |---|-----|-------|--------------|--------|
 | A1 | Lista de nodos HA a desplegar en PRD (`lab.clab.yml.ha2` o acuerdo) | **R1** + R2 | YAML acordado; backup del `lab.clab.yml` canónico | ⬜ |
 | A2 | Decidir SoT PRD: ¿portar piezas de `qa/sot` a `main` con PR? (T8) | **Equipo** (Gio) | Acuerdo escrito + PR SoT si aplica | ⬜ |
-| A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | Escenarios QA-MRK-01/03/04 OK | ⬜ |
-| A4 | NOC: Rollback L2/L7/VLAN habilitado en UI si hacía falta | **R3** | Msg 31 Isi; botón no dice «no soportado» | ⬜ |
+| A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | Escenarios QA-MRK-01/03/04 OK | ✅ 01/11 ~13:40 (SSM + `apply_meraki_sot`; GET OK) |
+| A4 | NOC: Rollback L2/L7/VLAN habilitado en UI si hacía falta | **R3** + R2 | Msg 31 Isi; botón no dice «no soportado» | ✅ 01/11 ~14:17 (VLAN 40 vía NOC `cristian`; GET `SCL01-WIFI-CORP`; RB-meraki-20261101T171656Z) |
 | A5 | Apagar sandbox si nadie prueba; no mezclar túneles QA/PRD | **R1/R2** | Créditos; un solo peer IPsec activo a la vez | ⬜ |
 | A6 | Aviso WhatsApp: «empezamos paso QA→PRD» | **R2 o R4** | Equipo enterado | ⬜ |
 

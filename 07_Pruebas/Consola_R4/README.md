@@ -38,7 +38,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
   (qué se hará, riesgo, entorno y reversión) y se ejecuta solo si se escribe la palabra que
   corresponde: `SI` (cambio local), `CONFIRMO` (QA, Meraki o GitHub) o `PRD`. El código del plan
   sirve una vez y vence a los 10 minutos.
-- **Reglas que se mantienen:** nunca en `main`; PRD no se enciende, apaga ni recibe drift desde la
+- **Reglas que se mantienen:** nunca en `main`; PRD (el lab) no se enciende ni se apaga desde la
   consola; Meraki con respaldo y reversión; Git con «mensajes primero» antes de push, PR o fusión,
   mensajes en Conventional Commits y sin atribución de IA.
 - **Opción 8 (Git) desbloqueada en la web:** cambios con su diff, revisiones de la CI (black,
@@ -61,6 +61,24 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
 - Código en `web/` (`servidor.py`, `acciones.py`, `tareas.py`, `historial.py`, `seguridad.py`,
   `didactica.py` y `static/`); pruebas en `tests/test_web.py` y `tests/test_mejoras.py` (las
   pruebas nunca escriben en los registros reales: `tests/conftest.py`).
+
+- **Paso QA→PRD (01/11):** la carga de línea base, su reversión y las pruebas de drift también
+  corren en PRD, siempre con la palabra `PRD`. La SoT de la topología no se asume: cada script la
+  lee en la EC2 desde `SOT_FRR` del servicio `netenforcer-lab-boot` y no aplica nada si falta.
+  Una medición hecha en un entorno no se carga en el otro, y cada cambio se revierte solo en el
+  entorno donde se hizo.
+
+- **Prueba de roles del NOC (opción 10, en la terminal y en la pestaña «10 · Roles NOC» de la web):** con la cuenta de administrador crea
+  `gio.lector`, `gio.auditor` y `gio.operador`, registra su MFA, mide la matriz de permisos de cada
+  rol (ver, usuarios, Rollback, Actualizar SoT, apagar el MFA) y las elimina al terminar, aunque
+  algo falle. Opcional A4: drift L2 y L7 (`QA-L2-01`, `QA-MRK-03`) con Rollback desde la API del
+  NOC como operador (Meraki simula antes). La clave y el código MFA se piden en la consola: no se
+  guardan ni viajan por SSM. Informe en `Local_NoGit/auditoria_resultados/roles_noc_*.md`.
+- **Pre-auditoría v0.5 (01/11):** 36 controles (`controles.yaml`) para QA y PRD; nuevos R5
+  (RADIUS sin secreto de fábrica), R7/R8 (vtysh con clave y aviso legal), W1 (switches L2), E1–E3
+  (hora, auditd y firewall de host de la EC2) y E4 (SoT de la topología en el arranque). Un equipo
+  que no existe en el lab se informa como «no existe». Riesgos aceptados a la vista: `Cursor` sin
+  MFA (A5) e IKE abierto en el SG del lab (A1, T7).
 
 ## Diseño
 

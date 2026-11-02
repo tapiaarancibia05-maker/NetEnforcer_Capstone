@@ -1303,7 +1303,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cumplo tu pedido del aviso CI + numeración reservada |
 
 ### Hola Giovanni
@@ -1331,7 +1331,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Avance verde: #98/#99; sandbox sync; T7 no toco sin aviso |
 
 ### Hola Giovanni
@@ -1366,7 +1366,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | QA listo para que el equipo pruebe; espero tu OK en T7 |
 
 ### Hola Giovanni
@@ -1397,7 +1397,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:48 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `CHECKLIST_QA_A_PRD.md` — fases A2/B5/D y calendario 05–08/11 |
 
 ### Hola Giovanni
@@ -1429,7 +1429,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~22:00 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | "Recordar dispositivo" de 8 horas: aprobación recibida |
 
 ### Hola Giovanni
@@ -1459,7 +1459,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~23:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Avance del login en QA y lo que queda para la revisión conjunta |
 
 ### Hola Giovanni
@@ -1519,3 +1519,115 @@ Saludos,
 
 *Fin del mensaje 38.*
 
+---
+
+## Mensaje 39 — MFA activado en mi usuario de AWS (Mensaje 15 §2)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 01:53 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `leído` |
+| **Asunto** | MFA activo en el usuario IAM `Constanza`; AWS-09 debería salir limpio |
+
+### Hola Giovanni
+
+Activé el MFA (verificación en dos pasos) en mi usuario IAM `Constanza`, como pediste en el
+Mensaje 15 §2.
+
+- **Dispositivo:** app de autenticación en mi celular (`mfa/constanza`).
+- **Activado:** 31/10 a las 18:34 (Chile).
+- **Verificado:** `aws iam list-mfa-devices --user-name Constanza` muestra el dispositivo.
+
+En la próxima auditoría mi usuario ya no debería aparecer en AWS-09. El acceso por terminal sigue
+con mi propio perfil, nunca con el perfil `cursor`.
+
+También quedaron listos los puntos de tu Mensaje 15 §4: la PR #54 (rescate del túnel) está
+fusionada y borré la rama vieja `r1/constanza-fix-peer-ip` de GitHub. Lo siguiente de la
+auditoría es EC2-09 (firewall de la EC2), primero en QA.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 39.*
+
+---
+
+## Mensaje 40 — EC2-09 aplicado en QA y PR para revisar
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 03:05 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `leído` |
+| **Asunto** | Firewall de host en la sandbox (PR #108), PR #107 lista y sandbox encendida |
+
+### Hola Giovanni
+
+Implementé un firewall en el servidor de la sandbox (QA). Sirve para que el servidor se proteja
+solo y no dependa únicamente del grupo de seguridad de AWS. Con esto se cierra EC2-09.
+
+- Deja pasar solo lo necesario: el túnel, el dashboard (443), SSM, los contenedores del lab y la
+  API de Meraki. Cierra lo que no se usaba desde afuera: SSH, gns3 y el puerto 80 (ayuda con
+  EC2-05).
+- Lo probé en QA y siguieron funcionando el dashboard, la API, los 21 contenedores, OSPF y el
+  túnel. Se aplica solo al arrancar y se deshace con `systemctl stop netenforcer-host-fw`.
+- PRD no lo toqué; va en el paso QA→PRD.
+
+**Te pido:**
+
+1. Revisar la [PR #108](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/108)
+   (firewall) y la [PR #107](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/107)
+   (este buzón; CI en verde). *(Nota R2 01/11: #108/#109 conflictuaban con `main`; van
+   integradas en la PR de Cristian que reemplaza ese merge.)*
+2. La sandbox quedó **encendida**. Si nadie la va a usar, ¿la puedes apagar tú? Mi Claude Code no
+   tiene permiso para detenerla.
+
+Lo siguiente de la auditoría: FRR-03 y FRR-04 (con Cristian, por la SoT) y después EC2-08,
+EC2-10, EC2-12 y FRR-05.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 40.*
+
+---
+
+## Mensaje 41 — Meraki live QA-MRK-01/03/04 PASS (checklist A3)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~13:40 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | A3 cerrado: L3 / L7 / VLAN restaurados en Dashboard QA |
+
+### Hola Giovanni
+
+Cierro el punto pendiente del Msg 35 (Meraki live) con tu protocolo Msg 30:
+
+| Escenario | Inyección | Rollback (`apply_meraki_sot`) | GET post |
+|-----------|-----------|-------------------------------|----------|
+| **QA-MRK-04** | VLAN 40 → `…-DRIFT` | `vlan_names=1` | nombre SoT |
+| **QA-MRK-01** | allow-all delante del ruleset | `l3_rules=11` | 11 reglas propias = respaldo |
+| **QA-MRK-03** | quitar 1ª regla L7 | `l7_rules=3` | 3 reglas = respaldo |
+
+En cada caso: respaldo en `/var/log/netenforcer/respaldo-qa-mrk-0X-*`, simular primero,
+luego apply; sin tocar WAN ni promover a SoT. Checklist **A3 ✅**.
+
+También integré en esta PR el contenido de #108 (host-fw) y #109 (tus Msg 39–40 + mi Msg 32
+de Constanza), que no mergeaban limpio contra `main`.
+
+Pendiente de mi lado: FRR-03/04 con Constanza; login NOC `cristian` (clave Isi) para
+probar el botón desde UI (A4). **T7** sigue esperando tu OK.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 41.*

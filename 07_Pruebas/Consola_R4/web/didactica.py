@@ -122,6 +122,20 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "comando": "aws ssm send-command (docker exec …; netenforcer pipeline; GET /api/devices) "
         "· PUT Dashboard API de Meraki",
     },
+    "roles": {
+        "numero": "10",
+        "titulo": "Roles del NOC",
+        "que": "Con tu cuenta de administrador crea cuentas de prueba temporales (gio.lector, "
+        "gio.auditor y gio.operador), registra su MFA, prueba qué puede hacer cada rol y las "
+        "elimina al terminar. Opcional A4: drift L2 y L7 con Rollback desde la API del NOC como "
+        "operador (en Meraki, primero simula). La clave y el código MFA no se guardan.",
+        "por_que": "No basta con que la API rechace sin sesión (control DSH-01): hay que probar "
+        "que cada rol hace solo lo suyo y que las acciones quedan a nombre de quien las hizo.",
+        "normas": "NCG 278 D.5 a) menor privilegio y D.5 b) más de un factor de autenticación; "
+        "ISO 27001 A.5.15 y A.8.2; CIS 6.8 (control de acceso por roles).",
+        "comando": "POST /api/auth/login · POST y DELETE /api/users · matriz de permisos · "
+        "POST /api/devices/<id>/rollback",
+    },
 }
 
 GLOSARIO: dict[str, str] = {

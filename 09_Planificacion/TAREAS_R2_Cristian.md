@@ -11,13 +11,48 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **QA-MRK live** (protocolo Msg 30) — precondition del paso QA→PRD |
-| **Estado** | `pendiente` — checklist en `09_Planificacion/CHECKLIST_QA_A_PRD.md` |
-| **Prioridad** | P1 |
-| **Hecho cuando** | Aviso WhatsApp → respaldo → `--simular` → Rollback → GET = respaldo → bitácora |
-| **Cómo arrancar** | Ver checklist fase **A3**. Luego apoyo R1 en fase **B/C** (05–08/11). |
-| **En paralelo** | T9 MFA; smoke L2-02/03; revisar checklist con Constanza |
-| **No hacer aún** | Clonar sandbox→lab a ciegas · T7 sin OK Gio · capturas/video hasta PRD listo |
+| **Tarea** | **Pauta 01/11** — FRR-03/04 cuando Conny avise; fin de día |
+| **Estado** | `en_curso` |
+| **Prioridad** | P1 = promote FRR a `qa/sot` (espera Conny); A3/A4 ✅ |
+| **Hecho cuando** | SoT FRR al día tras apply de Conny; sandbox apagada al cerrar |
+| **Cómo arrancar** | Esperar aviso Conny (banner/password en fwa/fwb/r1–r4) |
+| **En paralelo** | No pisar `AUTH_*`; sandbox ON hasta fin de sesión |
+| **No hacer aún** | Clonar sandbox→lab · T7 sin OK Gio · capturas PRD |
+
+---
+
+## Sesión 2026-11-01 (domingo Chile) — pauta de trabajo
+
+**Repo local:** al día con `origin/main` (`f129073`, +#105/#106 Isidora).  
+**EC2:** sandbox `running` · lab `stopped`.  
+**PRs abiertas (ajenas):** [#108](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/108) host-fw QA (CI verde); [#109](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/109) docs Conny (Msg 32 a ti).
+
+### Orden sugerido hoy
+
+| # | Prioridad | Qué hacer | Notas |
+|---|-----------|-----------|-------|
+| 1 | P0 | ~~Msg 31 (Isi) + Msg 32 (Conny)~~ | **leídos** 01/11; #108/#109 vía PR integración R2 |
+| 2 | P0 | Obtener clave temporal `cristian` (canal privado Isi) → login NOC QA → cambiar clave + MFA | Sin esto no hay Rollback desde UI |
+| 3 | P1 | ~~**QA-MRK live** A3~~ | **PASS 01/11** QA-MRK-01/03/04 (SSM; GET OK; bitácora) |
+| 4 | P1 | Responder a Constanza: fecha para meter **banner + password vtysh** en `qa/sot` (FRR-03/04) | Ella aplica en lab containers; tú promotes a SoT QA |
+| 5 | P2 | Smoke L2-02/03 si sobra tiempo (master / MTU) vía NOC tras login | L2-01 ya OK 31/10 |
+| 6 | — | ~~T9 MFA IAM `Cursor`~~ | **Cancelado 01/11:** `Cursor` solo programa (CLI/SSM); no es operador NOC |
+| 7 | Fin día | Bitácora + mensajes respuesta Isi/Conny; **apagar sandbox** (Conny pidió a Gio; tú puedes) | Lab no tocar |
+
+### Cuidado operativo (Msg 31 Isi)
+
+- Sync/código a sandbox: **no** pisar `AUTH_PROVIDER`, `AUTH_SECRET_KEY`, `AUTH_COOKIE_SECURE`, `AUTH_SERVICE_TOKEN_FILE`.
+- `curl` local a `/api/*` → 401; usar sesión o service token (solo GET).
+- Backups `db-sot`: ya hay `auth_*` reales en QA.
+
+### Espera (sin bloqueo de la pauta)
+
+| Ítem | Quién |
+|------|--------|
+| Merge #108 / #109 | Gio o Conny |
+| T7 SG IPsec | Gio (Msg 34–36) |
+| HA en lab (B1–B4) | Constanza avisa antes de encender lab |
+| Capturas PRD / GH-01 | 05–08/11 / GitHub Pro |
 
 ---
 
@@ -35,7 +70,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 | 16 | Mensajes desbloqueo: Isi 31, Conny 20, Gio 34–35 | PR **#100** / **#102** |
 | 17 | Docs Isi28 + Conny18; #74/#78 CLOSED | PR **#97** |
 
-**Siguiente:** Meraki live con protocolo. **Espera:** T7 (Gio), capturas PRD 05–08/11, GH-01 Pro.
+**Siguiente:** FRR-03/04 → `qa/sot` + login `cristian`. **Espera:** T7 (Gio), capturas PRD 05–08/11, GH-01 Pro.
 
 ---
 
@@ -59,7 +94,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 |-------|--------|
 | **Actualizada** | 2026-10-31 ~20:00 (Chile) — post #98/#99/#100/#101/#102 |
 | **Origen** | Gio Msg 25/30 + luz verde WhatsApp; Isi NOC; Conny PRD |
-| **Estado** | `en_curso` — **motor remediación QA cerrado en código**; falta prueba Meraki live |
+| **Estado** | `en_curso` — motor + **Meraki live A3 PASS**; sigue FRR/`cristian`/T7 |
 | **Reglas** | QA primero; PR + **CI verde**; sin force a `main`; sin WAN MX; SG/túnel/PRD solo con aviso a Gio |
 | **EC2 ahora** | sandbox `running` · lab `stopped` |
 
@@ -67,9 +102,9 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 
 | # | Prioridad | Tarea | Mensaje | Hecho cuando |
 |---|-----------|--------|---------|--------------|
-| **QA-MRK** | P1 | Prueba live L3/L7/VLAN (+ simular primero) | R4 #30 | protocolo completo + bitácora |
+| **QA-MRK** | P1 | Prueba live L3/L7/VLAN (+ simular primero) | R4 #30 | `completada` 01/11 — 01/03/04 PASS |
 | **QA-L2** | P2 | Smoke QA-L2-02/03 (master / MTU) vía NOC | R4 #25 | sync tras Rollback |
-| **T9** | P2 | MFA consola IAM `Cursor` + 2FA Meraki (manual) | R4 #6/#21 | MFADevices ≠ vacío |
+| **T9** | P2 | MFA IAM `Cursor` / 2FA Meraki | R4 #6/#21 | **IAM Cursor: cancelado** (solo prog.). 2FA Meraki / MFA NOC `cristian` = aparte |
 | **T7** | P2 | IPsec SG solo WAN MX | R4 #6 | **pausada** — Msg 34/35; espera OK Gio |
 | **INF-cap** | P1 | Capturas Rollback + expediente | R4 Word | **`pendiente` — PRD 05–08/11** |
 | **GH-01** | P1 | Proteger `main` | auditoría | **`pendiente` — GitHub Pro / Student Pack** |
@@ -80,7 +115,7 @@ Ambiente: **QA** (`netenforcer-sandbox`). SoT diff: rama `qa/sot`. Flujo: PR →
 | **Msg25-*** | — | L3/L7/VLAN/L2 | R4 #25 | `completada` — #76/#90/#99 |
 | **Msg27** | — | Atribución switch ≠ MX | R4 #27 | `completada` — #75 |
 | **Msg28** | — | Deploy key alcance | R4 #28 | `completada` — #85 |
-| **Msg30** | — | Ruleset vacío + simular | R4 #30 | `completada` código — #98; **falta live** |
+| **Msg30** | — | Ruleset vacío + simular | R4 #30 | `completada` — #98 + live 01/11 |
 | **INF-sec / INF-hrs** | — | Sección + horas Informe | R4 | `completada` — #86/#87 (TeamWork opcional) |
 | **QA-sync** | — | Sync sandbox a main | propio | `completada` — 31/10 |
 | **Docs-PR** | — | #74/#78 + Isi28/Conny18 | Gio | `completada` — #97 |

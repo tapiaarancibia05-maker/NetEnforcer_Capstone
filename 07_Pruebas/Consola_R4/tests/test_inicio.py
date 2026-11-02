@@ -166,7 +166,7 @@ def test_preauditoria_parcial_sin_ec2() -> None:
     ]
     hechos = {
         "ec2": {},
-        "aws": {"cloudtrail": True, "iam": [{"usuario": "Cursor", "mfa": False}]},
+        "aws": {"cloudtrail": True, "iam": [{"usuario": "otro", "mfa": False}]},
         "meraki": {},
     }
     filas = preauditoria.evaluar(catalogo, hechos)

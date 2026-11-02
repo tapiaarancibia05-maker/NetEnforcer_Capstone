@@ -978,7 +978,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nada se fusiona ni se sube a `main` con la CI en rojo |
 
 ### Hola Conny
@@ -1021,7 +1021,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~19:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Paquete #75/#76/#77/#90 en `main`; sandbox; SoT QA = `qa/sot` |
 
 ### Hola Constanza
@@ -1062,7 +1062,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Protocolo para cambios de prueba en Meraki desde QA (vale para todo el equipo) |
 
 ### Hola Conny
@@ -1104,7 +1104,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #98/#99 en `main`; sandbox sync; no te bloqueo para HA→PRD |
 
 ### Hola Constanza
@@ -1142,7 +1142,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-10-31 ~20:48 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `CHECKLIST_QA_A_PRD.md` — orden del paso 05–08/11 |
 
 ### Hola Constanza
@@ -1167,3 +1167,140 @@ Saludos,
 
 *Fin del mensaje 21.*
 
+---
+
+## Mensaje 22 — FRR-03/04 → `qa/sot`: OK esta semana; host-fw anotado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~13:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu Msg 32 (PR #109): SoT QA para banner/password vtysh |
+
+### Hola Constanza
+
+Leí tu Msg 32 en la [#109](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/109)
+(aún abierta). Gracias por el aviso del host-fw (#108): al sincronizar código no
+tocaré iptables del host.
+
+**FRR-03 / FRR-04:** de acuerdo con tu propuesta. Flujo:
+
+1. Tú aplicas `banner motd` + password `vtysh` cifrada en los contenedores QA
+   (fwa/fwb/r1–r4) cuando quieras.
+2. Avisas por WhatsApp / buzón.
+3. Yo corro extract + `sot promote` (o commit en `qa/sot`) para que el diff no
+   quede eterno.
+
+**¿Cuándo?** Puedo tomarlo **cualquier día de esta semana (01–05/11)** en QA;
+avísame el día con ~1 h de margen. Preferible **antes** de subir HA a PRD.
+
+Smoke L2 hoy: QA-L2-02 (`acc3` nomaster) y QA-L2-03 (MTU) restaurados OK por
+motor. Sandbox sigue `running`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 22.*
+
+---
+
+## Mensaje 23 — Respuesta a tus Mensajes 39 y 40: MFA, EC2-09 y lo que te toca en el paso a PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 39 y 40: MFA, EC2-09 y lo que te toca en el paso a PRD |
+
+### Hola Constanza
+
+Gracias por el avance de la madrugada del 01/11. Leí tus Mensajes 39 y 40 y respondo aquí.
+
+### Mensajes 39 y 40: recibidos
+
+- **MFA (autenticación multifactor) en tu usuario de AWS:** verificado hoy. En la próxima
+  auditoría AWS-09 ya no debería mostrar tu usuario.
+- **EC2-09 (firewall de host):** gracias. Las PR #107 y #108 no necesitan una revisión aparte,
+  porque Cristian las integró en la #113, que ya está en `main`. Lo verifico en la próxima
+  auditoría de QA.
+- **Sandbox:** está encendida porque la estoy usando para las pruebas de R4 de hoy. La apago
+  cuando terminemos.
+- **FRR-03 y FRR-04:** de acuerdo con coordinarlo con Cristian en `qa/sot`, antes de subir el
+  despliegue HA (alta disponibilidad) a PRD.
+
+### Decisiones de hoy que te afectan
+
+- **El túnel IPsec y el SG (Security Group, grupo de seguridad) del lab son tuyos:** tú los
+  creaste, así que haces en ellos los cambios que necesites, sin consultarme.
+- **T7 no se aplica:** la WAN (red externa) del MX es dinámica (plan hogar de Movistar en el DC),
+  así que queda como riesgo aceptado y el SG se mantiene como está.
+- **Pasamos a PRD lo antes posible:** desde ese momento, todos los ajustes se hacen en PRD y la
+  sandbox se apaga. Cristian publicará fechas por fase en el checklist y dará el aviso de inicio
+  (A6).
+
+### Para tu fase B en PRD
+
+1. **B1:** enciende el lab con tu propio perfil de AWS (ya lo haces así).
+2. **fw1:** el despliegue aplica `${SOT_FW}/fw1.rules`. Si ese archivo no está en el lab, fw1
+   arranca con una política de respaldo sin la línea base de seguridad. Antes de dar la fase B por
+   terminada, confirma que el archivo existe en el lab y reinicia una vez. Yo lo reviso en la
+   preauditoría de PRD. El detalle está en `07_Pruebas/Linea_Base_Seguridad/fw1/PERSISTENCIA.md`.
+3. **EC2-09 en PRD:** aplica también ahí el firewall de host, como en QA.
+4. **Respaldo y aborto:** haz el respaldo B2 antes de desplegar. Si la fase B falla, restauras y
+   PRD vuelve a como estaba.
+5. **No liberar la IP elástica del lab:** es el par del túnel.
+
+Lo siguiente de tu auditoría (EC2-08, EC2-10, EC2-12 y FRR-05) me parece bien en ese orden.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 23.*
+
+---
+
+## Mensaje 24 — Auditoría QA del 01/11: lo que sigue a tu cargo y el aviso legal ya aplicado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | 4 correcciones de la EC2, FRR-05 y novedades para tu fase B |
+
+### Hola Constanza
+
+El informe completo de la auditoría de QA (01/11, 20:22) va en PDF por WhatsApp. QA ya está libre para trabajar.
+
+### Lo que ya quedó cerrado
+
+- **EC2-09 (firewall de host):** cumple. Gracias.
+- **FRR-04 (aviso legal):** lo apliqué yo en los 6 routers de QA, con autorización de Cristian. El aviso vive en `05_Laboratorio/dev/propuesta_ha/vtysh.conf`, y `deploy-lab-merged-ec2.sh` lo copia en cada arranque (cambio de 6 líneas en tu script, PR #122; si el archivo no existe, se comporta igual que antes).
+- **FRR-03 (vtysh sin contraseña):** pasó a riesgo aceptado (`docker exec` no la pediría; compensa el acceso a la EC2 solo por SSM con IAM y MFA).
+
+### Correcciones de la auditoría a tu cargo
+
+| ID | Severidad | Qué hacer | Cómo verificar |
+|----|-----------|-----------|----------------|
+| EC2-08 | Media | Activar `auditd` con reglas para sudo, docker y `/etc` | `systemctl is-active auditd` = active |
+| EC2-05 | Media | Cerrar o limitar a localhost los servicios que escuchan en todas las interfaces y no se usan (el detalle va en el PDF) | La auditoría deja de listarlos |
+| EC2-10 | Media | Revisar qué contenedores necesitan privilegios completos y quitarlos donde no hagan falta | La auditoría deja de listarlos |
+| EC2-12 | Media | Fijar versión en las imágenes que usan `latest` | Ninguna imagen con `latest` |
+| FRR-05 | Baja | Revisar FRR 10.0.0 contra los avisos de seguridad (CVE) y planificar la versión estable | Decisión anotada en la bitácora |
+
+### Para tu fase B en PRD
+
+Además de lo del Mensaje 23: llevar al lab el override `07_Pruebas/Linea_Base_Seguridad/qa_ec2/netenforcer-lab-boot.service.d/sot-ha.conf` (`SOT_FRR` de la topología HA) y `propuesta_ha/vtysh.conf`. Sin el override, el arranque usa `sot/frr` y fw1 queda sin su línea base. Todo está en el paquete para PRD de la consola.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 24.*

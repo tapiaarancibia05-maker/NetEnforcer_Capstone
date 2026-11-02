@@ -3392,6 +3392,250 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** QA ya no usa `auth_basic` y las llamadas a la API sin sesión responden 401.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
+### 2026-11-01 — Constanza: MFA activado en AWS (auditoría AWS-09)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** Constanza (R1) activó el MFA de su usuario IAM `Constanza` con una app de
+  autenticación (31/10, 18:34 Chile), verificado con `aws iam list-mfa-devices`. Aviso a Giovanni
+  en su buzón (Mensaje 39). Además, se borró de GitHub la rama vieja `r1/constanza-fix-peer-ip`
+  (sus arreglos ya están en `main` por la PR #54); queda una copia local de respaldo. Mensajes 17
+  a 21 del buzón de R1 leídos (regla de CI en verde, protocolo Meraki en QA y checklist QA→PRD).
+- **Por qué:** el usuario era administrador sin MFA (Mensaje 15 §2, control AWS-09).
+- **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Constanza_R1}.md`; bitácora.
+- **Notas:** siguen pendientes de R1 en la auditoría: EC2-05, 08, 09, 10, 12 y FRR-03, 04, 05.
+
+### 2026-11-01 — Constanza: firewall de host en la EC2 de QA (auditoría EC2-09)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** firewall de host en `netenforcer-sandbox` con `iptables`: entrada (`INPUT`) en DROP y
+  cadena `NE-HOST-IN` que permite solo loopback, respuestas a conexiones propias (SSM, API de
+  Meraki, apt), túnel IPsec (UDP 500/4500, ESP, `ipsec0`), dashboard 443, contenedores del lab
+  (`docker0`, `br-*`, `virbr0`), ICMP y DHCP. Quedan bloqueados SSH 22, gns3 3080 y el 80. No toca
+  `FORWARD` ni `nat`, así que Docker y Containerlab siguen igual. Se aplica al arrancar con
+  `netenforcer-host-fw.service`. Probado en QA con reversión automática a 10 minutos: SSM,
+  dashboard (200), API (200), 21 contenedores, OSPF de r1 en `Full`, túnel y proxy activos;
+  `quitar` y `aplicar` idempotentes.
+- **Por qué:** la EC2 dependía solo del grupo de seguridad de AWS (Mensaje 15 §3, EC2-09).
+- **Archivos:** `05_Laboratorio/Scripts_Setup/netenforcer-host-fw.{sh,service}`; bitácora.
+- **Notas:** deshacer con `systemctl stop netenforcer-host-fw` (vuelve a `INPUT ACCEPT`). Solo
+  IPv4 (lo que revisa la auditoría). PRD no se tocó: se aplica en `netenforcer-lab` con el paso
+  QA→PRD. Ayuda también con EC2-05 (puertos 22 y 3080 dejan de responder desde fuera).
+
+### 2026-11-01 — Constanza: avisos a Giovanni y Cristian (EC2-09, HA a PRD y FRR-03/04)
+- **Fase:** Fase 7 — Testing y cierre (correcciones de la auditoría)
+- **Qué:** Mensaje 40 a Giovanni (EC2-09 aplicado en QA, revisión de las PR #107 y #108, sandbox
+  encendida) y Mensaje 32 a Cristian (R1 toma su bloque del checklist QA→PRD, aviso del firewall
+  de la sandbox y coordinación de FRR-03/04 con la SoT `qa/sot`).
+- **Por qué:** cerrar el día con los responsables avisados de lo que depende de ellos.
+- **Archivos:** `Mensajes_Equipo/{Giovanni_R4,Cristian_R2}.md`; bitácora.
+
+### 2026-11-01 ~13:20 — Pauta baja→alta: L2-02/03 OK; MFA QR; Meraki sin drift
+- **Fase:** 7 — Testing
+- **Qué:** Cristian arranca desde P2: (1) MFA IAM virtual `CursorConsole` + QR local (falta
+  activar con 2 TOTP); (2) smoke QA-L2-02/03 OK en sandbox; (3) `rollback-meraki --simular`
+  sin divergencias; (4) Msg 31 Isi `leído`; Msg 22 a Constanza (FRR-03/04 → `qa/sot`).
+- **Por qué:** cerrar smoke L2 restante y coordinar SoT con R1.
+- **Archivos:** EC2 QA; `Mensajes_Equipo/{Cristian_R2,Constanza_R1}.md`;
+  `CHECKLIST_QA_A_PRD.md`; bitácora.
+
+### 2026-11-01 ~13:25 — MFA IAM `Cursor` cancelado (no operador NOC)
+- **Fase:** coordinación / seguridad
+- **Qué:** Cristian decide no activar MFA en el usuario IAM `Cursor`: solo sirve para
+  programar (CLI/SSM/Git), no opera el NOC. Se elimina el MFA virtual `CursorConsole`
+  (nunca asignado) y el QR temporal. MFA del login NOC (`cristian`) y 2FA Meraki siguen
+  aparte si aplican.
+- **Por qué:** no mezclar cuenta de automatización con cuenta de operador.
+- **Archivos:** IAM cuenta `217722172106`; `TAREAS_R2_Cristian.md`; bitácora.
+
+### 2026-11-01 ~13:40 — Meraki live QA-MRK-01/03/04 PASS (sandbox)
+- **Fase:** 7 — Testing / remediación
+- **Qué:** En `netenforcer-sandbox`, protocolo Msg 30 vía SSM + `apply_meraki_sot`:
+  (1) **QA-MRK-04** VLAN 40 rename → `vlan_names=1` → GET `SCL01-WIFI-CORP`;
+  (2) **QA-MRK-01** L3 allow-all delante → `l3_rules=11` → GET 11 reglas propias;
+  (3) **QA-MRK-03** quitar 1ª L7 → `l7_rules=3` → GET 3 reglas. Cada caso: respaldo en
+  `/var/log/netenforcer/respaldo-qa-mrk-0X-*`, `--simular` primero, luego apply, VERIFY_OK.
+  Scripts temporales locales `_tmp_ssm_qa_mrk_0{1,3,4}.py` (no versionar).
+- **Por qué:** cerrar checklist A3 antes de QA→PRD; validar L3/L7/VLAN en Dashboard real.
+- **Archivos:** EC2 QA; `CHECKLIST_QA_A_PRD.md` A3; `TAREAS_R2_Cristian.md`; Msg Gio 41;
+  bitácora. Sin push a SoT ni WAN MX.
+
+### 2026-11-01 ~13:50 — Integrar #108/#109 (conflictos) + Msg 32 leído
+- **Fase:** 7 — coordinación / Git
+- **Qué:** #108 y #109 no mergeaban a `main` (DIRTY). Rama
+  `r2/integrar-r1-108-109-meraki-a3` resuelve bitácora + buzones; Msg 32 Conny → `leído`
+  (respuesta FRR ya en Msg 22); Meraki A3 documentado como Gio Msg 41 (39–40 son de R1).
+- **Por qué:** desbloquear contenido de Constanza y cerrar pauta P0 Msg 32.
+- **Archivos:** host-fw scripts; `BITACORA.md`; `Mensajes_Equipo/*`; `CHECKLIST_QA_A_PRD.md`;
+  `TAREAS_R2_Cristian.md`.
+
+### 2026-11-01 ~14:05 — Reset cuenta NOC `cristian` en QA (A4)
+- **Fase:** 7 — Testing / auth
+- **Qué:** Sin clave temporal de Isi por canal privado, Cristian resetea en sandbox
+  (SSM + store auth) usuario `cristian`: nueva clave temporal, `must_change_password`,
+  MFA a reenrolar, sesiones/dispositivos borrados. Aviso Msg 34 a Isidora. Clave **no**
+  en repo ni bitácora (solo chat/WhatsApp).
+- **Por qué:** desbloquear login NOC para probar Rollback UI (checklist A4).
+- **Archivos:** EC2 QA `auth_*`; `Mensajes_Equipo/Isidora_R3.md`; bitácora.
+
+### 2026-11-01 ~14:17 — A4 PASS: Rollback VLAN desde NOC (`cristian`)
+- **Fase:** 7 — Testing / remediación UI
+- **Qué:** Drift VLAN 40 (`SCL01-WIFI-CORP-DRIFT`) inyectado por SSM; Rollback desde el
+  NOC QA como `cristian` → registro `RB-meraki-20261101T171656Z`, UI «Conforme». GET
+  Meraki confirma `SCL01-WIFI-CORP`. Checklist **A4 ✅** (VLAN; L2/L7 UI pendientes si
+  el video los pide).
+- **Por qué:** cerrar el camino operador NOC → motor Meraki antes de QA→PRD.
+- **Archivos:** EC2 QA; `CHECKLIST_QA_A_PRD.md` A4; Msg Isi 35; bitácora.
+
+### 2026-11-01 ~14:30 — Respaldo GitHub + local (post A3/A4)
+- **Fase:** coordinación / cierre parcial
+- **Qué:** `main` = `origin/main` (`cbec5d5`, #116). Fetch `qa/sot`. Respaldo local en
+  `Documentos/NetEnforcer_Backups/sesion-20261101-1430/` (MANIFEST, `main.bundle`,
+  scripts `_tmp_*` SSM). `.gitignore` ignora `_tmp_*` y `Claude outputs/`.
+- **Por qué:** no perder avance de la sesión ni filtrar scripts temporales a GitHub.
+- **Archivos:** `.gitignore`; bitácora. Sin secretos en el respaldo.
+
+### 2026-10-31 — R4: informe de métricas y persistencia de fw1
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) `07_Pruebas/Metricas/INFORME_METRICAS.md`: indicadores con meta (detección,
+  precisión, falsos positivos, exactitud del diff, restauración, conmutación por falla y
+  cobertura), resultados de QA con su fuente, evolución del 22/10 al 30/10, MTTR (tiempo medio
+  de reparación) estimado, lecciones y tabla pendiente para PRD. (2) fw1: se verifica que la
+  línea base ya persiste en cada arranque (el despliegue reaplica `propuesta_ha/fw/fw1.rules`,
+  que la contiene completa); `PERSISTENCIA.md` documenta el mecanismo, la evidencia del 29/10,
+  el riesgo para PRD si falta la SoT de firewalls y la lista para el paso del 05–08/11; se
+  corrige el encabezado de `aplicar-fw1-qa.sh`.
+- **Por qué:** entregables de R4 que no dependen del paso a PRD.
+- **Archivos:** `07_Pruebas/Metricas/INFORME_METRICAS.md`,
+  `07_Pruebas/Linea_Base_Seguridad/fw1/{PERSISTENCIA.md,aplicar-fw1-qa.sh}`.
+
+### 2026-11-01 — R4 responde a Cristian (Mensaje 33): checklist QA→PRD
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Giovanni responde los Mensajes 33 a 36 y 41 de Cristian. A2 acordado: Cristian hace el
+  promote de `qa/sot` a `main` por PR antes del 08/11, y en el dashboard la SoT (Source of Truth,
+  fuente de verdad) la actualiza solo el administrador con doble MFA (autenticación
+  multifactor). T7 no se aplica: la IP WAN (red externa) del MX es dinámica (riesgo aceptado).
+  Los SG (Security Group, grupo de seguridad) no son compartidos: el túnel IPsec y el SG del lab
+  son de Constanza. Paso a PRD lo antes posible, con QA apagada tras el paso. Comentarios al
+  checklist: B1 sin perfil `cursor`, `fw1.rules` en PRD, B4 y contacto sin R4 en el SG, firewall
+  de host (EC2-09) en PRD, A6 a cargo de Cristian, fechas por fase hacia el 08/11 y el 18/11, A4
+  abierto (L2, L7 y roles), criterio de aborto, etiqueta de `main` y criterios de video. Fase D coordinada por R4. Mensajes 33 a 36 y 41 marcados `leído`.
+- **Por qué:** cerrar las preguntas abiertas del paso QA→PRD (05–08/11) sin bloquear al equipo.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
+
+### 2026-11-01 — R4 responde a Isidora (Mensaje 36): login en QA y pruebas de roles
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** Giovanni responde los Mensajes 37 y 38 de Isidora. Las pruebas pendientes del login en
+  QA las hace R4 en la auditoría del NOC (DSH-01): cuentas de prueba temporales por rol (lector,
+  auditor y operador) creadas con su usuario administrador, matriz de permisos, Rollback L2 y L7
+  desde el NOC (A4) y registro en `auth_events`; las cuentas se eliminan al terminar. Para PRD
+  (C4 y C5): variables `AUTH_*` antes de activar el login y `auth_basic` retirado solo con el login
+  funcionando. Mensajes 37 y 38 marcados `leído`.
+- **Por qué:** no trabar la auditoría completa antes del paso QA→PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+
+### 2026-11-01 — R4 responde a Constanza (Mensaje 23) y ajustes de diagramas a Cristian (Mensaje 34)
+- **Fase:** 7 — cierre / coordinación
+- **Qué:** (1) Mensaje 23 a Constanza: MFA de su usuario de AWS verificado; EC2-09 integrado por
+  la PR #113; túnel IPsec y SG (Security Group, grupo de seguridad) del lab a su cargo; T7 como
+  riesgo aceptado; para la fase B en PRD: perfil propio, `${SOT_FW}/fw1.rules` más un reinicio,
+  firewall de host, respaldo B2 con criterio de aborto e IP elástica sin liberar. Mensajes 39 y 40
+  marcados `leído`. (2) Mensaje 34 a Cristian: tres ajustes a sus diagramas de arquitectura
+  (Rollback Meraki L7 y VLAN, QA sin túnel, doble MFA del administrador en el paso 5a) y AWS-09 de
+  `Cursor` (consola sin MFA) como riesgo aceptado hasta el paso a PRD.
+- **Por qué:** dejar al día el buzón de R4 antes de las pruebas de la consola y del paso QA→PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Cristian_R2,Giovanni_R4}.md`,
+  `BITACORA.md`.
+
+### 2026-11-01 — R4: consola para el paso QA→PRD, pre-auditoría v0.5 y prueba de roles del NOC
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) La consola R4 carga la línea base, revierte y hace drift también en PRD, siempre con
+  la palabra PRD (encender o apagar el lab sigue bloqueado); la SoT (Source of Truth, fuente de
+  verdad) de la topología se lee en cada EC2 desde `SOT_FRR` y no se aplica nada si falta.
+  (2) Hallazgo: en QA, `SOT_FRR` lo fija un override local del arranque que no estaba en el
+  repositorio; sin él, PRD desplegaría `sot/frr` y fw1 arrancaría sin la línea base. Se versiona
+  como `qa_ec2/netenforcer-lab-boot.service.d/sot-ha.conf`. (3) Pre-auditoría v0.5: 36 controles
+  para QA y PRD (nuevos R5, R7, R8, W1 y E1–E4); medición real en QA: 32/36. (4) Riesgos
+  aceptados acotados por evidencia: `Cursor` sin MFA (autenticación multifactor) hasta el 08/11 y
+  T7 (IKE en el SG, Security Group, del lab). (5) Opción 10: prueba de roles del NOC (Network
+  Operations Center, centro de operaciones de red) con cuentas temporales y A4 (Rollback como
+  operador). (6) `MARCO_NORMATIVO.md` v1.1.
+- **Por qué:** dejar la consola lista para la fase D en PRD y la auditoría completa.
+- **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Auditoria_Seguridad/`,
+  `07_Pruebas/Linea_Base_Seguridad/`, `BITACORA.md`.
+- **Notas:** fallan en QA R7/R8 (FRR-03/04), L1 (syslog con 3 orígenes) y E2 (auditd); la línea
+  base de Meraki v1.1 no tiene brechas.
+
+### 2026-11-01 — R4: Documento de Diseño de Arquitectura v1.1 (borrador)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `02_Arquitectura_Diseno/Documento_Diseno_Arquitectura.md` v1.1 con alcance de R4:
+  contexto, despliegue, flujo, datos, seguridad, ambientes, decisiones y atributos de calidad. La
+  vista de componentes de software es de Cristian (R2) y se remite a sus diagramas de
+  `Diagramas_Arquitectura/`. Al día con el paso QA→PRD (QA solo con la API de Meraki, PRD con el
+  túnel; después del paso todo se ajusta en PRD), el riesgo aceptado T7, el firewall de host, la
+  prueba de roles del NOC y el segundo MFA pendiente en «Actualizar SoT».
+- **Por qué:** entregable de R4 para el Informe Final y la defensa.
+- **Archivos:** `02_Arquitectura_Diseno/Documento_Diseno_Arquitectura.md`, `BITACORA.md`.
+- **Notas:** pendiente la topología de PRD después de la fase B y medir en PRD los atributos de la
+  sección 10 (fase D).
+
+### 2026-11-01 — R4: prueba de roles del NOC también en la consola web
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la opción 10 (prueba de roles del NOC, DSH-01, y Rollback como operador, A4) pasa a la
+  consola web como pestaña «10 · Roles NOC», con el mismo flujo de plan, confirmación y tarea en
+  vivo. La clave y el código MFA (autenticación multifactor) se usan una sola vez: no vuelven al
+  navegador, no se registran y se borran del plan al ejecutarlo. La búsqueda de la IP del NOC y el
+  recorrido de A4 quedan en `consola_r4/roles.py`, compartidos por la terminal y la web.
+- **Por qué:** la prueba completa de la consola se hace en la web, que es la que usa R4.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`consola_r4/roles.py`, `r4.py`, `web/acciones.py`,
+  `web/servidor.py`, `web/didactica.py`, `web/static/app.js`, `web/static/index.html`,
+  `tests/test_roles.py`, `README.md`), `BITACORA.md`.
+
+### 2026-11-01 — R4: prueba completa de la consola web en QA y correcciones
+- **Fase:** 7 — Testing y cierre
+- **Qué:** prueba de las opciones de la consola web contra los equipos reales de QA: inicio, EC2,
+  Meraki (SSID encendido y apagado), pre-auditoría (33/36), línea base de Meraki (0 brechas) y del
+  lab (reenvío de syslog cargado y revertido; L1 corregido), drift (QA-FW-01 detectado en 9 s,
+  NEG-01 sin falso positivo, QA-L2-01 resuelto con Rollback desde el NOC), ciclo del pipeline,
+  auditoría formal con PDF y prueba de roles del NOC (24/24; A4: Rollback L2 y L7 del operador
+  de prueba, con las 3 cuentas eliminadas). Correcciones durante la prueba: falsos positivos de
+  secretos en `test_roles.py` (GH-05), entorno propio en el historial de cambios, textos con «QA»
+  fijo, refresco del historial tras una carga y escenarios que restaura el Rollback del NOC (L2 y
+  Meraki L3, L7 y VLAN).
+- **Por qué:** validar la consola antes de la auditoría completa y del paso QA→PRD.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`consola_r4/drift.py`, `web/historial.py`,
+  `web/acciones.py`, `web/static/app.js`, `tests/`), `BITACORA.md`.
+- **Notas:** hallazgos para el equipo (por mensaje, con el PDF de la auditoría): Rollback
+  rechazado si el cron corre entre abrir y confirmar; Rollback de Meraki que queda en
+  `pending_pipeline`; «Actualizar SoT» sin segundo MFA; persistencia del reenvío de syslog.
+
+### 2026-11-01 — R4: aviso legal en los routers (R8, FRR-04) y R7 como riesgo aceptado
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) R8: el aviso legal de acceso (Ley 21.459) es de vtysh y vive en `vtysh.conf`, no
+  en `show running-config`; se agrega `05_Laboratorio/dev/propuesta_ha/vtysh.conf` y el arranque
+  (`deploy-lab-merged-ec2.sh`) lo copia a cada router si existe (si no, vacío como antes). Aplicado
+  en los 6 routers de QA con respaldo y reversión (`/root/rollback-r8-vtysh-20261101-230623.sh`);
+  pre-auditoría 34/36 y 0 drift en el NOC. Se corrige la medición de FRR-04 (auditoría) y R8
+  (pre-auditoría), que solo miraban `show running-config`. (2) R7 / FRR-03 (vtysh sin contraseña)
+  pasa a riesgo aceptado con compensación. Autorización de Cristian (R2) por WhatsApp.
+- **Por qué:** cerrar hallazgos de la auditoría antes del paso QA→PRD sin agregar secretos a la SoT.
+- **Archivos:** `05_Laboratorio/dev/propuesta_ha/vtysh.conf`,
+  `05_Laboratorio/Scripts_Setup/deploy-lab-merged-ec2.sh`, `07_Pruebas/Auditoria_Seguridad/`,
+  `07_Pruebas/Consola_R4/consola_r4/`, `BITACORA.md`.
+- **Notas:** el aviso sobrevive a un reinicio de QA cuando el script nuevo llegue a la EC2 (sync de
+  R2 desde `main`).
+
+### 2026-11-01 — R4: mensajes con la auditoría de QA y los hallazgos de la prueba de la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** auditoría de QA del 01/11 20:22 (Alta 1, Media 6, Baja 9; 6 corregidos, 6 a riesgo
+  aceptado, 0 nuevos; PDF por WhatsApp). Mensaje 35 a Cristian (GH-05 falsos positivos de
+  `test_auth.py`, AWS-10, GH-01, GH-08; Rollback rechazado por el cron, Meraki en
+  `pending_pipeline`, severidad de un puerto de host, persistencia del syslog y sync del script de
+  arranque). Mensaje 24 a Constanza (EC2-05, EC2-08, EC2-10, EC2-12, FRR-05; aviso legal ya
+  aplicado; `sot-ha.conf` y `vtysh.conf` para la fase B). Mensaje 37 a Isidora (roles 24/24 y A4;
+  segundo MFA en Actualizar SoT, texto del rol operador, aviso del Rollback rechazado y «Marcar
+  revisada» sin registro en el servidor).
+- **Por qué:** que cada responsable avance con QA libre sin esperar a R4.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Constanza_R1,Isidora_R3}.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

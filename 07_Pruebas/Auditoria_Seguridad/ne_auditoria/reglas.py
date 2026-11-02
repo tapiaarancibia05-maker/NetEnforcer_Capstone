@@ -653,7 +653,7 @@ def reglas_frr(nodo: str, det: dict, puertos: list[dict], imagen: str = "") -> l
             )
         )
 
-    if not re.search(r"^banner motd", running, re.M):
+    if not re.search(r"^banner motd", running + "\n" + (det.get("vtysh_conf") or ""), re.M):
         out.append(
             _falla(
                 f"FRR-04-{nodo}",
@@ -661,7 +661,7 @@ def reglas_frr(nodo: str, det: dict, puertos: list[dict], imagen: str = "") -> l
                 nodo,
                 "Sin aviso legal de acceso",
                 "Baja",
-                "No hay `banner motd`.",
+                "No hay `banner motd` (ni en la configuración ni en /etc/frr/vtysh.conf).",
                 "Banner: acceso solo para personal autorizado, actividad registrada (apoya la "
                 "persecución bajo la Ley 21.459).",
                 iso="5.10",
@@ -1170,8 +1170,13 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                         nist="PR.IR-01",
                         iso="8.20",
                         legal=[NCG278, L21663],
-                        # Acuerdo del 22-10-2026: el SG de QA, IPsec y el cifrado EBS son de R4.
-                        responsable="R4 (Giovanni)",
+                        # Quien crea el SG lo administra (01-11-2026): el de QA es de R4 y el
+                        # del lab (con el túnel IPsec) es de R1, que lo creó.
+                        responsable=(
+                            "R4 (Giovanni)"
+                            if str(sg.get("GroupName", "")).endswith("-qa")
+                            else "R1 (Constanza)"
+                        ),
                     )
                 )
         if not abiertos:

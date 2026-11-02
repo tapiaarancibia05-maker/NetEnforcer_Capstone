@@ -5,7 +5,8 @@
 # falla. En la implementación real en AFP UNO ninguna de estas aceptaciones aplica.
 #
 # Campos: id (cubre también id-<equipo>), equipo (opcional), justificacion, compensacion,
-# aprobado_por, fecha y revisar_antes (AAAA-MM-DD).
+# aprobado_por, fecha y revisar_antes (AAAA-MM-DD). Opcionales para acotar la aceptación a una
+# evidencia: evidencia_igual (texto exacto) o evidencia_contiene (lista; basta uno).
 # Nota: el laboratorio tiene un solo ISP (WAN2 sin uso); hoy ningún control lo marca como falla.
 riesgos:
   - id: MRK-01
@@ -80,7 +81,50 @@ riesgos:
       del lab con Cursor y la CLI). No es una cuenta compartida: solo Cristian usa ambos.
     compensacion: >-
       CloudTrail atribuye cada acción al usuario que la hizo y el uso de «Cursor» está documentado
-      en las reglas del repositorio. Se recomienda MFA también en «Cursor» (AWS-09 sigue abierto).
+      en las reglas del repositorio. La falta de MFA en «Cursor» es un riesgo aparte (AWS-09,
+      aceptado el 01-11-2026 hasta el paso a PRD).
     aprobado_por: Giovanni (R4), propuesto por Cristian (R2)
     fecha: 2026-10-28
+    revisar_antes: 2026-12-03
+
+  - id: AWS-09
+    evidencia_igual: "Sin MFA: Cursor"
+    justificacion: >-
+      El usuario IAM «Cursor» (segundo usuario de Cristian, R2) conserva la consola sin MFA:
+      Cristian la necesita para los ajustes de programación de la última etapa de QA antes del
+      paso a PRD (decisión de Giovanni, 01-11-2026). Solo cubre a «Cursor»: si otro usuario
+      queda sin MFA, AWS-09 vuelve a ser falla.
+    compensacion: >-
+      Solo Cristian lo usa (AWS-11); CloudTrail atribuye cada acción al usuario; los demás
+      usuarios con consola tienen MFA (verificado el 01-11-2026).
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-01
+    revisar_antes: 2026-11-08
+
+  - id: AWS-01
+    equipo: sg-075ba623ce876bced
+    evidencia_contiene: ["udp 500-500 desde internet", "udp 4500-4500 desde internet"]
+    justificacion: >-
+      T7 del paso QA→PRD: el SG del lab (PRD) no se puede limitar a la IP del MX porque su WAN es
+      dinámica y no se puede fijar (plan hogar de Movistar, dedicado y aislado en el centro de
+      datos de AFP UNO). Restringirlo cortaría el túnel IPsec cuando cambie la IP. Solo cubre IKE
+      (UDP 500 y 4500) en ese SG.
+    compensacion: >-
+      IKEv2 con algoritmos fuertes y autenticación del peer (MRK de VPN), firewall de host en la
+      EC2 (EC2-09) y el túnel y el SG del lab a cargo de Constanza (R1), que lo creó.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-01
+    revisar_antes: 2026-12-03
+
+  - id: FRR-03
+    justificacion: >-
+      vtysh sin contraseña local (R7): en el laboratorio el acceso administrativo a FRR es por
+      `docker exec` desde la EC2, que no pediría esa contraseña (hallazgo H3); agregarla sumaría un
+      secreto a la SoT y podría generar drift falso por el cifrado tipo 7.
+    compensacion: >-
+      Acceso a la EC2 solo por SSM con usuario IAM personal y MFA, registrado en CloudTrail y en el
+      registro AAA. En la implementación real en AFP UNO los routers usarían AAA (TACACS+ o
+      RADIUS).
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-01
     revisar_antes: 2026-12-03

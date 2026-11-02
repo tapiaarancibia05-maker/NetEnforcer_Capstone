@@ -1,9 +1,10 @@
-"""Carga de línea base de políticas (opción 5): corrige en QA los controles que fallan.
+"""Carga de línea base de políticas (opción 5): corrige en el lab los controles que fallan.
 
-Fuente de la línea base de QA: la SoT de la propuesta en la EC2 (/opt/netenforcer/lab/propuesta_ha:
-reglas y sysctl de los firewalls, FRR con el marcador ${OSPF_KEY} y el destino del syslog). Cada
-corrección automática guarda un respaldo y deja un script de reversión en /root de la EC2.
-En PRD no se aplica nada: solo se genera el paquete de cambio para que cada responsable lo lleve.
+Fuente de la línea base: la SoT de la topología en la EC2 (reglas y sysctl de los firewalls, FRR con
+el marcador ${OSPF_KEY} y el destino del syslog). La carpeta no se asume: la fija SOT_FRR en el
+servicio netenforcer-lab-boot (en QA, propuesta_ha/frr) y se lee en la propia EC2 antes de aplicar.
+Cada corrección automática guarda un respaldo y deja un script de reversión en /root de la EC2.
+Desde el paso QA→PRD (01/11) también se aplica en PRD, solo con la palabra PRD.
 """
 
 from __future__ import annotations
@@ -20,7 +21,16 @@ from consola_r4.nucleo import RAIZ, Contexto, consola
 
 PAQUETES = RAIZ / "Local_NoGit" / "R4" / "paquetes_prd"
 X = "clab-netenforcer-dev"
-SOT = "/opt/netenforcer/lab/propuesta_ha"
+SOT = "/opt/netenforcer/lab/propuesta_ha"  # la de QA; solo como referencia en el paquete PRD
+SOT_FRR_POR_DEFECTO = "/opt/netenforcer/lab/sot/frr"  # la que usa el despliegue sin SOT_FRR
+# Lee en la EC2 la SoT que usa el arranque del lab; si la carpeta no existe, no aplica nada.
+_SOT_EC2 = (
+    "SF=$(systemctl show netenforcer-lab-boot -p Environment --value 2>/dev/null "
+    "| tr ' ' '\\n' | sed -n 's/^SOT_FRR=//p')\n"
+    f'SOT=$(dirname "${{SF:-{SOT_FRR_POR_DEFECTO}}}")\n'
+    '[ -d "$SOT/fw" ] || { echo "FALTA=$SOT/fw"; exit 3; }\n'
+    'echo "SOT=$SOT"\n'
+)
 
 
 @dataclass(frozen=True)
@@ -100,8 +110,8 @@ REMEDIACIONES: dict[str, Remediacion] = {
     "iam_mfa": Remediacion(
         "manual",
         "Cada persona",
-        "Cada persona registra su MFA en IAM; un solo usuario por persona (Cursor es el segundo "
-        "usuario de Cristian y no tiene MFA).",
+        "Cada persona registra su MFA en IAM. Cursor (segundo usuario de Cristian, con consola "
+        "y sin MFA) es riesgo aceptado hasta el paso a PRD (01/11): no se corrige.",
     ),
     "ebs_cifrado": Remediacion(
         "manual",
@@ -137,6 +147,49 @@ REMEDIACIONES: dict[str, Remediacion] = {
     "meraki_firmware": Remediacion(
         "manual", "R4 (Giovanni)", "Programar la actualización a la versión estable en el panel."
     ),
+    # --- v0.5 (01/11) ---
+    "frr_vtysh_clave": Remediacion(
+        "manual",
+        "R1 (Constanza) + R2 (Cristian)",
+        "Riesgo aceptado el 01/11 (FRR-03): docker exec no pediría la clave; compensa el acceso "
+        "a la EC2 solo por SSM con IAM y MFA. En AFP UNO: AAA (TACACS+ o RADIUS).",
+    ),
+    "frr_banner": Remediacion(
+        "manual",
+        "R1 (Constanza) + R2 (Cristian)",
+        "banner motd en propuesta_ha/vtysh.conf (la copia el arranque del lab); se verifica en "
+        "/etc/frr/vtysh.conf de cada router (FRR-04, Ley 21.459).",
+    ),
+    "radius_secreto": Remediacion(
+        "manual",
+        "R2 (Cristian)",
+        "Secreto largo y aleatorio por cliente fuera de Git, reaplicado en cada arranque "
+        "(harden-radius en lab-boot, PR #77).",
+    ),
+    "l2_puertos": Remediacion(
+        "manual",
+        "R2 (Cristian)",
+        "Rollback L2 desde el NOC o la CLI (apply_l2_sot, PR #99): puertos arriba, en su puente y "
+        "con MTU 1500 según la SoT.",
+    ),
+    "ec2_ntp": Remediacion(
+        "manual", "R1 (Constanza)", "chrony con el servicio de hora de Amazon (EC2-07)."
+    ),
+    "ec2_auditd": Remediacion(
+        "manual", "R1 (Constanza)", "auditd con reglas para sudo, docker y /etc (EC2-08)."
+    ),
+    "ec2_host_fw": Remediacion(
+        "manual",
+        "R1 (Constanza)",
+        "Instalar y habilitar netenforcer-host-fw (05_Laboratorio/Scripts_Setup, EC2-09); se "
+        "deshace con systemctl stop netenforcer-host-fw.",
+    ),
+    "sot_topologia": Remediacion(
+        "manual",
+        "R1 (Constanza)",
+        "Instalar qa_ec2/netenforcer-lab-boot.service.d/sot-ha.conf (SOT_FRR de la topología HA), "
+        "confirmar ${SOT_FW}/fw1.rules y reiniciar una vez (fw1/PERSISTENCIA.md).",
+    ),
 }
 
 
@@ -161,11 +214,10 @@ def _nodos(items: list[dict[str, Any]], grupo: str, validos: set[str]) -> list[s
 # --- Scripts bash (corren en la EC2 por SSM). Cada uno imprime RESPALDO= y REVERSION=. ---
 
 
-def _encabezado(grupo: str) -> str:
+def _encabezado(grupo: str, con_sot: bool = False) -> str:
     return (
         "set -eu\n"
-        f"X={X}; SOT={SOT}\n"
-        "TS=$(date +%Y%m%d-%H%M%S)\n"
+        f"X={X}\n" + (_SOT_EC2 if con_sot else "") + "TS=$(date +%Y%m%d-%H%M%S)\n"
         f"R=/root/respaldo-lb-{grupo}-$TS; RB=/root/rollback-lb-{grupo}-$TS.sh\n"
         "mkdir -p $R; chmod 700 $R\n"
         'echo "RESPALDO=$R"\n'
@@ -175,7 +227,7 @@ def _encabezado(grupo: str) -> str:
 def script_firewalls(nodos: list[str]) -> str:
     n = " ".join(nodos)
     return (
-        _encabezado("fw") + f"for n in {n}; do\n"
+        _encabezado("fw", con_sot=True) + f"for n in {n}; do\n"
         "  C=$X-$n\n"
         "  docker exec $C iptables-save > $R/$n.rules\n"
         "  docker exec $C sh -c 'for k in net.ipv4.conf.all.rp_filter "
@@ -208,7 +260,8 @@ def script_firewalls(nodos: list[str]) -> str:
 def script_frr(nodos: list[str]) -> str:
     n = " ".join(nodos)
     return (
-        _encabezado("frr") + "K=$(sed -n 's/^OSPF_KEY=//p' /etc/netenforcer/secretos.env)\n"
+        _encabezado("frr", con_sot=True)
+        + "K=$(sed -n 's/^OSPF_KEY=//p' /etc/netenforcer/secretos.env)\n"
         f"for n in {n}; do\n"
         "  C=$X-$n\n"
         "  docker exec $C vtysh -c 'show running-config' "
@@ -240,7 +293,7 @@ def script_frr(nodos: list[str]) -> str:
 def script_syslog(nodos: list[str]) -> str:
     n = " ".join(nodos)
     return (
-        _encabezado("syslog") + "DEST=$(head -1 $SOT/syslog-remoto)\n"
+        _encabezado("syslog", con_sot=True) + "DEST=$(head -1 $SOT/syslog-remoto)\n"
         f"for n in {n}; do\n"
         "  docker exec $X-$n sh -c 'ps -o args | grep -m1 \"^syslogd\" || true' > $R/$n.args\n"
         '  docker exec $X-$n sh -c "pkill syslogd 2>/dev/null; syslogd -R $DEST -L"\n'
@@ -505,17 +558,25 @@ def paquete_prd(
         f"Preparado por R4 (Giovanni) desde la consola R4. Estado medido en **{ctx.entorno}**. "
         "Documento interno (fuera de Git): sin secretos ni IP reales.",
         "",
-        "**Cómo se usa:** cada responsable toma sus filas, las aplica en PRD **solo cuando el "
-        "equipo lo acuerde**, verifica con la pre-auditoría (consola R4, opción 4, entorno PRD) "
-        "y deja la reversión a mano. En QA ya está aplicado y verificado lo marcado ✅.",
+        "**Cómo se usa:** cada responsable toma sus filas y las aplica en PRD durante el paso "
+        "QA→PRD (`09_Planificacion/CHECKLIST_QA_A_PRD.md`), verifica con la pre-auditoría (consola "
+        "R4, opción 4, entorno PRD) y deja la reversión a mano. En QA ya está aplicado y "
+        "verificado lo marcado ✅. Las cargas automáticas de la consola también corren en PRD, "
+        "solo con la palabra PRD.",
         "",
-        "**Requisito previo (decisión del equipo):** PRD todavía no tiene la topología de QA (par "
-        "fwa/fwb, núcleo r3/r4 con VRRP, BGP de borde y AAA detrás del núcleo; PRD sigue con "
-        "sw1). La línea base de QA vive en `propuesta_ha`, que en PRD no existe. Antes de estas "
-        "filas, el "
-        "equipo decide si adopta la topología (PR `qa/sot` → `main` y redespliegue del lab). Si no "
-        "la adopta, en PRD aplican solo los controles de los equipos que sí existen (fw1, r1–r4, "
-        "RADIUS, syslog, AWS y Meraki), adaptando los archivos.",
+        "**Requisito previo (fase B del checklist):** PRD adopta la topología HA de QA (par "
+        "fwa/fwb, núcleo r3/r4 con VRRP, BGP de borde y AAA detrás del núcleo). La línea base vive "
+        "en la SoT de esa topología, que el arranque del lab toma de `SOT_FRR`:",
+        "",
+        "1. Llevar al lab el override `netenforcer-lab-boot.service.d/sot-ha.conf` "
+        "(`Environment=SOT_FRR=/opt/netenforcer/lab/propuesta_ha/frr`). **Sin él, el despliegue "
+        f"usa `{SOT_FRR_POR_DEFECTO}`** y fw1 arranca con la política de respaldo, sin la línea "
+        "base (ver `07_Pruebas/Linea_Base_Seguridad/fw1/PERSISTENCIA.md`).",
+        "2. Confirmar que existe `${SOT_FW}/fw1.rules` y reiniciar una vez: FW-01 a FW-07 en "
+        "`cumple`.",
+        "3. Llevar también `pipeline-candado.conf` y `pipeline-con-candado.sh` (candado del "
+        "pipeline), `https-qa.sh` con su override del dashboard, y el firewall de host de la EC2 "
+        "(`netenforcer-host-fw`, EC2-09).",
         "",
         "| ID | Control | Nivel | Estado en QA | Responsable en PRD | Qué hacer en PRD |",
         "|---|---|---|---|---|---|",
@@ -530,7 +591,8 @@ def paquete_prd(
         "",
         "## Cómo se aplicó en QA (para repetirlo en PRD)",
         "",
-        f"- Fuente de la línea base: `{SOT}` en la EC2 (SoT de QA, rama `qa/sot`).",
+        f"- Fuente de la línea base: `{SOT}` en la EC2 de QA (SoT de QA, rama `qa/sot`); la "
+        "consola la lee en cada EC2 desde `SOT_FRR` del servicio `netenforcer-lab-boot`.",
         "- Firewalls: `docker cp <equipo>.rules` → `iptables-restore`; `sysctl -p` con "
         "`sysctl-<equipo>.conf`.",
         "- FRR: la clave OSPF se inyecta desde `/etc/netenforcer/secretos.env` (nunca en Git) y "
