@@ -2370,7 +2370,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 |
 | **De** | Giovanni (R4) — informe automatizado |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 6 correcciones a tu cargo (1 alta, 4 media, 1 baja) |
 
 ### Resumen
@@ -2398,7 +2398,7 @@ Informe: `Local_NoGit/auditoria_resultados/2026-11-01_2310_PRD/` (no va a Git).
 |-------|-------|
 | **Fecha** | 2026-11-02 ~12:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 43–47; correcciones R4 en PRD; pendientes R2 |
 
 ### Hola Cristian
