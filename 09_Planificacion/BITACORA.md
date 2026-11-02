@@ -3872,6 +3872,54 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `any_drift=false` después de los cambios (no hay que actualizar la SoT). Informe completo
   fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-02_1158_PRD/`).
 
+### 2026-11-02 — R1: EC2-12 versiones fijas; GNS3 apagado en PRD
+- **Fase:** 7 — paso QA→PRD (correcciones de la auditoría PRD a cargo de R1)
+- **Qué:** EC2-12: `syslog-ng` y `freeradius-server` pasan de `latest` a la versión que corre en
+  PRD con digest (4.12.0 y 3.2.10) en las dos topologías. El contenedor `gns3-server` (lanzado a
+  mano en agosto, sin uso: el lab es Containerlab) quedó detenido y sin arranque automático; el
+  contenedor y sus datos se conservan. Mensajes 22–29 del buzón R1 marcados como leídos.
+- **Por qué:** lab reproducible (EC2-12) y quitar un servicio expuesto en `0.0.0.0:3080` y
+  privilegiado que no se usa (EC2-05, EC2-10, EC2-12).
+- **Archivos:** `05_Laboratorio/dev/lab.clab.yml`, `05_Laboratorio/dev/propuesta_ha/lab.clab.yml`,
+  `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, bitácora.
+- **Notas:** radius y syslog toman la versión fija en el próximo redespliegue del lab (avisar
+  antes: corta las demos). Volver a encender GNS3:
+  `docker update --restart=always gns3-server && docker start gns3-server`.
+
+### 2026-11-02 — R1: Tailscale apagado en PRD; EC2-10 y EC2-05 a riesgo aceptado (Msg 48 a R4)
+- **Fase:** 7 — paso QA→PRD (correcciones de la auditoría PRD a cargo de R1)
+- **Qué:** `tailscaled` deshabilitado y detenido en PRD (instalado al inicio por R1, sin uso; sale de
+  EC2-05). EC2-10: se revisó quitar privilegios por nodo y se decide mantenerlos (el rollback L2
+  escribe en `/sys`; FRR y fw1 necesitan sysctl). Se pide a R4 riesgo aceptado para EC2-10 y para
+  EC2-05 en udp/500-4500 (IPsec) y tcp/22 (SSH de respaldo, bloqueado por el firewall de host).
+- **Por qué:** cerrar lo que no se usa y documentar lo que debe quedar, sin tocar PRD antes del video.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md` (Mensaje 48), bitácora.
+- **Notas:** volver a activar Tailscale: `systemctl enable --now tailscaled`.
+
+### 2026-11-02 — R1: FRR-05, revisión de CVE de FRR 10.0.0 (decisión)
+- **Fase:** 7 — paso QA→PRD (correcciones de la auditoría PRD a cargo de R1)
+- **Qué:** revisión de avisos públicos (CVE) que afectan a FRR 10.0.0 frente a lo que usa el lab
+  (bgpd en r1/r2, ospfd en r1–r4/fwa/fwb, vrrpd en r3/r4):
+
+  | CVE | Daemon | Aplica al lab | Por qué |
+  |---|---|---|---|
+  | CVE-2024-44070 | bgpd (atributo tunnel-encap) | Sí, en teoría | Lo dispara un vecino BGP con sesión establecida |
+  | CVE-2026-37458, CVE-2026-37459 | bgpd (MP_REACH_NLRI, underflow) | Sí, en teoría | Requieren vecino BGP autenticado |
+  | CVE-2026-37457 | bgpd (FlowSpec) | No | FlowSpec no está configurado |
+  | CVE-2025-61100 a 61107 | ospfd (puntero nulo) | Parcial | Algunos requieren un equipo dentro del dominio OSPF; otros solo `show`/`debug` |
+  | CVE-2026-28532 | ospfd (TLV TE/SR) | No | TE/Segment Routing no están habilitados |
+
+- **Decisión:** riesgo aceptado (bajo) hasta después del cierre. Todos los CVE que aplican son de
+  denegación de servicio y exigen ser vecino BGP u OSPF; todos los vecinos son contenedores del
+  propio lab (isp1/isp2 simulados), sin sesiones de enrutamiento hacia Internet ni por el túnel.
+  No se actualiza antes del video ni del congelamiento del 08/11 para no arriesgar las demos.
+- **Plan:** después del cierre, subir a la última 10.x estable (10.7.x a la fecha) probando primero
+  en un lab aparte; algunos CVE alcanzan hasta 10.6, así que pasar a 10.0.5 no basta.
+- **Por qué:** cerrar FRR-05 con la revisión escrita que pide la auditoría.
+- **Fuentes:** NVD/SentinelOne (CVE-2024-44070, CVE-2025-61105/61106/61107, CVE-2026-37459),
+  Ubuntu USN-8376-1 (CVE-2026-37457/37458, CVE-2026-28532), releasealert.dev (versiones FRR).
+- **Archivos:** bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
