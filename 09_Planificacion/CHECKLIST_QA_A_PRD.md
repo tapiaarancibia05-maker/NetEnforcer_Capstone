@@ -3,7 +3,7 @@
 > Ventana calendario: **05–08/11** (congelamiento código **08/11**).  
 > Video en PRD: **09–12/11**. Entrega Informe/presentación/video: **18/11**.  
 > Defensa comisión: **03/12**.  
-> Actualizado: **2026-11-02 ~00:27 (Chile)** — Cristian (R2): SoT PRD sync + **solo PRD** (QA fuera).
+> Actualizado: **2026-11-02 ~00:38 (Chile)** — Cristian (R2): A6 WhatsApp de corte enviado.
 
 **No es un clon ciego de la sandbox.** Se lleva a `netenforcer-lab` lo acordado
 (topología HA, código de `main`, SoT/PRD, HTTPS, seguridad), sin copiar
@@ -63,7 +63,7 @@ deja de usarse para pruebas.
 | A3 | Meraki live QA (simular → Rollback → GET → bitácora) | **R2** | QA-MRK-01/03/04 OK | ✅ 01/11 |
 | A4 | NOC: Rollback L2/L7/VLAN + roles auditor/operador | **R3** + R2 + R4 | Botón usable; VLAN R2 ✅; L2/L7 Gio consola 01/11; roles 24/24 Gio | 🟡 **parcial** — reabrir solo si falta evidencia en UI/capturas |
 | A5 | Al pasar a PRD: QA sin uso y apagada; ajustes solo en PRD | **R1/R2** | Sandbox `stopped`; sin pruebas paralelas QA/PRD | ✅ **02/11** — sandbox `stopped`; R2: solo PRD; reglas Cursor + SoT `main` en lab |
-| A6 | Aviso WhatsApp: «empezamos paso QA→PRD» | **R2** | Equipo enterado | ⬜ (cuando R2 confirme que se puede partir) |
+| A6 | Aviso WhatsApp: «empezamos paso QA→PRD» | **R2** | Equipo enterado | ✅ **02/11 ~00:38** — Cristian envió aviso de corte (solo PRD; sandbox fuera; tareas R1/R3/R4) |
 
 ### Fase B — Infra PRD (dueña R1) — meta **05–06/11**
 

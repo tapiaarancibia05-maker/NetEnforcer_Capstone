@@ -3845,6 +3845,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `11_Diseño_Dashboard/login.html` (+ dashboard si aplica).
 - **Notas:** A6 WhatsApp de corte lo envía Cristian fuera del repo.
 
+### 2026-11-02 ~00:38 — A6 WhatsApp de corte enviado
+- **Fase:** 7 — paso QA→PRD (A6)
+- **Qué:** Cristian confirmó envío del aviso WhatsApp al equipo (solo PRD,
+  sandbox fuera, tareas por rol). Checklist A6 ✅.
+- **Por qué:** condición de entrada del corte; equipo enterado.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, bitácora.
+- **Notas:** texto fuera del repo (WhatsApp). Pendiente incluir en PR #131 o
+  commit follow-up en `r2/prd-corte-solo-lab`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
