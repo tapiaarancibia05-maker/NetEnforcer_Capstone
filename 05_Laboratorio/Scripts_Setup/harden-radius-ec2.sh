@@ -37,10 +37,46 @@ if [ -z "${NE_RADIUS_SECRET:-}" ]; then
   exit 1
 fi
 
-docker cp "${AUTH_LAB}" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
-docker cp "${CLIENTS_LAB}" "${RAD}:/etc/raddb/clients.lab.conf"
-docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
-docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
+# Host legible por freerad vía bind (644) y hashes Crypt con '$' escapados ('$$').
+chmod 644 "${AUTH_LAB}" "${CLIENTS_LAB}" || true
+AUTH_LAB="${AUTH_LAB}" python3 - <<'PY'
+import os
+import re
+from pathlib import Path
+
+path = Path(os.environ["AUTH_LAB"])
+text = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def esc(m: re.Match[str]) -> str:
+    user, hashed = m.group(1), m.group(2)
+    if "$$" in hashed:
+        return m.group(0)
+    return f'{user} Crypt-Password := "{hashed.replace("$", "$$")}"'
+
+
+new_text, n = re.subn(
+    r'^(\S+)\s+Crypt-Password\s*:=\s*"([^"]*)"\s*$',
+    esc,
+    text,
+    flags=re.MULTILINE,
+)
+if n:
+    path.write_text(new_text, encoding="utf-8")
+    print(f"  Crypt-Password: escapados $ → $$ en {n} usuario(s)")
+PY
+
+# /etc/raddb → /etc/freeradius (symlink en la imagen). FreeRADIUS corre como freerad:
+# docker cp deja root:root y el daemon falla con "Permission denied" al $INCLUDE.
+RADDB_AUTH="${RAD}:/etc/freeradius/mods-config/files/authorize.lab"
+RADDB_CLIENTS_LAB="${RAD}:/etc/freeradius/clients.lab.conf"
+RADDB_CLIENTS="${RAD}:/etc/freeradius/clients.conf"
+RADDB_AUTHORIZE="${RAD}:/etc/freeradius/mods-config/files/authorize"
+
+docker cp "${AUTH_LAB}" "${RADDB_AUTH}"
+docker cp "${CLIENTS_LAB}" "${RADDB_CLIENTS_LAB}"
+docker cp "${RADDB_CLIENTS}" /tmp/clients.conf
+docker cp "${RADDB_AUTHORIZE}" /tmp/authorize
 sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
 sed -i '/authorize\.lab/d' /tmp/authorize
 printf '%s\n' '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
@@ -59,17 +95,33 @@ if "testing123" not in text and secret not in text:
 path.write_text(text.replace("testing123", secret), encoding="utf-8")
 PY
 
-docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
-docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
+docker cp /tmp/clients.conf "${RADDB_CLIENTS}"
+docker cp /tmp/authorize "${RADDB_AUTHORIZE}"
+
+# docker cp deja root:root; freerad necesita leer authorize.lab (si no → exit 1 y
+# fw1 eth3 en LOWERLAYERDOWN / enlace rojo en el NOC).
+docker start "${RAD}" >/dev/null 2>&1 || true
+sleep 2
+docker exec -u root "${RAD}" chown freerad:freerad \
+  /etc/freeradius/mods-config/files/authorize.lab \
+  /etc/freeradius/mods-config/files/authorize \
+  /etc/freeradius/clients.lab.conf \
+  /etc/freeradius/clients.conf
+docker exec -u root "${RAD}" chmod 640 \
+  /etc/freeradius/mods-config/files/authorize.lab \
+  /etc/freeradius/clients.lab.conf
 
 if [ "${RESTART_RADIUS}" = "1" ]; then
   docker restart "${RAD}"
   sleep 4
   # Un reinicio borra los veth de containerlab: recrear fw1:eth3 ↔ radius:eth1.
+  # Si queda eth3 huérfano en fw1 (LOWERLAYERDOWN), borrar antes de create.
   if ! nsenter -t "$(docker inspect -f '{{.State.Pid}}' "${RAD}")" -n ip link show eth1 >/dev/null 2>&1; then
     if command -v containerlab >/dev/null 2>&1; then
+      docker exec "${CLAB_PREFIX}-fw1" ip link delete eth3 2>/dev/null || true
+      docker exec "${RAD}" ip link delete eth1 2>/dev/null || true
       containerlab tools veth create -a "${CLAB_PREFIX}-fw1:eth3" -b "${RAD}:eth1" >/dev/null \
-        && echo "  enlace fw1:eth3 ↔ radius:eth1 recreado"
+        && echo "  enlace fw1:eth3 - radius:eth1 recreado"
     fi
   fi
 fi
