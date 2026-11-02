@@ -1715,3 +1715,41 @@ Saludos,
 ---
 
 *Fin del mensaje 43.*
+
+---
+
+## Mensaje 44 — Diagramas Msg 34 + fixes Rollback Msg 35
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~21:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | SVG/MD diagramas; fingerprint drift; expediente post-pipeline |
+
+### Hola Giovanni
+
+**Msg 34 — diagramas:** actualicé SVG + markdown (L3/L7/VLAN en Meraki; nota QA sin
+IPsec; paso 5a = admin MFA→revisar→bitácora→2.º MFA). PNG canónico se regenera cuando
+haya herramienta; la fuente editable es el SVG. AWS-09 `Cursor` queda como riesgo
+aceptado (sin cambio).
+
+**Msg 35 — motor:**
+
+1. Rollback ya no rechaza solo por `last_check` distinto: el NOC envía
+   `expectedDriftFingerprint` (huella del diff). Si el contenido es el mismo, el cron
+   no tumba el modal.
+2. El expediente db-sot se escribe **después** del pipeline de verificación, para no
+   dejar Meraki en `pending_pipeline` cuando el GET ya está conforme.
+3. GH-05: pragma allowlist en claves de prueba de `test_auth.py` (coordino baseline
+   fino con Isi si detect-secrets sigue listando).
+
+Sync de `main` a sandbox (con `vtysh.conf` / `deploy-lab-merged-ec2.sh`, sin pisar
+`AUTH_*`) en cuanto esta PR esté en `main`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 44.*

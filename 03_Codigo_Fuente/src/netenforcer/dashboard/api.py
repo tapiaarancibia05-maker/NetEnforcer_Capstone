@@ -40,6 +40,8 @@ app.include_router(auth_router)
 
 
 def _summary(device: DeviceDetail) -> dict:
+    from netenforcer.remediacion.rollback import drift_fingerprint
+
     return {
         "id": device.id,
         "ip": device.ip,
@@ -47,6 +49,7 @@ def _summary(device: DeviceDetail) -> dict:
         "role": device.role,
         "status": device.status,
         "lastCheck": device.last_check,
+        "driftFingerprint": drift_fingerprint(device.diff),
     }
 
 

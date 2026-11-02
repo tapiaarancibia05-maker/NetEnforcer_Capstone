@@ -128,12 +128,12 @@
 <rect x="704" y="1323" width="179.96" height="25" fill="#FFFFFF" opacity="0.92"/>
 <text x="710" y="1340" font-size="17" fill="#37474F" text-anchor="start">vtysh -b · iptables</text>
 <rect x="194" y="1163" width="109.24000000000001" height="25" fill="#FFFFFF" opacity="0.92"/>
-<text x="200" y="1180" font-size="17" fill="#37474F" text-anchor="start">PUT puertos</text>
+<text x="200" y="1180" font-size="17" fill="#37474F" text-anchor="start">PUT puertos · L3/L7</text>
 <rect x="194" y="1189" width="109.24000000000001" height="25" fill="#FFFFFF" opacity="0.92"/>
-<text x="200" y="1206" font-size="17" fill="#37474F" text-anchor="start">firewall L3</text>
+<text x="200" y="1206" font-size="17" fill="#37474F" text-anchor="start">VLAN · mx-port</text>
 <line x1="40" y1="1545" x2="90" y2="1545" stroke="#455A64" stroke-width="2.2"/>
 <text x="100" y="1551" font-size="18" fill="#37474F">flujo implementado</text>
 <line x1="300" y1="1545" x2="350" y2="1545" stroke="#455A64" stroke-width="2.2" stroke-dasharray="8 6"/>
 <text x="360" y="1551" font-size="18" fill="#37474F">previsto (alertas)</text>
-<text x="560" y="1551" font-size="18" fill="#37474F">1–5: orden de cada ciclo del pipeline · QA (netenforcer-sandbox) usa la misma arquitectura con SoT en la rama qa/sot y topología HA</text>
+<text x="560" y="1551" font-size="18" fill="#37474F">1–5: orden del pipeline · QA (sandbox): misma app/SoT qa/sot + HA; sin túnel IPsec (solo API Meraki). IPsec solo en PRD</text>
 </svg>

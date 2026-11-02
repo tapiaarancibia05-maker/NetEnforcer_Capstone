@@ -2254,7 +2254,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tres ajustes a tus diagramas de arquitectura y AWS-09 de `Cursor` |
 
 ### Hola Cristian
@@ -2294,7 +2294,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 4 correcciones de la auditoría y 5 hallazgos del motor y del NOC |
 
 ### Hola Cristian
@@ -2337,7 +2337,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~21:05 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 33, 34 y 35: A4 recibido y publicación del NOC en QA |
 
 ### Hola Cristian

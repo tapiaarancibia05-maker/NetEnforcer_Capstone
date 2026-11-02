@@ -1,11 +1,12 @@
 # Diagrama de Componentes — Software NetEnforcer
 
 Ubicación: `02_Arquitectura_Diseno/Diagramas_Arquitectura/Diagrama_Componentes_Software_NetEnforcer.md`
-Estado del repositorio: 31-10-2026 (ambiente PRD, `netenforcer-lab`).
+Estado del repositorio: 01-11-2026 (ambiente PRD, `netenforcer-lab`). Fuente editable: `.svg`.
 
 ![Diagrama de componentes](Diagrama_Componentes_Software_NetEnforcer.png)
 
-Versión para la comisión: `NetEnforcer_Diagrama_Comision_16x9.png`.
+Versión para la comisión: `NetEnforcer_Diagrama_Comision_16x9.png` (regenerar PNG desde el SVG
+cuando haya herramienta; el SVG ya incorpora los ajustes del Msg 34 de Giovanni).
 
 ## 1. Componentes
 
@@ -23,13 +24,13 @@ Versión para la comisión: `NetEnforcer_Diagrama_Comision_16x9.png`.
 | Persistencia | `db-sot` | PostgreSQL 16 en el lab: historial de control de cambios (promote / rollback) y tablas de usuarios |
 | Lab | Containerlab | r1–r4, sw1, isp1, isp2 (FRR 10), fw1 (iptables), hosts, FreeRADIUS, syslog-ng, db-sot |
 | Externo | GitHub | SoT en `04_Source_of_Truth/` (rama `main` = PRD, `qa/sot` = QA); GitHub Actions con black, flake8 y pytest (cobertura mínima 80 %) |
-| Externo | Cisco Meraki | MX100 y MS120 del cliente; lectura y rollback por Dashboard API; túnel IPsec IKEv2 (strongSwan) entre la EC2 y el MX |
+| Externo | Cisco Meraki | MX100 y MS120 del cliente; lectura y rollback por Dashboard API. **PRD:** túnel IPsec IKEv2 (strongSwan) EC2↔MX. **QA:** sin túnel; solo API Meraki |
 
 ## 2. Rollback (remediación manual)
 
 - FRR: reaplica la SoT con `docker exec` + `vtysh -b`; los secretos (`${OSPF_KEY}`, `${BGP_PASSWORD}`) se renderizan desde `/etc/netenforcer/secretos.env`.
 - fw1: reaplica las reglas iptables de la SoT.
-- Meraki: `PUT` de puertos MS (`switch-port`), puertos LAN del MX (`mx-port`) y reglas de firewall L3.
+- Meraki: `PUT` de puertos MS (`switch-port`), puertos LAN del MX (`mx-port`), firewall **L3**, firewall **L7** y **rename VLAN**.
 - Después del rollback se ejecuta extract + diff para verificar; cada acción queda registrada en `db-sot`.
 
 ## 3. Límites del alcance
@@ -38,7 +39,8 @@ Versión para la comisión: `NetEnforcer_Diagrama_Comision_16x9.png`.
 - Las alertas a Slack / Teams están previstas, no implementadas.
 - La autenticación del dashboard usa usuarios locales (Argon2 + MFA); el proveedor RADIUS está reservado y todavía no concede acceso.
 - La red evaluada es un laboratorio virtualizado más la infraestructura Meraki del cliente; no se interviene producción.
-- QA (`netenforcer-sandbox`) usa la misma arquitectura con SoT en la rama `qa/sot` y una topología HA (isp1/isp2, fwa/fwb, acc1–acc3).
+- QA (`netenforcer-sandbox`): misma app y SoT en `qa/sot`, topología HA (isp/fwa/fwb/acc); **sin túnel IPsec** (Meraki solo por API). El túnel es exclusivo de PRD.
+- Actualizar SoT desde el NOC: solo **administrador** (MFA al entrar → revisar solicitud → bitácora → segundo MFA).
 - GitHub Actions solo valida el código; la detección de drift la ejecuta el pipeline en la EC2.
 
 ## 4. Narrativa para el informe final

@@ -19,6 +19,7 @@ import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.config.sot_registry import get_entry
@@ -244,6 +245,24 @@ def _apply_iptables_sot(host_id: str, sot_path: Path) -> None:
         tmp.unlink(missing_ok=True)
 
 
+def drift_fingerprint(diff_lines: list[Any]) -> str:
+    """Huella corta del drift (contenido), no de la hora del extract.
+
+    El cron puede refrescar el mtime del extract sin cambiar el diff; comparar solo
+    ``last_check`` rechazaba Rollback válidos (hallazgo consola R4 01/11).
+    """
+    import hashlib
+
+    parts: list[str] = []
+    for line in diff_lines:
+        kind = getattr(line, "type", None) or (line.get("type") if isinstance(line, dict) else "")
+        text = getattr(line, "text", None) or (line.get("text") if isinstance(line, dict) else "")
+        if kind and kind != "unchanged" and text is not None:
+            parts.append(f"{kind}\0{text}")
+    digest = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+    return digest[:16]
+
+
 def rollback_host(
     host_id: str,
     *,
@@ -251,6 +270,7 @@ def rollback_host(
     reason: str,
     confirm: str,
     expected_last_check: str | None = None,
+    expected_drift_fingerprint: str | None = None,
     settings: Settings | None = None,
     simulate: bool = False,
 ) -> RollbackResult:
@@ -261,7 +281,9 @@ def rollback_host(
         operator: Usuario que confirma en el dashboard.
         reason: Nota (≥ 10 caracteres en el front).
         confirm: Debe coincidir con ``host_id``.
-        expected_last_check: Si llega y no coincide con el extract, se rechaza.
+        expected_last_check: Hora del extract al abrir el modal (informativa).
+        expected_drift_fingerprint: Huella del diff revisado; si coincide con el
+            drift actual, se acepta aunque ``last_check`` haya cambiado (cron).
         settings: Settings opcional.
         simulate: Si True (Msg 30), Meraki solo calcula el plan sin PUT; FRR/fw
             no soportan simulación y se rechazan.
@@ -297,10 +319,27 @@ def rollback_host(
     # En simulación se permite ver el plan aunque el dashboard no marque drift.
     if before.status != "drift" and not simulate:
         raise RollbackError("El rollback solo aplica a equipos con drift")
-    if expected_last_check and before.last_check and expected_last_check != before.last_check:
-        raise RollbackError(
-            "El equipo cambió desde que revisaste el diff; vuelve a actualizar y confirma"
-        )
+    current_fp = drift_fingerprint(before.diff)
+    expected_fp = (expected_drift_fingerprint or "").strip()
+    last_check_mismatch = bool(
+        expected_last_check and before.last_check and expected_last_check != before.last_check
+    )
+    if last_check_mismatch:
+        # Preferir huella de contenido (Msg 35 Gio): el cron no debe tumbar el modal.
+        if expected_fp and expected_fp == current_fp:
+            logger.info(
+                "Rollback %s: last_check distinto pero drift igual (%s); se acepta",
+                host_id,
+                current_fp,
+            )
+        elif expected_fp and expected_fp != current_fp:
+            raise RollbackError(
+                "El drift cambió desde que revisaste el diff; vuelve a actualizar y confirma"
+            )
+        else:
+            raise RollbackError(
+                "El equipo cambió desde que revisaste el diff; vuelve a actualizar y confirma"
+            )
 
     kind = entry.kind
     detail = ""

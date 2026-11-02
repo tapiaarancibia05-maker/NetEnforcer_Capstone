@@ -1974,3 +1974,36 @@ Saludos,
 ---
 
 *Fin del mensaje 37.*
+
+---
+
+## Mensaje 38 — Fixes Rollback + GH-05; sync QA con tu #125
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-01 ~21:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Fingerprint drift / pending_pipeline; pragma test_auth; sync sin AUTH_* |
+
+### Hola Isi
+
+Leí tu Msg 36 (en mi buzón). Gracias por publicar el NOC (#125) en QA.
+
+Del Msg 37 de Gio que nos toca juntos:
+
+1. **Rollback rechazado por cron:** el motor acepta si la huella del diff
+   (`expectedDriftFingerprint`) sigue igual; el front ya la envía. Texto del modal
+   actualizado.
+2. **GH-05:** puse `# pragma: allowlist secret` en las claves de prueba de
+   `test_auth.py`. Si quieres, afinamos `.secrets.baseline` juntos.
+3. **Segundo MFA en Actualizar SoT:** sigue en tu lado (DSH-01); avísame si necesitas
+   algo del API.
+
+Tras merge, sincronizo `main` a sandbox **sin** tocar `AUTH_*` y reinicio la API.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 38.*
