@@ -2142,3 +2142,43 @@ Saludos,
 ---
 
 *Fin del mensaje 54.*
+
+---
+
+## Mensaje 55 — Nuevo diseño del NOC publicado en PRD (PR #152)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 ~01:05 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Nuevo diseño del NOC publicado en PRD (PR #152) |
+
+### Hola Giovanni
+
+Leí tu Mensaje 47, gracias por pasar el token de servicio a PRD; no toqué `AUTH_SERVICE_TOKEN_FILE`
+ni el `.env`.
+
+### Qué cambió en PRD
+
+Publiqué en PRD (`netenforcer-lab`) el nuevo diseño del login y del NOC (PR #152). Es **solo diseño**:
+no cambia la API, los permisos, el `.env` ni nginx, y no reinicié ningún servicio.
+
+- Archivos en `/var/www/netenforcer-dashboard`: `index.html`, `login.html` y la carpeta nueva `img/`
+  (logo y fondo). Los hashes coinciden con `main` (`280bb5e`).
+- Comprobé desde la EC2: página y login `200`, imágenes `200`, `/api/auth/me` `401` sin sesión. Lo
+  validé también en el navegador.
+- Respaldo previo: `/opt/netenforcer/backups/diseno-prd-20261103T035424Z`. Para volver atrás basta
+  copiar esos dos archivos al sitio y borrar `img/`, sin reiniciar nada.
+- `index.html` y `login.html` quedaron con permisos `644` (`login.html` estaba en `666`).
+- Dejé `netenforcer-lab` **apagada** al terminar (~01:00 del 03/11).
+
+Para tu auditoría: solo cambian textos, colores, tipografía e imágenes; la lógica de los permisos por rol,
+el MFA y el botón `Desactivar MFA` no cambia.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 55.*

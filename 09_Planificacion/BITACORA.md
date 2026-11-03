@@ -4189,6 +4189,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** las imágenes van en `img/` porque nginx responde 404 a `/assets/`. Al publicar, copiar
   también `img/` al sitio web.
 
+### 2026-11-03 — R3: Isidora publica el nuevo diseño del NOC en PRD
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora publicó en PRD el diseño de la PR #152 (`index.html`, `login.html` e `img/`), con
+  respaldo previo en `/opt/netenforcer/backups/diseno-prd-20261103T035424Z`, sin reiniciar servicios, y
+  lo validó en el navegador. Avisó a Cristian (Mensaje 43) y a Giovanni (Mensaje 55) y dejó
+  `netenforcer-lab` apagada.
+- **Por qué:** dejar en PRD la imagen final del NOC antes del congelamiento del 08/11.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
