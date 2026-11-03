@@ -2289,7 +2289,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~21:45 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `AUTH_SERVICE_TOKEN_FILE` faltaba en PRD; ya está |
 
 ### Hola Isidora

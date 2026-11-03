@@ -2542,3 +2542,44 @@ Saludos,
 ---
 
 *Fin del mensaje 42.*
+
+---
+
+## Mensaje 43 — Nuevo diseño del NOC publicado en PRD (PR #152)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 ~01:05 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Nuevo diseño del NOC publicado en PRD (PR #152) |
+
+### Hola Cristian
+
+### Qué cambió en PRD
+
+Publiqué en PRD (`netenforcer-lab`) el nuevo diseño del login y del NOC (PR #152). Es **solo diseño**:
+no cambia la API, los permisos, el `.env` ni nginx, y no reinicié ningún servicio.
+
+- Archivos en `/var/www/netenforcer-dashboard`: `index.html`, `login.html` y la carpeta nueva `img/`
+  (logo y fondo). Los hashes coinciden con `main` (`280bb5e`).
+- Comprobé desde la EC2: página y login `200`, imágenes `200`, `/api/auth/me` `401` sin sesión. Lo
+  validé también en el navegador.
+- Respaldo previo: `/opt/netenforcer/backups/diseno-prd-20261103T035424Z`. Para volver atrás basta
+  copiar esos dos archivos al sitio y borrar `img/`, sin reiniciar nada.
+- `index.html` y `login.html` quedaron con permisos `644` (`login.html` estaba en `666`).
+- Dejé `netenforcer-lab` **apagada** al terminar (~01:00 del 03/11).
+
+### Importante si vuelves a publicar el dashboard
+
+Las imágenes van en `img/` y no en `assets/`, porque nginx responde 404 a `/assets/`.
+`publicar-dashboard-ec2.sh` borra todo el sitio antes de extraer el paquete, así que si lo usas,
+incluye la carpeta `img/` de `11_Diseño_Dashboard/`; si no, el login y el NOC quedan sin logo ni
+fondo (siguen funcionando).
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 43.*
