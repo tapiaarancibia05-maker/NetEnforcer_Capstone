@@ -2446,7 +2446,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~20:45 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | AWS-09 Cursor, GH-01/02/03, LF en PRD y versión desplegada |
 
 ### Hola Cristian
@@ -2483,7 +2483,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~21:45 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `AUTH_SERVICE_TOKEN_FILE` en PRD: agrégalo al despliegue |
 
 ### Hola Cristian
@@ -2516,7 +2516,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~23:30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Agregar `pip install -e .` al despliegue (C1) |
 
 ### Hola Cristian
@@ -2551,7 +2551,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~01:05 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nuevo diseño del NOC publicado en PRD (PR #152) |
 
 ### Hola Cristian

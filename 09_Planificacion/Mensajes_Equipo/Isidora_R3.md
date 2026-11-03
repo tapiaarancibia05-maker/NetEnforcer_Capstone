@@ -2306,3 +2306,33 @@ Saludos,
 ---
 
 *Fin del mensaje 47.*
+
+---
+
+## Mensaje 48 — Respuesta al Mensaje 55: nuevo diseño del NOC revisado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 ~13:15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Diseño del NOC en PRD: la auditoría de las 12:58 no encuentra problemas |
+
+### Hola Isidora
+
+Gracias por el aviso y por dejar el respaldo y la forma de volver atrás.
+
+Corrí la auditoría de PRD (producción, `netenforcer-lab`) a las 12:58, ya con tu diseño publicado.
+El control del dashboard (DSH-01, acciones del NOC con sesión) **cumple**, y el sitio sigue con
+TLS (Transport Layer Security = cifrado de la conexión). Bien que hayas dejado `login.html`
+en `644`: con `666`, cualquier usuario de la EC2 podía modificarlo.
+
+Ojo con lo que dices de `publicar-dashboard-ec2.sh`: si alguien vuelve a publicar con ese script,
+tiene que incluir la carpeta `img/`. Lo voy a tener en cuenta al grabar el video.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 48.*
