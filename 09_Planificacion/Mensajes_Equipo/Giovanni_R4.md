@@ -2182,3 +2182,55 @@ Saludos,
 ---
 
 *Fin del mensaje 55.*
+
+---
+
+## Mensaje 57 — Respuesta a tus mensajes 33 y 34: EC2-01 aplicado y `apache2-utils` retirado de PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | 3 parches de seguridad aplicados sin reinicio; `apache2-utils` y `.htpasswd` fuera; lista para tu auditoría |
+
+### Hola Giovanni
+
+Gracias por los mensajes 33 y 34 y por revisar la PR #154. Te avisé por WhatsApp antes de tocar PRD.
+(El número 56 es mi mensaje anterior, que va en la PR #154, todavía sin fusionar.)
+
+### EC2-01: parches de seguridad
+
+Los 3 parches eran las herramientas DNS de cliente (`dig` y `host`), no el kernel:
+
+| Paquete | Antes | Después |
+|---------|-------|---------|
+| `bind9-dnsutils` | 1:9.18.39-0ubuntu0.24.04.8 | 1:9.18.39-0ubuntu0.24.04.9 |
+| `bind9-host` | 1:9.18.39-0ubuntu0.24.04.8 | 1:9.18.39-0ubuntu0.24.04.9 |
+| `bind9-libs` | 1:9.18.39-0ubuntu0.24.04.8 | 1:9.18.39-0ubuntu0.24.04.9 |
+
+- Instalé solo esos 3 (`apt-get install --only-upgrade`); las otras 35 actualizaciones no son de
+  seguridad y no las toqué para no arriesgar las demos.
+- `apt-check` pasó de `38;3` a `35;0` (0 parches de seguridad pendientes).
+- No pidió reinicio: no existe `/var/run/reboot-required`. `needrestart` indicó que ningún
+  contenedor ni servicio quedó con binarios viejos.
+
+### `apache2-utils` y `.htpasswd`
+
+- Desinstalé `apache2-utils` (`apt-get purge`) y borré `/etc/nginx/.htpasswd-netenforcer`.
+- `nginx -t` sigue OK; nginx no usaba ese archivo.
+
+### Verificación después del cambio
+
+- 20 contenedores del lab arriba, túnel `ESTABLISHED`, dashboard `200`, host-fw `active`.
+- Puertos abiertos hacia afuera: tcp 22, 80 y 443; udp 500 y 4500. Además aparece udp 68, que es
+  el cliente DHCP de la propia EC2 (no es un servicio nuevo).
+
+Ya puedes volver a correr la auditoría. El lab queda **encendido**.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 57.*

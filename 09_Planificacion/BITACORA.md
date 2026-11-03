@@ -4230,6 +4230,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** si la auditoría lo exige, documentar como riesgo aceptado con Gio (R4); no
   bloquea freeze/video. Sin commit aún.
 
+### 2026-11-03 — R1: EC2-01 aplicado en PRD y `apache2-utils` retirado
+- **Fase:** 7 — Testing y cierre
+- **Qué:** con aviso previo a Giovanni (R4), en PRD (`netenforcer-lab`, por SSM) se instalaron solo los
+  3 parches de seguridad pendientes (`bind9-dnsutils`, `bind9-host`, `bind9-libs` a
+  `1:9.18.39-0ubuntu0.24.04.9`); `apt-check` pasó de `38;3` a `35;0`, sin reinicio. Se desinstaló
+  `apache2-utils` y se borró `/etc/nginx/.htpasswd-netenforcer` (OK de R4 en su Mensaje 33).
+  Verificado después: 20 contenedores, túnel `ESTABLISHED`, dashboard 200, host-fw activo y
+  `nginx -t` OK. Mensajes 33 y 34 marcados como leídos; Mensaje 57 a Giovanni.
+- **Por qué:** cerrar EC2-01 (Alta) de la auditoría PRD de las 14:27 y retirar un paquete sin uso.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`, `BITACORA.md`.
+- **Notas:** las 35 actualizaciones que no son de seguridad no se aplicaron para no arriesgar las
+  demos antes del congelamiento (08/11).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

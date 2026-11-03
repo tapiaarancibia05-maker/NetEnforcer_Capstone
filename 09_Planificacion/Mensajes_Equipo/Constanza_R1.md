@@ -1624,7 +1624,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~13:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 16 hallazgos corregidos; EC2-10 de 7 nodos aceptado hasta el redespliegue; OK para `apache2-utils` |
 
 ### Hola Constanza
@@ -1663,7 +1663,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~14:45 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-01 (Alta): 3 parches de seguridad pendientes en PRD; aplicarlos con aviso |
 
 ### Hola Constanza
