@@ -103,6 +103,10 @@ class Tarea:
         if self._cancelar.is_set():
             raise Cancelada("detenida desde la página")
 
+    def cancelada(self) -> bool:
+        """True si la persona pulsó «Detener» (para cortar esperas largas, como las de SSM)."""
+        return self._cancelar.is_set()
+
     # --- lo que usa el servidor ---
 
     def continuar(self) -> None:
@@ -170,6 +174,11 @@ class _SalidaTarea(io.TextIOBase):
 
 
 TAREAS: dict[str, Tarea] = {}
+
+
+def activas() -> list[Tarea]:
+    """Tareas en fila o corriendo: la página se vuelve a enganchar a ellas al recargar."""
+    return [t for t in TAREAS.values() if t.estado in ("pendiente", "corriendo")]
 
 
 def en_curso(nombre: str) -> Tarea | None:

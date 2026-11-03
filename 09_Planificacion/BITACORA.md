@@ -4098,6 +4098,26 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** D3 no tenía fecha y el checklist la exige antes de grabar el video.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
 
+### 2026-11-02 ~21:45 — R4: consola segura para drift en PRD y escenas del video; token de servicio en PRD
+- **Fase:** 7 — paso QA→PRD (fase D, video)
+- **Qué:** consola R4 tras el incidente de las 12:17: «Detener» cancela el comando SSM (Systems
+  Manager) en la EC2, también al agotar el tiempo (5 min con pipeline forzado, 12 min con cron);
+  se detiene al primer error (casilla); solo inyecta si el equipo está en `sync` en el NOC (evita
+  respaldar un estado con drift); la carpeta de respaldo se decide antes del comando y la
+  reversión nunca se cancela; al recargar la página se reengancha a las tareas activas; al abrir
+  Drift avisa de restos (pendientes, comandos vivos, drift en el NOC). Botón «Escenas del video»
+  (r1 BGP, fwa firewall, Meraki puerto pirata) con Rollback desde el NOC y tiempos por escena.
+  La pre-auditoría A1 lee `riesgos_aceptados.yaml`. En PRD faltaba `AUTH_SERVICE_TOKEN_FILE`
+  (la API respondía 401 a las lecturas locales): configurado con OK de Giovanni y verificado.
+  Ensayo QA-BGP-01 en PRD: detección 8 s con la línea exacta, restauración 10 s, escena 27 s.
+  Mensajes 41 a Cristian y 47 a Isidora; Mensaje 53 de Isidora leído (la prueba D3 en el centro de datos queda para el lunes 09/11 a las 18:00).
+- **Por qué:** que la consola no vuelva a dejar drift ni comandos sueltos en PRD y grabar el
+  video de forma fluida.
+- **Archivos:** `07_Pruebas/Consola_R4/{consola_r4,web,tests}/**`,
+  `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`, bitácora.
+- **Notas:** 216 pruebas de la consola en verde. Reversión del token en
+  `/root/r4-token-servicio-*/revertir.sh` del lab. PRD quedó con 0 drift.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

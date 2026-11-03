@@ -48,8 +48,24 @@ TIPOS = ("frr", "iptables", "l2", "meraki")
 TIPOS_NOC = ("frr", "iptables", "l2")
 MUTACIONES_NOC = ("puerto_habilitar", "l3_permitir_todo", "l7_quitar_primera", "vlan_renombrar")
 LIMITE_NOC_S = 900
+# Tiempo máximo de cada espera de un escenario (detección o vuelta a sync). Al agotarse, el
+# comando SSM se cancela y se revierte (incidente del 02/11: una espera sin límite dejó el
+# catálogo pegado mientras el servidor seguía inyectando).
+LIMITE_FORZADO_S = 300
+LIMITE_CRON_S = 720
 
-Ssm = Callable[[str, int], tuple[str, str, str]]  # (script, intentos) → (estado, salida, errores)
+# (script, intentos, cancelable=True) → (estado, salida, errores). Las reversiones se piden con
+# cancelable=False: «Detener» corta la inyección o la espera, nunca la vuelta atrás.
+Ssm = Callable[..., tuple[str, str, str]]
+
+
+def limite(forzar: bool) -> int:
+    return LIMITE_FORZADO_S if forzar else LIMITE_CRON_S
+
+
+def intentos_para(limite_s: int) -> int:
+    """Vueltas de consulta a SSM (≥ 3 s cada una) para cubrir la espera remota con holgura."""
+    return limite_s // 3 + 30
 
 
 @dataclass
@@ -143,25 +159,11 @@ def _cuerpo_reversion(e: dict[str, Any]) -> str:
     return f"docker exec $C sh -c {shlex.quote(e['revertir'])}\n"
 
 
-def _espera(
-    dispositivo: str, esperado: str, forzar: bool, limite: int, carpeta: str, estricto: bool = False
-) -> str:
-    """Corre el pipeline (o espera al cron) y consulta la API del NOC hasta ver el estado.
-
-    Con ``estricto``, también `sync` se espera hasta verlo (rollback desde el NOC); si no, basta
-    la primera corrida del pipeline tras T0 (la reversión de la consola ya es inmediata).
-    Imprime ESTADO=, SEGUNDOS= (desde T0) y una línea DIFF: por cada línea agregada o quitada.
-    """
-    basta_una = "False" if estricto else f'"{esperado}" == "sync"'
-    pipeline = (
-        "flock -w 900 /run/netenforcer-pipeline.lock /opt/netenforcer/netenforcer-pipeline-ec2.sh "
-        f"> {carpeta}/pipeline-$$.log 2>&1 || true\n"
-        if forzar
-        else ""
-    )
-    sondeo = f"""
+def _api_py(dispositivo: str) -> str:
+    """Encabezado Python para leer la API del NOC desde la EC2 (token de servicio y resolver())."""
+    return f"""
 import json, os, re, time, urllib.request
-T0 = float(os.environ["T0"]); API = "{API_NOC}"
+API = "{API_NOC}"
 def token_servicio():
     # Con el login activo, la API exige sesión: los procesos locales usan el token de servicio
     # de solo lectura (archivo de root indicado en AUTH_SERVICE_TOKEN_FILE). Sin login, vacío.
@@ -181,6 +183,54 @@ def resolver():
     ids = [d["id"] for d in leer(API)]
     return "{dispositivo}" if "{dispositivo}" in ids else next(
         (i for i in ids if i.startswith("{dispositivo}")), "{dispositivo}")
+"""
+
+
+def script_previo(dispositivo: str) -> str:
+    """Precondición: imprime PREVIO=<estado del equipo en el NOC> (sync, drift…), sin tocar nada.
+
+    Si el equipo ya tiene drift, el respaldo guardaría ese drift y la reversión lo volvería a
+    inyectar (incidente del 02/11 con BGP-02): por eso solo se inyecta sobre un equipo en sync.
+    """
+    sondeo = (
+        _api_py(dispositivo)
+        + """
+try:
+    print("PREVIO=" + leer(API + "/" + resolver())["status"])
+except Exception:
+    print("PREVIO=error-api")
+"""
+    )
+    return f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def carpeta_nueva(e: dict[str, Any], ahora: datetime | None = None) -> str:
+    """Carpeta del escenario en la EC2, decidida antes de lanzar el comando: así la consola sabe
+    dónde está revertir.sh aunque cancele la inyección a medias y no reciba la salida."""
+    return f"/root/drift/{e['id']}-{(ahora or datetime.now()):%Y%m%d-%H%M%S}"
+
+
+def _espera(
+    dispositivo: str, esperado: str, forzar: bool, limite: int, carpeta: str, estricto: bool = False
+) -> str:
+    """Corre el pipeline (o espera al cron) y consulta la API del NOC hasta ver el estado.
+
+    Con ``estricto``, también `sync` se espera hasta verlo (rollback desde el NOC); si no, basta
+    la primera corrida del pipeline tras T0 (la reversión de la consola ya es inmediata).
+    Imprime ESTADO=, SEGUNDOS= (desde T0) y una línea DIFF: por cada línea agregada o quitada.
+    """
+    basta_una = "False" if estricto else f'"{esperado}" == "sync"'
+    pipeline = (
+        f"flock -w {limite} /run/netenforcer-pipeline.lock "
+        "/opt/netenforcer/netenforcer-pipeline-ec2.sh "
+        f"> {carpeta}/pipeline-$$.log 2>&1 || true\n"
+        if forzar
+        else ""
+    )
+    sondeo = (
+        _api_py(dispositivo)
+        + f"""
+T0 = float(os.environ["T0"])
 d = {{"status": "sin-respuesta", "diff": []}}
 while True:
     corrio = os.path.exists("{ULTIMA_CORRIDA}") and os.path.getmtime("{ULTIMA_CORRIDA}") > T0
@@ -200,15 +250,27 @@ for l in d.get("diff", []):
     if l.get("type") in ("added", "removed"):
         print("DIFF:" + ("+ " if l["type"] == "added" else "- ") + l["text"])
 """
+    )
     return pipeline + f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
 
 
-def script_inyectar(e: dict[str, Any], forzar: bool = True, limite: int = 720) -> str:
-    """Respaldo, revertir.sh, inyección y espera del drift en el NOC (escenarios del lab)."""
+def script_inyectar(
+    e: dict[str, Any],
+    forzar: bool = True,
+    limite: int = LIMITE_CRON_S,
+    carpeta: str | None = None,
+) -> str:
+    """Precondición (equipo en sync), respaldo, revertir.sh, inyección y espera del drift."""
+    carpeta = carpeta or carpeta_nueva(e)
     return (
         "set -eu\n"
-        f"X={X}; C=$X-{e['equipo']}; TS=$(date +%Y%m%d-%H%M%S)\n"
-        f"D=/root/drift/{e['id']}-$TS; mkdir -p $D; chmod 700 $D\n"
+        + script_previo(e["equipo"]).replace("<<'EOP'\n", "<<'EOP' > /tmp/r4-previo.$$\n", 1)
+        + "PREVIO=$(sed -n 's/^PREVIO=//p' /tmp/r4-previo.$$); rm -f /tmp/r4-previo.$$\n"
+        + 'echo "PREVIO=$PREVIO"\n'
+        + '[ "$PREVIO" = sync ] || { echo "ERROR=el equipo no está en sync: no se inyecta"; '
+        + "exit 3; }\n"
+        f"X={X}; C=$X-{e['equipo']}\n"
+        f"D={shlex.quote(carpeta)}; mkdir -p $D; chmod 700 $D\n"
         'echo "CARPETA=$D"\n' + _respaldo(e) + "cat > $D/revertir.sh <<EOR\n"
         "#!/bin/bash\n"
         f"# Revierte {e['id']} ({e['titulo']})\n"
@@ -221,14 +283,17 @@ def script_inyectar(e: dict[str, Any], forzar: bool = True, limite: int = 720) -
     )
 
 
-def script_revertir(carpeta: str, dispositivo: str, forzar: bool = True, limite: int = 720) -> str:
-    """Ejecuta revertir.sh y espera que el NOC vuelva a sync."""
+def script_revertir(
+    carpeta: str, dispositivo: str, forzar: bool = True, limite: int = LIMITE_CRON_S
+) -> str:
+    """Ejecuta revertir.sh (si la inyección alcanzó a dejarlo) y espera que el NOC vuelva a sync."""
     return (
         "set -eu\n"
         f"D={shlex.quote(carpeta)}\n"
         "export T0=$(date +%s)\n"
-        "bash $D/revertir.sh\n"
-        'echo "REVERTIDO=1"\n' + _espera(dispositivo, "sync", forzar, limite, "$D")
+        'if [ -f $D/revertir.sh ]; then bash $D/revertir.sh; echo "REVERTIDO=1"; '
+        'else echo "REVERTIDO=0"; mkdir -p $D; fi\n'
+        + _espera(dispositivo, "sync", forzar, limite, "$D")
     )
 
 
@@ -455,13 +520,24 @@ def correr_lab(
     abierto en ``pendientes`` con su ``revertir.sh`` (no se revierte solo).
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
-    intentos = 60 if forzar else 300
+    tope = limite(forzar)
+    intentos = intentos_para(tope)
+    # La carpeta se decide aquí: si la inyección se corta sin salida, igual se sabe qué revertir.
+    r.carpeta = carpeta_nueva(e)
     dejar_al_noc = False
+    no_inyectado = False
     try:
-        estado, salida, errores = ssm(script_inyectar(e, forzar), intentos)
-        anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
-        pausa(r)
-        dejar_al_noc = noc and r.obtenido == "drift"
+        estado, salida, errores = ssm(script_inyectar(e, forzar, tope, r.carpeta), intentos)
+        previo = leer_salida(salida)[0].get("PREVIO")
+        if previo and previo != "sync":
+            no_inyectado = True
+            r.error = (
+                f"no se inyectó: el equipo estaba en «{previo}» en el NOC (debe estar en sync)"
+            )
+        else:
+            anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
+            pausa(r)
+            dejar_al_noc = noc and r.obtenido == "drift"
     except Exception as exc:  # noqa: BLE001 — se revierte igual
         r.error = str(exc)
     finally:
@@ -470,10 +546,10 @@ def correr_lab(
                 r.pendiente = guardar_pendiente(
                     r, e, entorno, {"carpeta": r.carpeta}, pendientes
                 ).name
-        elif r.carpeta:
+        elif not no_inyectado:
             try:
                 estado, salida, errores = ssm(
-                    script_revertir(r.carpeta, e["equipo"], forzar), intentos
+                    script_revertir(r.carpeta, e["equipo"], forzar, tope), intentos, False
                 )
                 anotar_restauracion(r, salida, errores if estado != "Success" else "")
             except Exception as exc:  # noqa: BLE001
@@ -501,9 +577,17 @@ def correr_meraki(
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
     # Un AP tarda minutos en caer y en volver a la nube: su escenario declara un límite mayor.
-    limite = int(e.get("limite", 720))
-    intentos = max(60 if forzar else 300, limite // 3 + 30)
+    tope = int(e.get("limite", limite(forzar)))
+    intentos = intentos_para(tope)
     vuelta = e.get("vuelve", "sync")
+    if e["esperado"] != "offline":
+        _, salida, _ = ssm(script_previo(e["equipo"]), 30)
+        previo = leer_salida(salida)[0].get("PREVIO", "sin respuesta")
+        if previo != "sync":
+            r.error = (
+                f"no se inyectó: el equipo estaba en «{previo}» en el NOC (debe estar en sync)"
+            )
+            return r
     ruta, nuevo, antes = MUTACIONES[e["mutacion"]](cliente, red)
     r.carpeta = f"API {ruta}"
     reversion = {"metodo": "PUT", "ruta": ruta, "cuerpo": antes}
@@ -513,7 +597,7 @@ def correr_meraki(
         t0 = reloj()
         cliente.put(ruta, nuevo)
         estado, salida, errores = ssm(
-            script_esperar(e["equipo"], e["esperado"], t0, forzar, limite), intentos
+            script_esperar(e["equipo"], e["esperado"], t0, forzar, tope), intentos
         )
         anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
         pausa(r)
@@ -530,9 +614,10 @@ def correr_meraki(
                 cliente.put(ruta, antes)
                 estado, salida, errores = ssm(
                     script_esperar(
-                        e["equipo"], vuelta, t0, forzar, limite, estricto=vuelta != "sync"
+                        e["equipo"], vuelta, t0, forzar, tope, estricto=vuelta != "sync"
                     ),
                     intentos,
+                    False,
                 )
                 anotar_restauracion(r, salida, errores if estado != "Success" else "", vuelta)
             except Exception as exc:  # noqa: BLE001
