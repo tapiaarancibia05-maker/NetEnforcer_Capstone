@@ -4209,6 +4209,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
   `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
 
+### 2026-11-03 — R4: catálogo completo de drift en PRD y Mensaje 34 a R1 (EC2-01)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** desde la consola R4, catálogo completo de drift en PRD (producción), 22 escenarios con
+  pipeline forzado (13:53–14:22): 19/19 detectados, 0/3 falsos positivos, 22/22 restaurados;
+  detección de ≈ 14,5 s en promedio (QA-MRK-05 tarda 644 s por la nube de Meraki). La reversión del
+  firewall L3 de Meraki quedó verificada en el equipo real. Prueba de roles del NOC (centro de
+  operaciones de red) en PRD: 0 fallas. La auditoría de PRD de las 14:27 muestra un hallazgo nuevo,
+  EC2-01 (Alta, 3 parches de seguridad pendientes); Mensaje 34 a Constanza para aplicarlos con aviso.
+- **Por qué:** cerrar las pruebas de PRD antes del congelamiento del 08/11 y corregir EC2-01.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

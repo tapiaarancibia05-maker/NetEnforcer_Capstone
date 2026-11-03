@@ -1654,3 +1654,46 @@ Saludos,
 ---
 
 *Fin del mensaje 33.*
+
+---
+
+## Mensaje 34 — Auditoría PRD 14:27: EC2-01, parches de seguridad pendientes
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 ~14:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-01 (Alta): 3 parches de seguridad pendientes en PRD; aplicarlos con aviso |
+
+### Hola Constanza
+
+Volví a correr la auditoría de PRD (producción, `netenforcer-lab`) a las 14:27, después del
+catálogo completo de drift. Apareció un hallazgo nuevo a tu cargo; a las 12:58 cumplía, así que
+parece que la lista de actualizaciones de `apt` (el gestor de paquetes de Ubuntu) se refrescó
+después, no que algo se haya roto.
+
+| ID | Severidad | Qué hacer | Cómo verificarlo |
+|----|-----------|-----------|------------------|
+| EC2-01 | Alta | Aplicar los **3 parches de seguridad** pendientes en PRD (hay 38 actualizaciones en total; basta con las de seguridad) | Auditoría: EC2-01 en "cumple" |
+
+**Cómo hacerlo sin afectar las demos:**
+
+1. Avísame por WhatsApp antes de encender o tocar PRD.
+2. Aplica solo las de seguridad (por ejemplo, con `unattended-upgrade` o `apt` limitado al
+   origen de seguridad) y revisa si alguna pide reiniciar (archivo `/var/run/reboot-required`).
+3. Si pide reiniciar (un parche del kernel = núcleo del sistema operativo), hazlo con el lab sin
+   uso y revisa que el arranque deje los 20 contenedores arriba, el túnel `ESTABLISHED`, el
+   dashboard 200 y el pipeline sin drift.
+4. Avísame al terminar y vuelvo a correr la auditoría.
+
+**Para tu contexto:** el catálogo completo de drift en PRD salió 19/19 detectados, 0/3 falsos
+positivos y 22/22 restaurados, y la prueba de roles del NOC, 0 fallas. Lo que corregiste hoy
+(Mensaje 56) se mantiene en la auditoría de las 14:27.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 34.*
