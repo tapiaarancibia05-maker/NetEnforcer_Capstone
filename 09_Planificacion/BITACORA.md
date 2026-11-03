@@ -4134,6 +4134,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** 226 pruebas de la consola en verde (10 nuevas con un Meraki simulado). Contra el Meraki
   real solo se leyó (GET): roles, enlaces y estado de los dos MX. No se ejecutó ningún cambio de MX.
 
+### 2026-11-02 — R1: tramo fw1 ↔ RADIUS sin IP en PRD (Mensaje 49 a R4)
+- **Fase:** 7 — operación PRD (lab-boot, R1)
+- **Qué:** en PRD, fw1 `eth3` y radius `eth1` quedan sin IP tras cada arranque: `harden-radius-ec2.sh`
+  reinicia el radius después de que `deploy-lab-merged-ec2.sh` asigna las IP de `netns-addr.conf`, y
+  al recrear el enlace no vuelve a ponerlas. fw1 coincide con la SoT; el RADIUS solo responde por
+  gestión (fuera de fw1). Syslog y db-sot correctos.
+- **Por qué:** el diseño pone el RADIUS detrás de fw1; hoy ese camino no existe.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md` (Mensaje 49), bitácora.
+- **Notas:** pendiente: asignar las 2 IP en PRD y corregir `harden-radius-ec2.sh` (revisión de R2).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
