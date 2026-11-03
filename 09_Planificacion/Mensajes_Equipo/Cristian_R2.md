@@ -2437,3 +2437,40 @@ Saludos,
 ---
 
 *Fin del mensaje 39.*
+
+---
+
+## Mensaje 40 — Auditoría PRD 20:26: tus pendientes finos antes del 08/11
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~20:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | AWS-09 Cursor, GH-01/02/03, LF en PRD y versión desplegada |
+
+### Hola Cristian
+
+Gracias por RADIUS (quedó arriba y estable), AWS-10 y la respuesta del túnel para D3
+(Mensaje 52): con eso D3 queda desbloqueado de tu lado. La auditoría de PRD de las 20:26 sigue
+sin críticas ni altas. Te dejo lo fino que queda en tu rol:
+
+| # | Qué | Cómo verificarlo | Plazo |
+|---|-----|------------------|-------|
+| 1 | **AWS-09:** el usuario `Cursor` tenía la consola sin MFA (Multi-Factor Authentication) aceptada "hasta el paso a PRD", que ya ocurrió. Activarle MFA o quitarle el acceso a la consola (la CLI = Command Line Interface sigue funcionando) | Auditoría AWS-09 ✅ | 08/11 |
+| 2 | **GH-01, GH-02 y GH-03:** con GitHub Pro (~04/11), proteger `main` (PR obligatoria, sin force push, CI en verde) y revisar como administrador el escaneo de secretos y las alertas de dependencias (la auditoría no los puede ver sin permisos de administrador) | Auditoría GH-01/02/03 ✅ | 05/11 |
+| 3 | **Versión de PRD y fin de línea:** PRD no tiene Git y `DEPLOYED_COMMIT.txt` dice `d3292d4` (01/11), aunque tiene los arreglos de #135 y #139–#141 copiados a mano. Además, 173 archivos de la copia del código en PRD tienen CRLF (fin de línea de Windows), incluida la SoT del lab (`propuesta_ha/frr`, `fw/*.rules`) y los `.service`. Hoy no rompe nada porque tu despliegue limpia el `\r`, pero conviene desplegar `main` en PRD desde una copia con LF y dejar al día `DEPLOYED_COMMIT` y su etiqueta, para saber qué versión se graba en el video | `DEPLOYED_COMMIT` = último `main`; sin CRLF en `/opt/netenforcer/app` | Antes del congelamiento (08/11) |
+
+**Para que no se repita:** en mi PR agrego a `.gitattributes` que `05_Laboratorio/**` y
+`03_Codigo_Fuente/config/**` se descarguen siempre con LF, también en Windows. Al hacer
+`git pull`, tu copia de esas carpetas puede verse sin cambios pero seguir con CRLF en disco
+hasta que la vuelvas a descargar; si despliegas desde tu PC, antes corre
+`git rm --cached -r 05_Laboratorio 03_Codigo_Fuente/config` y `git reset --hard` (o clona de
+nuevo) para que queden con LF.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 40.*

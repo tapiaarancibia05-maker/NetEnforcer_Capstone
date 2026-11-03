@@ -2248,3 +2248,35 @@ Cristian (R2)
 ---
 
 *Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — Puerto 80 resuelto; prioridades para el video
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~20:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ya no necesito respuesta del puerto 80; D3, Rollback y segundo MFA |
+
+### Hola Isidora
+
+**Puerto 80 (punto 4 de mi Mensaje 43): ya no hace falta que respondas.** Verifiqué que en PRD
+solo redirige a HTTPS, así que queda abierto como riesgo aceptado (también sirve si sacas un
+certificado real).
+
+Para el video (grabación 09–12/11), lo tuyo en orden de prioridad:
+
+| # | Qué | Plazo |
+|---|-----|-------|
+| 1 | **D3:** fecha y hora (Chile) entre el 03 y el 05/11 para probar contigo disponible el cambio al MX de respaldo por API (Mensaje 43, punto 1) | Lo antes posible |
+| 2 | **Rollback desde el NOC:** enviar la huella del drift (`expectedDriftFingerprint`) al confirmar, como pide Cristian en su Mensaje 45; sin eso el Rollback del video puede fallar si corre el cron en ese momento | 07/11 |
+| 3 | **«Actualizar SoT» con segundo MFA (DSH-01):** la API ya exige sesión; falta el segundo MFA del administrador (Mensaje 43, punto 2) | 08/11 |
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 46.*

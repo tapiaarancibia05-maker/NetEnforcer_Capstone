@@ -180,3 +180,32 @@ riesgos:
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
     fecha: 2026-11-02
     revisar_antes: 2026-12-03
+
+  - id: [FRR-05-r1, FRR-05-r2, FRR-05-r3, FRR-05-r4, FRR-05-fwa, FRR-05-fwb]
+    evidencia_igual: "Imagen oficial quay.io/frrouting/frr:10.0.0."
+    justificacion: >-
+      Revisión de CVE de FRR 10.0.0 hecha por Constanza (R1) en la bitácora (02-11-2026): los que
+      aplican son de denegación de servicio y exigen ser vecino BGP u OSPF; todos los vecinos son
+      contenedores del propio lab, sin sesiones de enrutamiento hacia Internet ni por el túnel.
+      No se actualiza antes del video ni del congelamiento (08-11) para no arriesgar las demos.
+      Solo cubre la versión 10.0.0: si cambia la imagen, FRR-05 se vuelve a evaluar.
+    compensacion: >-
+      Autenticación OSPF en todos los enlaces (R2 de la línea base), vecinos solo dentro del lab y
+      plan de subir a la última 10.x estable después del cierre, probando antes en un lab aparte.
+    aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
+    fecha: 2026-11-02
+    revisar_antes: 2026-12-03
+
+  - id: AWS-01
+    equipo: sg-075ba623ce876bced
+    evidencia_contiene: ["tcp 80-80 desde internet"]
+    justificacion: >-
+      El puerto 80 del lab (PRD) solo responde una redirección 301 a HTTPS (verificado el
+      02-11-2026): no publica el dashboard sin cifrar. Además sirve para validar un certificado
+      real (HTTP-01). Solo cubre tcp/80 en ese SG.
+    compensacion: >-
+      Dashboard solo por HTTPS con inicio de sesión y MFA (A2, DSH-01); acciones del NOC
+      rechazadas sin sesión.
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-02
+    revisar_antes: 2026-12-03
