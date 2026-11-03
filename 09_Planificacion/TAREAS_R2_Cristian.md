@@ -11,25 +11,23 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **PRD post-corte (02/11)** — GH-01 + IPsec/D3 con Conny/Gio + bugs UI con Isi |
-| **Estado** | `en_curso` |
-| **Prioridad** | P1 = GH-01 (Pro); P1 = IPsec post warm-spare; P2 = Rollback/Meraki UI con Isi |
-| **Hecho cuando** | GH-01 activo o documentado bloqueado; respuesta IPsec a Gio; bugs Isi priorizados o aplazados a post-video |
-| **Cómo arrancar** | Ambiente **solo PRD** (`netenforcer-lab`); SoT = `main` |
-| **En paralelo** | D3/D5/D6 = Gio (+ Isi en DC); no tocar sandbox |
-| **No hacer aún** | Reabrir QA · capturas D4 (N/A) · force a `main` |
+| **Tarea** | **Cierre fino** — GH-01/02/03 + C1 durable (token + `pip -e`) |
+| **Estado** | `en_curso` (03/11) |
+| **Prioridad** | P1 GH-01 (~04/11) · P1 C1 script en repo · P2 UI Isi |
+| **Hecho cuando** | branch protection · C1 con `-e` + token en `main` · Msg 40–43 leídos |
+| **Cómo arrancar** | Solo PRD; lab puede estar `stopped` (Isi 03/11) |
+| **En paralelo** | D3 **09/11 18:00** · freeze **08/11** · no sandbox |
+| **No hacer aún** | Reabrir QA · D4 · force a `main` · video sin OK Gio · **AWS-09 MFA en `Cursor`** |
 
-### Plan de trabajo ahora (02/11 tarde)
+### Plan de trabajo ahora (03/11)
 
 | # | Pri | Qué | Origen | Notas |
 |---|-----|-----|--------|-------|
-| 1 | — | ~~CRLF deploy + RADIUS Crypt + GH-08~~ | Gio **Msg 39** | **hecho** — PR **#135** |
-| 2 | — | ~~AWS-10 rotar key `cristian`~~ | Gio **Msg 35/39** | **hecho** 02/11 (Cristian) · Msg 50 a Gio |
-| 3 | P1 | GH-01 proteger `main` | auditoría / Msg 39 | Academic **aprobado** 01/11; beneficios Pack ~**04/11** (+72 h) → entonces branch protection |
-| 4 | — | ~~IPsec tras warm spare~~ | Gio **Msg 39** | **hecho** — Msg 52 Gio + Msg 30 Conny; SSM: timer OK + túnel ESTABLISHED |
-| 5 | P2 | Rollback huella drift (`expectedDriftFingerprint`) | Gio **Msg 35** + Isi | **Motor OK** (tests); UI Isi debe enviar huella del GET |
-| 6 | P2 | Meraki `pending_pipeline` tras Rollback OK | Gio **Msg 35** | Investigar |
-| 7 | P2 | 2.º MFA en Actualizar SoT | Isi **Msg 36** | Tras GH-01 preferible |
+| 1 | — | ~~**AWS-09** MFA / quitar consola `Cursor`~~ | Msg **40** | **cancelado 03/11** — `Cursor` = usuario de **programación** (CLI/SSM/Cursor IDE); debe conservar acceso directo sin MFA de consola. Fuera del paso a paso R2; riesgo aceptado / documentar con Gio si la auditoría lo pide |
+| 2 | — | ~~**GH-01** + **GH-03**~~ | Msg **40** | **hecho** 03/11 — main protegida; Dependabot alerts/updates + `#157` `dependabot.yml` (pip mensual). **GH-02** N/A (Pro privado) |
+| 3 | P1 | C1 durable: `c1-post-sync-ec2.sh` (`pip -e`, token, `img/`) | Msg **41/42/43** | **código local** — falta PR |
+| 4 | — | ~~Deploy LF + tag ceb0bba~~ | Msg 40 #3 | **hecho** 02/11 |
+| 5 | P2 | Huella Rollback NOC / Meraki pending / 2.º MFA SoT | Isi | Paralelo |
 
 ---
 
