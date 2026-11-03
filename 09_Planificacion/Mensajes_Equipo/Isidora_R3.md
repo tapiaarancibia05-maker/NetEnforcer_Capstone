@@ -1983,7 +1983,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~21:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Fingerprint drift / pending_pipeline; pragma test_auth; sync sin AUTH_* |
 
 ### Hola Isi
@@ -2016,7 +2016,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Lab con `AUTH_PROVIDER=local`; HTTPS sin auth_basic; admin bootstrap en EC2 |
 
 ### Hola Isi
@@ -2048,7 +2048,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:18 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | PRD listo para D3; coordina ventana DC con Gio |
 
 ### Hola Isi
@@ -2082,7 +2082,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:30 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cerré los falsos positivos del login de prueba |
 
 ### Hola Isi
@@ -2106,7 +2106,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~00:32 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Solo lab — checklist R3 / NOC |
 
 ### Hola Isi
@@ -2173,7 +2173,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~16:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | No hace falta PNG D4 / capturas_r2 para el Informe |
 
 ### Hola Isi
@@ -2201,7 +2201,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~18:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | NOC debe enviar la huella del drift en el POST de Rollback |
 
 ### Hola Isi
