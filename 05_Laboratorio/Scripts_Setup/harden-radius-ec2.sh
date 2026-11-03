@@ -140,6 +140,27 @@ if [ "${RESTART_RADIUS}" = "1" ]; then
         && echo "  enlace fw1:eth3 - radius:eth1 recreado"
     fi
   fi
+  # EC2-15: el enlace recreado nace sin IP; reponer fw1:eth3 y radius:eth1 desde netns-addr.conf
+  # (mismo formato que aplica deploy-lab-merged-ec2.sh: nodo interfaz cidr [gateway prefijos...]).
+  NETNS_CONF="${NETNS_CONF:-${LAB_ROOT}/propuesta_ha/netns-addr.conf}"
+  if [ -f "${NETNS_CONF}" ]; then
+    { grep -E '^(fw1[[:space:]]+eth3|radius[[:space:]]+eth1)[[:space:]]' "${NETNS_CONF}" || true; } \
+      | while read -r n ifc cidr gw prefixes; do
+        pid="$(docker inspect -f '{{.State.Pid}}' "${CLAB_PREFIX}-${n}" 2>/dev/null)" || continue
+        if nsenter -t "${pid}" -n ip addr replace "${cidr}" dev "${ifc}" \
+          && nsenter -t "${pid}" -n ip link set "${ifc}" up; then
+          for p in ${prefixes}; do
+            nsenter -t "${pid}" -n ip route replace "${p}" via "${gw}" \
+              || echo "  AVISO: ${n} sin ruta ${p} via ${gw}" >&2
+          done
+          echo "  ${n} ${ifc} ${cidr}"
+        else
+          echo "  AVISO: no se pudo asignar ${cidr} a ${n}:${ifc} (EC2-15)" >&2
+        fi
+      done
+  else
+    echo "  AVISO: no está ${NETNS_CONF}; fw1:eth3 y radius:eth1 quedan sin IP (EC2-15)" >&2
+  fi
 fi
 
 if docker exec "${RAD}" grep -E '^[[:space:]]*secret[[:space:]]*=[[:space:]]*testing123' /etc/raddb/clients.conf; then
