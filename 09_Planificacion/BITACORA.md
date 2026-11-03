@@ -4144,6 +4144,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md` (Mensaje 49), bitácora.
 - **Notas:** pendiente: asignar las 2 IP en PRD y corregir `harden-radius-ec2.sh` (revisión de R2).
 
+### 2026-11-02 ~23:50 — R4: pipeline de PRD restablecido, ensayo del video OK y control EC2-15
+- **Fase:** 7 — paso QA→PRD (fase D, video)
+- **Qué:** el refresh de las 21:47 (#146) recreó el venv sin `pip install -e .` y el pipeline de PRD
+  falló en cada corrida («venv no instalado»): NOC con 14 equipos sin datos y sin Meraki hasta las
+  23:14, cuando R4 instaló el paquete (`pip install --no-deps -e`, sin cambiar dependencias; pipeline
+  OK en 18 s). Ensayo general del video en PRD con Rollback desde el NOC: 3/3 detectados con la línea
+  exacta y 3/3 restaurados (detección 11, 9 y 12 s). Consola: la revisión de restos falla si la
+  última corrida del pipeline es antigua (más de 12 min, o 5 en modo demo) y un escenario que no se
+  inyectó ya no cuenta como «sin restaurar». Auditoría: control EC2-15 (recolector v5) que revisa
+  que cada interfaz de `netns-addr.conf` tenga su IP, sugerido por Constanza. PR #134 de Constanza
+  puesta al día y fusionada; su mensaje pasa a ser el 54 (el 49 ya existía). Mensajes 42 a Cristian
+  y 32 a Constanza; corrección de redacción en el 41.
+- **Por qué:** dejar PRD operativo para el video y que la consola y la auditoría detecten estos
+  problemas solas.
+- **Archivos:** `07_Pruebas/Consola_R4/**`, `07_Pruebas/Auditoria_Seguridad/{ne_auditoria,tests}/**`,
+  `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Constanza_R1,Giovanni_R4}.md`, bitácora.
+- **Notas:** reversión del venv en `/root/r4-venv-netenforcer-*/revertir.sh` del lab. 229 pruebas de
+  la consola y 91 de la auditoría en verde.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

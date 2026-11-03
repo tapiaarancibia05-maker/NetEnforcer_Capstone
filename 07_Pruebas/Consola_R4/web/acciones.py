@@ -20,7 +20,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -1785,8 +1785,11 @@ def _correr_escenarios(
         "metricas": drift.metricas(resultados),
         "escenarios": [{**asdict(r), "veredicto": r.veredicto} for r in resultados],
         "carpeta": carpeta.name,
-        "sin_restaurar": [r.id for r in resultados if not r.restaurado and not r.pendiente],
+        "sin_restaurar": [
+            r.id for r in resultados if r.inyectado and not r.restaurado and not r.pendiente
+        ],
         "pendientes": [r.id for r in resultados if r.pendiente],
+        "no_inyectados": [r.id for r in resultados if not r.inyectado],
         "no_corridos": [e["id"] for e in elegidos[corridos:]],
     }
 
@@ -1912,8 +1915,42 @@ def _revisar_restos(t: Tarea, sesion: Sesion) -> dict[str, Any]:
         (", ".join(datos["drift"]) or "0 drift")
         + f" · {leido.get('equipos', '?')} equipos · {_detalle_ciclo(leido)}",
     )
-    datos["limpio"] = not (abiertos or vivos or datos["drift"])
+    # «0 drift» solo vale si la corrida es reciente: el 02/11 el pipeline estuvo caído 1 h 25 min
+    # y la revisión mostraba 0 drift con el resultado de la última corrida buena.
+    antiguedad = _segundos_desde(leido.get("termino"))
+    tope = PIPELINE_VIGENTE_DEMO_S if leido.get("demo") else PIPELINE_VIGENTE_S
+    viejo = antiguedad is None or antiguedad > tope
+    datos["pipeline_s"] = antiguedad
+    t.paso(
+        "pipeline",
+        "Última corrida del pipeline",
+        "falla" if viejo else "ok",
+        (
+            f"hace {int(antiguedad // 60)} min {int(antiguedad % 60)} s"
+            if antiguedad is not None
+            else "sin fecha de término"
+        )
+        + (f": más de {tope // 60} min, ¿el pipeline está caído?" if viejo else ""),
+        cancelable=False,
+    )
+    datos["limpio"] = not (abiertos or vivos or datos["drift"] or viejo)
     return datos
+
+
+# Una corrida es vigente si terminó hace menos de ~2 ciclos (cron de 5 min, o 1 min en modo demo).
+PIPELINE_VIGENTE_S = 12 * 60
+PIPELINE_VIGENTE_DEMO_S = 5 * 60
+
+
+def _segundos_desde(iso: str | None, ahora: datetime | None = None) -> float | None:
+    """Segundos desde una fecha ISO con zona horaria (la de last_run.json); None si no se lee."""
+    try:
+        fin = datetime.fromisoformat(str(iso))
+    except (TypeError, ValueError):
+        return None
+    if fin.tzinfo is None:
+        return None
+    return ((ahora or datetime.now(timezone.utc)) - fin).total_seconds()
 
 
 def tarea_drift_restos(t: Tarea, sesion: Sesion) -> dict[str, Any]:

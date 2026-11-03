@@ -176,7 +176,7 @@ def test_correr_lab_no_inyecta_si_el_equipo_no_esta_en_sync(catalogo) -> None:
     llamados: list[str] = []
     ssm = _ssm_falso(["PREVIO=drift\nERROR=el equipo no está en sync: no se inyecta\n"], llamados)
     r = drift.correr_lab(_por_id(catalogo, "QA-BGP-02"), ssm)
-    assert r.veredicto == "ERROR" and "sync" in r.error
+    assert r.veredicto == "NO INYECTADO" and "sync" in r.error and not r.inyectado
     assert len(llamados) == 1  # sin reversión: no se tocó nada
 
 

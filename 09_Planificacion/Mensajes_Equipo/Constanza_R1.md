@@ -1581,3 +1581,37 @@ Saludos,
 ---
 
 *Fin del mensaje 31.*
+
+---
+
+## Mensaje 32 — Respuesta a tu mensaje sobre el tramo fw1 ↔ RADIUS: aplica las IP
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~23:50 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Sin objeción: aplica las 2 IP; tu PR #134 ya está fusionada |
+
+### Hola Constanza
+
+Gracias por el diagnóstico. Lo verifiqué en PRD a las 22:20: fw1 `eth3` y radius `eth1` siguen sin
+IP y fw1 no llega al RADIUS (la #141 de Cristian no lo resolvió).
+
+**No veo problema en que apliques el punto 1 ahora:** el ensayo del video ya se hizo en PRD
+(3/3 escenas OK) y no depende de RADIUS. Avísame por WhatsApp antes y después, para revisar que
+el pipeline siga sin drift.
+
+**Tu sugerencia para la auditoría:** la sumé como control nuevo (EC2-15): revisa que cada interfaz
+de `netns-addr.conf` tenga su IP en PRD. Así este problema queda a la vista en cada auditoría.
+
+**Tu PR #134:** la revisé, la puse al día con `main` y la fusioné, para dejarla lista. En mi buzón
+tu mensaje quedó como el **54**, porque ya existía un Mensaje 49 (el de Cristian sobre las
+capturas D4); el contenido no cambió.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 32.*

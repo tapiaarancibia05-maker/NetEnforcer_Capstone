@@ -4,6 +4,7 @@ tareas que sobreviven a recargar la página y escenas del video (incidente del 0
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -165,12 +166,55 @@ def test_restos_no_da_por_limpio_si_no_puede_leer_la_ec2(sesion, monkeypatch):
         acciones._revisar_restos(tareas.Tarea("drift_restos", "Restos"), sesion)
 
 
+def _hace(minutos: float) -> str:
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutos)).isoformat()
+
+
 def test_restos_limpio(sesion, monkeypatch):
     monkeypatch.setattr(acciones.preauditoria, "ssm_en_curso", lambda ctx: [])
     monkeypatch.setattr(
-        acciones, "_ciclo_ssm", lambda t, s, c, tx, sc: {"drift": [], "equipos": "14", "demo": True}
+        acciones,
+        "_ciclo_ssm",
+        lambda t, s, c, tx, sc: {"drift": [], "equipos": "14", "demo": True, "termino": _hace(0.5)},
     )
     assert acciones._revisar_restos(tareas.Tarea("drift_restos", "Restos"), sesion)["limpio"]
+
+
+def test_restos_avisa_si_el_pipeline_no_corre(sesion, monkeypatch):
+    # 02/11: el pipeline estuvo caído 1 h 25 min y la revisión mostraba «0 drift» con datos viejos.
+    monkeypatch.setattr(acciones.preauditoria, "ssm_en_curso", lambda ctx: [])
+    monkeypatch.setattr(
+        acciones,
+        "_ciclo_ssm",
+        lambda t, s, c, tx, sc: {"drift": [], "equipos": "14", "demo": False, "termino": _hace(85)},
+    )
+    t = tareas.Tarea("drift_restos", "Restos")
+    r = acciones._revisar_restos(t, sesion)
+    paso = next(p for p in t.pasos if p["clave"] == "pipeline")
+    assert not r["limpio"] and paso["estado"] == "falla" and "caído" in paso["detalle"]
+
+
+def test_segundos_desde():
+    ahora = datetime(2026, 11, 3, 2, 0, tzinfo=timezone.utc)
+    assert acciones._segundos_desde("2026-11-03T01:58:00+00:00", ahora) == 120
+    assert acciones._segundos_desde("", ahora) is None
+    assert acciones._segundos_desde("2026-11-03T01:58:00", ahora) is None  # sin zona horaria
+
+
+def test_no_inyectado_no_cuenta_como_sin_restaurar(sesion, monkeypatch):
+    catalogo = {e["id"]: e for e in drift.cargar()}
+
+    def correr_lab(e, *a, **k):
+        r = _resultado(e, False)
+        r.inyectado = False
+        return r
+
+    monkeypatch.setattr(acciones.drift, "correr_lab", correr_lab)
+    t = tareas.Tarea("drift", "Drift")
+    r = acciones._correr_escenarios(
+        t, sesion, [catalogo["QA-BGP-01"]], True, False, False, True, None
+    )
+    assert r["sin_restaurar"] == [] and r["no_inyectados"] == ["QA-BGP-01"]
 
 
 def test_las_escenas_del_video_las_restaura_el_noc():

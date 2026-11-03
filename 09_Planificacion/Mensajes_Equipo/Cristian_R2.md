@@ -2493,7 +2493,7 @@ el 31/10, Mensaje 38 a mí). Sin él, la API responde 401 a las lecturas locales
 y de la pre-auditoría, y la detección de drift de la consola no funcionaba en PRD (probable
 causa del error de QA-BGP-01 en la prueba de la mañana).
 
-**Ya lo corregí con OK de Giovanni (21:40):** token en `/etc/netenforcer/servicio.token` (root,
+**Ya lo corregí a las 21:40:** token en `/etc/netenforcer/servicio.token` (root,
 600) y la línea en el `.env`; reinicio de `netenforcer-api`. Verificado: directo a la API 200,
 por nginx 401, sin token 401, NOC 200. Reversión en `/root/r4-token-servicio-*/revertir.sh`.
 
@@ -2507,3 +2507,38 @@ Saludos,
 ---
 
 *Fin del mensaje 41.*
+
+---
+
+## Mensaje 42 — El refresh de PRD dejó el pipeline caído (corregido)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~23:30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Agregar `pip install -e .` al despliegue (C1) |
+
+### Hola Cristian
+
+Como te avisé por WhatsApp: tras el refresh de las 21:47 (#146), el pipeline de PRD falló en cada
+corrida con «venv no instalado». El venv se recreó con `pip install -r requirements.txt`, pero sin
+registrar el propio paquete, así que faltaba el comando `netenforcer` que usa el pipeline. El NOC
+quedó con 14 equipos «sin datos» y sin Meraki de 21:47 a 23:14 (la API y el login sí funcionaban).
+
+**Lo corregí a las 23:14:**
+`venv/bin/pip install --no-deps -e /opt/netenforcer/app/03_Codigo_Fuente` (sin cambiar
+dependencias). Pipeline OK en 18 s, 14 equipos en sync y Meraki de vuelta. Reversión en
+`/root/r4-venv-netenforcer-*/revertir.sh`. Después hicimos el ensayo del video en PRD: 3/3
+detectados y restaurados desde el NOC.
+
+**Te pido:** agregar `pip install -e .` (después de `requirements.txt`) a tu procedimiento de
+despliegue C1 y verificar que exista `venv/bin/netenforcer` antes de dar el despliegue por bueno.
+La consola R4 ahora avisa si la última corrida del pipeline es antigua.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 42.*
