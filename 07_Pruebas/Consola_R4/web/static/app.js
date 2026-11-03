@@ -965,6 +965,7 @@ function pintarDriftResultado(r) {
     ${tarjeta(m.deteccion_prom_s ?? '—', 'detección promedio (s)')}${tarjeta(m.restauracion_prom_s ?? '—', 'restauración promedio (s)')}</div>
     ${r.sin_restaurar.length ? `<p class="error">Sin restaurar: ${esc(r.sin_restaurar.join(', '))}. Revisa /root/drift/ (revertir.sh) o el respaldo Meraki.</p>` : ''}
     ${(r.pendientes || []).length ? `<p class="aviso">Abiertos para el NOC: ${esc(r.pendientes.join(', '))}. Míralos en Pendientes.</p>` : ''}
+    ${(r.no_inyectados || []).length ? `<p class="aviso">No se inyectaron (el equipo no estaba en sync en el NOC; no se tocó nada): ${esc(r.no_inyectados.join(', '))}.</p>` : ''}
     ${(r.no_corridos || []).length ? `<p class="aviso">No se corrieron (se detuvo antes): ${esc(r.no_corridos.join(', '))}.</p>` : ''}
     ${tabla(['Escenario', 'Veredicto', 'Detección (s)', 'Restauración (s)', 'Por'], (r.escenarios || []).map(x => `<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.veredicto)}</td><td>${esc(x.deteccion_s ?? '—')}</td><td>${esc(x.restauracion_s ?? '—')}</td><td>${esc(x.resuelto_por || '—')}</td></tr>`))}
     <p class="sub">${enlaceArchivo('drift', `${r.carpeta}/resumen.md`, 'resumen.md')} · ${enlaceArchivo('drift', `${r.carpeta}/resultados.json`, 'resultados.json')}</p>`;

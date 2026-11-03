@@ -2084,7 +2084,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Nota** | Numerado 49 por Constanza; pasa a 54 porque el 49 ya existía (Cristian, capturas D4) |
 | **Asunto** | Falla del arranque del lab: RADIUS no es alcanzable a través de fw1; qué voy a hacer y en qué afecta |
 

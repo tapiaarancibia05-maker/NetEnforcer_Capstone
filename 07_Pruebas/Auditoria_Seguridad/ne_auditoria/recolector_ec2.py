@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "4"
+VERSION = "5"
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -399,6 +399,36 @@ def recolectar_host_lab(c):
     }
 
 
+NETNS_ADDR = "/opt/netenforcer/app/05_Laboratorio/dev/propuesta_ha/netns-addr.conf"
+
+
+def ipv4_contenedor(pid):
+    """Interfaz → IPv4/prefijo del contenedor, leído desde el host con nsenter (algunos nodos no
+    traen la herramienta ip). Solo lectura."""
+    if not pid:
+        return {}
+    rc, out = run(["nsenter", "-t", str(pid), "-n", "ip", "-4", "-o", "addr", "show"])
+    ips = {}
+    for linea in out.splitlines() if rc == 0 else []:
+        partes = linea.split()
+        if len(partes) >= 4 and partes[2] == "inet":
+            ips.setdefault(partes[1].split("@")[0], []).append(partes[3])
+    return ips
+
+
+def leer_netns_addr(ruta=NETNS_ADDR):
+    """IP de datos declaradas para el lab: [(nodo, interfaz, dirección/prefijo)]; None si falta."""
+    texto = leer(ruta)
+    if texto is None:
+        return None
+    filas = []
+    for linea in texto.splitlines():
+        partes = linea.split("#", 1)[0].split()
+        if len(partes) >= 3:
+            filas.append(partes[:3])
+    return filas
+
+
 def recolectar_contenedores():
     # -a: un contenedor detenido (p. ej. RADIUS caído) no debe desaparecer de la auditoría.
     rc, out = run(["docker", "ps", "-a", "--format", "{{.Names}}|{{.Image}}|{{.State}}"])
@@ -420,10 +450,12 @@ def recolectar_contenedores():
             "del_lab": nombre.startswith(PREFIJO_CLAB),
         }
         origen = {}  # destino → carpeta del host de cada montaje
+        pid = 0
         rc, ins = run(["docker", "inspect", nombre])
         if rc == 0:
             try:
                 info = json.loads(ins)[0]
+                pid = int((info.get("State") or {}).get("Pid") or 0)
                 hc = info.get("HostConfig", {})
                 c["privilegiado"] = bool(hc.get("Privileged"))
                 c["red"] = hc.get("NetworkMode", "")
@@ -441,6 +473,7 @@ def recolectar_contenedores():
             continue
         c["so"] = os_release(dexec(nombre, "cat /etc/os-release 2>/dev/null")[1])
         c["puertos"] = puertos_contenedor(nombre)
+        c["ipv4"] = ipv4_contenedor(pid)
         detalle = {
             "frr": recolectar_frr,
             "fw": recolectar_fw,
@@ -455,7 +488,7 @@ def recolectar_contenedores():
             # configura en el host (logrotate del contenedor no aplica a esa carpeta).
             c["detalle"]["logrotate_host"] = logrotate_host(origen.get("/var/log"))
         lista.append(c)
-    return {"lista": lista}
+    return {"lista": lista, "netns_addr": leer_netns_addr()}
 
 
 def main():

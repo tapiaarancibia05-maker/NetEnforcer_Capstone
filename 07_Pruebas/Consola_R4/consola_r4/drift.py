@@ -86,9 +86,14 @@ class Resultado:
     error: str = ""
     resuelto_por: str = ""  # "consola" (reversión automática) o "NOC" (botón Rollback)
     pendiente: str = ""  # archivo en pendientes/ si el drift quedó abierto
+    inyectado: bool = (
+        True  # False si la precondición (equipo en sync) lo impidió: nada que revertir
+    )
 
     @property
     def veredicto(self) -> str:
+        if not self.inyectado:
+            return "NO INYECTADO"
         if self.error and not self.obtenido:
             return "ERROR"
         if self.pendiente:
@@ -531,6 +536,7 @@ def correr_lab(
         previo = leer_salida(salida)[0].get("PREVIO")
         if previo and previo != "sync":
             no_inyectado = True
+            r.inyectado = False
             r.error = (
                 f"no se inyectó: el equipo estaba en «{previo}» en el NOC (debe estar en sync)"
             )
@@ -584,6 +590,7 @@ def correr_meraki(
         _, salida, _ = ssm(script_previo(e["equipo"]), 30)
         previo = leer_salida(salida)[0].get("PREVIO", "sin respuesta")
         if previo != "sync":
+            r.inyectado = False
             r.error = (
                 f"no se inyectó: el equipo estaba en «{previo}» en el NOC (debe estar en sync)"
             )

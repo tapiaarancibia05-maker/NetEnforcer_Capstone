@@ -353,6 +353,7 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
     # Recolector v3 o anterior no informa "estado": solo listaba los que corrían.
     lista = [c for c in todos if c.get("estado", "running") == "running"]
     out.extend(reglas_contenedores_detenidos(todos, equipo))
+    out.extend(reglas_ip_datos(datos.get("contenedores", {}), equipo))
     # Un hallazgo por contenedor (EC2-10-r1), por la misma razón que EC2-05.
     for nodo in sorted(c["nodo"] for c in lista if c.get("privilegiado")):
         out.append(
@@ -412,6 +413,52 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
 
 # Servicios de seguridad que deben estar siempre arriba en el lab (AAA y registro central).
 SERVICIOS_SEGURIDAD = ("radius", "syslog")
+
+
+def reglas_ip_datos(contenedores: dict, equipo: str) -> list[Hallazgo]:
+    """EC2-15: cada interfaz declarada en netns-addr.conf tiene su IP en el contenedor.
+
+    Sugerido por R1 (Mensaje 54, 02/11): tras un reinicio, el tramo fw1 ↔ RADIUS quedó sin IP y
+    ninguna regla lo veía (las de FW y RAD revisan configuración, no conectividad).
+    """
+    declaradas = contenedores.get("netns_addr")
+    if declaradas is None:
+        return []  # recolector anterior a la v5 o archivo ausente: no se evalúa
+    por_nodo = {c["nodo"]: c for c in contenedores.get("lista", [])}
+    ref = dict(cis="12.2", nist="PR.IR-01", iso="8.20", legal=[NCG278])
+    out: list[Hallazgo] = []
+    for nodo, interfaz, direccion in declaradas:
+        c = por_nodo.get(nodo)
+        if c is None or c.get("estado", "running") != "running" or "ipv4" not in c:
+            continue  # ausente o detenido: lo informa EC2-13
+        if direccion in (c.get("ipv4") or {}).get(interfaz, []):
+            continue
+        out.append(
+            _falla(
+                f"EC2-15-{nodo}-{interfaz}",
+                "ec2",
+                equipo,
+                "Interfaz de datos sin la IP declarada",
+                "Media",
+                f"{nodo} {interfaz} no tiene {direccion} (netns-addr.conf); tiene: "
+                + (", ".join((c.get("ipv4") or {}).get(interfaz, [])) or "ninguna"),
+                "Aplicar la IP desde la EC2 (nsenter) y corregir el arranque para que la "
+                "vuelva a poner tras recrear el enlace.",
+                **ref,
+            )
+        )
+    if declaradas and not out:
+        out.append(
+            _ok(
+                "EC2-15",
+                "ec2",
+                equipo,
+                "Interfaces de datos con su IP",
+                f"Las {len(declaradas)} interfaces de netns-addr.conf tienen su IP.",
+                **ref,
+            )
+        )
+    return out
 
 
 def reglas_contenedores_detenidos(lista: list[dict], equipo: str) -> list[Hallazgo]:

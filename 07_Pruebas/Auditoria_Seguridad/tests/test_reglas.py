@@ -79,6 +79,24 @@ def test_ec2_13_nodo_del_lab_detenido_y_ajeno_ignorado(datos_lab):
     assert "gns3" not in h["EC2-12"].evidencia
 
 
+def test_ec2_15_interfaz_sin_ip_declarada(datos_lab):
+    cont = datos_lab["ec2"]["contenedores"]
+    cont["netns_addr"] = [["fw1", "eth3", "10.2.30.1/24"], ["radius", "eth1", "10.2.30.10/24"]]
+    cont["lista"][1]["ipv4"] = {"eth1": ["10.2.10.1/24"]}  # fw1 sin eth3
+    cont["lista"][2]["ipv4"] = {"eth1": ["10.2.30.10/24"]}  # radius bien
+    h = _por_id(evaluar(datos_lab))
+    assert h["EC2-15-fw1-eth3"].estado == "falla" and "ninguna" in h["EC2-15-fw1-eth3"].evidencia
+    assert "EC2-15-radius-eth1" not in h and "EC2-15" not in h
+
+
+def test_ec2_15_cumple_y_sin_datos_no_evalua(datos_lab):
+    cont = datos_lab["ec2"]["contenedores"]
+    assert not any(i.startswith("EC2-15") for i in _por_id(evaluar(datos_lab)))  # recolector v4
+    cont["netns_addr"] = [["fw1", "eth3", "10.2.30.1/24"]]
+    cont["lista"][1]["ipv4"] = {"eth3": ["10.2.30.1/24"]}
+    assert _por_id(evaluar(datos_lab))["EC2-15"].estado == "cumple"
+
+
 def test_ec2_13_servicio_de_seguridad_ausente(datos_lab):
     lista = datos_lab["ec2"]["contenedores"]["lista"]
     datos_lab["ec2"]["contenedores"]["lista"] = [c for c in lista if c["tipo"] != "syslog"]
