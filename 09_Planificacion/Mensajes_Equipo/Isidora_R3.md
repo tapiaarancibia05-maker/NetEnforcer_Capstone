@@ -2140,7 +2140,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~12:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu Mensaje 42; prueba de roles en PRD 24/24; D3 y pendientes |
 
 ### Hola Isidora
@@ -2257,7 +2257,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~20:45 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ya no necesito respuesta del puerto 80; D3, Rollback y segundo MFA |
 
 ### Hola Isidora
