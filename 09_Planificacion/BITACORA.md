@@ -4163,6 +4163,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** reversión del venv en `/root/r4-venv-netenforcer-*/revertir.sh` del lab. 229 pruebas de
   la consola y 91 de la auditoría en verde.
 
+### 2026-11-03 ~00:20 — R4: consola más clara (licencia, conteos de la pre-auditoría y estado al recargar)
+- **Fase:** 7 — paso QA→PRD (fase D)
+- **Qué:** tras probar la consola completa en PRD (pre-auditoría 36/36, auditoría 00:09 con 0 críticas
+  y 0 altas, EC2-15 detectando el tramo fw1 ↔ RADIUS sin IP, recarga con tarea en curso y «Detener»
+  OK): la pestaña Meraki muestra la gracia de la licencia hasta el 12/02/2027 con su fuente (la API
+  responde «N/A») y los días que faltan; la pre-auditoría muestra 36 controles = 25 normativos (N) +
+  11 de buena práctica (B), con filtros con su cantidad y uno nuevo «Con norma chilena (29)»; el
+  estado de cada pestaña se guarda en el navegador por entorno y vuelve al recargar, con su hora.
+- **Por qué:** observaciones de Giovanni al probar la consola: la licencia salía sin fecha, los
+  conteos no se entendían y los colores de las pestañas se perdían al recargar.
+- **Archivos:** `07_Pruebas/Consola_R4/web/{acciones.py,static/app.js,static/estilos.css}`,
+  `07_Pruebas/Consola_R4/tests/test_video.py`, bitácora.
+- **Notas:** 230 pruebas de la consola en verde. PRD queda libre: 0 drift y ciclo normal.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

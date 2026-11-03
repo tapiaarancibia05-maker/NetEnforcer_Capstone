@@ -244,7 +244,35 @@ function mostrar(id) {
   if (VISTAS[id].alMostrar) VISTAS[id].alMostrar($(`#vista-${id}`));
 }
 
-function marcar(id, estado) { const l = $(`#led-${id}`); if (l) l.className = `led ${estado}`; }
+// El estado de cada pestaña se guarda en este navegador, por entorno, para que una recarga (F5) no
+// lo borre. Es solo una ayuda visual: «(de las HH:MM)» indica de cuándo es.
+const clavePestanas = () => `r4-pestanas-${(E.sesion && E.sesion.entorno) || 'QA'}`;
+function pintarLed(id, estado, hora) {
+  const l = $(`#led-${id}`);
+  if (!l) return;
+  l.className = `led ${estado}`;
+  l.title = hora ? `${estado} (de las ${hora})` : estado;
+  const b = l.closest('.pestana');
+  let h = b && $('.hora-led', b);
+  if (b && !h) { h = document.createElement('span'); h.className = 'hora-led'; b.append(h); }
+  if (h) h.textContent = hora && estado !== 'corriendo' ? hora : '';
+}
+function marcar(id, estado) {
+  const hora = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+  pintarLed(id, estado, estado === 'corriendo' ? '' : hora);
+  if (estado === 'corriendo') return;
+  try {
+    const guardado = JSON.parse(localStorage.getItem(clavePestanas()) || '{}');
+    guardado[id] = { estado, hora };
+    localStorage.setItem(clavePestanas(), JSON.stringify(guardado));
+  } catch (e) { /* sin almacenamiento: solo se pierde al recargar */ }
+}
+function restaurarPestanas() {
+  let guardado = {};
+  try { guardado = JSON.parse(localStorage.getItem(clavePestanas()) || '{}'); } catch (e) { /* sin almacenamiento */ }
+  $$('.pestana .led').forEach(l => pintarLed(l.id.replace('led-', ''), 'pendiente', ''));
+  Object.entries(guardado).forEach(([id, v]) => pintarLed(id, v.estado, v.hora));
+}
 
 function esqueleto(clave, titulo, botones, extra = '') {
   return `${panelEstudio(clave)}<div class="panel"><div class="panel-cab"><div><div class="panel-titulo"><span class="punto"></span>${siglas(titulo)}</div>${extra}</div>
@@ -692,6 +720,7 @@ const ACCIONES = {
     try {
       E.sesion = { ...E.sesion, ...(await api('/api/sesion/entorno', { metodo: 'POST', cuerpo: { entorno: destino, palabra } })) };
       pintarChips();
+      restaurarPestanas();
       aviso(`Entorno: ${destino}`);
     } catch (e) { aviso(e.message, 'falla'); }
   },
@@ -774,7 +803,9 @@ function pintarMeraki(mk) {
   const enLinea = mk.equipos.filter(x => x.estado === 'online').length;
   const nombre = s => (mk.equipos.find(x => x.serial === s) || {}).nombre || s;
   res('meraki').innerHTML = `<div class="rejilla">
-    ${tarjeta(mk.licencia.estado, `licencia · vence ${mk.licencia.vence || 'N/A'}`)}
+    ${tarjeta(mk.licencia.estado, mk.licencia.vence && mk.licencia.vence !== 'N/A' ? `licencia · vence ${mk.licencia.vence}`
+    : mk.licencia.gracia_hasta ? `licencia · gracia hasta el ${mk.licencia.gracia_hasta} (fuente: ${mk.licencia.gracia_fuente}; la API no la informa) · faltan ${mk.licencia.gracia_dias} días`
+    : 'licencia · vence N/A')}
     ${tarjeta(`${enLinea}/${mk.equipos.length}`, 'equipos en línea')}
     ${tarjeta(mk.warm_spare.activo ? 'activo' : 'NO', `warm spare: ${nombre(mk.warm_spare.primario)} → ${nombre(mk.warm_spare.respaldo)}`)}
     ${tarjeta(mk.api_1h.total, `solicitudes API 1 h (${mk.api_1h['429']} con 429)`)}
@@ -792,17 +823,24 @@ function pintarMeraki(mk) {
   <p class="sub solo-estudio">Apagar el SSID deja los AP en línea y monitoreados, sin transmitir esa red. Desenchufar un AP lo desconectaría de la nube.</p>`;
 }
 
+// Norma chilena: NCG 278 de la Superintendencia de Pensiones y las leyes 21.459, 21.663 y 21.719.
+const esChilena = f => (f.normas || []).some(n => /\bNCG\b|\bLey\b/.test(n));
+
 function pintarPreauditoria(r) {
+  // Los conteos salen de las mismas filas que se filtran: el título y los filtros siempre cuadran.
+  const de = filas => `${filas.filter(f => f.cumple === true).length}/${filas.length}`;
+  const N = r.filas.filter(f => f.nivel === 'N'), B = r.filas.filter(f => f.nivel === 'B'), CL = r.filas.filter(esChilena);
   const filtro = `<div class="filtros"><select id="pre-estado"><option value="">Todos los estados</option><option value="false">❌ No cumple</option><option value="true">✅ Cumple</option><option value="null">⚪ No verificable</option></select>
-    <select id="pre-nivel"><option value="">Nivel N y B</option><option value="N">N · normativo</option><option value="B">B · buena práctica</option></select>
+    <select id="pre-nivel"><option value="">Todos (${r.filas.length})</option><option value="N">N · normativo (${N.length})</option><option value="B">B · buena práctica (${B.length})</option><option value="CL">Con norma chilena (${CL.length})</option></select>
     <input type="text" id="pre-q" placeholder="Buscar (control, equipo, norma…)"></div>`;
-  res('preauditoria').innerHTML = `<div class="rejilla">${tarjeta(r.totales, r.parcial ? 'resultado (parcial, sin el lab)' : 'resultado')}</div>
+  const titulo = `${de(r.filas)} controles · ${de(N)} normativos (N) · ${de(B)} buena práctica (B)`;
+  res('preauditoria').innerHTML = `<div class="rejilla">${tarjeta(titulo, (r.parcial ? 'resultado (parcial, sin el lab)' : 'resultado') + ` · ${CL.length} citan norma chilena (NCG 278, leyes 21.459, 21.663 y 21.719)`)}</div>
     <p class="sub">Matriz guardada: ${enlaceArchivo('preauditoria', r.ruta.split(/[\\/]/).pop(), r.ruta)}</p>
     <div class="estudio solo-estudio"><b>Cómo leer la matriz</b><ul>${r.leyenda.map(([k, v]) => `<li><b>${esc(k)}:</b> ${siglas(v)}</li>`).join('')}</ul></div>
     ${filtro}<div id="pre-tabla"></div>`;
   const pintar = () => {
     const est = $('#pre-estado').value, niv = $('#pre-nivel').value, q = $('#pre-q').value.toLowerCase();
-    const filas = r.filas.filter(f => (!est || String(f.cumple) === est) && (!niv || f.nivel === niv) && (!q || JSON.stringify(f).toLowerCase().includes(q)));
+    const filas = r.filas.filter(f => (!est || String(f.cumple) === est) && (!niv || (niv === 'CL' ? esChilena(f) : f.nivel === niv)) && (!q || JSON.stringify(f).toLowerCase().includes(q)));
     const icono = { true: ['ok', '✅ cumple'], false: ['falla', '❌ no cumple'], null: ['pendiente', '⚪ no verificable'] };
     $('#pre-tabla').innerHTML = tabla(['ID', 'Área', 'Control', 'Nivel', 'Estado', 'Evidencia'], filas.map(f => {
       const [cl, tx] = icono[String(f.cumple)];
@@ -1036,6 +1074,7 @@ async function iniciar() {
   estudio.addEventListener('change', () => { document.body.classList.toggle('modo-estudio', estudio.checked); guardarPref('r4-estudio', estudio.checked ? '1' : '0'); });
   pintarChips();
   montar();
+  restaurarPestanas();
   reloj(); setInterval(reloj, 1000);
   // Recargar la página no pierde lo que sigue corriendo: se vuelve a enganchar a cada tarea activa.
   api('/api/tareas').then(ts => ts.forEach(t => {

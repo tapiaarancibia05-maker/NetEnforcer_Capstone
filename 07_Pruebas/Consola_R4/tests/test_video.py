@@ -194,6 +194,19 @@ def test_restos_avisa_si_el_pipeline_no_corre(sesion, monkeypatch):
     assert not r["limpio"] and paso["estado"] == "falla" and "caído" in paso["detalle"]
 
 
+def test_gracia_de_la_licencia_meraki():
+    from datetime import date
+
+    g = acciones.gracia_licencia({}, hoy=date(2026, 11, 3))
+    assert g["gracia_hasta"] == "12/02/2027" and g["gracia_dias"] == 101
+    assert "panel de Meraki" in g["gracia_fuente"]
+    otra = acciones.gracia_licencia(
+        {"gracia_licencia": {"hasta": "2027-03-01", "fuente": "Cisco"}}, hoy=date(2027, 2, 27)
+    )
+    assert otra["gracia_dias"] == 2 and otra["gracia_fuente"] == "Cisco"
+    assert acciones.gracia_licencia({"gracia_licencia": {"hasta": "mal"}}) == {}
+
+
 def test_segundos_desde():
     ahora = datetime(2026, 11, 3, 2, 0, tzinfo=timezone.utc)
     assert acciones._segundos_desde("2026-11-03T01:58:00+00:00", ahora) == 120
