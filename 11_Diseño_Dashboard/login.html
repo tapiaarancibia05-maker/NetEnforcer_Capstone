@@ -21,138 +21,123 @@
 <style>
   :root{
     color-scheme: dark;
-    --login-bg:#090D12;
-    --login-glow-brand:rgba(44,195,179,0.16);
-    --login-glow-purple:rgba(162,61,196,0.20);
-    --login-glow-sky:rgba(77,182,236,0.17);
-    --login-card:rgba(18,25,34,0.92);
-    --login-border:#263241;
-    --login-input:rgba(23,32,44,0.85);
-    --login-shadow:0 24px 60px -20px rgba(0,0,0,0.7);
-    --topbar-bg:#000000;
-    --topbar-line:linear-gradient(90deg, #2CC3B3, #5B9BEA);
-    --topbar-text:#FFFFFF;
-    --topbar-muted:#9AA3AF;
-    --brand:#2CC3B3;
-    --brand-soft:rgba(44,195,179,0.14);
-    --brand-line:rgba(44,195,179,0.28);
-    --btn:#1BA597;
-    --on-btn:#FFFFFF;
-    --text:#E5ECF2;
-    --text-muted:#93A0B1;
-    --text-faint:#637287;
-    --ok:#2CC3B3;
+    /* Tokens de la referencia Login_NetEnforcer_Fondo_Red */
+    --bg-black:#000000;
+    --card-bg:#041010;
+    --card-border:#162424;
+    --input-bg:#000A09;
+    --input-border:#131D1E;
+    --focus:rgba(31,200,180,0.55);
+    --focus-ring:rgba(31,200,180,0.15);
+    --btn-from:#13B8A7;
+    --btn-to:#22CEBE;
+    --btn-text:#01463F;
+    --text:#FFFFFF;
+    --label:#DCE6E4;
+    --icon:#5F706D;
+    /* Complementos para los pasos de MFA, clave nueva y mensajes */
+    --input-text:#E5ECEA;
+    --topbar-line:rgba(255,255,255,0.03);
+    --sep:linear-gradient(90deg, transparent, rgba(31,200,180,0.35), transparent);
+    --card-shadow:0 12px 44px rgba(0,0,0,0.65);
+    --bg-fallback:linear-gradient(135deg, #000000 0%, #000000 25%, #002926 60%, #008077 100%);
+    --muted:#93A3A0;
+    --faint:#5F706D;
+    --ok:#1FC8B4;
     --err:#F0625E;
     --warn:#F78D3F;
     --font-ui:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   }
   *{box-sizing:border-box;}
-  html,body{height:100%; margin:0;}
-  body{height:100vh; height:100dvh; overflow:hidden; display:flex; flex-direction:column;
-    background:var(--login-bg); color:var(--text); font-family:var(--font-ui); -webkit-font-smoothing:antialiased;}
+  body{margin:0; height:100vh; overflow:hidden; background:var(--bg-black); color:var(--text); font-family:var(--font-ui); -webkit-font-smoothing:antialiased;}
   button,input{font-family:inherit;}
   [hidden]{display:none !important;}
 
+  /* ---------- Marca: el lema ocupa el mismo ancho que «NetEnforcer» (ver igualarLema) ---------- */
+  .marca{margin:0; line-height:1.05; color:var(--text);}
+  .marca .nombre, .marca .lema{white-space:nowrap;}
+  .marca .nombre{font-weight:700;}
+  .marca .lema{font-weight:400;}
+
   /* ---------- Barra superior ---------- */
-  .topbar{position:relative; flex:none; height:64px; padding:0 20px; display:flex; align-items:center; gap:10px; background:var(--topbar-bg);}
-  .topbar::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--topbar-line);}
-  .topbar svg{width:24px; height:24px; flex:none;}
-  .topbar h1{margin:0; font-size:18px; font-weight:700; color:var(--topbar-text); letter-spacing:0.01em; line-height:1.2;}
-  .topbar p{margin:1px 0 0; font-size:11px; color:var(--topbar-muted);}
+  .topbar{height:50px; padding-left:16px; display:flex; align-items:center; gap:9px; background:var(--bg-black); border-bottom:1px solid var(--topbar-line);}
+  .topbar img{width:28px; height:28px; flex:none; display:block;}
+  .topbar .nombre, .topbar .lema{display:block;}
+  .topbar .nombre{font-size:15px;}
+  .topbar .lema{font-size:7.5px; margin-top:1px;}
 
-  /* ---------- Área principal ---------- */
-  main{position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:24px 0; overflow-y:auto;
-    background:
-      radial-gradient(760px 520px at 50% 42%, var(--login-glow-brand), transparent 70%),
-      radial-gradient(760px 560px at 85% 10%, var(--login-glow-purple), transparent 65%),
-      radial-gradient(860px 600px at 10% 100%, var(--login-glow-sky), transparent 65%),
-      var(--login-bg);}
-  .net{position:absolute; top:50%; transform:translateY(-50%); height:min(560px, 90%);
-    width:min(320px, calc((100% - 380px) / 2 - 32px)); pointer-events:none;}
-  .net.left{left:24px;}
-  .net.right{right:24px;}
-  .net line{stroke:var(--brand); stroke-opacity:0.10; stroke-width:1;}
-  .net circle{fill:var(--brand); fill-opacity:0.18;}
-  @media (max-width: 759px){ .net{display:none;} }
+  /* ---------- Fondo ---------- */
+  .login-bg{height:calc(100vh - 50px); display:flex; align-items:center; justify-content:center; overflow-y:auto;
+    background:url("img/fondo-red.png") center / cover no-repeat, var(--bg-fallback);}
 
-  /* ---------- Tarjeta ---------- */
-  .card{position:relative; width:380px; max-width:calc(100% - 32px); margin:auto; border-radius:12px;
-    background:var(--login-card); border:1px solid var(--login-border); box-shadow:var(--login-shadow);
-    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
-  .card-body{padding:22px 24px;}
-  .mark{display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:9px;
-    background:var(--brand-soft); border:1px solid var(--brand-line);}
-  .mark svg{width:22px; height:22px;}
-  .card h2{margin:16px 0 0; font-size:19px; font-weight:700; color:var(--text); line-height:1.3;}
-  .sub{margin:8px 0 0; font-size:13px; color:var(--text-muted); line-height:1.55;}
+  /* ---------- Tarjeta (338 × 399 en la vista inicial) ---------- */
+  .login-card{width:338px; max-width:calc(100% - 32px); margin:auto; padding:51px 29px 26px; border-radius:14px;
+    background:var(--card-bg); border:1px solid var(--card-border); box-shadow:var(--card-shadow);}
+  .card-logo{display:block; width:38px; height:38px; margin:0 auto;}
+  .card-head .marca{margin-top:8px;}
+  .card-head .nombre, .card-head .lema{display:block; width:max-content; margin:0 auto;}
+  .card-head .nombre{font-size:22px; line-height:22px;}
+  .card-head .lema{font-size:10px; line-height:10px; margin-top:2px;}
+  .sep{height:1px; margin-top:36px; background:var(--sep);}
 
-  .msg{margin-top:20px; padding:10px 12px; border-radius:7px; font-size:13px; line-height:1.45; color:var(--text);
+  /* Título de los pasos «Crea tu clave» y MFA (vacío en la vista inicial) */
+  .card-body h2{margin:17px 0 0; font-size:15px; font-weight:700; line-height:1.3;}
+  .sub{margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.5;}
+  .card-body h2:empty, .sub:empty{display:none;}
+
+  .msg{margin-top:17px; padding:9px 11px; border-radius:7px; font-size:12px; line-height:1.45; color:var(--text);
     background:color-mix(in srgb, var(--ok) 8%, transparent); border:1px solid color-mix(in srgb, var(--ok) 45%, transparent);}
   .msg.err{background:color-mix(in srgb, var(--err) 8%, transparent); border-color:color-mix(in srgb, var(--err) 45%, transparent);}
 
-  label{display:block; margin:16px 0 7px; font-size:12.5px; font-weight:600; color:var(--text);}
-  .input{display:block; width:100%; height:40px; padding:0 12px; border-radius:7px; font-size:14px; color:var(--text);
-    background:var(--login-input); border:1px solid var(--login-border);}
-  .input::placeholder{color:var(--text-faint);}
-  .input:focus{border-color:var(--brand);}
+  label{display:block; margin:19px 0 7px; font-size:11px; line-height:11px; font-weight:700; color:var(--label);}
+  #paso-clave > label:first-child, #form-clave > label:first-child{margin-top:17px;}
+  .input{display:block; width:100%; height:37px; padding:0 12px; border-radius:7px; font-size:13px; color:var(--input-text);
+    background:var(--input-bg); border:1px solid var(--input-border); outline:none; transition:border-color .15s, box-shadow .15s;}
+  .input::placeholder{color:var(--faint);}
+  .input:focus{border-color:var(--focus); box-shadow:0 0 0 3px var(--focus-ring);}
   .input.otp{font-family:var(--font-mono); font-size:20px; letter-spacing:0.35em; text-align:center;}
   .pass{position:relative;}
-  .pass .input{padding-right:42px;}
-  .reveal{position:absolute; right:5px; top:50%; transform:translateY(-50%); width:32px; height:32px; display:flex; align-items:center; justify-content:center;
-    border:none; border-radius:6px; background:transparent; cursor:pointer; padding:0;}
-  .reveal svg{width:18px; height:18px;}
-  .reveal:hover{background:rgba(255,255,255,0.06);}
-  .hint{display:block; margin-top:6px; font-size:11.5px; color:var(--text-faint); line-height:1.5;}
-  .recordar{display:flex; align-items:flex-start; gap:8px; margin:14px 0 0; font-size:12.5px; font-weight:400; color:var(--text-muted); line-height:1.45; cursor:pointer;}
-  .recordar input{flex:none; width:15px; height:15px; margin:1px 0 0; accent-color:var(--btn);}
-  .qr{display:flex; justify-content:center; margin-top:16px;}
+  .pass .input{padding-right:40px;}
+  .reveal{position:absolute; right:4px; top:50%; transform:translateY(-50%); width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+    border:none; border-radius:6px; background:transparent; color:var(--icon); cursor:pointer; padding:0;}
+  .reveal svg{width:15px; height:15px;}
+  .reveal:hover{color:var(--label);}
+  .hint{display:block; margin-top:6px; font-size:11px; color:var(--muted); line-height:1.5;}
+  .recordar{display:flex; align-items:flex-start; gap:8px; margin:14px 0 0; font-size:12px; line-height:1.45; font-weight:400; color:var(--muted); cursor:pointer;}
+  .recordar input{flex:none; width:15px; height:15px; margin:1px 0 0; accent-color:var(--btn-from);}
+  .qr{display:flex; justify-content:center; margin-top:14px;}
   .qr svg{display:block; border-radius:6px;}
-  .llave{display:block; margin-top:8px; font-family:var(--font-mono); font-size:11.5px; text-align:center; word-break:break-all; color:var(--text-muted);}
-  .caps{display:block; margin-top:6px; font-size:11.5px; color:var(--warn);}
+  .llave{display:block; margin-top:8px; font-family:var(--font-mono); font-size:11px; text-align:center; word-break:break-all; color:var(--muted);}
+  .caps{display:block; margin-top:6px; font-size:11px; color:var(--warn);}
 
-  .btn{display:flex; align-items:center; justify-content:center; width:100%; height:42px; margin-top:14px; border:none; border-radius:7px;
-    background:var(--btn); color:var(--on-btn); font-size:14px; font-weight:600; cursor:pointer; transition:filter 0.15s;}
-  .btn:hover{filter:brightness(1.08);}
+  .btn{display:flex; align-items:center; justify-content:center; width:100%; height:38px; margin-top:19px; border:none; border-radius:7px;
+    background:linear-gradient(90deg, var(--btn-from), var(--btn-to)); color:var(--btn-text); font-size:13px; font-weight:600; cursor:pointer; transition:filter .15s;}
+  .btn:hover{filter:brightness(1.06);}
   .btn:disabled{opacity:0.6; cursor:default; filter:none;}
-  .link{display:inline-block; margin-top:12px; border:none; background:none; padding:0; font-size:12.5px; color:var(--text-muted); text-decoration:underline; cursor:pointer;}
+  .link{display:inline-block; margin-top:12px; border:none; background:none; padding:0; font-size:12px; color:var(--muted); text-decoration:underline; cursor:pointer;}
   .link:hover{color:var(--text);}
 
-  .input:focus-visible, .btn:focus-visible, .reveal:focus-visible, .link:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
-  .input:focus{outline:2px solid var(--brand); outline-offset:2px;}
+  .btn:focus-visible, .reveal:focus-visible, .link:focus-visible, .recordar input:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
   @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
 </style>
 </head>
 <body>
 <header class="topbar">
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2CC3B3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
-  <div><h1>NetEnforcer</h1><p>GitOps Network Governance</p></div>
+  <img src="img/netenforcer-logo.png" width="28" height="28" alt="">
+  <div class="marca"><span class="nombre">NetEnforcer</span><span class="lema">GitOps Network Governance</span></div>
 </header>
 
-<main>
-  <!-- Textura de red a los costados (decorativa) -->
-  <svg class="net left" viewBox="0 0 320 560" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
-    <line x1="40" y1="90" x2="150" y2="150"/><line x1="150" y1="150" x2="90" y2="260"/><line x1="150" y1="150" x2="250" y2="210"/>
-    <line x1="90" y1="260" x2="200" y2="330"/><line x1="250" y1="210" x2="200" y2="330"/><line x1="200" y1="330" x2="120" y2="420"/>
-    <line x1="120" y1="420" x2="230" y2="480"/><line x1="90" y1="260" x2="30" y2="350"/><line x1="30" y1="350" x2="120" y2="420"/>
-    <circle cx="40" cy="90" r="3"/><circle cx="150" cy="150" r="4"/><circle cx="250" cy="210" r="3"/><circle cx="90" cy="260" r="4"/>
-    <circle cx="200" cy="330" r="4"/><circle cx="30" cy="350" r="3"/><circle cx="120" cy="420" r="4"/><circle cx="230" cy="480" r="3"/>
-  </svg>
-  <svg class="net right" viewBox="0 0 320 560" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
-    <line x1="280" y1="70" x2="180" y2="140"/><line x1="180" y1="140" x2="240" y2="240"/><line x1="180" y1="140" x2="80" y2="200"/>
-    <line x1="240" y1="240" x2="130" y2="300"/><line x1="80" y1="200" x2="130" y2="300"/><line x1="130" y1="300" x2="210" y2="390"/>
-    <line x1="210" y1="390" x2="100" y2="460"/><line x1="240" y1="240" x2="295" y2="330"/><line x1="295" y1="330" x2="210" y2="390"/>
-    <circle cx="280" cy="70" r="3"/><circle cx="180" cy="140" r="4"/><circle cx="80" cy="200" r="3"/><circle cx="240" cy="240" r="4"/>
-    <circle cx="130" cy="300" r="4"/><circle cx="295" cy="330" r="3"/><circle cx="210" cy="390" r="4"/><circle cx="100" cy="460" r="3"/>
-  </svg>
-
-  <section class="card" aria-labelledby="titulo">
+<main class="login-bg">
+  <section class="login-card" aria-label="Inicio de sesión">
+    <div class="card-head">
+      <img class="card-logo" src="img/netenforcer-logo.png" width="38" height="38" alt="">
+      <h1 class="marca"><span class="nombre">NetEnforcer</span><span class="lema">GitOps Network Governance</span></h1>
+    </div>
+    <div class="sep" aria-hidden="true"></div>
     <div class="card-body">
-      <span class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#2CC3B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
-      </span>
-      <h2 id="titulo">Acceso a NetEnforcer Monitoreo</h2>
-      <p class="sub" id="subtitulo">Ingresa con tu usuario del equipo para ver el estado de la red.</p>
+      <h2 id="titulo"></h2>
+      <p class="sub" id="subtitulo"></p>
 
       <div id="aviso" class="msg" role="status" hidden></div>
       <div id="error" class="msg err" role="alert" hidden></div>
@@ -166,7 +151,7 @@
           <div class="pass">
             <input class="input" id="clave" name="password" type="password" autocomplete="current-password" required>
             <button type="button" class="reveal" id="ver" aria-label="Mostrar clave" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#93A0B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
           <span id="caps" class="caps" hidden>Bloq Mayús está activado.</span>
@@ -221,7 +206,7 @@
     inactividad: 'Tu sesión se cerró por inactividad. Vuelve a ingresar.',
     expirada: 'Tu sesión expiró. Vuelve a ingresar.',
   };
-  const SUB = 'Ingresa con tu usuario del equipo para ver el estado de la red.';
+  const SUB = '';
   if (MOTIVOS[params.get('motivo')]) { $('aviso').textContent = MOTIVOS[params.get('motivo')]; $('aviso').hidden = false; }
 
   // Si ya hay sesión, no mostrar el formulario.
@@ -313,6 +298,18 @@
       mostrarError('No hay conexión con el servidor de NetEnforcer.');
     } finally { $('guardar').disabled = false; }
   });
+
+  // El lema de la marca ocupa el mismo ancho que «NetEnforcer», como en el logotipo.
+  function igualarLema(){
+    document.querySelectorAll('.marca').forEach(m => {
+      const nombre = m.querySelector('.nombre'), lema = m.querySelector('.lema'), n = lema.textContent.length;
+      lema.style.letterSpacing = '0px'; lema.style.width = '';
+      const ancho = nombre.getBoundingClientRect().width, ls = (ancho - lema.getBoundingClientRect().width) / (n - 1);
+      lema.style.letterSpacing = ls + 'px'; lema.style.width = ancho + 'px';   // el espaciado tras la última letra no cuenta
+    });
+  }
+  igualarLema();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(igualarLema);
 
   $('usuario').focus();
 })();

@@ -4177,6 +4177,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/Consola_R4/tests/test_video.py`, bitácora.
 - **Notas:** 230 pruebas de la consola en verde. PRD queda libre: 0 drift y ciclo normal.
 
+### 2026-11-03 — R3: Isidora renueva el diseño del login y del NOC
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora cambió solo el diseño: login nuevo con fondo de red, logo oficial y marca
+  (referencia Login_NetEnforcer_Fondo_Red); en el NOC, tipografía Poppins, fondo negro, barra superior
+  con degradé negro a verde, logo negro, recuadros grises con degradé leve, colores de los gráficos y
+  botones de bloqueo y eliminación más visibles. La lógica, la API y los permisos no cambian.
+- **Por qué:** dejar la imagen final del NOC antes del congelamiento del 08/11 y del video.
+- **Archivos:** `11_Diseño_Dashboard/{login.html,NetEnforcer_Dashboard.html}`, `11_Diseño_Dashboard/img/`,
+  `BITACORA.md`.
+- **Notas:** las imágenes van en `img/` porque nginx responde 404 a `/assets/`. Al publicar, copiar
+  también `img/` al sitio web.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
