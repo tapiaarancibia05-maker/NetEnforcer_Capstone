@@ -3919,6 +3919,220 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Fuentes:** NVD/SentinelOne (CVE-2024-44070, CVE-2025-61105/61106/61107, CVE-2026-37459),
   Ubuntu USN-8376-1 (CVE-2026-37457/37458, CVE-2026-28532), releasealert.dev (versiones FRR).
 - **Archivos:** bitácora.
+### 2026-11-02 ~16:05 — D4 capturas fuera de tareas R2
+- **Fase:** 7 — paso QA→PRD (checklist)
+- **Qué:** Cristian elimina D4 (PNG Rollback/expediente) del backlog R2 y del
+  checklist: estado **no aplica**. Evidencia operativa = JSON D1 en EC2.
+- **Por qué:** no es necesario para el cierre / video.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, `TAREAS_R2_Cristian.md`,
+  `PROMPT_MAESTRO.md`, mensajes Isi/Gio, bitácora.
+- **Notas:** no cambia D3/D5/D6.
+
+### 2026-11-02 ~17:05 — P0 Msg 39: CRLF deploy + RADIUS Crypt en PRD
+- **Fase:** 7 — auditoría / harden PRD (R2)
+- **Qué:** (1) `deploy-lab-merged-ec2.sh` y `lab-boot-redeploy-ec2.sh` normalizan
+  CRLF→LF en `propuesta_ha`/frr/aaa antes de deploy; scripts instalados en
+  `/opt/netenforcer/` del lab. (2) `radius-authorize-to-crypt-ec2.sh` +
+  `authorize.lab` en Crypt-Password (SHA-512); 0 Cleartext; RAD-01 OK.
+  Plantilla `authorize.lab.example` actualizada.
+- **Por qué:** pendientes R2 del Msg 39 Gio (CRLF L1 + control R1 RADIUS).
+- **Archivos:** Scripts_Setup deploy/lab-boot/radius-crypt; aaa example;
+  bitácora; cambios en EC2 lab.
+- **Notas:** radtest omitido (sin `NE_USER`/`NE_PASS` en env SSM). Pendiente
+  responder a Gio sobre IPsec tras swap warm spare (con Constanza).
+
+### 2026-11-02 ~17:20 — PR WIP: D4 N/A + P0 + GH-08
+- **Fase:** 7 — docs / seguridad
+- **Qué:** Rama con D4 fuera de alcance, scripts CRLF/Crypt, Msg 49 Gio / 44 Isi,
+  y `# pragma: allowlist secret` en hex de prueba de `test_rollback_frr_fw.py`
+  (GH-08).
+- **Por qué:** respaldar en GitHub el corte/P0 y cerrar la Baja GH-08.
+- **Archivos:** Scripts_Setup, aaa example, checklist/prompt/tareas/buzón,
+  `test_rollback_frr_fw.py`, bitácora.
+- **Notas:** AWS-10 y GH-01 siguen pendientes (rotar key / Pro).
+
+### 2026-11-02 ~18:15 — AWS-10 cerrado (keys `cristian` rotadas)
+- **Fase:** 7 — auditoría / seguridad (R2)
+- **Qué:** Cristian confirma rotación de access keys IAM `cristian` (AWS-10).
+  Se actualiza backlog R2; Msg **50** a Giovanni (también reporta GH-08/#135 y
+  GH-01 aún pendiente de Pro). Msg 38–39 del buzón R2 pasan a `leído`.
+- **Por qué:** cerrar el pendiente Media de la auditoría PRD (Msg 39).
+- **Archivos:** `TAREAS_R2_Cristian.md`, `Mensajes_Equipo/Giovanni_R4.md` (Msg 50),
+  `Mensajes_Equipo/Cristian_R2.md`, bitácora.
+- **Notas:** sin secretos en repo; verificar en próxima auditoría R4 que AWS-10
+  desaparezca del informe.
+
+### 2026-11-02 ~18:22 — GH-01: Student Pack academic OK; beneficios ~04/11
+- **Fase:** 7 — auditoría / GitHub (R2)
+- **Qué:** GitHub confirma *academic status approved* (desde ~01/11). Los
+  beneficios del Student Developer Pack (incl. Pro / ofertas) se habilitan
+  **72 h después** → ventana estimada **~04/11 (Chile)** para canjear Pack y
+  activar branch protection en `main` (GH-01). Msg **51** a Giovanni; checklist
+  0.8 y `TAREAS_R2` actualizados.
+- **Por qué:** dejar trazabilidad del bloqueo temporal de GH-01 sin asumir Pro ya.
+- **Archivos:** `CHECKLIST_QA_A_PRD.md`, `TAREAS_R2_Cristian.md`,
+  `Mensajes_Equipo/Giovanni_R4.md` (Msg 51), bitácora.
+- **Notas:** no cierra GH-01 hasta Rules en `main`; no bloquea video/D5.
+
+### 2026-11-02 ~18:35 — D3/IPsec: respuesta warm spare (Msg 52 Gio / 30 Conny)
+- **Fase:** 7 — paso QA→PRD / D3
+- **Qué:** Respuesta técnica a Gio: el lab **sí** tolera cambio de IP pública del
+  MX vía `netenforcer-peer-ip.timer` (~5 min) + `actualizar-ip-peer-meraki-ec2.sh`.
+  Meraki NetEnforcer por API no depende del túnel. Msg 30 a Constanza para
+  confirmar timer activo en PRD.
+- **Por qué:** cerrar la duda del Msg 39 (R4) que bloqueaba criterio D3 del lado R2.
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md` (52), `Constanza_R1.md` (30),
+  `TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** SSM PRD: timer active/enabled, script OK, API key presente,
+  `meraki-mx` ESTABLISHED → OK operativo R2 para D3 (sin IPs en bitácora).
+
+### 2026-11-02 ~18:50 — Rollback: `expectedDriftFingerprint` gate duro + tests
+- **Fase:** 7 — remediación / Msg 35
+- **Qué:** `last_check` queda aviso suave (log); la huella de contenido del diff
+  es el gate duro. Tests nuevos (huella estable, rechazo si cambia, soft sin
+  fingerprint, body→`rollback_host`). `API.md` documenta el contrato.
+- **Por qué:** el cron no debe tumbar Rollback válidos (hallazgo Gio).
+- **Archivos:** `remediacion/rollback.py`, `tests/remediacion/test_rollback_frr_fw.py`,
+  `tests/dashboard/test_actions_rollback_history.py`, `dashboard/API.md`,
+  `TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** falta que el NOC (Isidora) envíe `expectedDriftFingerprint` desde
+  `driftFingerprint` del GET. 26 tests locales OK. Msg **45** a Isi con el contrato.
+
+### 2026-11-02 ~19:15 — PRD: enlace fw1↔radius rojo (RADIUS crash-loop)
+- **Fase:** 7 — lab PRD / RAD-01
+- **Qué:** Causa: `docker cp` de `authorize.lab` como root → FreeRADIUS
+  (`freerad`) no podía leer el `$INCLUDE` (Permission denied) → contenedor
+  exit 1 → `fw1:eth3` LOWERLAYERDOWN → NOC enlace rojo. Fix en vivo: chown
+  freerad + recrear veth; `harden-radius-ec2.sh` ahora chown/chmod y limpia
+  eth huérfano; crypt script escapa `$`→`$$`.
+- **Por qué:** el enlace no debía estar caído; era fallo de permisos post-Crypt.
+- **Archivos:** `harden-radius-ec2.sh`, `radius-authorize-to-crypt-ec2.sh`,
+  `authorize.lab.example`, bitácora; scripts sync en `/opt/netenforcer/`.
+- **Notas:** verificado `fw1_eth3=up`, `radius_eth1=up`, radius Up.
+
+### 2026-11-02 ~19:20 — Persistencia RAD-01 post-reboot (lab AAA / clab)
+- **Fase:** 7 — lab PRD
+- **Qué:** Binds de `authorize.lab` + `clients.lab.conf` en `lab.clab.yml`
+  (HA y legacy); harden escapa Crypt `$`→`$$`, chmod 644 en host, chown
+  freerad tras `docker cp`, recrea veth si falta. (Usuarios RADIUS no van a
+  `04_Source_of_Truth/` — secretos; la baseline durable es lab aaa + lab-boot.)
+- **Por qué:** que un reboot/recreate no vuelva a pintar fw1↔radius en rojo.
+- **Archivos:** `propuesta_ha/lab.clab.yml`, `dev/lab.clab.yml`, harden/crypt,
+  example, bitácora.
+
+### 2026-11-02 ~19:45 — Prueba reboot lab-boot: bind + harden
+- **Fase:** 7 — lab PRD
+- **Qué:** Reboot EC2 + lab-boot. Primer intento falló: `docker cp` sobre
+  `authorize.lab` bind-mount → busy. Harden actualizado (omite cp si hay bind).
+  Re-ejecución: RAD-01_OK, enlace up, `lab-boot.ready` OK.
+- **Por qué:** validar persistencia post-reinicio del fix RADIUS/fw1.
+- **Archivos:** `harden-radius-ec2.sh` (bind-aware), bitácora; sync en EC2.
+- **Notas:** pendiente PR del ajuste bind-aware si aún no está en `main`.
+
+### 2026-11-02 ~19:50 — Merge #141 + sync harden post lab-boot
+- **Fase:** 7 — lab PRD
+- **Qué:** CI verde y squash-merge de PR `#141` (`fix(lab): harden RADIUS
+  compatible con binds de clab`) a `main` (`b923c8a`). Sync de
+  `harden-radius-ec2.sh` a `/opt/netenforcer/` (+ fallback app). Re-harden:
+  binds detectados, `RAD-01_OK`, `NO_TESTING123_OK`, eth fw1/radius `up`.
+  Lab ya en `LAB_BOOT_OK` / pipeline sin drift desde el reboot.
+- **Por qué:** dejar en Git y en EC2 el harden bind-aware validado en el reboot.
+- **Archivos:** merge en `main`; sync EC2; bitácora.
+- **Notas:** sandbox no tocada. EC2 lab sigue `running`.
+
+### 2026-11-02 ~19:50 — R4: auditoría sin temas ocultos (EC2-05/10 por elemento, EC2-13, EC2-14); respuesta al Msg 48
+- **Fase:** 7 — paso QA→PRD (fase D, auditoría PRD)
+- **Qué:** la auditoría de seguridad informa EC2-05 un hallazgo por puerto y EC2-10 uno por
+  contenedor, para que un riesgo aceptado no tape un puerto o contenedor nuevo. Control nuevo
+  EC2-13: el recolector (v4) usa `docker ps -a` y marca como falla un nodo del lab detenido (Alta
+  si es RADIUS = Remote Authentication Dial-In User Service o syslog); antes un contenedor caído
+  desaparecía del informe. Control nuevo EC2-14 (solo PRD): compara contenedores, servicios,
+  timers, cron y paquetes de la EC2 con `inventario_prd.yaml`; lo no declarado se retira de PRD o
+  se justifica. Los riesgos aceptados admiten una lista de ids. Riesgos aceptados del Mensaje 48
+  de Constanza: EC2-05 (udp/500, udp/4500, tcp/22) y EC2-10 de 13 nodos; los otros 7 siguen en
+  falla. Mensaje 31 a Constanza; buzón R4 al día (48–52).
+- **Por qué:** auditar todo lo que corre en PRD y retirar lo que no se usa (lectura de solo
+  lectura por SSM = Systems Manager: Tailscale seguía corriendo y quedaban GNS3, contenedores
+  huérfanos y clientes telnet/ftp).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/{auditoria.py,inventario_prd.yaml,riesgos_aceptados.yaml}`,
+  `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{inventario,recolector_ec2,reglas,riesgos}.py`,
+  `07_Pruebas/Auditoria_Seguridad/tests/*`, `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`,
+  bitácora.
+- **Notas:** 89 pruebas de la auditoría en verde; EC2-14 probado sobre el inventario real de PRD
+  (1 Media, 10 Baja). Sin cambios en PRD.
+
+### 2026-11-02 ~20:45 — R4: auditoría PRD 20:26 y ajustes finos por rol
+- **Fase:** 7 — paso QA→PRD (fase D, auditoría PRD)
+- **Qué:** auditoría PRD 20:26 (recolector v4): 0 Crítica, 0 Alta; pre-auditoría PRD 35/36 (solo
+  A1 puerto 80). Riesgos aceptados: FRR-05 en los 6 routers con FRR 10.0.0 (revisión de CVE de
+  Constanza) y AWS-01-1 tcp/80 del SG del lab (solo redirige a HTTPS). Con eso la auditoría queda
+  en 12 Media y 10 Baja, casi todo en el Mensaje 31 a Constanza. `.gitattributes`: LF obligatorio
+  en `05_Laboratorio/**` y `03_Codigo_Fuente/config/**`. Mensaje 40 a Cristian (AWS-09 `Cursor`,
+  GH-01/02/03, desplegar `main` en PRD con LF y `DEPLOYED_COMMIT` al día) y 46 a Isidora (puerto 80
+  resuelto; D3, huella del Rollback en el NOC y segundo MFA).
+- **Por qué:** dejar a cada rol sus correcciones finas antes del congelamiento (08/11) y del video.
+- **Archivos:** `.gitattributes`, `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`, bitácora.
+- **Notas:** lecturas en PRD solo por SSM; las terminales web (`ttyd`) escuchan solo en localhost
+  y no se publican hacia afuera. La copia del código en PRD tiene 173 archivos con CRLF y no tiene
+  Git; el despliegue limpia el `\r`.
+
+### 2026-11-02 ~21:50 — C1 refresh: `main` @ `ceb0bba` en PRD (Msg 40)
+- **Fase:** 7 — lab PRD / integración R2
+- **Qué:** Archive `origin/main` (`ceb0bba`) vía S3 → `/opt/netenforcer/app` (código, SoT,
+  Scripts_Setup, `propuesta_ha`, dashboard); `.env` preservado; strip CRLF en src/SoT/lab
+  (`CRLF_SRC=0`; quedan CRLF solo en `venv/` y `.ps1`); scripts opt + harden bind-aware;
+  venv recreado (`pip install -r requirements.txt`); API `active` + `IMPORT_OK`;
+  `/api/devices`+`topology` = 401 (login); marker `DEPLOYED_COMMIT.txt`; tag GitHub
+  `prd-deploy-ceb0bba`.
+- **Por qué:** Msg 40 Gio — versión de video al día y sin CRLF en la copia desplegada.
+- **Archivos:** checklist C1/0.6; bitácora; tag remoto; cambios en EC2 (sin commit de `_tmp_*`).
+- **Notas:** el `rm -rf 03_Codigo_Fuente` del sync borra el venv interno → hay que recrearlo
+  en cada C1. Sandbox no tocada. Lab sigue `running`.
+
+### 2026-11-02 — R3: Isidora propone fecha para la prueba D3
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora respondió los mensajes 43 y 46 de Giovanni (Mensaje 53) y propuso el failover de
+  Meraki para el jueves 05/11 desde las 18:00 (Chile), a la espera de su confirmación. También marcó como leídos
+  los mensajes 38 a 42, 44 y 45, sin responderlos.
+- **Por qué:** D3 no tenía fecha y el checklist la exige antes de grabar el video.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+
+### 2026-11-02 ~21:45 — R4: consola segura para drift en PRD y escenas del video; token de servicio en PRD
+- **Fase:** 7 — paso QA→PRD (fase D, video)
+- **Qué:** consola R4 tras el incidente de las 12:17: «Detener» cancela el comando SSM (Systems
+  Manager) en la EC2, también al agotar el tiempo (5 min con pipeline forzado, 12 min con cron);
+  se detiene al primer error (casilla); solo inyecta si el equipo está en `sync` en el NOC (evita
+  respaldar un estado con drift); la carpeta de respaldo se decide antes del comando y la
+  reversión nunca se cancela; al recargar la página se reengancha a las tareas activas; al abrir
+  Drift avisa de restos (pendientes, comandos vivos, drift en el NOC). Botón «Escenas del video»
+  (r1 BGP, fwa firewall, Meraki puerto pirata) con Rollback desde el NOC y tiempos por escena.
+  La pre-auditoría A1 lee `riesgos_aceptados.yaml`. En PRD faltaba `AUTH_SERVICE_TOKEN_FILE`
+  (la API respondía 401 a las lecturas locales): configurado con OK de Giovanni y verificado.
+  Ensayo QA-BGP-01 en PRD: detección 8 s con la línea exacta, restauración 10 s, escena 27 s.
+  Mensajes 41 a Cristian y 47 a Isidora; Mensaje 53 de Isidora leído (la prueba D3 en el centro de datos queda para el lunes 09/11 a las 18:00).
+- **Por qué:** que la consola no vuelva a dejar drift ni comandos sueltos en PRD y grabar el
+  video de forma fluida.
+- **Archivos:** `07_Pruebas/Consola_R4/{consola_r4,web,tests}/**`,
+  `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`, bitácora.
+- **Notas:** 216 pruebas de la consola en verde. Reversión del token en
+  `/root/r4-token-servicio-*/revertir.sh` del lab. PRD quedó con 0 drift.
+
+### 2026-11-02 ~23:00 — R4: escenario D3 (cambio al MX de respaldo) en la consola R4
+- **Fase:** 7 — paso QA→PRD (fase D, D3)
+- **Qué:** botón «Cambiar al MX de respaldo y volver» en la pestaña Drift de la consola R4. Por la
+  Dashboard API de Meraki (`POST warmSpare/swap`), sin tocar la WAN ni cables: ida al MX de respaldo,
+  medición de la conmutación (rol `primary` con enlace activo y los dos MX en línea) y del regreso
+  del túnel IPsec del lab (lectura de `swanctl`), pausa para mirar el NOC y vuelta al principal,
+  que corre siempre (también ante un error o «Detener»). Exige la casilla «Isidora disponible en el
+  centro de datos», el par de MX sano, el ambiente sin drift ni restos y escribir «D3». Resultado en
+  `Local_NoGit/R4/drift_resultados/d3/`.
+- **Por qué:** D3 se agendó para el lunes 09/11 a las 18:00, después del congelamiento (08/11): el
+  código queda listo antes y ese día solo se ejecuta.
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/failover.py`, `07_Pruebas/Consola_R4/web/{acciones,servidor}.py`,
+  `07_Pruebas/Consola_R4/web/static/app.js`, `07_Pruebas/Consola_R4/tests/test_failover.py`, bitácora.
+- **Notas:** 226 pruebas de la consola en verde (10 nuevas con un Meraki simulado). Contra el Meraki
+  real solo se leyó (GET): roles, enlaces y estado de los dos MX. No se ejecutó ningún cambio de MX.
 
 ### 2026-11-02 — R1: tramo fw1 ↔ RADIUS sin IP en PRD (Mensaje 49 a R4)
 - **Fase:** 7 — operación PRD (lab-boot, R1)

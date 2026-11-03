@@ -1489,3 +1489,95 @@ Saludos,
 ---
 
 *Fin del mensaje 29.*
+
+---
+
+## Mensaje 30 — D3 / IPsec: ¿peer-ip timer activo en PRD?
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Confirmación para responder a Gio (warm spare + IP del MX) |
+
+### Hola Constanza
+
+Gio pregunta (Msg 39 a mí) si el **túnel IPsec del lab** aguanta que la **IP pública del MX
+cambie** tras un swap de warm spare (D3).
+
+Por diseño del lab (scripts tuyos/R1 + integración):
+
+- `actualizar-ip-peer-meraki-ec2.sh` + timer `netenforcer-peer-ip` cada **5 min**
+- Lee `publicIp` del uplink por API Meraki, actualiza `remote_addrs` en swanctl,
+  ajusta NFQUEUE y **re-inicia** el túnel
+
+Eso implica: **sí acepta cambio de IP**, con un corte breve hasta el próximo ciclo
+del timer (o al forzar el script). Si el warm spare queda detrás del **mismo** NAT
+Movistar y la IP pública no cambia, el túnel ni se entera.
+
+**Verificación R2 en PRD (02/11 ~18:35 Chile, SSM):**
+
+1. `netenforcer-peer-ip.timer` → **active** + **enabled** (próximo tick ~5 min)
+2. Script `/usr/local/sbin/actualizar-ip-peer-meraki-ec2.sh` → presente
+3. `MERAKI_API_KEY` en `.env` → presente (sin valor en este mensaje)
+4. Túnel `meraki-mx` → **ESTABLISHED** (ESP OK)
+
+Si ves algo distinto en tu revisión, avísame. Con esto doy OK operativo a Gio para D3.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 30.*
+
+---
+
+## Mensaje 31 — Respuesta al Mensaje 48: riesgos aceptados y qué retirar de PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~19:50 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-05 y EC2-10 aceptados en parte; Tailscale sigue corriendo; nuevo control EC2-14 |
+
+### Hola Constanza
+
+Gracias por las correcciones del Mensaje 48. Revisé todo con una lectura de solo lectura en
+PRD (producción, `netenforcer-lab`) y ajusté la auditoría para que no se le escape nada de lo
+que corre ahí. Te cuento qué quedó aceptado y qué falta.
+
+**Riesgos aceptados (`riesgos_aceptados.yaml`, revisión antes del 03/12):**
+
+- **EC2-05:** udp/500 y udp/4500 (túnel IPsec = IP Security) y tcp/22 (SSH = Secure Shell,
+  respaldo). La auditoría ahora informa **un hallazgo por puerto**: solo esos tres quedan
+  aceptados; cualquier otro puerto que se abra aparece como falla.
+- **EC2-10:** aceptado para los 13 nodos que justificaste: acc1–3, sw-transito-aaa, r1–r4,
+  isp1–2, fwa, fwb y fw1. También es **un hallazgo por contenedor**.
+
+**Lo que falta (a tu cargo):**
+
+| ID | Severidad | Qué hacer | Cómo verificarlo |
+|----|-----------|-----------|------------------|
+| EC2-14 Tailscale | Media | Detener y desinstalar Tailscale en PRD. Quedó deshabilitado, pero **el servicio sigue corriendo** con su puerto abierto | Auditoría: sin `EC2-14-servicio-tailscaled` ni `EC2-14-paquete-tailscale` |
+| EC2-10 (7 nodos) | Media | host1, host2, host3, host-aaa, radius, syslog y db-sot: justificar por qué necesitan `privileged` o quitárselo | Auditoría: sin `EC2-10-<nodo>` de esos 7, o justificación para aceptarlo |
+| EC2-14 contenedores | Baja | Borrar de PRD `gns3-server` (con su imagen y datos) y 3 contenedores huérfanos de pruebas antiguas (`hungry_swirles`, `eloquent_shockley`, `busy_leakey`). Si GNS3 sirve, que quede solo en QA | Auditoría: sin `EC2-14-contenedor-*` |
+| EC2-14 paquetes | Baja | Desinstalar de PRD `telnet`, `inetutils-telnet`, `ftp`, `tnftp` y `dnsmasq-base` (no se usan y transmiten en texto claro) | Auditoría: sin `EC2-14-paquete-*` |
+| Pregunta | — | ¿Se usa `apache2-utils` (trae `htpasswd`) ahora que el dashboard tiene su propio inicio de sesión? | Tu respuesta |
+
+**Nuevo control EC2-14:** la auditoría compara lo que corre o está instalado en PRD con la
+lista de `07_Pruebas/Auditoria_Seguridad/inventario_prd.yaml` (los 20 contenedores de la
+topología, los servicios `netenforcer-*`, nginx, strongSwan, SSM, sus timers y cron, y la base
+de Ubuntu). Lo que no está en la lista sale como falla: se retira de PRD o se justifica para
+agregarlo, con acuerdo tuyo y mío. QA no se compara.
+
+Avísame por WhatsApp antes de tocar PRD si afecta las demos. Cuando termines, corro la
+auditoría de PRD y debe quedar EC2-14 en "cumple".
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 31.*

@@ -266,10 +266,75 @@ def esperar_lab(ctx: Contexto, minutos: int = 12) -> bool:
     return False
 
 
+class SsmDetenido(RuntimeError):
+    """La espera de un comando SSM se cortó (Detener o tiempo agotado); el comando se canceló."""
+
+
+def ssm_cancelar(ctx: Contexto, cid: str) -> None:
+    """Cancela un comando SSM en la EC2, para que no siga corriendo cuando la consola lo suelta."""
+    cfg = ctx.config
+    ejecutar(
+        [
+            "aws",
+            "ssm",
+            "cancel-command",
+            "--profile",
+            cfg["perfil_aws"],
+            "--region",
+            cfg["region"],
+            "--command-id",
+            cid,
+            "--instance-ids",
+            ctx.ec2["id"],
+        ],
+        timeout=40,
+    )
+
+
+def ssm_en_curso(ctx: Contexto, prefijo: str = "R4") -> list[dict[str, str]]:
+    """Comandos SSM de la consola (comentario `R4…`) que siguen corriendo en la EC2 del entorno."""
+    cfg = ctx.config
+    code, out = ejecutar(
+        [
+            "aws",
+            "ssm",
+            "list-commands",
+            "--profile",
+            cfg["perfil_aws"],
+            "--region",
+            cfg["region"],
+            "--instance-id",
+            ctx.ec2["id"],
+            "--filters",
+            "key=Status,value=InProgress",
+            "--query",
+            "Commands[].{id:CommandId,comentario:Comment,desde:RequestedDateTime}",
+            "--output",
+            "json",
+        ],
+        timeout=60,
+    )
+    if code != 0:
+        raise RuntimeError(f"SSM no disponible: {out.strip()[-200:]}")
+    try:
+        filas = json.loads(out) or []
+    except ValueError:
+        return []
+    return [f for f in filas if str(f.get("comentario") or "").startswith(prefijo)]
+
+
 def ssm_ejecutar(
-    ctx: Contexto, script: str, intentos: int = 60, comentario: str = "R4 consola"
+    ctx: Contexto,
+    script: str,
+    intentos: int = 60,
+    comentario: str = "R4 consola",
+    detener: Callable[[], bool] | None = None,
 ) -> tuple[str, str, str]:
-    """Ejecuta un script bash por SSM en la EC2 del entorno: (estado, salida, errores)."""
+    """Ejecuta un script bash por SSM en la EC2 del entorno: (estado, salida, errores).
+
+    Si `detener()` se vuelve verdadero o se agotan los intentos, cancela el comando en la EC2
+    (no queda corriendo solo, como en el incidente del 02/11) y lanza `SsmDetenido`.
+    """
     cfg = ctx.config
     base = ["--profile", cfg["perfil_aws"], "--region", cfg["region"]]
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
@@ -300,6 +365,9 @@ def ssm_ejecutar(
         raise RuntimeError(f"SSM no disponible: {cid.strip()}")
     for _ in range(intentos):
         time.sleep(3)
+        if detener is not None and detener():
+            ssm_cancelar(ctx, cid.strip())
+            raise SsmDetenido("detenida desde la página: el comando SSM se canceló en la EC2")
         _, out = ejecutar(
             [
                 "aws",
@@ -323,7 +391,8 @@ def ssm_ejecutar(
             continue
         if estado not in ("Pending", "InProgress", "Delayed"):
             return str(estado), str(salida), str(errores)
-    raise RuntimeError("la consulta SSM no terminó a tiempo")
+    ssm_cancelar(ctx, cid.strip())
+    raise SsmDetenido("tiempo agotado: el comando SSM se canceló en la EC2")
 
 
 def _ssm(ctx: Contexto, script: str, intentos: int = 60) -> str:
@@ -468,8 +537,27 @@ def _por_equipo(
     return not fallan, "todos cumplen" if not fallan else "fallan: " + ", ".join(fallan)
 
 
+RIESGOS_AUDITORIA = RAIZ / "07_Pruebas" / "Auditoria_Seguridad" / "riesgos_aceptados.yaml"
+
+
+def _sg_aceptadas(ruta: Path = RIESGOS_AUDITORIA) -> list[str]:
+    """Evidencias de AWS-01 aceptadas en la auditoría (p. ej. «tcp 80-80 desde internet»)."""
+    try:
+        riesgos = (yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}).get("riesgos") or []
+    except OSError:
+        return []
+    return [
+        texto
+        for r in riesgos
+        if str(r.get("id")) == "AWS-01"
+        for texto in (r.get("evidencia_contiene") or [])
+    ]
+
+
 def _sg_abierto(h: dict[str, Any], e: list[str]) -> tuple[bool, str]:
-    """A1 con el criterio de la auditoría (AWS-01): 443 con login no es falla; IKE es T7."""
+    """A1 con el criterio de la auditoría (AWS-01): 443 con login no es falla; IKE es T7; y lo
+    aceptado en `riesgos_aceptados.yaml` (puerto 80 que solo redirige) tampoco."""
+    aceptadas = _sg_aceptadas()
     abiertas, notas = [], []
     for p in h["aws"]["sg_reglas"]:
         if not any(r.get("CidrIp") == "0.0.0.0/0" for r in p.get("IpRanges", [])):
@@ -480,6 +568,8 @@ def _sg_abierto(h: dict[str, Any], e: list[str]) -> tuple[bool, str]:
             notas.append(f"{regla}: HTTPS publicado con inicio de sesión (A2)")
         elif proto == "udp" and {desde, hasta} <= {500, 4500}:
             notas.append(f"{regla}: IKE, riesgo aceptado T7 (WAN del MX dinámica)")
+        elif any(a.startswith(f"{regla} ") for a in aceptadas):
+            notas.append(f"{regla}: riesgo aceptado en la auditoría (AWS-01)")
         else:
             abiertas.append(regla)
     return not abiertas, (

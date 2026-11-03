@@ -37,10 +37,64 @@ if [ -z "${NE_RADIUS_SECRET:-}" ]; then
   exit 1
 fi
 
-docker cp "${AUTH_LAB}" "${RAD}:/etc/raddb/mods-config/files/authorize.lab"
-docker cp "${CLIENTS_LAB}" "${RAD}:/etc/raddb/clients.lab.conf"
-docker cp "${RAD}:/etc/raddb/clients.conf" /tmp/clients.conf
-docker cp "${RAD}:/etc/raddb/mods-config/files/authorize" /tmp/authorize
+# Host legible por freerad vía bind (644) y hashes Crypt con '$' escapados ('$$').
+chmod 644 "${AUTH_LAB}" "${CLIENTS_LAB}" || true
+AUTH_LAB="${AUTH_LAB}" python3 - <<'PY'
+import os
+import re
+from pathlib import Path
+
+path = Path(os.environ["AUTH_LAB"])
+text = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def esc(m: re.Match[str]) -> str:
+    user, hashed = m.group(1), m.group(2)
+    if "$$" in hashed:
+        return m.group(0)
+    return f'{user} Crypt-Password := "{hashed.replace("$", "$$")}"'
+
+
+new_text, n = re.subn(
+    r'^(\S+)\s+Crypt-Password\s*:=\s*"([^"]*)"\s*$',
+    esc,
+    text,
+    flags=re.MULTILINE,
+)
+if n:
+    path.write_text(new_text, encoding="utf-8")
+    print(f"  Crypt-Password: escapados $ → $$ en {n} usuario(s)")
+PY
+
+# /etc/raddb → /etc/freeradius (symlink). Con binds de clab, docker cp sobre
+# authorize.lab/clients.lab.conf falla ("device or resource busy"): el host manda.
+_is_bind_dest() {
+  local dest="$1"
+  docker inspect -f '{{range .Mounts}}{{println .Destination}}{{end}}' "${RAD}" \
+    | grep -qx "${dest}"
+}
+
+AUTH_DEST="/etc/freeradius/mods-config/files/authorize.lab"
+CLIENTS_LAB_DEST="/etc/freeradius/clients.lab.conf"
+CLIENTS_DEST="/etc/freeradius/clients.conf"
+AUTHORIZE_DEST="/etc/freeradius/mods-config/files/authorize"
+
+docker start "${RAD}" >/dev/null 2>&1 || true
+sleep 2
+
+if _is_bind_dest "${AUTH_DEST}"; then
+  echo "  authorize.lab: bind mount (host ${AUTH_LAB})"
+else
+  docker cp "${AUTH_LAB}" "${RAD}:${AUTH_DEST}"
+fi
+if _is_bind_dest "${CLIENTS_LAB_DEST}"; then
+  echo "  clients.lab.conf: bind mount (host ${CLIENTS_LAB})"
+else
+  docker cp "${CLIENTS_LAB}" "${RAD}:${CLIENTS_LAB_DEST}"
+fi
+
+docker cp "${RAD}:${CLIENTS_DEST}" /tmp/clients.conf
+docker cp "${RAD}:${AUTHORIZE_DEST}" /tmp/authorize
 sed -i '/clients\.lab\.conf/d' /tmp/clients.conf
 sed -i '/authorize\.lab/d' /tmp/authorize
 printf '%s\n' '$INCLUDE clients.lab.conf' >> /tmp/clients.conf
@@ -59,17 +113,31 @@ if "testing123" not in text and secret not in text:
 path.write_text(text.replace("testing123", secret), encoding="utf-8")
 PY
 
-docker cp /tmp/clients.conf "${RAD}:/etc/raddb/clients.conf"
-docker cp /tmp/authorize "${RAD}:/etc/raddb/mods-config/files/authorize"
+docker cp /tmp/clients.conf "${RAD}:${CLIENTS_DEST}"
+docker cp /tmp/authorize "${RAD}:${AUTHORIZE_DEST}"
 
+# Permisos: binds quedan 644 en host; archivos internos del contenedor → freerad.
+docker exec -u root "${RAD}" chown freerad:freerad \
+  "${AUTHORIZE_DEST}" "${CLIENTS_DEST}" || true
+if ! _is_bind_dest "${AUTH_DEST}"; then
+  docker exec -u root "${RAD}" chown freerad:freerad "${AUTH_DEST}" || true
+  docker exec -u root "${RAD}" chmod 640 "${AUTH_DEST}" || true
+fi
+if ! _is_bind_dest "${CLIENTS_LAB_DEST}"; then
+  docker exec -u root "${RAD}" chown freerad:freerad "${CLIENTS_LAB_DEST}" || true
+  docker exec -u root "${RAD}" chmod 640 "${CLIENTS_LAB_DEST}" || true
+fi
 if [ "${RESTART_RADIUS}" = "1" ]; then
   docker restart "${RAD}"
   sleep 4
   # Un reinicio borra los veth de containerlab: recrear fw1:eth3 ↔ radius:eth1.
+  # Si queda eth3 huérfano en fw1 (LOWERLAYERDOWN), borrar antes de create.
   if ! nsenter -t "$(docker inspect -f '{{.State.Pid}}' "${RAD}")" -n ip link show eth1 >/dev/null 2>&1; then
     if command -v containerlab >/dev/null 2>&1; then
+      docker exec "${CLAB_PREFIX}-fw1" ip link delete eth3 2>/dev/null || true
+      docker exec "${RAD}" ip link delete eth1 2>/dev/null || true
       containerlab tools veth create -a "${CLAB_PREFIX}-fw1:eth3" -b "${RAD}:eth1" >/dev/null \
-        && echo "  enlace fw1:eth3 ↔ radius:eth1 recreado"
+        && echo "  enlace fw1:eth3 - radius:eth1 recreado"
     fi
   fi
 fi

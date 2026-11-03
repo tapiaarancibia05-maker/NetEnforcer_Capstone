@@ -102,6 +102,11 @@ def script_estado() -> str:
     return "set -eu\n" + _ESTADO
 
 
+def script_ultima_corrida() -> str:
+    """Solo lectura: equipos con drift en la última corrida del pipeline (sin correr nada)."""
+    return "set -eu\n" + _ESTADO + f"python3 - <<'EOP'\n{_RESUMEN_CORRIDA.strip()}\nEOP\n"
+
+
 def leer(salida: str) -> dict[str, Any]:
     """Las líneas CLAVE=valor de la salida remota; `demo` como booleano."""
     datos: dict[str, Any] = {}

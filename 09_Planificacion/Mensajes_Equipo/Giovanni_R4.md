@@ -1867,7 +1867,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-12 y EC2-05 avanzados (PR #133); EC2-10 y parte de EC2-05 como riesgo aceptado |
 
 ### Hola Giovanni
@@ -1917,13 +1917,175 @@ Saludos,
 
 ---
 
-## Mensaje 49 — PRD: el tramo fw1 ↔ RADIUS queda sin IP en cada arranque
+## Mensaje 49 — D4 capturas: no aplica (R2)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~16:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Quito D4 del checklist / backlog |
+
+### Hola Giovanni
+
+Marco **D4** (PNG Rollback/expediente) como **no aplica** en el checklist y en
+mi backlog. No la voy a generar; la evidencia del smoke D1 en JSON en el lab
+basta para operación.
+
+Si el Informe Final necesita capturas distintas (p. ej. del video D6), lo
+definimos contigo; no queda como tarea R2/R3 de checklist.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 49.*
+
+---
+
+## Mensaje 50 — AWS-10 cerrado; GH-08 en #135; GH-01 sigue
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:15 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Cierro AWS-10; resto Msg 39 |
+
+### Hola Giovanni
+
+Sobre los pendientes R2 de tu **Mensaje 39**:
+
+| # | Hallazgo | Estado |
+|---|----------|--------|
+| 1 | CRLF en `propuesta_ha` al desplegar | **Hecho** — `dos2unix`/strip en deploy + lab-boot (PR **#135**) |
+| 2 | RADIUS Cleartext → Crypt-Password | **Hecho** — script + `authorize.lab` en PRD (PR **#135**) |
+| 3a | **AWS-10** (keys `cristian` >90 d) | **Hecho** — ya roté las access keys |
+| 3b | **GH-08** (entropía en `test_rollback_frr_fw.py`) | **Hecho** — `# pragma: allowlist secret` (PR **#135**) |
+| 3c | **GH-01** (proteger `main`) | **Pendiente** — sigue bloqueado sin GitHub Pro / Student Pack |
+
+La duda del **IPsec tras swap warm spare** (D3) la cierro contigo cuando confirme con Constanza el comportamiento del túnel si cambia la IP del MX.
+
+Operamos solo en PRD (`netenforcer-lab`); QA apagada.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 50.*
+
+---
+
+## Mensaje 51 — GH-01: academic OK; Pack usable ~04/11
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:22 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Student Pack aprobado; faltan ~72 h para beneficios |
+
+### Hola Giovanni
+
+Actualización de **GH-01** (protección de `main`):
+
+GitHub ya me marcó *Your academic status has been approved* (desde ayer ~01/11).
+Los beneficios del Student Developer Pack (Partner offers / Pro) se habilitan
+**después de 72 horas** de esa aprobación. Hasta entonces el mensaje no cambia
+y no puedo canjear el Pack ni Copilot.
+
+**Ventana estimada:** ~**04/11 (Chile)** para activar branch protection en
+`main` (PR obligatoria, sin force push, checks en verde si aplica) y cerrar
+GH-01 en la próxima auditoría.
+
+Hasta esa fecha GH-01 sigue pendiente; **no bloquea** el paso infra ni el video.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 51.*
+
+---
+
+## Mensaje 52 — D3 / IPsec: sí acepta cambio de IP del MX (con matices)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Respuesta a tu duda Msg 39 (warm spare + IPsec) |
+
+### Hola Giovanni
+
+Sobre: *¿el túnel IPsec del lab acepta que la IP del MX cambie tras el swap warm spare?*
+
+**Respuesta corta: sí**, el lab está pensado para IP WAN dinámica del MX.
+
+**Cómo:**
+
+1. EIP del lab (peer local) **no** se libera; es estable.
+2. El peer remoto se actualiza con `netenforcer-peer-ip.timer` (~cada 5 min):
+   Dashboard API → `publicIp` del uplink → `remote_addrs` en swanctl + proxy NFQUEUE
+   → `swanctl --initiate`. Script: `05_Laboratorio/Scripts_Setup/actualizar-ip-peer-meraki-ec2.sh`.
+3. Por eso B5/T7 (SG solo WAN fija) quedó **N/A**: la WAN Movistar cambia.
+4. Si el spare usa el **mismo** uplink/NAT y la IP pública **no** cambia, el túnel
+   sigue sin reconfigurar.
+5. Si la IP **cambia**: hay un **corte corto** (hasta el próximo tick del timer o
+   corrida manual del script); luego debería volver a `ESTABLISHED`.
+6. NetEnforcer Meraki (diff/rollback) usa **API** (`MERAKI_MODO=api`); **no depende**
+   del túnel para D3. El IPsec importa para rutas lab↔LAN Meraki (100/128), no para
+   el swap por API que propones.
+
+**Verificado en PRD ahora (SSM):** timer `netenforcer-peer-ip` **active/enabled**,
+script presente, `MERAKI_API_KEY` en `.env`, túnel `meraki-mx` **ESTABLISHED**.
+
+Avisé a Constanza (Msg 30) por si quiere revalidar ella; del lado R2 queda **OK
+operativo** para tu D3 respecto al IPsec.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 52.*
+
+---
+
+## Mensaje 53 — Propuesta para D3: jueves 05/11 desde las 18:00 (Chile)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~21:44 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | Propuesta para D3: jueves 05/11 desde las 18:00 (Chile) |
+
+### Hola Giovanni
+
+Respondo tus Mensajes 43 y 46 sobre D3. Te propongo hacer la primera prueba del cambio al MX de
+respaldo el **jueves 05/11, desde las 18:00 (Chile)**. A esa hora estaré disponible por si algo no
+vuelve y hay que ir al DC.
+
+Por favor confírmame si te sirve.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 53.*
+
+---
+
+## Mensaje 54 — PRD: el tramo fw1 ↔ RADIUS queda sin IP en cada arranque
 
 | Campo | Valor |
 |-------|-------|
 | **Fecha** | 2026-11-02 (Chile) |
 | **De** | Constanza (R1) |
 | **Estado** | `nuevo` |
+| **Nota** | Numerado 49 por Constanza; pasa a 54 porque el 49 ya existía (Cristian, capturas D4) |
 | **Asunto** | Falla del arranque del lab: RADIUS no es alcanzable a través de fw1; qué voy a hacer y en qué afecta |
 
 ### Hola Giovanni
@@ -1979,4 +2141,4 @@ Saludos,
 
 ---
 
-*Fin del mensaje 49.*
+*Fin del mensaje 54.*

@@ -343,8 +343,11 @@ const VISTAS = {
          <select id="drift-modo"><option value="f">Pipeline forzado (segundos)</option><option value="c">Cron (métrica real, ≤ 5 min)</option></select>
          <label class="casilla"><input type="checkbox" id="drift-pausa"> Pausa para mirar el NOC</label>
          <label class="casilla" title="Solo escenarios con ✓ en la columna NOC"><input type="checkbox" id="drift-noc"> Dejar para el NOC (sin reversión automática)</label>
+         <label class="casilla" title="Si un escenario no termina bien, no se corren los siguientes"><input type="checkbox" id="drift-parar" checked> Detener al primer error</label>
          <button class="btn primario" data-accion="drift">▶ Preparar prueba</button>`,
-        `<p class="sub">Cada escenario deja su reversión antes de inyectarse y se revierte al final. Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión.</p>
+        `<p class="sub">Cada escenario se inyecta solo si el equipo está en sync, deja su reversión antes y se revierte al final. «Detener» corta la inyección o la espera (cancela el comando en la EC2), nunca la reversión. Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión.</p>
+         <div id="drift-restos"></div>
+         <p class="sub"><button class="btn chico" data-accion="drift-restos">Revisar restos de pruebas anteriores</button> pendientes, comandos de la consola aún corriendo en la EC2 y drift en el NOC (solo lectura).</p>
          <div id="drift-pendientes"></div>
          <p class="sub">Ciclo del motor (QA o PRD, sin inyectar nada):
          <button class="btn chico" data-accion="pipeline-ahora">⟳ Correr pipeline ahora</button>
@@ -352,9 +355,17 @@ const VISTAS = {
          <button class="btn chico" data-accion="ciclo-demo">Modo demo (cada 1 min)</button>
          <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
          <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></p>
-         <p class="sub">🎬 Video: <button class="btn chico primario" data-accion="preparar-grabacion">Preparar grabación</button> revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido.</p>`);
+         <p class="sub">🎬 Video: 1) <button class="btn chico primario" data-accion="preparar-grabacion">Preparar grabación</button> revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido.
+         2) <button class="btn chico primario" data-accion="video">🎬 Escenas del video</button> corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto pirata); cada una espera tu Rollback en el NOC y anota su tiempo.</p>
+         <p class="sub">D3 · failover de Meraki: <label class="casilla"><input type="checkbox" id="d3-isidora"> Isidora está disponible en el centro de datos</label>
+         <button class="btn chico peligro" data-accion="d3">Cambiar al MX de respaldo y volver</button> mide la conmutación y el túnel en cada cambio; la vuelta al principal corre siempre. Pide escribir «D3».</p>`);
     },
-    alMostrar(v) { if (!E.catalogo.length) cargarCatalogo(); cargarPendientes(); },
+    alMostrar(v) {
+      if (!E.catalogo.length) cargarCatalogo();
+      cargarPendientes();
+      // Aviso al abrir: una vez por carga de la página, revisa si quedó algo de una prueba anterior.
+      if (!E.restosRevisados && E.sesion.aws && E.sesion.aws.arn) { E.restosRevisados = true; ACCIONES['drift-restos'](); }
+    },
   },
   roles: {
     montar(v) {
@@ -396,6 +407,14 @@ const VISTAS = {
 
 const res = id => $(`#vista-${id} .resultado`);
 const tareasDe = id => $(`#vista-${id} .tareas`);
+// Pestaña donde se dibuja cada tarea al volver a engancharse tras recargar la página.
+const PESTANA_DE_TAREA = {
+  drift: 'drift', video: 'drift', d3: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_restos: 'drift',
+  pipeline_ahora: 'drift', ciclo_demo: 'drift', ciclo_volver: 'drift', ciclo_estado: 'drift', preparar_grabacion: 'drift',
+  inicio: 'inicio', poner_al_dia: 'inicio', ec2: 'ec2', ssid: 'meraki', preauditoria: 'preauditoria',
+  auditoria: 'auditoria', auditoria_prd: 'auditoria', revisiones: 'git', commit: 'git', push: 'git', pr: 'git', merge: 'git',
+  cierre_estado: 'cierre', cierre_nota: 'cierre', roles: 'roles',
+};
 
 // ------------------------------------------------------------------ acciones
 
@@ -597,10 +616,34 @@ const ACCIONES = {
       c.checked = g === 'todo' || (g === 'lab' && e.tipo !== 'meraki') || (g === 'meraki' && e.tipo === 'meraki') || (g === 'neg' && e.esperado === 'sync');
     });
   },
+  async 'drift-restos'() {
+    const t = await lectura('drift_restos', {}, tareasDe('drift'));
+    const r = t && t.resultado;
+    const caja = $('#drift-restos');
+    if (!caja || !r) return;
+    caja.innerHTML = r.limpio ? '' : `<p class="error">Quedan restos de una prueba anterior: ${esc([
+      r.pendientes.length && `pendientes ${r.pendientes.join(', ')}`,
+      r.ssm.length && `${r.ssm.length} comando(s) de la consola aún corriendo en la EC2`,
+      r.drift.length && `drift en el NOC: ${r.drift.join(', ')}`].filter(Boolean).join(' · '))}. Resuélvelos antes de inyectar.</p>`;
+  },
+  async d3() {
+    const t = await conPlan('d3', { isidora: $('#d3-isidora').checked }, tareasDe('drift'));
+    if (t && t.resultado) aviso(`D3: ${t.resultado.veredicto}`, t.resultado.veredicto === 'OK' ? '' : 'falla');
+  },
+  async video() {
+    marcar('drift', 'corriendo');
+    const t = await conPlan('video', {}, tareasDe('drift'));
+    cargarPendientes();
+    if (!t || !t.resultado) return marcar('drift', t && t.estado === 'falla' ? 'falla' : 'pendiente');
+    E.resultados.drift = { ...t.resultado, hora: t.fin };
+    (E.driftCorridas ||= []).push({ ...t.resultado, hora: t.fin });
+    pintarDriftResultado(t.resultado);
+    marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : (t.resultado.pendientes.length || t.resultado.no_corridos.length) ? 'aviso' : 'ok');
+  },
   async drift() {
     const ids = $$('.drift-id:checked').map(c => c.value);
     marcar('drift', 'corriendo');
-    const t = await conPlan('drift', { ids, forzar: $('#drift-modo').value === 'f', pausar: $('#drift-pausa').checked, noc: $('#drift-noc').checked }, tareasDe('drift'));
+    const t = await conPlan('drift', { ids, forzar: $('#drift-modo').value === 'f', pausar: $('#drift-pausa').checked, noc: $('#drift-noc').checked, parar: $('#drift-parar').checked }, tareasDe('drift'));
     cargarPendientes();
     if (!t || !t.resultado) return marcar('drift', 'pendiente');
     E.resultados.drift = { ...t.resultado, hora: t.fin };
@@ -922,6 +965,8 @@ function pintarDriftResultado(r) {
     ${tarjeta(m.deteccion_prom_s ?? '—', 'detección promedio (s)')}${tarjeta(m.restauracion_prom_s ?? '—', 'restauración promedio (s)')}</div>
     ${r.sin_restaurar.length ? `<p class="error">Sin restaurar: ${esc(r.sin_restaurar.join(', '))}. Revisa /root/drift/ (revertir.sh) o el respaldo Meraki.</p>` : ''}
     ${(r.pendientes || []).length ? `<p class="aviso">Abiertos para el NOC: ${esc(r.pendientes.join(', '))}. Míralos en Pendientes.</p>` : ''}
+    ${(r.no_corridos || []).length ? `<p class="aviso">No se corrieron (se detuvo antes): ${esc(r.no_corridos.join(', '))}.</p>` : ''}
+    ${tabla(['Escenario', 'Veredicto', 'Detección (s)', 'Restauración (s)', 'Por'], (r.escenarios || []).map(x => `<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.veredicto)}</td><td>${esc(x.deteccion_s ?? '—')}</td><td>${esc(x.restauracion_s ?? '—')}</td><td>${esc(x.resuelto_por || '—')}</td></tr>`))}
     <p class="sub">${enlaceArchivo('drift', `${r.carpeta}/resumen.md`, 'resumen.md')} · ${enlaceArchivo('drift', `${r.carpeta}/resultados.json`, 'resultados.json')}</p>`;
 }
 
@@ -991,10 +1036,18 @@ async function iniciar() {
   pintarChips();
   montar();
   reloj(); setInterval(reloj, 1000);
+  // Recargar la página no pierde lo que sigue corriendo: se vuelve a enganchar a cada tarea activa.
+  api('/api/tareas').then(ts => ts.forEach(t => {
+    const pestana = tareasDe(PESTANA_DE_TAREA[t.nombre] || '') ? PESTANA_DE_TAREA[t.nombre] : E.actual;
+    seguir(t, tareasDe(pestana));
+    marcar(pestana, 'corriendo');
+    aviso(`Sigue corriendo: ${t.titulo} (desde las ${t.inicio}).`);
+  })).catch(() => {});
   // Estado inicial en paralelo (solo lectura): AWS, EC2, Meraki y Git.
   api('/api/sesion/aws', { metodo: 'POST' }).then(r => {
     E.sesion.aws.arn = r.ok ? r.arn : null; pintarChips();
     if (r.ok) ACCIONES['ec2-refrescar']();
+    if (r.ok && E.actual === 'drift' && !E.restosRevisados) { E.restosRevisados = true; ACCIONES['drift-restos'](); }
   }).catch(() => {});
   ACCIONES['meraki-refrescar']();
   ACCIONES['git-refrescar']();

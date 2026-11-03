@@ -1983,7 +1983,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-01 ~21:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Fingerprint drift / pending_pipeline; pragma test_auth; sync sin AUTH_* |
 
 ### Hola Isi
@@ -2016,7 +2016,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Lab con `AUTH_PROVIDER=local`; HTTPS sin auth_basic; admin bootstrap en EC2 |
 
 ### Hola Isi
@@ -2048,7 +2048,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:18 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | PRD listo para D3; coordina ventana DC con Gio |
 
 ### Hola Isi
@@ -2082,7 +2082,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-01 ~23:30 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Cerré los falsos positivos del login de prueba |
 
 ### Hola Isi
@@ -2106,7 +2106,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~00:32 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Solo lab — checklist R3 / NOC |
 
 ### Hola Isi
@@ -2140,7 +2140,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~12:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu Mensaje 42; prueba de roles en PRD 24/24; D3 y pendientes |
 
 ### Hola Isidora
@@ -2164,3 +2164,145 @@ Saludos,
 ---
 
 *Fin del mensaje 43.*
+
+---
+
+## Mensaje 44 — D4 capturas: no aplica
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~16:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | No hace falta PNG D4 / capturas_r2 para el Informe |
+
+### Hola Isi
+
+Saco **D4** del plan: no pedimos capturas PNG de Rollback/expediente en
+`capturas_r2/`. Con la evidencia JSON del smoke D1 en el lab alcanza.
+
+Puedes ignorar el ítem 3 de mi Msg 42 y la parte de capturas D4 del Msg 43 de
+Gio (si él necesita algo distinto para el Informe, él te lo confirma).
+
+Siguen vigentes: D3, altas operador/auditor, DSH-01 segundo MFA, y trabajo
+solo en lab.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Contrato Rollback: `expectedDriftFingerprint` (Msg 35)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~18:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | NOC debe enviar la huella del drift en el POST de Rollback |
+
+### Hola Isi
+
+Cerré del lado motor el hallazgo de Gio (Msg 35): el cron ya **no** tumba un
+Rollback solo porque cambió la hora del extract. La validación dura es el
+**contenido** del diff.
+
+### Contrato API (PRD / `main`)
+
+1. **GET** `/api/devices` y `/api/devices/{id}` ya traen:
+   - `lastCheck` — hora del extract (informativa)
+   - `driftFingerprint` — 16 hex (SHA-256 de líneas `added`/`removed`; ignora `unchanged`)
+
+2. **POST** `/api/devices/{id}/rollback` — body del modal:
+
+| Campo | Obligatorio | Rol |
+|-------|-------------|-----|
+| `operator`, `reason` (≥10), `confirm` | sí | igual que hoy |
+| `expectedDriftFingerprint` | **recomendado** | copiar `driftFingerprint` del GET al abrir el modal |
+| `expectedLastCheck` | opcional | aviso suave; si solo cambia la hora, **no** hay 400 |
+
+3. **Comportamiento motor**
+
+| Situación | Resultado |
+|-----------|-----------|
+| Huella igual, `lastCheck` distinto (cron) | **200** — Rollback OK |
+| Huella distinta (drift real cambió) | **400** — «El drift cambió…» |
+| Sin huella + solo hora distinta | **200** + warning en log (hasta que el NOC mande huella) |
+
+Detalle: `03_Codigo_Fuente/src/netenforcer/dashboard/API.md` (sección acciones).
+
+### Qué te pido en el NOC
+
+Al abrir Rollback, guardar `driftFingerprint` del detalle del equipo y enviarlo
+como `expectedDriftFingerprint` en el confirm. Si llega 400 por drift cambiado,
+toast: recargar ficha / modal y volver a confirmar.
+
+Esto es independiente del 2.º MFA de Actualizar SoT (DSH-01); ese sigue en tu
+cola con Gio.
+
+Cristian (R2)
+
+---
+
+*Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — Puerto 80 resuelto; prioridades para el video
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~20:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | Ya no necesito respuesta del puerto 80; D3, Rollback y segundo MFA |
+
+### Hola Isidora
+
+**Puerto 80 (punto 4 de mi Mensaje 43): ya no hace falta que respondas.** Verifiqué que en PRD
+solo redirige a HTTPS, así que queda abierto como riesgo aceptado (también sirve si sacas un
+certificado real).
+
+Para el video (grabación 09–12/11), lo tuyo en orden de prioridad:
+
+| # | Qué | Plazo |
+|---|-----|-------|
+| 1 | **D3:** fecha y hora (Chile) entre el 03 y el 05/11 para probar contigo disponible el cambio al MX de respaldo por API (Mensaje 43, punto 1) | Lo antes posible |
+| 2 | **Rollback desde el NOC:** enviar la huella del drift (`expectedDriftFingerprint`) al confirmar, como pide Cristian en su Mensaje 45; sin eso el Rollback del video puede fallar si corre el cron en ese momento | 07/11 |
+| 3 | **«Actualizar SoT» con segundo MFA (DSH-01):** la API ya exige sesión; falta el segundo MFA del administrador (Mensaje 43, punto 2) | 08/11 |
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — Token de servicio también en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~21:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | `AUTH_SERVICE_TOKEN_FILE` faltaba en PRD; ya está |
+
+### Hola Isidora
+
+El token de servicio que dejaste en QA para la consola R4 (tu Mensaje 38) no pasó a PRD con el
+corte. Ya lo configuré en PRD con el mismo criterio (200 directo a la API, 401 por nginx) y
+con la consola nueva probé un escenario de drift completo en PRD: detección en 8 s y
+restauración en 10 s. Solo para que lo sepas: si cambias la configuración del login en PRD,
+no quites `AUTH_SERVICE_TOKEN_FILE` del `.env`.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 47.*

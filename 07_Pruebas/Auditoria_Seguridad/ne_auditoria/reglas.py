@@ -225,32 +225,35 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
 
     out.extend(reglas_dashboard(ne.get("api_acciones_sin_sesion"), equipo))
 
-    expuestos = sorted(
-        {
-            f"{p['proto']}/{_puerto(p['local'])} ({p.get('proceso') or '?'})"
-            for p in h.get("puertos", [])
-            if _expuesto(p["local"]) and _puerto(p["local"]) not in (80, 443)
-            # udp/68: cliente DHCP de la propia EC2 (normal, no es un servicio)
-            and not (p["proto"] == "udp" and _puerto(p["local"]) == 68)
-        }
-    )
+    # Un hallazgo por puerto (EC2-05-tcp22): así un riesgo aceptado cubre solo ese puerto y uno
+    # nuevo aparece como falla aparte, en vez de quedar tapado dentro de una lista.
+    expuestos: dict[tuple[str, int | None], set[str]] = {}
+    for p in h.get("puertos", []):
+        puerto = _puerto(p["local"])
+        if not _expuesto(p["local"]) or puerto in (80, 443):
+            continue
+        # udp/68: cliente DHCP de la propia EC2 (normal, no es un servicio)
+        if p["proto"] == "udp" and puerto == 68:
+            continue
+        expuestos.setdefault((p["proto"], puerto), set()).add(p.get("proceso") or "?")
     ref_srv = dict(cis="4.8", nist="PR.PS-01", iso="8.20")
-    if expuestos:
+    for (proto, puerto), procesos in sorted(
+        expuestos.items(), key=lambda x: (x[0][0], x[0][1] or 0)
+    ):
         out.append(
             _falla(
-                "EC2-05",
+                f"EC2-05-{proto}{puerto}",
                 "ec2",
                 equipo,
-                "Servicios escuchando en todas las interfaces",
+                "Servicio escuchando en todas las interfaces",
                 "Media",
-                "Abiertos fuera de localhost: " + ", ".join(expuestos),
+                f"Abierto fuera de localhost: {proto}/{puerto} ({', '.join(sorted(procesos))})",
                 "Cerrar o ligar a 127.0.0.1 lo que no deba ser público (el grupo de seguridad es "
-                "la "
-                "segunda barrera, no la única).",
+                "la segunda barrera, no la única).",
                 **ref_srv,
             )
         )
-    else:
+    if not expuestos:
         out.append(
             _ok(
                 "EC2-05",
@@ -346,17 +349,20 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
             )
         )
 
-    lista = datos.get("contenedores", {}).get("lista", [])
-    priv = [c["nodo"] for c in lista if c.get("privilegiado")]
-    if priv:
+    todos = datos.get("contenedores", {}).get("lista", [])
+    # Recolector v3 o anterior no informa "estado": solo listaba los que corrían.
+    lista = [c for c in todos if c.get("estado", "running") == "running"]
+    out.extend(reglas_contenedores_detenidos(todos, equipo))
+    # Un hallazgo por contenedor (EC2-10-r1), por la misma razón que EC2-05.
+    for nodo in sorted(c["nodo"] for c in lista if c.get("privilegiado")):
         out.append(
             _falla(
-                "EC2-10",
+                f"EC2-10-{nodo}",
                 "ec2",
                 equipo,
-                "Contenedores con privilegios completos",
+                "Contenedor con privilegios completos",
                 "Media",
-                "Privilegiados: " + ", ".join(priv),
+                f"{nodo} corre con --privileged.",
                 "Containerlab lo requiere en algunos nodos: documentar la justificación y "
                 "quitarlo donde no haga falta (por ejemplo, en los hosts de prueba).",
                 cis="4.1",
@@ -401,6 +407,55 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
         )
     for c in lista:
         out.extend(reglas_contenedor(c))
+    return out
+
+
+# Servicios de seguridad que deben estar siempre arriba en el lab (AAA y registro central).
+SERVICIOS_SEGURIDAD = ("radius", "syslog")
+
+
+def reglas_contenedores_detenidos(lista: list[dict], equipo: str) -> list[Hallazgo]:
+    """EC2-13: nodos del lab detenidos o servicios de seguridad ausentes.
+
+    Un contenedor detenido no se puede revisar por dentro: sin este control, sus reglas
+    (RAD-*, SYS-*, FRR-*) simplemente no aparecerían en el informe.
+    """
+    if not lista:
+        return []
+    ref = dict(cis="8.2", nist="DE.CM-01", iso="8.16", legal=[NCG278, L21663])
+    out: list[Hallazgo] = []
+    for c in sorted(lista, key=lambda c: c["nodo"]):
+        estado = c.get("estado", "running")
+        if estado == "running" or not c.get("del_lab", True):
+            continue
+        seguridad = c.get("tipo") in SERVICIOS_SEGURIDAD
+        out.append(
+            _falla(
+                f"EC2-13-{c['nodo']}",
+                c.get("tipo") if seguridad else "ec2",
+                equipo,
+                "Servicio de seguridad detenido" if seguridad else "Nodo del lab detenido",
+                "Alta" if seguridad else "Media",
+                f"{c['nodo']} en estado '{estado}': sus controles no se pudieron revisar.",
+                "Revisar `docker logs` del contenedor, corregir la causa y levantarlo; luego "
+                "repetir la auditoría.",
+                **ref,
+            )
+        )
+    for tipo in SERVICIOS_SEGURIDAD:
+        if not any(c.get("tipo") == tipo for c in lista):
+            out.append(
+                _falla(
+                    f"EC2-13-{tipo}",
+                    tipo,
+                    equipo,
+                    "Servicio de seguridad ausente",
+                    "Alta",
+                    f"No hay contenedor de {tipo} en el servidor.",
+                    "Desplegar el servicio con la topología del lab y repetir la auditoría.",
+                    **ref,
+                )
+            )
     return out
 
 
