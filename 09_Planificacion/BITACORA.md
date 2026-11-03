@@ -4118,6 +4118,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** 216 pruebas de la consola en verde. Reversión del token en
   `/root/r4-token-servicio-*/revertir.sh` del lab. PRD quedó con 0 drift.
 
+### 2026-11-02 ~23:00 — R4: escenario D3 (cambio al MX de respaldo) en la consola R4
+- **Fase:** 7 — paso QA→PRD (fase D, D3)
+- **Qué:** botón «Cambiar al MX de respaldo y volver» en la pestaña Drift de la consola R4. Por la
+  Dashboard API de Meraki (`POST warmSpare/swap`), sin tocar la WAN ni cables: ida al MX de respaldo,
+  medición de la conmutación (rol `primary` con enlace activo y los dos MX en línea) y del regreso
+  del túnel IPsec del lab (lectura de `swanctl`), pausa para mirar el NOC y vuelta al principal,
+  que corre siempre (también ante un error o «Detener»). Exige la casilla «Isidora disponible en el
+  centro de datos», el par de MX sano, el ambiente sin drift ni restos y escribir «D3». Resultado en
+  `Local_NoGit/R4/drift_resultados/d3/`.
+- **Por qué:** D3 se agendó para el lunes 09/11 a las 18:00, después del congelamiento (08/11): el
+  código queda listo antes y ese día solo se ejecuta.
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/failover.py`, `07_Pruebas/Consola_R4/web/{acciones,servidor}.py`,
+  `07_Pruebas/Consola_R4/web/static/app.js`, `07_Pruebas/Consola_R4/tests/test_failover.py`, bitácora.
+- **Notas:** 226 pruebas de la consola en verde (10 nuevas con un Meraki simulado). Contra el Meraki
+  real solo se leyó (GET): roles, enlaces y estado de los dos MX. No se ejecutó ningún cambio de MX.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

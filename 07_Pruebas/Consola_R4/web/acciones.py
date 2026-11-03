@@ -29,6 +29,7 @@ from consola_r4 import (
     cierre,
     ciclo,
     drift,
+    failover,
     inicio,
     linea_base,
     meraki_lb,
@@ -1926,6 +1927,144 @@ ESCENAS_VIDEO = (
     ("QA-FW-01", "Escena 2 · firewall fwa: regla «aceptar todo» al inicio de FORWARD"),
     ("QA-MRK-02", "Escena 3 · Meraki real: puerto sin uso habilitado (puerto pirata)"),
 )
+
+
+def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
+    """D3: ida al MX de respaldo y vuelta al principal por la API, midiendo cada cambio."""
+    if not isidora_disponible:
+        raise GuardaError(
+            "D3 cambia el MX que lleva el tráfico del sitio real: confirma que Isidora está "
+            "disponible en el centro de datos por si un MX no vuelve."
+        )
+    _exigir_ec2_encendida(sesion)
+    mk = sesion.config["meraki"]
+    org, red = mk["org_id"], mk["red_id"]
+    cliente = _cliente_meraki()
+    antes = failover.leer_estado(cliente, org, red)
+    principal, respaldo = antes.primario, antes.respaldo
+    if not antes.principal_listo(principal):
+        raise GuardaError(f"El par de MX no está sano antes de empezar: {antes.resumen()}.")
+    nombre = antes.nombres
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        r = failover.ResultadoD3(datetime.now().isoformat(timespec="seconds"), antes.resumen())
+        restos = _revisar_restos(t, sesion)
+        if not restos["limpio"]:
+            raise RuntimeError(
+                "El ambiente no está limpio (ver los pasos de arriba): no se cambia el MX."
+            )
+
+        def leer() -> failover.EstadoHA:
+            return failover.leer_estado(cliente, org, red)
+
+        def tunel(clave: str) -> tuple[str, int | None]:
+            t.paso(
+                clave,
+                "Túnel IPsec del lab (meraki-mx)",
+                "corriendo",
+                "esperando ESTABLISHED…",
+                cancelable=False,
+            )
+            _, salida, _ = preauditoria.ssm_ejecutar(
+                sesion.ctx,
+                failover.script_tunel(),
+                failover.LIMITE_TUNEL_S // 3 + 30,
+                f"R4 D3 tunel {sesion.entorno}",
+            )
+            datos, _ = drift.leer_salida(salida)
+            seg = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
+            estado = datos.get("TUNEL", "sin respuesta")
+            t.paso(
+                clave,
+                "Túnel IPsec del lab (meraki-mx)",
+                "ok" if estado == "up" else "aviso",
+                f"{'ESTABLISHED' if estado == 'up' else estado} en {seg} s",
+                cancelable=False,
+            )
+            return estado, seg
+
+        def cambio(nombre_cambio: str, hacia: str, cancelable: bool) -> failover.Cambio:
+            c = failover.Cambio(nombre_cambio, hacia)
+            texto = f"Cambio de roles: {nombre.get(hacia, hacia)} pasa a principal"
+            t.paso(nombre_cambio, texto, "corriendo", "POST warmSpare/swap", cancelable=cancelable)
+            cliente.post(f"/networks/{red}/appliance/warmSpare/swap", {})
+            c.listo, c.conmutacion_s, fin = failover.esperar_principal(
+                leer, hacia, detener=t.cancelada if cancelable else (lambda: False)
+            )
+            c.estado_final = fin.resumen()
+            t.paso(
+                nombre_cambio,
+                texto,
+                "ok" if c.listo else "falla",
+                f"conmutación {c.conmutacion_s} s · {c.estado_final}",
+                cancelable=False,
+            )
+            if c.listo:
+                c.tunel, c.tunel_s = tunel(f"{nombre_cambio}-tunel")
+            r.cambios.append(c)
+            return c
+
+        try:
+            ida = cambio("ida", respaldo, cancelable=True)
+            if ida.listo and not t.cancelada():
+                t.pausa(
+                    f"El tráfico va por {nombre.get(respaldo, respaldo)}. Míralo en el NOC y pulsa "
+                    "Continuar para volver al principal (vuelve solo a los 10 min).",
+                    segundos_max=600,
+                )
+        except Exception as exc:  # noqa: BLE001 — la vuelta corre igual
+            r.error = str(exc)
+        finally:
+            # La vuelta siempre: si la ida alcanzó a cambiar los roles, se deshace.
+            try:
+                if leer().primario != principal:
+                    vuelta = cambio("vuelta", principal, cancelable=False)
+                    r.restaurado = vuelta.listo
+                else:
+                    r.restaurado = leer().principal_listo(principal)
+                    t.paso(
+                        "vuelta",
+                        "Vuelta al principal",
+                        "ok",
+                        "no hizo falta: el principal no cambió",
+                        cancelable=False,
+                    )
+            except Exception as exc:  # noqa: BLE001
+                r.error = (r.error + f" · vuelta: {exc}").strip(" ·")
+            ruta = failover.guardar(r)
+            registrar(f"D3 failover: {r.veredicto} (web)", sesion.ctx, ruta.name)
+        if not r.restaurado:
+            raise RuntimeError(
+                f"El MX principal no quedó como al inicio ({r.veredicto}): avisa a Isidora para "
+                "revisarlo en el centro de datos."
+            )
+        return {
+            "veredicto": r.veredicto,
+            "cambios": [asdict(c) for c in r.cambios],
+            "archivo": ruta.name,
+        }
+
+    return Plan(
+        "d3",
+        "D3: cambio al MX de respaldo y vuelta (sitio Meraki real)",
+        Riesgo.COMPARTIDO,
+        "MERAKI",
+        [
+            f"Hoy: {antes.resumen()}.",
+            f"Ida: POST warmSpare/swap → {nombre.get(respaldo, respaldo)} pasa a principal; "
+            "se mide la conmutación y el regreso del túnel IPsec del lab.",
+            "Pausa para mirarlo en el NOC (máximo 10 min).",
+            f"Vuelta: segundo swap → {nombre.get(principal, principal)} vuelve a principal. "
+            "La vuelta corre siempre, aunque algo falle o se pulse «Detener».",
+            "Antes: revisa que no haya drift, pendientes ni comandos vivos. "
+            "Sin tocar la WAN ni cables.",
+        ],
+        f"Segundo POST warmSpare/swap (deja a {nombre.get(principal, principal)} como principal); "
+        "si un MX no vuelve, Isidora lo revisa en el centro de datos.",
+        ejecutar_plan,
+        datos={"principal": principal, "respaldo": respaldo},
+        palabra_fija="D3",
+    )
 
 
 def plan_video(sesion: Sesion) -> Plan:

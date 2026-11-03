@@ -356,7 +356,9 @@ const VISTAS = {
          <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
          <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></p>
          <p class="sub">🎬 Video: 1) <button class="btn chico primario" data-accion="preparar-grabacion">Preparar grabación</button> revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido.
-         2) <button class="btn chico primario" data-accion="video">🎬 Escenas del video</button> corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto pirata); cada una espera tu Rollback en el NOC y anota su tiempo.</p>`);
+         2) <button class="btn chico primario" data-accion="video">🎬 Escenas del video</button> corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto pirata); cada una espera tu Rollback en el NOC y anota su tiempo.</p>
+         <p class="sub">D3 · failover de Meraki: <label class="casilla"><input type="checkbox" id="d3-isidora"> Isidora está disponible en el centro de datos</label>
+         <button class="btn chico peligro" data-accion="d3">Cambiar al MX de respaldo y volver</button> mide la conmutación y el túnel en cada cambio; la vuelta al principal corre siempre. Pide escribir «D3».</p>`);
     },
     alMostrar(v) {
       if (!E.catalogo.length) cargarCatalogo();
@@ -407,7 +409,7 @@ const res = id => $(`#vista-${id} .resultado`);
 const tareasDe = id => $(`#vista-${id} .tareas`);
 // Pestaña donde se dibuja cada tarea al volver a engancharse tras recargar la página.
 const PESTANA_DE_TAREA = {
-  drift: 'drift', video: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_restos: 'drift',
+  drift: 'drift', video: 'drift', d3: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_restos: 'drift',
   pipeline_ahora: 'drift', ciclo_demo: 'drift', ciclo_volver: 'drift', ciclo_estado: 'drift', preparar_grabacion: 'drift',
   inicio: 'inicio', poner_al_dia: 'inicio', ec2: 'ec2', ssid: 'meraki', preauditoria: 'preauditoria',
   auditoria: 'auditoria', auditoria_prd: 'auditoria', revisiones: 'git', commit: 'git', push: 'git', pr: 'git', merge: 'git',
@@ -623,6 +625,10 @@ const ACCIONES = {
       r.pendientes.length && `pendientes ${r.pendientes.join(', ')}`,
       r.ssm.length && `${r.ssm.length} comando(s) de la consola aún corriendo en la EC2`,
       r.drift.length && `drift en el NOC: ${r.drift.join(', ')}`].filter(Boolean).join(' · '))}. Resuélvelos antes de inyectar.</p>`;
+  },
+  async d3() {
+    const t = await conPlan('d3', { isidora: $('#d3-isidora').checked }, tareasDe('drift'));
+    if (t && t.resultado) aviso(`D3: ${t.resultado.veredicto}`, t.resultado.veredicto === 'OK' ? '' : 'falla');
   },
   async video() {
     marcar('drift', 'corriendo');
