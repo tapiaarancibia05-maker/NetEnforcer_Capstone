@@ -1,0 +1,7 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/03_Codigo_Fuente"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 1
