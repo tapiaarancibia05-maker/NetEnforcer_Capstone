@@ -321,6 +321,7 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             bool(d.get("parar", True)),
         ),
         "video": lambda d: acciones.plan_video(sesion),
+        "d3": lambda d: acciones.plan_d3(sesion, bool(d.get("isidora"))),
         "drift_revertir": lambda d: acciones.plan_drift_revertir(
             sesion, _cuerpo(d, "archivo", str)
         ),
