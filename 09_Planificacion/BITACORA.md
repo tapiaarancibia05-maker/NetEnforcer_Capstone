@@ -4220,6 +4220,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** cerrar las pruebas de PRD antes del congelamiento del 08/11 y corregir EC2-01.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
 
+### 2026-11-03 ~17:10 — R2: AWS-09 MFA en `Cursor` fuera del paso a paso
+- **Fase:** 7 — cierre fino / IAM
+- **Qué:** Cristian decide **no** activar MFA ni quitar consola del IAM `Cursor`: es el
+  usuario de **programación** (CLI/SSM/Cursor IDE) y debe conservar acceso directo.
+  Sacado del plan activo en `TAREAS_R2_Cristian.md` (alineado a T9 cancelado 01/11).
+- **Por qué:** Msg 40 pedía MFA o retirar consola; no aplica al flujo R2 de desarrollo.
+- **Archivos:** `TAREAS_R2_Cristian.md`, bitácora.
+- **Notas:** si la auditoría lo exige, documentar como riesgo aceptado con Gio (R4); no
+  bloquea freeze/video. Sin commit aún.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
