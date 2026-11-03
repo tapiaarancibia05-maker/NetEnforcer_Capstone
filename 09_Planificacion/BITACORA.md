@@ -4198,6 +4198,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** dejar en PRD la imagen final del NOC antes del congelamiento del 08/11.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
 
+### 2026-11-03 — R4: auditoría PRD de confirmación, EC2-10 aceptado y respuestas a R1 y R3
+- **Fase:** 7 — Testing y cierre
+- **Qué:** auditoría de PRD (producción) a las 12:58: confirma los 16 hallazgos corregidos por
+  Constanza (EC2-05 de Tailscale, EC2-14 y EC2-15); queda solo GH-01 (Media, R2). EC2-10 de host1–3,
+  host-aaa, radius, syslog y db-sot pasa a riesgo aceptado hasta el 17/11 (se quita `privileged` en
+  el redespliegue posterior al video). OK a Constanza para retirar `apache2-utils` y el `.htpasswd`
+  sin uso. Aprobada la PR #154. Mensaje 33 a Constanza y 48 a Isidora; Mensaje 55 leído.
+- **Por qué:** cerrar la auditoría PRD antes de la revisión del 03/11 y del congelamiento del 08/11.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

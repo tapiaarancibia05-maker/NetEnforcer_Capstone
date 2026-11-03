@@ -181,6 +181,21 @@ riesgos:
     fecha: 2026-11-02
     revisar_antes: 2026-12-03
 
+  - id: [EC2-10-host1, EC2-10-host2, EC2-10-host3, EC2-10-host-aaa, EC2-10-radius,
+         EC2-10-syslog, EC2-10-db-sot]
+    equipo: EC2 PRD (netenforcer-lab)
+    justificacion: >-
+      Estos 7 nodos no necesitan privileged (el motor solo los lee), pero quitárselo en
+      propuesta_ha/lab.clab.yml exige redesplegar el lab, lo que corta las demos y el video
+      (Mensaje 56 de Constanza, R1). Se corrige en el redespliegue posterior al video, el mismo
+      que aplica las versiones fijas del EC2-12.
+    compensacion: >-
+      Laboratorio aislado de la red de AFP UNO; acceso a la EC2 solo por SSM con MFA; ningún
+      puerto de estos contenedores se publica fuera de la EC2.
+    aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
+    fecha: 2026-11-03
+    revisar_antes: 2026-11-17
+
   - id: [FRR-05-r1, FRR-05-r2, FRR-05-r3, FRR-05-r4, FRR-05-fwa, FRR-05-fwb]
     evidencia_igual: "Imagen oficial quay.io/frrouting/frr:10.0.0."
     justificacion: >-
