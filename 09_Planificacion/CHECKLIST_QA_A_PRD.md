@@ -29,7 +29,7 @@ y SG del lab: Constanza administra sin aviso previo a R4.
 | 0.3 | Código sync en sandbox (smoke L2 + consola R4 01/11) | ✅ (+ NOC #125 Isi) |
 | 0.4 | Prueba Meraki **live** L3/L7/VLAN en QA (protocolo Msg 30) | ✅ A3 01/11; A4 VLAN NOC |
 | 0.5 | Topología HA ya en PRD | ✅ B3 01/11 (isp/fwa/fwb/acc*+AAA+db-sot; sin sw1) |
-| 0.6 | Lab encendido + `main` desplegado en PRD | ✅ C1 — tag `prd-deploy-d3292d4` (`d3292d4`) + API `IMPORT_OK` |
+| 0.6 | Lab encendido + `main` desplegado en PRD | ✅ C1 refresh 02/11 — tag `prd-deploy-ceb0bba` + API `IMPORT_OK` |
 | 0.7 | T7 SG solo WAN MX | ❌ **no aplica** — riesgo aceptado (IP WAN dinámica Movistar hogar); Msg 33 Gio |
 | 0.8 | GitHub Pro / protección `main` (GH-01) | ⏳ academic OK 01/11; Pack ~**04/11** (+72 h); no bloquea el paso infra |
 
@@ -86,7 +86,7 @@ deja de usarse para pruebas.
 
 | # | Qué | Quién | Hecho cuando | Estado |
 |---|-----|-------|--------------|--------|
-| C1 | Sync código `main` → lab; **tag** del commit desplegado | **R2** | API `IMPORT_OK`; tag anotado | ✅ 01/11 — sync S3 `d3292d4` → `/opt/netenforcer/app`; venv recreado; `IMPORT_OK`; `/api/devices`+`topology` 200; tag `prd-deploy-d3292d4` en GitHub |
+| C1 | Sync código `main` → lab; **tag** del commit desplegado | **R2** | API `IMPORT_OK`; tag anotado | ✅ refresh 02/11 — sync S3 `ceb0bba` → `/opt/netenforcer/app`; LF en src/SoT/lab; venv recreado; `IMPORT_OK`; API `401` (login); tag `prd-deploy-ceb0bba` |
 | C2 | `.env` PRD: ambiente / SoT de `main` (post promote) | **R2** | Diffs contra SoT correcta | ✅ 01/11 — `NETENFORCER_AMBIENTE=prd`, branch `main`; A2 (#130) sync SoT HA OK 02/11 |
 | C3 | Pipeline cron + lab-boot + primer extract/diff | **R2** | Devices en API; sin drift fantasma masivo | ✅ 02/11 — pipeline PRD sin drift (`any_drift=false`, 14 hosts sync incl. Meraki) |
 | C4 | Dashboard + HTTPS (cert real si calendario) | **R3** + R1 nginx | NOC reachable; `/api` OK; login sin `auth_basic` | ✅ 01/11 — `http=301`/`https=200`; API vía HTTPS `401` sin sesión; **sin** `auth_basic`; cert autofirmado interim (CA real pendiente) |

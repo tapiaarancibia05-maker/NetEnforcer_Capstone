@@ -4077,6 +4077,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   y no se publican hacia afuera. La copia del código en PRD tiene 173 archivos con CRLF y no tiene
   Git; el despliegue limpia el `\r`.
 
+### 2026-11-02 ~21:50 — C1 refresh: `main` @ `ceb0bba` en PRD (Msg 40)
+- **Fase:** 7 — lab PRD / integración R2
+- **Qué:** Archive `origin/main` (`ceb0bba`) vía S3 → `/opt/netenforcer/app` (código, SoT,
+  Scripts_Setup, `propuesta_ha`, dashboard); `.env` preservado; strip CRLF en src/SoT/lab
+  (`CRLF_SRC=0`; quedan CRLF solo en `venv/` y `.ps1`); scripts opt + harden bind-aware;
+  venv recreado (`pip install -r requirements.txt`); API `active` + `IMPORT_OK`;
+  `/api/devices`+`topology` = 401 (login); marker `DEPLOYED_COMMIT.txt`; tag GitHub
+  `prd-deploy-ceb0bba`.
+- **Por qué:** Msg 40 Gio — versión de video al día y sin CRLF en la copia desplegada.
+- **Archivos:** checklist C1/0.6; bitácora; tag remoto; cambios en EC2 (sin commit de `_tmp_*`).
+- **Notas:** el `rm -rf 03_Codigo_Fuente` del sync borra el venv interno → hay que recrearlo
+  en cada C1. Sandbox no tocada. Lab sigue `running`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
