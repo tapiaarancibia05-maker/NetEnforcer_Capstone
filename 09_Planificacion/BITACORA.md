@@ -4090,6 +4090,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el `rm -rf 03_Codigo_Fuente` del sync borra el venv interno → hay que recrearlo
   en cada C1. Sandbox no tocada. Lab sigue `running`.
 
+### 2026-11-02 — R3: Isidora propone fecha para la prueba D3
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora respondió los mensajes 43 y 46 de Giovanni (Mensaje 53) y propuso el failover de
+  Meraki para el jueves 05/11 desde las 18:00 (Chile), a la espera de su confirmación.
+- **Por qué:** D3 no tenía fecha y el checklist la exige antes de grabar el video.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
