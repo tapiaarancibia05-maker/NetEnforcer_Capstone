@@ -163,6 +163,26 @@ def _cliente_meraki() -> meraki_lb.Cliente:
     return meraki_lb.Cliente(key)
 
 
+# Fin del período de gracia de la licencia: la API responde expirationDate "N/A" porque la org
+# nunca tuvo licencia; la fecha solo aparece en el panel web (verificada con captura el 26/10/2026).
+# Se puede sobrescribir en la configuración personal: meraki.gracia_licencia {hasta, fuente}.
+GRACIA_LICENCIA = {"hasta": "2027-02-12", "fuente": "panel de Meraki, verificado el 26/10/2026"}
+
+
+def gracia_licencia(mk: dict[str, Any], hoy: Any = None) -> dict[str, Any]:
+    g = {**GRACIA_LICENCIA, **(mk.get("gracia_licencia") or {})}
+    try:
+        hasta = datetime.strptime(g["hasta"], "%Y-%m-%d").date()
+    except (KeyError, ValueError):
+        return {}
+    dias = (hasta - (hoy or datetime.now().date())).days
+    return {
+        "gracia_hasta": hasta.strftime("%d/%m/%Y"),
+        "gracia_fuente": g["fuente"],
+        "gracia_dias": dias,
+    }
+
+
 def estado_meraki(sesion: Sesion) -> dict[str, Any]:
     """Licencia, los 6 equipos, WAN, warm spare, SSID y consumo de la API (solo GET)."""
     mk = sesion.config["meraki"]
@@ -205,7 +225,11 @@ def estado_meraki(sesion: Sesion) -> dict[str, Any]:
                 }
             )
     return {
-        "licencia": {"estado": lic.get("status"), "vence": lic.get("expirationDate")},
+        "licencia": {
+            "estado": lic.get("status"),
+            "vence": lic.get("expirationDate"),
+            **gracia_licencia(mk),
+        },
         "equipos": filas,
         "wan": wan,
         "warm_spare": {
