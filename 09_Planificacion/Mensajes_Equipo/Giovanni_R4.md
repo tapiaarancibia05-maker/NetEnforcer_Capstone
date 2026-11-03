@@ -2058,7 +2058,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~21:44 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Propuesta para D3: jueves 05/11 desde las 18:00 (Chile) |
 
 ### Hola Giovanni

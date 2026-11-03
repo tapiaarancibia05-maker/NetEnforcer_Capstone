@@ -239,6 +239,10 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             "Ciclo del pipeline: estado",
             lambda t, d: acciones.tarea_ciclo_estado(t, sesion),
         ),
+        "drift_restos": (
+            "Drift: ¿quedó algo de una prueba anterior?",
+            lambda t, d: acciones.tarea_drift_restos(t, sesion),
+        ),
         "drift_verificar": (
             "Drift abierto: ¿lo resolvió el NOC?",
             lambda t, d: acciones.tarea_drift_verificar(t, sesion, _cuerpo(d, "archivo", str)),
@@ -253,6 +257,11 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
         _no_duplicar(nombre)
         titulo, funcion = lecturas[nombre]
         return tareas.lanzar(nombre, titulo, lambda t: funcion(t, datos)).vista()
+
+    @app.get("/api/tareas")
+    def api_activas() -> list[dict[str, Any]]:
+        """Tareas en fila o corriendo: al recargar, la página se vuelve a enganchar a ellas."""
+        return [t.vista() for t in tareas.activas()]
 
     @app.get("/api/tareas/{tid}")
     def api_ver_tarea(tid: str) -> dict[str, Any]:
@@ -309,7 +318,9 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             bool(d.get("forzar", True)),
             bool(d.get("pausar")),
             bool(d.get("noc")),
+            bool(d.get("parar", True)),
         ),
+        "video": lambda d: acciones.plan_video(sesion),
         "drift_revertir": lambda d: acciones.plan_drift_revertir(
             sesion, _cuerpo(d, "archivo", str)
         ),

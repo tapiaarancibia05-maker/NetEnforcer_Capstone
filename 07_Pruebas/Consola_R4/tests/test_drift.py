@@ -71,7 +71,7 @@ def test_script_frr_respalda_antes_de_inyectar_y_revierte_con_el_respaldo(catalo
     s = drift.script_inyectar(_por_id(catalogo, "QA-BGP-01"))
     assert s.index("antes.conf") < s.index("export T0") < s.index("no neighbor 203.0.113.1")
     assert "frr-reload.py --reload /tmp/drift-antes.conf" in s
-    assert "flock -w 900 /run/netenforcer-pipeline.lock" in s
+    assert f"flock -w {drift.LIMITE_CRON_S} /run/netenforcer-pipeline.lock" in s
 
 
 def test_script_iptables_restaura_iptables_save(catalogo) -> None:
@@ -96,8 +96,9 @@ def test_scripts_generados_tienen_sintaxis_bash_valida(catalogo) -> None:
     scripts.append(drift.script_revertir("/root/drift/X-1", "r1"))
     scripts.append(drift.script_esperar("meraki", "drift", 1.0, True, 60))
     for s in scripts:
-        r = subprocess.run(["bash", "-n"], input=s, text=True, capture_output=True)
-        assert r.returncode == 0, r.stderr
+        # Bytes con LF, igual que llegan a la EC2 (en modo texto, Windows enviaría CRLF).
+        r = subprocess.run(["bash", "-n"], input=s.encode(), capture_output=True)
+        assert r.returncode == 0, r.stderr.decode()
 
 
 def test_leer_salida_separa_claves_y_diff() -> None:
@@ -122,7 +123,7 @@ def test_veredictos() -> None:
 
 
 def _ssm_falso(salidas: list[str], llamados: list[str]):
-    def ssm(script: str, intentos: int) -> tuple[str, str, str]:
+    def ssm(script: str, intentos: int, cancelable: bool = True) -> tuple[str, str, str]:
         llamados.append(script)
         return "Success", salidas.pop(0), ""
 
@@ -158,11 +159,49 @@ def test_correr_lab_revierte_aunque_la_pausa_falle(catalogo) -> None:
     assert len(llamados) == 2  # la reversión corrió igual
 
 
-def test_correr_lab_sin_carpeta_no_intenta_revertir(catalogo) -> None:
+def test_correr_lab_sin_salida_igual_intenta_revertir(catalogo) -> None:
+    # La carpeta se decide antes de lanzar el comando: si la inyección se corta sin salida
+    # (Detener, tiempo agotado), igual se revierte; revertir.sh solo corre si alcanzó a existir.
     llamados: list[str] = []
-    ssm = _ssm_falso(["error antes del respaldo"], llamados)
+    ssm = _ssm_falso(
+        ["error antes del respaldo", "REVERTIDO=0\nESTADO=sync\nSEGUNDOS=3\n"], llamados
+    )
     r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
-    assert r.veredicto == "ERROR" and len(llamados) == 1
+    assert r.veredicto == "ERROR" and len(llamados) == 2
+    assert r.carpeta in llamados[0] and r.carpeta in llamados[1]
+    assert "if [ -f $D/revertir.sh ]" in llamados[1]
+
+
+def test_correr_lab_no_inyecta_si_el_equipo_no_esta_en_sync(catalogo) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(["PREVIO=drift\nERROR=el equipo no está en sync: no se inyecta\n"], llamados)
+    r = drift.correr_lab(_por_id(catalogo, "QA-BGP-02"), ssm)
+    assert r.veredicto == "ERROR" and "sync" in r.error
+    assert len(llamados) == 1  # sin reversión: no se tocó nada
+
+
+def test_script_inyectar_revisa_la_precondicion_antes_del_respaldo(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"), carpeta="/root/drift/QA-FW-01-X")
+    assert s.index("PREVIO=") < s.index('[ "$PREVIO" = sync ]') < s.index("antes.rules")
+    assert "D=/root/drift/QA-FW-01-X" in s
+
+
+def test_la_reversion_se_pide_sin_poder_cancelarla(catalogo) -> None:
+    cancelables: list[bool] = []
+
+    def ssm(script: str, intentos: int, cancelable: bool = True) -> tuple[str, str, str]:
+        cancelables.append(cancelable)
+        if len(cancelables) == 1:
+            raise RuntimeError("detenida desde la página")
+        return "Success", "REVERTIDO=1\nESTADO=sync\nSEGUNDOS=4\n", ""
+
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    assert cancelables == [True, False] and r.restaurado
+
+
+def test_limites_por_modo() -> None:
+    assert drift.limite(True) == drift.LIMITE_FORZADO_S < drift.limite(False)
+    assert drift.intentos_para(300) * 3 > 300
 
 
 class ClienteFalso:
@@ -229,6 +268,7 @@ def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo, tmp_path: 
     llamados: list[str] = []
     ssm = _ssm_falso(
         [
+            "PREVIO=sync\n",
             "ESTADO=drift\nSEGUNDOS=11\nDIFF:+ switch-port Perimetral 1 15 enabled\n",
             "ESTADO=sync\nSEGUNDOS=10\n",
         ],
@@ -240,7 +280,7 @@ def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo, tmp_path: 
     )
     assert r.veredicto == "OK" and r.restaurado and r.resuelto_por == "consola"
     assert cliente.puts[0][1]["enabled"] is True and cliente.puts[1][1]["enabled"] is False
-    assert "export T0=1000" in llamados[0]
+    assert "PREVIO=" in llamados[0] and "export T0=1000" in llamados[1]
     respaldo = json.loads(next(tmp_path.glob("*_QA-MRK-02.json")).read_text(encoding="utf-8"))
     assert respaldo["cuerpo"]["enabled"] is False  # el estado previo quedó en disco antes del PUT
 
@@ -294,7 +334,9 @@ def test_correr_lab_noc_sin_rollback_queda_pendiente(catalogo, tmp_path: Path) -
 
 def test_correr_meraki_noc_pendiente_guarda_el_put_de_reversion(catalogo, tmp_path: Path) -> None:
     cliente = ClienteFalso()
-    ssm = _ssm_falso(["ESTADO=drift\nSEGUNDOS=11\n", "ESTADO=drift\nSEGUNDOS=900\n"], [])
+    ssm = _ssm_falso(
+        ["PREVIO=sync\n", "ESTADO=drift\nSEGUNDOS=11\n", "ESTADO=drift\nSEGUNDOS=900\n"], []
+    )
     r = drift.correr_meraki(
         _por_id(catalogo, "QA-MRK-02"),
         cliente,  # type: ignore[arg-type]

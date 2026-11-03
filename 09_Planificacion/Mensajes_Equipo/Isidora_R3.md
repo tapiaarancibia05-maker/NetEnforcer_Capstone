@@ -2280,3 +2280,29 @@ Saludos,
 ---
 
 *Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — Token de servicio también en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~21:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | `AUTH_SERVICE_TOKEN_FILE` faltaba en PRD; ya está |
+
+### Hola Isidora
+
+El token de servicio que dejaste en QA para la consola R4 (tu Mensaje 38) no pasó a PRD con el
+corte. Ya lo configuré en PRD con el mismo criterio (200 directo a la API, 401 por nginx) y
+con la consola nueva probé un escenario de drift completo en PRD: detección en 8 s y
+restauración en 10 s. Solo para que lo sepas: si cambias la configuración del login en PRD,
+no quites `AUTH_SERVICE_TOKEN_FILE` del `.env`.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 47.*

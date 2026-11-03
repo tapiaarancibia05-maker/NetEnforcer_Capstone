@@ -2474,3 +2474,36 @@ Saludos,
 ---
 
 *Fin del mensaje 40.*
+
+---
+
+## Mensaje 41 — PRD no tenía el token de servicio de la API (ya corregido)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-02 ~21:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | `AUTH_SERVICE_TOKEN_FILE` en PRD: agrégalo al despliegue |
+
+### Hola Cristian
+
+En PRD faltaba `AUTH_SERVICE_TOKEN_FILE` en `/opt/netenforcer/app/.env` (en QA lo dejó Isidora
+el 31/10, Mensaje 38 a mí). Sin él, la API responde 401 a las lecturas locales de la consola R4
+y de la pre-auditoría, y la detección de drift de la consola no funcionaba en PRD (probable
+causa del error de QA-BGP-01 en la prueba de la mañana).
+
+**Ya lo corregí con OK de Giovanni (21:40):** token en `/etc/netenforcer/servicio.token` (root,
+600) y la línea en el `.env`; reinicio de `netenforcer-api`. Verificado: directo a la API 200,
+por nginx 401, sin token 401, NOC 200. Reversión en `/root/r4-token-servicio-*/revertir.sh`.
+
+**Te pido:** que tu despliegue de `main` a PRD (Mensaje 40, punto 3) **conserve** esa línea del
+`.env` y el archivo del token, como ya haces con `AUTH_PROVIDER` y `AUTH_SECRET_KEY`
+(`TAREAS_R2_Cristian.md`).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 41.*
