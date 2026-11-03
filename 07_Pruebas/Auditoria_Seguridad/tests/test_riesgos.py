@@ -22,6 +22,10 @@ def _por_id(hallazgos):
     return {h.id: h for h in hallazgos}
 
 
+def _ids(lista):
+    return {i for r in lista for i in (r["id"] if isinstance(r["id"], list) else [r["id"]])}
+
+
 def _falla(id_="MRK-08", equipo="Meraki org"):
     return Hallazgo(id_, "meraki", equipo, "t", "falla", "Alta", "e", "r")
 
@@ -67,6 +71,13 @@ def test_riesgo_aceptado_limitado_a_un_equipo():
     assert estados == ["riesgo_aceptado", "falla"]
 
 
+def test_riesgo_con_lista_de_ids_cubre_solo_los_nombrados():
+    riesgo = {**ACEPTA_MRK08, "id": ["EC2-05-tcp22", "EC2-05-udp500"]}
+    lista = [_falla("EC2-05-tcp22"), _falla("EC2-05-udp500"), _falla("EC2-05-tcp2200")]
+    estados = [h.estado for h in riesgos.aplicar(lista, [riesgo], hoy=date(2026, 11, 1))]
+    assert estados == ["riesgo_aceptado", "riesgo_aceptado", "falla"]
+
+
 def test_riesgo_acotado_por_evidencia_no_tapa_hallazgos_nuevos():
     cursor = {**ACEPTA_MRK08, "id": "AWS-09", "evidencia_igual": "Sin MFA: Cursor"}
     ike = {**ACEPTA_MRK08, "id": "AWS-01", "evidencia_contiene": ["udp 500-500", "udp 4500-4500"]}
@@ -101,7 +112,7 @@ def test_cargar_exige_todos_los_campos(tmp_path):
 
 def test_archivo_del_repositorio_es_valido():
     lista = riesgos.cargar()
-    assert {r["id"] for r in lista} >= {"MRK-08", "MRK-23-MR42"}
+    assert _ids(lista) >= {"MRK-08", "MRK-23-MR42"}
 
 
 def test_riesgo_aceptado_no_genera_mensaje_y_va_al_csv(tmp_path):
@@ -215,7 +226,7 @@ def test_aws09_solo_acepta_a_cursor():
     """Decisión del 01-11-2026: Cursor sin MFA es riesgo aceptado; cualquier otro usuario, no."""
     (aws09,) = [r for r in riesgos.cargar() if r["id"] == "AWS-09"]
     assert aws09["evidencia_igual"] == "Sin MFA: Cursor" and aws09["revisar_antes"]
-    assert {"AWS-06", "AWS-11"} <= {r["id"] for r in riesgos.cargar()}
+    assert {"AWS-06", "AWS-11"} <= _ids(riesgos.cargar())
 
 
 def test_mensaje_de_r3_va_a_su_buzon_con_el_numero_siguiente(tmp_path) -> None:

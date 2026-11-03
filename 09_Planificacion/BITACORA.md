@@ -4040,6 +4040,43 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** merge en `main`; sync EC2; bitácora.
 - **Notas:** sandbox no tocada. EC2 lab sigue `running`.
 
+### 2026-11-02 ~19:50 — R4: auditoría sin temas ocultos (EC2-05/10 por elemento, EC2-13, EC2-14); respuesta al Msg 48
+- **Fase:** 7 — paso QA→PRD (fase D, auditoría PRD)
+- **Qué:** la auditoría de seguridad informa EC2-05 un hallazgo por puerto y EC2-10 uno por
+  contenedor, para que un riesgo aceptado no tape un puerto o contenedor nuevo. Control nuevo
+  EC2-13: el recolector (v4) usa `docker ps -a` y marca como falla un nodo del lab detenido (Alta
+  si es RADIUS = Remote Authentication Dial-In User Service o syslog); antes un contenedor caído
+  desaparecía del informe. Control nuevo EC2-14 (solo PRD): compara contenedores, servicios,
+  timers, cron y paquetes de la EC2 con `inventario_prd.yaml`; lo no declarado se retira de PRD o
+  se justifica. Los riesgos aceptados admiten una lista de ids. Riesgos aceptados del Mensaje 48
+  de Constanza: EC2-05 (udp/500, udp/4500, tcp/22) y EC2-10 de 13 nodos; los otros 7 siguen en
+  falla. Mensaje 31 a Constanza; buzón R4 al día (48–52).
+- **Por qué:** auditar todo lo que corre en PRD y retirar lo que no se usa (lectura de solo
+  lectura por SSM = Systems Manager: Tailscale seguía corriendo y quedaban GNS3, contenedores
+  huérfanos y clientes telnet/ftp).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/{auditoria.py,inventario_prd.yaml,riesgos_aceptados.yaml}`,
+  `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{inventario,recolector_ec2,reglas,riesgos}.py`,
+  `07_Pruebas/Auditoria_Seguridad/tests/*`, `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`,
+  bitácora.
+- **Notas:** 89 pruebas de la auditoría en verde; EC2-14 probado sobre el inventario real de PRD
+  (1 Media, 10 Baja). Sin cambios en PRD.
+
+### 2026-11-02 ~20:45 — R4: auditoría PRD 20:26 y ajustes finos por rol
+- **Fase:** 7 — paso QA→PRD (fase D, auditoría PRD)
+- **Qué:** auditoría PRD 20:26 (recolector v4): 0 Crítica, 0 Alta; pre-auditoría PRD 35/36 (solo
+  A1 puerto 80). Riesgos aceptados: FRR-05 en los 6 routers con FRR 10.0.0 (revisión de CVE de
+  Constanza) y AWS-01-1 tcp/80 del SG del lab (solo redirige a HTTPS). Con eso la auditoría queda
+  en 12 Media y 10 Baja, casi todo en el Mensaje 31 a Constanza. `.gitattributes`: LF obligatorio
+  en `05_Laboratorio/**` y `03_Codigo_Fuente/config/**`. Mensaje 40 a Cristian (AWS-09 `Cursor`,
+  GH-01/02/03, desplegar `main` en PRD con LF y `DEPLOYED_COMMIT` al día) y 46 a Isidora (puerto 80
+  resuelto; D3, huella del Rollback en el NOC y segundo MFA).
+- **Por qué:** dejar a cada rol sus correcciones finas antes del congelamiento (08/11) y del video.
+- **Archivos:** `.gitattributes`, `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `09_Planificacion/Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`, bitácora.
+- **Notas:** lecturas en PRD solo por SSM; las terminales web (`ttyd`) escuchan solo en localhost
+  y no se publican hacia afuera. La copia del código en PRD tiene 173 archivos con CRLF y no tiene
+  Git; el despliegue limpia el `\r`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

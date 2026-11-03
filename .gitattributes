@@ -4,6 +4,10 @@
 
 # Scripts que se ejecutan en la EC2 (Linux): siempre LF, también en Windows.
 *.sh text eol=lf
+# Configuración del lab y del motor que se copia a la EC2 (SoT, reglas, servicios): siempre LF.
+# Con CRLF, iptables, FRR y systemd leen un "\r" de más (incidente de syslog del 02-11-2026).
+05_Laboratorio/** text eol=lf
+03_Codigo_Fuente/config/** text eol=lf
 
 # Binarios: Git nunca debe convertirlos.
 *.png  binary
