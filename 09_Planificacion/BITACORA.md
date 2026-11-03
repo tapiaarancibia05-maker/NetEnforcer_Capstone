@@ -4198,6 +4198,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** dejar en PRD la imagen final del NOC antes del congelamiento del 08/11.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
 
+### 2026-11-03 — R1: auditoría PRD del 03/11, EC2-14 y EC2-15 aplicados (Mensaje 56 a R4)
+- **Fase:** 7 — correcciones de la auditoría PRD a cargo de R1
+- **Qué:** en PRD: `apt purge` de tailscale, telnet, inetutils-telnet, ftp, tnftp y dnsmasq-base
+  (arrastró ubuntu-fan y ubuntu-standard); `docker rm` de gns3-server, hungry_swirles,
+  eloquent_shockley y busy_leakey, más las imágenes de GNS3 y hello-world; IP de fw1 `eth3` y
+  radius `eth1` desde `netns-addr.conf`. `harden-radius-ec2.sh` repone esas IP tras recrear el
+  enlace. Mensajes 30–32 del buzón R1 leídos.
+- **Por qué:** EC2-05, EC2-14 y EC2-15 de la auditoría PRD (Mensajes 31 y 32 de R4).
+- **Archivos:** `05_Laboratorio/Scripts_Setup/harden-radius-ec2.sh`,
+  `09_Planificacion/Mensajes_Equipo/{Giovanni_R4,Constanza_R1}.md`, bitácora.
+- **Notas:** verificado después: pipeline sin drift, túnel ESTABLISHED, dashboard 200, ping
+  fw1 → radius 2/2. Tailscale volvía a arrancar en cada encendido aunque estaba deshabilitado.
+  EC2-10 de 7 nodos propuesto como riesgo hasta el redespliegue posterior al video.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

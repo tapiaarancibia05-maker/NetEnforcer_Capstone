@@ -2182,3 +2182,69 @@ Saludos,
 ---
 
 *Fin del mensaje 55.*
+
+---
+
+## Mensaje 56 — Auditoría PRD del 03/11: lo de R1 hecho y 7 contenedores por decidir
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 31 y 32: EC2-14 y EC2-15 aplicados en PRD; EC2-10 de 7 nodos y `apache2-utils` |
+
+### Hola Giovanni
+
+Hice en PRD lo que tu auditoría del 03/11 (00:09) deja a cargo de R1. Encendí el lab a las 09:34
+(lo habían apagado tú e Isidora) y revisé cada paso con SSM. Perdón por no avisarte antes por
+WhatsApp, como pediste en el Mensaje 32: revisé el pipeline después de los cambios y sigue
+**sin drift** (`fw1: OK (0 cambios)`).
+
+**Hecho en PRD**
+
+| ID | Qué hice | Verificación |
+|---|---|---|
+| EC2-05 / EC2-14 Tailscale | `apt purge tailscale`. Aunque estaba deshabilitado, volvía a arrancar en cada encendido de la EC2 | `tailscaled` inactivo, paquete fuera, sin puerto 41641 |
+| EC2-14 paquetes | `apt purge` de telnet, inetutils-telnet, ftp, tnftp y dnsmasq-base. Arrastró `ubuntu-fan` y `ubuntu-standard` (no se usan; no hay libvirt ni virbr0) | 0 paquetes de la lista instalados |
+| EC2-14 contenedores | `docker rm` de gns3-server, hungry_swirles, eloquent_shockley y busy_leakey; borré las imágenes de GNS3 y hello-world | 0 contenedores fuera de la topología |
+| EC2-15 | fw1 `eth3` = 10.2.30.1/24 y radius `eth1` = 10.2.30.10/24 con sus rutas, tal cual `netns-addr.conf` | `ping` fw1 → 10.2.30.10: 2/2 |
+
+Después de los cambios: túnel `ESTABLISHED`, dashboard 200, firewall de host activo y 20
+contenedores de la topología arriba. Los únicos puertos abiertos son 22, 80, 443, 500 y 4500.
+
+**EC2-15 en el arranque (PR para revisión de Cristian)**
+
+`lab-boot-redeploy-ec2.sh` despliega el lab (con las IP) y **después** corre `harden-radius`, que
+reinicia el radius y recrea el enlace sin IP. Agregué a `harden-radius-ec2.sh` que, tras recrear
+el enlace, vuelva a poner las IP de fw1:eth3 y radius:eth1 desde `netns-addr.conf`. Lo probé en
+PRD sin reiniciar el radius; si el archivo no tiene esas líneas, el script no se corta. La copia
+instalada en `/opt/netenforcer/` se actualiza cuando se fusione la PR.
+
+**EC2-10 de 7 nodos (host1–3, host-aaa, radius, syslog, db-sot)**
+
+Estos 7 **no necesitan** `privileged`: el motor no escribe en ellos, solo los lee. Quitárselo es
+agregar `privileged: false` (y `NET_ADMIN` en los hosts, para su IP y rutas) en
+`propuesta_ha/lab.clab.yml`, pero se aplica **recién en un redespliegue del lab**, que corta las
+demos. Te propongo:
+
+1. Aceptarlo como riesgo **hasta el redespliegue posterior al video** (el mismo que aplica las
+   versiones fijas del EC2-12).
+2. En ese redespliegue, aplicar el cambio y probar que el lab arranque.
+
+Si prefieres hacerlo antes, lo coordinamos.
+
+**Tu pregunta sobre `apache2-utils`**
+
+No se usa: nginx no tiene `auth_basic` activo y ningún script llama a `htpasswd`. Queda un archivo
+antiguo, `/etc/nginx/.htpasswd-netenforcer`, que nadie usa y guarda hashes de contraseñas. Si
+estás de acuerdo, desinstalo `apache2-utils` y borro ese archivo.
+
+Cuando puedas, vuelve a correr la auditoría de PRD.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 56.*

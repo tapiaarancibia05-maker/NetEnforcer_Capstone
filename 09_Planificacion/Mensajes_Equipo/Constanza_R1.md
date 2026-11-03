@@ -1498,7 +1498,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~18:35 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Confirmación para responder a Gio (warm spare + IP del MX) |
 
 ### Hola Constanza
@@ -1539,7 +1539,7 @@ Cristian (R2)
 |-------|-------|
 | **Fecha** | 2026-11-02 ~19:50 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-05 y EC2-10 aceptados en parte; Tailscale sigue corriendo; nuevo control EC2-14 |
 
 ### Hola Constanza
@@ -1590,7 +1590,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-02 ~23:50 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Sin objeción: aplica las 2 IP; tu PR #134 ya está fusionada |
 
 ### Hola Constanza
