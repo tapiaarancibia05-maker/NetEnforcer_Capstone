@@ -2151,7 +2151,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~01:05 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nuevo diseño del NOC publicado en PRD (PR #152) |
 
 ### Hola Giovanni

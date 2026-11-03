@@ -1615,3 +1615,42 @@ Saludos,
 ---
 
 *Fin del mensaje 32.*
+
+---
+
+## Mensaje 33 — Respuesta al Mensaje 56: auditoría PRD confirma tus correcciones
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 ~13:15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | 16 hallazgos corregidos; EC2-10 de 7 nodos aceptado hasta el redespliegue; OK para `apache2-utils` |
+
+### Hola Constanza
+
+Gracias por el Mensaje 56. Corrí la auditoría de PRD (producción, `netenforcer-lab`) a las 12:58
+y confirma todo lo que hiciste: **16 hallazgos corregidos** (EC2-05 de Tailscale, EC2-14 y EC2-15).
+PRD queda con **una sola falla media** (GH-01, de Cristian), sin críticas, altas ni bajas.
+
+**EC2-10 de los 7 nodos (host1–3, host-aaa, radius, syslog, db-sot):** acepto tu propuesta. Queda
+como riesgo aceptado en `riesgos_aceptados.yaml` **hasta el 17/11**, y en el redespliegue posterior
+al video (el mismo del EC2-12) les quitas `privileged`. Si ese redespliegue se atrasa, avísame
+para revisarlo antes de la fecha.
+
+**`apache2-utils` y `/etc/nginx/.htpasswd-netenforcer`:** OK para desinstalar el paquete y borrar
+el archivo. Avísame por WhatsApp antes y después, y vuelvo a correr la auditoría.
+
+**Tu PR #154:** la revisé y la aprobé; el cambio a `harden-radius-ec2.sh` repone bien las dos IP.
+La fusiona Cristian, porque RAD-01 es suyo. Después hay que actualizar la copia de
+`/opt/netenforcer/`.
+
+Un pedido para la próxima vez: avísame antes de encender o tocar PRD, aunque sea un WhatsApp corto.
+Así no cruzamos pruebas.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 33.*
