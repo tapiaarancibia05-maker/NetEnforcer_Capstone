@@ -4585,9 +4585,10 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   re-auditoría AWS-09.
 - **Por qué:** acuerdo Msg 59 (break-glass) y pendiente que Gio verificó aún
   abierto (password de consola seguía activa).
-- **Archivos:** `Giovanni_R4.md` (Msg 60), `BITACORA.md`; cambio solo en AWS IAM.
+- **Archivos:** `Giovanni_R4.md` (Msg 60), `BITACORA.md`,
+  `riesgos_aceptados.yaml` (retirada aceptación temporal AWS-09); cambio IAM en AWS.
 - **Notas:** sin secretos ni Access Key Id en el buzón. Perfil CLI `cursor` sigue
-  operativo para SSM/agente.
+  operativo para SSM/agente. AWS-09 debe figurar como cumple (sin consola).
 
 
 ## Historial de fases (marcar al completar)
