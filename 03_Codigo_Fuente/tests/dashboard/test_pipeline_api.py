@@ -1,0 +1,70 @@
+"""POST /api/pipeline — botón Actualizar del NOC (extract + diff)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from netenforcer.dashboard import api as api_module
+
+
+@pytest.fixture
+def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """API sin AUTH (como lab local); pipeline mockeado."""
+    monkeypatch.setenv("AUTH_PROVIDER", "")
+    # Forzar relectura de settings si el módulo ya cacheó algo.
+    return TestClient(api_module.app)
+
+
+def test_pipeline_ok_devuelve_resumen(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _fake_run(settings: Any, *, include_attribution: bool = True) -> dict[str, Any]:
+        assert include_attribution is True
+        return {
+            "finished_at": "2026-11-04T01:00:00+00:00",
+            "extracted_hosts": ["isp", "fwa"],
+            "diff": {"any_drift": False, "hosts": []},
+            "attribution_path": "/tmp/attr.json",
+        }
+
+    monkeypatch.setattr("netenforcer.pipeline.run.run_pipeline", _fake_run)
+    response = client.post("/api/pipeline", json={})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True
+    assert body["extractedHosts"] == ["isp", "fwa"]
+    assert body["anyDrift"] is False
+    assert body["finishedAt"] == "2026-11-04T01:00:00+00:00"
+
+
+def test_pipeline_ocupado_responde_409(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    acquired = api_module._pipeline_lock.acquire(blocking=False)
+    assert acquired is True
+    try:
+
+        def _should_not_run(*_a: Any, **_k: Any) -> dict[str, Any]:
+            raise AssertionError("no debe correr con el candado tomado")
+
+        monkeypatch.setattr("netenforcer.pipeline.run.run_pipeline", _should_not_run)
+        response = client.post("/api/pipeline", json={})
+        assert response.status_code == 409
+        assert "curso" in response.json()["detail"].lower()
+    finally:
+        api_module._pipeline_lock.release()
+
+
+def test_pipeline_falla_responde_500(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _boom(*_a: Any, **_k: Any) -> dict[str, Any]:
+        raise RuntimeError("SSH timeout en isp")
+
+    monkeypatch.setattr("netenforcer.pipeline.run.run_pipeline", _boom)
+    response = client.post("/api/pipeline", json={})
+    assert response.status_code == 500
+    assert "SSH timeout" in response.json()["detail"]

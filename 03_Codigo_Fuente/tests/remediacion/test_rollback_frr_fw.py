@@ -100,6 +100,31 @@ def test_no_shutdown_sin_interfaces_no_hace_nada() -> None:
     assert rb._frr_no_shutdown_cmds("hostname r1\nrouter ospf\n") == "true"
 
 
+# --- _frr_purge_sticky_cmds -----------------------------------------------
+
+
+def test_purge_quita_ospf_cost_si_la_sot_no_lo_declara() -> None:
+    """Caso r2 eth1: cost 500 residual; SoT solo declara cost en eth2."""
+    sot = (
+        "interface eth1\n"
+        "ip address 10.1.12.2/24\n"
+        "ip ospf network point-to-point\n"
+        "exit\n"
+        "interface eth2\n"
+        "ip address 10.3.1.13/30\n"
+        "ip ospf cost 100\n"
+        "exit\n"
+    )
+    cmd = rb._frr_purge_sticky_cmds(sot)
+    assert "-c 'interface eth1' -c 'no ip ospf cost'" in cmd
+    assert "-c 'interface eth2' -c 'no ip ospf cost'" not in cmd
+    assert "-c 'interface eth1' -c 'no description'" in cmd
+
+
+def test_purge_sin_interfaces_no_hace_nada() -> None:
+    assert rb._frr_purge_sticky_cmds("hostname r1\nrouter ospf\n") == "true"
+
+
 # --- _render_frr_sot_secrets / _apply_frr_sot -----------------------------
 
 
@@ -133,6 +158,7 @@ def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: 
     assert cp.call_args[0][0][-1] == "clab-netenforcer-dev-r4:/etc/frr/frr.conf"
     script = ex.call_args[0][1][-1]
     assert "vtysh -b" in script and "no shutdown" in script
+    assert "no ip ospf cost" in script or "no description" in script
     assert not (tmp_redirect / "ne-rollback-r4.conf").exists()
 
 

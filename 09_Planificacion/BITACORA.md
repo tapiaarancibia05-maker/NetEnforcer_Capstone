@@ -4304,6 +4304,32 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin acta el 18-09 (sin actividad registrada). Asistentes y presidente según las
   actas 1 y 2; R4 (dueño de las actas) puede corregirlos.
 
+### 2026-11-03 ~22:30 — R2: botón Actualizar del NOC corre el pipeline
+- **Fase:** 5/7 — Dashboard + Diff Engine
+- **Qué:** el botón rojo **Actualizar** de la topología ya no solo relee la API: llama
+  `POST /api/pipeline` (extract + Diff Engine + atribución vía `run_pipeline`) y después
+  refresca la vista. Candado anti-doble clic (**409** si ya corre). Permiso `acciones`
+  (operador/admin); lector/auditor siguen con refresco de API solamente. UI muestra
+  «Corriendo…» mientras dura.
+- **Por qué:** el operador esperaba re-auditar el lab desde el NOC, no solo recargar JSON.
+- **Archivos:** `dashboard/api.py`, `dashboard/auth/routes.py`, `dashboard/API.md`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `tests/dashboard/test_pipeline_api.py`,
+  `tests/dashboard/test_auth.py`, bitácora.
+- **Notas:** 11 tests locales en verde. Sync hot a PRD (`netenforcer-lab`) vía S3/SSM:
+  API + `index.html` OK (`/api/pipeline` en OpenAPI).
+
+### 2026-11-03 ~22:45 — R2: rollback FRR no limpiaba knobs omitidos en la SoT
+- **Fase:** 6 — Remediación
+- **Qué:** el botón Rollback sí respondía **200 applied**, pero en FRR `vtysh -b` no
+  elimina knobs que la SoT omite (p. ej. `ip ospf cost 500` en r2 eth1). Se añadió
+  `_frr_purge_sticky_cmds` (mismo patrón que `no shutdown`) y se verificó en PRD:
+  r2 quedó `sync` y eth1 sin el cost residual.
+- **Por qué:** el NOC mostraba éxito y el Diff Engine seguía en drift → sensación de
+  que el rollback «no hacía nada».
+- **Archivos:** `remediacion/rollback.py`, `tests/remediacion/test_rollback_frr_fw.py`,
+  bitácora.
+- **Notas:** fix ya en API de `netenforcer-lab`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
