@@ -4344,6 +4344,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** queda anotado el aviso de R4: si se vuelve a publicar con `publicar-dashboard-ec2.sh`,
   hay que incluir la carpeta `img/`.
 
+### 2026-11-04 — R3: Isidora envía el Mensaje 36 a R1 (login RADIUS en todos los equipos del lab)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora dejó el Mensaje 36 en el buzón de Constanza. Propone que la única entrada a los
+  equipos del lab (CLI web y consola de la EC2) sea un login RADIUS que registre usuario, IP de
+  origen y equipo, y detalla lo que falta: extender `ne-auth-vtysh.sh` a todos los nodos, agregar
+  `from=<IP>`, pasar la IP desde la CLI web y que ttyd entre por el script.
+- **Por qué:** en PRD los eventos de drift del lab no traen usuario ni IP. Hoy se entra con
+  `docker exec` directo, y el syslog no tiene ninguna línea `device-auth` / `device-config`.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** cuando existan esos registros, Isidora extiende la atribución del NOC (hoy solo r1, r2
+  y Meraki) a todos los equipos con SoT.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
