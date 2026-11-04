@@ -207,3 +207,19 @@ def test_sonda_accion_noc_devuelve_el_codigo_http(monkeypatch) -> None:
 
     monkeypatch.setattr(recolector_ec2.urllib.request, "urlopen", caida)
     assert recolector_ec2.sonda_accion_noc("rollback") is None
+
+
+def test_contar_accesos_solo_cuenta_lineas_de_ne_acceso():
+    texto = (
+        "Nov  4 21:21:48 r1 device-auth: login success user=operador1 host=r1 at=x "
+        "session=1 canal=cli-web source=ne-acceso\n"
+        "Nov  4 21:22:01 r1 device-config: config change by=operador1 host=r1 at=x op=added "
+        'line="ip prefix-list X" source=ne-acceso\n'
+        "Nov  4 21:23:00 r1 device-auth: login success user=viejo host=r1 at=x\n"  # sin ne-acceso
+        "Nov  4 21:24:00 fwa device-auth: login success user=giovanni host=fwa at=x "
+        "canal=consola-r4 source=ne-acceso\n"
+    )
+    assert recolector_ec2.contar_accesos(texto) == {
+        "r1": {"logins": 1, "cambios": 1, "usuarios": ["operador1"]},
+        "fwa": {"logins": 1, "cambios": 0, "usuarios": ["giovanni"]},
+    }

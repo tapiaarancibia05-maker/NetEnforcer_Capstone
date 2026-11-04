@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "5"
+VERSION = "6"
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -210,7 +210,51 @@ def recolectar_host():
     }
     datos["netenforcer"] = ne
     datos["inventario"] = inventario_host()
+    datos["acceso_lab"] = recolectar_acceso()
     return datos
+
+
+# Login RADIUS de los equipos del lab (PR #171): quién entra y si el cambio queda atribuido.
+NE_ACCESO = "/usr/local/bin/ne-acceso"
+CLI_WEB = "/opt/netenforcer/cli-web/start-cli-web.sh"
+SYSLOG_HOST = "/opt/netenforcer/lab/syslog/logs/messages"
+LINEAS_SYSLOG = 20000
+_LOGIN = re.compile(r"device-auth: login success user=(\S+) host=(\S+).*source=ne-acceso")
+_CAMBIO = re.compile(r"device-config: config change by=(\S+) host=(\S+).*source=ne-acceso")
+
+
+def contar_accesos(texto):
+    """Por equipo: inicios de sesión y líneas cambiadas con usuario (solo nombres de cuenta)."""
+    equipos = {}
+    for linea in texto.splitlines():
+        m = _LOGIN.search(linea)
+        clave = "logins"
+        if not m:
+            m = _CAMBIO.search(linea)
+            clave = "cambios"
+        if not m:
+            continue
+        usuario, equipo = m.group(1), m.group(2)
+        e = equipos.setdefault(equipo, {"logins": 0, "cambios": 0, "usuarios": []})
+        e[clave] += 1
+        if usuario not in e["usuarios"]:
+            e["usuarios"].append(usuario)
+    return equipos
+
+
+def recolectar_acceso():
+    script = leer(NE_ACCESO) or ""
+    cli = leer(CLI_WEB)
+    _, syslog = sh("tail -n {} {} 2>/dev/null".format(LINEAS_SYSLOG, SYSLOG_HOST), 40)
+    return {
+        "ne_acceso": bool(script),
+        "ne_acceso_sh": 'MODE="sh"' in script,
+        "cli_web": cli is not None,
+        "cli_web_por_login": bool(cli) and ("ne-auth-vtysh.sh" in cli or "ne-acceso" in cli),
+        "syslog_existe": os.path.isfile(SYSLOG_HOST),
+        "lineas_revisadas": LINEAS_SYSLOG,
+        "equipos": contar_accesos(syslog),
+    }
 
 
 def _unidades(comando):
@@ -320,6 +364,12 @@ def recolectar_radius(c):
         datos["usuarios_texto_plano"] = int(
             dexec(c, "grep -Ec '^[^#]*Cleartext-Password' {} || true".format(f_usr))[1] or 0
         )
+        # Solo el nombre de cada cuenta (primera palabra de la línea), nunca su clave o hash.
+        nombres = dexec(
+            c,
+            "grep -E '^[A-Za-z0-9._-]+[[:space:]]' {} | awk '{{print $1}}' | sort -u".format(f_usr),
+        )[1]
+        datos["usuarios"] = [n for n in nombres.splitlines() if re.match(r"^[A-Za-z0-9._-]+$", n)]
     return datos
 
 

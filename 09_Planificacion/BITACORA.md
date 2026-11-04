@@ -4485,6 +4485,50 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** GitHub (`prd/sot`, deploy key), lab `.env`, `Isidora_R3.md`, bitácora.
 - **Notas:** no se usó `publicar-dashboard-ec2.sh`. Clave deploy no va a Git.
 
+### 2026-11-04 — R4: consola y auditoría con acceso atribuible (login RADIUS), QA-MRK-06 y modo --sh de ne-acceso
+- **Fase:** 7 — Testing y cierre
+- **Qué:**
+  - **`ne-acceso --sh`** (script de R1, a revisión de Constanza en la PR): ejecuta un comando
+    `sh` en cualquier equipo con login RADIUS (Remote Authentication Dial-In User Service). Deja
+    las mismas líneas `device-config` que una sesión; el stdin pasa al equipo y devuelve el
+    código de salida real. Antes solo existía `--exec` para vtysh, y iptables y L2 quedaban
+    fuera.
+  - **Consola R4, drift:** inyecta y revierte por `ne-acceso` con el usuario RADIUS personal de
+    quien prueba (canal `consola-r4`).
+    - La clave no va en el comando SSM (Systems Manager): la EC2 la lee del parámetro
+      SecureString `/netenforcer/radius/<usuario>`.
+    - «Plataforma» (`docker exec`) queda como respaldo explícito, y el resultado lo marca sin
+      usuario. Se agrega el botón «Probar mi acceso RADIUS» y las escenas del video entran con
+      RADIUS.
+    - Escenario nuevo **QA-MRK-06** (puerto 2 de Perimetral 1, drift de configuración del
+      switch); reemplaza al puerto pirata (QA-MRK-02) en la escena 3 del video.
+    - QA-MRK-05 (caída del AP, ~15 min) sale de «Todo». La espera del Rollback del NOC lee el
+      estado sin aguardar otra corrida del pipeline, y con cron el plan estima la duración.
+  - **Auditoría:** controles AAA-01 a AAA-04 (login RADIUS instalado, CLI web por el login,
+    cambios con usuario en el syslog y cuentas RADIUS genéricas). El recolector pasa a la v6 y
+    lee solo los nombres de las cuentas, nunca las claves.
+  - **Prueba de roles del NOC (Network Operations Center):** marca las cuentas activas
+    genéricas, sin MFA (autenticación de varios factores) o que nunca han entrado.
+  - **Política IAM (Identity and Access Management) preparada, sin aplicar:**
+    `iam/netenforcer-ec2-radius-clave.json` (solo `ssm:GetParameter` sobre `/netenforcer/radius/*`).
+- **Por qué:** el proyecto declara que el drift es un cambio que hace una persona autorizada,
+  con su propia cuenta, fuera del control de cambios (Preinforme de la etapa 2, puntos 1.2 y
+  1.3). Las pruebas entraban por `docker exec`, sin pasar por el AAA (Authentication,
+  Authorization and Accounting), y el NOC no podía atribuirlas a nadie.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-radius-clave.json`,
+  `07_Pruebas/Casos_Prueba/drift_qa.yaml`, `07_Pruebas/Consola_R4/` (`consola_r4/drift.py`,
+  `roles.py`, `web/acciones.py`, `servidor.py`, `static/app.js`, `README.md`, pruebas),
+  `07_Pruebas/Auditoria_Seguridad/` (`recolector_ec2.py`, `reglas.py`, pruebas), `BITACORA.md`.
+- **Notas:** consola 266 pruebas, auditoría 96 y motor 85,46 %, todo en verde. Para usar el modo
+  RADIUS faltan cuatro pasos, cada uno con su OK:
+  1. El usuario RADIUS personal (Constanza).
+  2. El SecureString con la clave (lo crea cada persona).
+  3. La política IAM en el rol `netenforcer-ec2-ssm`.
+  4. Instalar el `ne-acceso` nuevo en PRD tras la revisión.
+
+  Mientras falten, el modo RADIUS no inyecta («no se inyectó: …») y no toca nada.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
