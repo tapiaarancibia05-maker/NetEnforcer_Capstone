@@ -4291,6 +4291,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   HA, el enlace fw1 ↔ RADIUS lo repone `harden-radius-ec2.sh` y el túnel figura `ESTABLISHED` con
   la prueba de tráfico pendiente.
 
+### 2026-11-03 — R1: actas de reunión 3 a 14 y versión JPG de las 14
+- **Fase:** Monitoreo y control
+- **Qué:** actas n.º 3 a 14 en `01_Documentacion/Actas_Reuniones/` (`.odt`, mismo formato del acta
+  n.º 2): reuniones del 28-08, 04-09, 11-09, 25-09, 02-10, 09-10, 16-10, 23-10, 29-10 (reunión de
+  cierre), 30-10, 02-11 (revisión de avance) y 03-11 (21:30). Cada una indica que se elaboró el
+  03-11-2026 a partir de la bitácora y del historial del repositorio. Además, las 14 actas en `.jpg`.
+- **Por qué:** solo estaban versionadas las actas 1 y 2; la Carta Gantt pide registro de las
+  reuniones del equipo en Monitoreo y control.
+- **Archivos:** `01_Documentacion/Actas_Reuniones/ACTA_REUNION_TRABAJO_{1..14}.jpg`,
+  `ACTA_REUNION_TRABAJO_{3..14}.odt`, `BITACORA.md`.
+- **Notas:** sin acta el 18-09 (sin actividad registrada). Asistentes y presidente según las
+  actas 1 y 2; R4 (dueño de las actas) puede corregirlos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
