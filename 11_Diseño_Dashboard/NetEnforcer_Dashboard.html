@@ -1267,7 +1267,8 @@
      Solo por acción del usuario y con las mismas validaciones: Usuario, Nota (≥ 10
      caracteres) y escribir el id del equipo. El motor vuelve a validar todo y deja
      cada intento (aplicado o rechazado) en el registro histórico de acciones.
-     La alerta queda revisada solo si la acción se aplicó; cancelar no la toca. */
+     La alerta queda revisada solo si la acción se aplicó; cancelar no la toca. En el
+     Rollback se marca al presionar OK en el resultado (cerrar con la X o Esc no la marca). */
   const OPERATOR_KEY = 'ne-operador';
   const spinIcon = () => { const i = ICONS.refresh(); i.classList.add('spin'); return i; };
   function ackDevice(d){
@@ -1311,7 +1312,7 @@
         f.done = await postJSON('/api/devices/' + encodeURIComponent(id) + cfg.path, {
           trigger:'manual', confirm:id, operator:f.operator.trim(), reason:f.reason.trim(),
           expectedLastCheck:seen, expectedDriftFingerprint:seenFp, ...snap.payload });
-        ackDevice(d);
+        if (!cfg.ackOnOk) ackDevice(d);
         liveEvents.unshift({ id:'LIVE-' + String(evSeq++).padStart(4, '0'), ts:new Date(), device:id, kind:'op', sev:'medio', level:'warn',
           msg:`${cfg.event(f.done)} (${f.done.auditId || 'sin id'}). Nota: ${f.reason.trim()}`,
           via:'Dashboard (acción manual)', author:f.operator.trim(), status:'revisado' });
@@ -1332,8 +1333,15 @@
     openModal(paint => {
       const title = [cfg.icon(), `${cfg.title} de ${d.label}`];
       if (f.done) return { title, body:[...cfg.done(f.done, d),
-          el('p', {class:'np-note'}, [`Registro ${f.done.auditId || '—'} · usuario ${f.done.operator || f.operator}`])],
-        foot:[el('button', {class:'btn btn-brand', onclick:() => closeModal()}, ['Cerrar'])] };
+          el('p', {class:'np-note'}, [`Registro ${f.done.auditId || '—'} · usuario ${f.done.operator || f.operator}`]),
+          cfg.ackOnOk ? el('p', {class:'np-note'}, ['Al presionar OK, la alerta queda marcada como revisada.']) : null],
+        foot:[el('button', {class:'btn btn-brand', onclick:() => {
+          closeModal();
+          if (!cfg.ackOnOk) return;
+          // Tras el refresco el equipo puede traer un lastCheck nuevo: se marca lo visto y lo vigente.
+          ackDevice(d); const cur = invById(id); if (cur) ackDevice(cur);
+          showToast(`Alerta ${driftEventId(d)} marcada como revisada (solo en este navegador).`);
+        }}, [cfg.ackOnOk ? 'OK' : 'Cerrar'])] };
       const input = (key, attrs) => {
         const n = el(attrs.tag || 'input', { ...attrs, tag:null, disabled:modal.busy });
         n.value = f[key];
@@ -1362,7 +1370,7 @@
   /* Rollback: vuelve el equipo a la configuración de su SoT. */
   function openRollback(id){
     openAction(id, { kind:'rollback', title:'Rollback', icon:ICONS.undo, btnClass:'btn-danger', path:'/rollback',
-      submit:'Ejecutar rollback', busy:'Aplicando…',
+      submit:'Ejecutar rollback', busy:'Aplicando…', ackOnOk:true,
       warn:d => `esta acción modifica la configuración de ${d.label}.`,
       snapshot:d => {
         const lines = diffLinesOf(d.id), at = attribOf(d.id);
