@@ -161,55 +161,44 @@ netenforcer extract --all
 
 ---
 
-## 4. Acceso autenticado a routers (RADIUS + syslog)
+## 4. Acceso autenticado a los equipos (RADIUS + syslog)
 
-Para pruebas de **quién cambió qué**, usa siempre el script con usuario/contraseña.
-**No** entres con `docker exec … vtysh` directo (no queda registro en syslog).
+Para pruebas de **quién cambió qué**, entra siempre con usuario RADIUS.
+**No** entres con `docker exec` directo: el cambio queda sin usuario en el NOC.
 
 ### Credenciales del lab
 
-| Usuario | Password |
-|---------|----------|
-| `operador1` | `LabOp1!` |
-| `operador2` | `LabOp2!` |
+Usuarios `operador1` y `operador2`. Las claves **no van en el repo**: pídelas al equipo (R2/R4).
+Equipos con login: todos (r1–r4, isp1/isp2, fwa/fwb, fw1, acc1–acc3, sw-transito-aaa, hosts).
 
-Equipos con login AAA: **`r1`** y **`r2`** (por ahora).
+### Opción 1 — CLI web (navegador)
 
-### Paso A — Conectar a la EC2 desde tu PC
+En PowerShell, desde `05_Laboratorio\Scripts_Setup` (deja la ventana abierta: es el túnel):
 
 ```powershell
-aws ssm start-session --profile cursor --region us-east-1 --target i-074bb42f940068d89
+powershell -ExecutionPolicy Bypass -File .brir-cli-web-lab.ps1 -Nodo r1 -Profile default
 ```
 
-Si pide plugin: `winget install Amazon.SessionManagerPlugin`
+Se abre `http://127.0.0.1:17680/r1/`, que pide `Usuario RADIUS` y `Password` (no se ve al tipear).
 
-En la EC2 (prompt Linux):
+### Opción 2 — Consola de la EC2
+
+```powershell
+aws ssm start-session --profile default --region us-east-1 --target i-074bb42f940068d89
+```
+
+Si pide plugin: `winget install Amazon.SessionManagerPlugin`. En la EC2:
 
 ```bash
-bash
-```
-
-### Paso B — Entrar a un router con usuario RADIUS
-
-```bash
-sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
-```
-
-Te pedirá:
-
-```
-Usuario RADIUS: operador1
-Password:        (escribe LabOp1! — no se ve al tipear)
+sudo ne-acceso r1
 ```
 
 Si RADIUS acepta verás:
 
 ```
-Access-Accept — usuario=operador1 host=r1 (...)
+Access-Accept — usuario=operador1 equipo=r1 sesión=...
 Abriendo vtysh en r1. Salir con 'exit'.
 ```
-
-Ya estás dentro de **vtysh** en r1.
 
 ### Paso C — Hacer un cambio de prueba (drift)
 
@@ -217,74 +206,46 @@ Dentro de vtysh:
 
 ```
 configure terminal
-interface eth2
- description CAMBIO-OPERADOR1-PRUEBA
-exit
+ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24
 end
-write memory
 exit
 ```
 
-Al salir de vtysh se registra en **syslog** (`device-config`).
+Al salir (o al cerrar la pestaña) se registra en syslog una línea `device-config` por cada línea
+agregada o quitada, con usuario, usuario IAM e IP de origen.
 
-### Paso D — Ver el registro (quién / cuándo)
+### Paso D — Ver el registro (quién / desde dónde / qué)
 
-En la misma sesión EC2:
+En la consola de la EC2:
 
 ```bash
-sudo docker exec clab-netenforcer-dev-syslog grep -E 'device-auth|device-config' /var/log/messages | tail -15
+sudo grep -E 'device-auth|device-config' /opt/netenforcer/lab/syslog/logs/messages | tail -15
 ```
 
-### Paso E — Ver el drift en tu PC
+### Paso E — Ver el drift
 
-Sal de SSM (`exit`) y en PowerShell:
-
-```powershell
-cd C:\Users\tapia\Documentos\NetEnforcer_Capstone\07_Pruebas
-.\probar-cli.ps1
-```
-
-Debe mostrar `r1: DRIFT` con la línea `description CAMBIO-OPERADOR1-PRUEBA`.
+En el panel del NOC, equipo r1 (o `?refresh=true` en `/api/devices/r1/attribution`).
 
 ### Paso F — Revertir el cambio
 
-Vuelve a SSM y entra de nuevo (con el mismo u otro operador):
-
-```bash
-sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
-```
-
-En vtysh:
+Entra de nuevo con usuario RADIUS y en vtysh:
 
 ```
 configure terminal
-interface eth2
- no description
+no ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24
 end
-write memory
 exit
 ```
 
 ### Atajos útiles
 
-Solo validar usuario/password (sin abrir vtysh):
+Solo validar usuario/clave (pide la clave sin mostrarla):
 
 ```bash
-NE_USER=operador1 NE_PASS='LabOp1!' sudo -E /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1 --check
+sudo ne-acceso r1 --check
 ```
 
-Cambio no interactivo (script/demo):
-
-```bash
-NE_USER=operador1 NE_PASS='LabOp1!' sudo -E /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1 --exec \
-  'configure terminal' 'interface eth2' 'description DRIFT-AAA' 'end' 'write memory'
-```
-
-Entrar a **r2**:
-
-```bash
-sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r2
-```
+Más detalle (origen por CloudTrail, formato de las líneas): `05_Laboratorio/dev/aaa/README.md`.
 
 ### 4.1 Informe drift + atribución (quién/cuándo)
 

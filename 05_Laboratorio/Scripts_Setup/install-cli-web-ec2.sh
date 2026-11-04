@@ -4,6 +4,11 @@
 #
 # Probado primero en netenforcer-sandbox; pensado para netenforcer-lab.
 # Escucha solo en loopback: el acceso desde el PC es por tunel SSM.
+#
+# Cada consola entra por el login RADIUS (ne-auth-vtysh.sh): ttyd no abre el equipo directo.
+# nginx manda en X-NE-Puerto el puerto de origen de la conexion del tunel (sobrescribe lo que
+# venga del navegador) y ttyd lo entrega al script en TTYD_USER para identificar la sesion SSM.
+# NE_SKIP_CORS=1 omite el ajuste de CORS del dashboard (no reinicia la API).
 
 set -euo pipefail
 
@@ -32,65 +37,69 @@ fi
 
 mkdir -p "$INSTALL_DIR" "$LOG_DIR"
 
+# Topologia HA (sin sw1). Todos entran por el login RADIUS.
 cat > "$INSTALL_DIR/nodes.txt" <<'EOF'
-r1|clab-netenforcer-dev-r1|vtysh|7701
-r2|clab-netenforcer-dev-r2|vtysh|7702
-r3|clab-netenforcer-dev-r3|vtysh|7703
-r4|clab-netenforcer-dev-r4|vtysh|7704
-sw1|clab-netenforcer-dev-sw1|vtysh|7705
-fw1|clab-netenforcer-dev-fw1|sh|7706
-host1|clab-netenforcer-dev-host1|sh|7707
-host2|clab-netenforcer-dev-host2|sh|7708
-host-aaa|clab-netenforcer-dev-host-aaa|sh|7709
-radius|clab-netenforcer-dev-radius|sh|7710
-syslog|clab-netenforcer-dev-syslog|sh|7711
+r1|clab-netenforcer-dev-r1|7701
+r2|clab-netenforcer-dev-r2|7702
+r3|clab-netenforcer-dev-r3|7703
+r4|clab-netenforcer-dev-r4|7704
+fw1|clab-netenforcer-dev-fw1|7706
+host1|clab-netenforcer-dev-host1|7707
+host2|clab-netenforcer-dev-host2|7708
+host-aaa|clab-netenforcer-dev-host-aaa|7709
+radius|clab-netenforcer-dev-radius|7710
+syslog|clab-netenforcer-dev-syslog|7711
+isp1|clab-netenforcer-dev-isp1|7712
+isp2|clab-netenforcer-dev-isp2|7713
+fwa|clab-netenforcer-dev-fwa|7714
+fwb|clab-netenforcer-dev-fwb|7715
+acc1|clab-netenforcer-dev-acc1|7716
+acc2|clab-netenforcer-dev-acc2|7717
+acc3|clab-netenforcer-dev-acc3|7718
+sw-transito-aaa|clab-netenforcer-dev-sw-transito-aaa|7719
+host3|clab-netenforcer-dev-host3|7720
 EOF
 
 cat > "$INSTALL_DIR/start-cli-web.sh" <<'EOS'
 #!/bin/bash
 set -euo pipefail
+ACCESO=/opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh
 pkill -f "/usr/local/bin/ttyd" 2>/dev/null || true
 sleep 1
-while IFS="|" read -r name container shell port; do
+while IFS="|" read -r name container port; do
   [ -z "${name:-}" ] && continue
   if ! docker ps --format "{{.Names}}" | grep -qx "$container"; then
     echo "SKIP $name ($container not running)"
     continue
   fi
-  echo "START $name -> 127.0.0.1:$port ($shell)"
-  /usr/local/bin/ttyd -W -i 127.0.0.1 -p "$port" -t fontSize=14 \
+  echo "START $name -> 127.0.0.1:$port (login RADIUS)"
+  /usr/local/bin/ttyd -W -i 127.0.0.1 -p "$port" -H X-NE-Puerto -t fontSize=14 \
     -t titleFixed="NetEnforcer $name" \
-    docker exec -it "$container" "$shell" \
+    env NE_CANAL=cli-web "$ACCESO" "$name" \
     >/var/log/netenforcer/ttyd-"$name".log 2>&1 &
 done < /opt/netenforcer/cli-web/nodes.txt
 sleep 1
-ss -lntp | grep -E "770[0-9]|771[01]" || true
+ss -lntp | grep -E "127.0.0.1:77[0-9][0-9]" || true
 EOS
 chmod 0755 "$INSTALL_DIR/start-cli-web.sh"
 
 # Solo el sitio de CLI. El default de nginx publica :80; este lab no lo usa.
 rm -f /etc/nginx/sites-enabled/default
-cat > /etc/nginx/sites-available/ne-cli-web <<'EOF'
-server {
-  listen 127.0.0.1:7680;
-  server_name _;
-  location = / {
-    default_type text/html;
-    return 200 "<html><body style=\"font-family:sans-serif;background:#111;color:#eee;padding:24px\"><h1>NetEnforcer CLI Web</h1><p>Usa /r1/ /r2/ /sw1/ /fw1/ desde la topologia.</p></body></html>";
-  }
-  location /r1/ { proxy_pass http://127.0.0.1:7701/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /r2/ { proxy_pass http://127.0.0.1:7702/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /r3/ { proxy_pass http://127.0.0.1:7703/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /r4/ { proxy_pass http://127.0.0.1:7704/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /sw1/ { proxy_pass http://127.0.0.1:7705/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /fw1/ { proxy_pass http://127.0.0.1:7706/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /host1/ { proxy_pass http://127.0.0.1:7707/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /host2/ { proxy_pass http://127.0.0.1:7708/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /host-aaa/ { proxy_pass http://127.0.0.1:7709/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /radius/ { proxy_pass http://127.0.0.1:7710/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-  location /syslog/ { proxy_pass http://127.0.0.1:7711/; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600; }
-}
-EOF
+# Un location por nodo, generado desde nodes.txt.
+{
+  echo "server {"
+  echo "  listen 127.0.0.1:7680;"
+  echo "  server_name _;"
+  echo "  location = / {"
+  echo "    default_type text/html;"
+  echo "    return 200 \"<html><body style=\\\"font-family:sans-serif;background:#111;color:#eee;padding:24px\\\"><h1>NetEnforcer CLI Web</h1><p>Usa /r1/ /fwa/ /acc1/ ... desde la topologia. Cada consola pide usuario RADIUS.</p></body></html>\";"
+  echo "  }"
+  while IFS="|" read -r name _ port; do
+    [ -z "${name:-}" ] && continue
+    echo "  location /$name/ { proxy_pass http://127.0.0.1:$port/; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection \"upgrade\"; proxy_set_header Host \$host; proxy_set_header X-NE-Puerto \$remote_port; proxy_read_timeout 3600; }"
+  done < "$INSTALL_DIR/nodes.txt"
+  echo "}"
+} > /etc/nginx/sites-available/ne-cli-web
 ln -sfn /etc/nginx/sites-available/ne-cli-web /etc/nginx/sites-enabled/ne-cli-web
 nginx -t
 systemctl enable nginx
@@ -118,7 +127,9 @@ systemctl restart netenforcer-cli-web.service
 
 # CORS del dashboard local (localhost y 127.0.0.1). No imprime el .env.
 ENV_FILE=/opt/netenforcer/app/03_Codigo_Fuente/.env
-if [ -f "$ENV_FILE" ]; then
+if [ "${NE_SKIP_CORS:-0}" = 1 ]; then
+  echo "CORS no tocado (NE_SKIP_CORS=1)"
+elif [ -f "$ENV_FILE" ]; then
   if grep -q '^DASHBOARD_CORS_ORIGINS=' "$ENV_FILE"; then
     python3 - <<'PY'
 from pathlib import Path
