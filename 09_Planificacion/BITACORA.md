@@ -4577,6 +4577,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   2. El SecureString con la clave de cada persona.
   3. Instalar el `ne-acceso --sh` en PRD (R1, tras revisar la PR #175).
 
+### 2026-11-04 ~20:50 — R2: sin contraseña de consola en IAM `Cursor` (AWS-09)
+
+- **Fase:** 7 — Testing y cierre / seguridad AWS
+- **Qué:** Eliminado el login profile (consola web) del usuario IAM `Cursor`.
+  Access key del agente permanece Active. Mensaje **60** a Giovanni para
+  re-auditoría AWS-09.
+- **Por qué:** acuerdo Msg 59 (break-glass) y pendiente que Gio verificó aún
+  abierto (password de consola seguía activa).
+- **Archivos:** `Giovanni_R4.md` (Msg 60), `BITACORA.md`,
+  `riesgos_aceptados.yaml` (retirada aceptación temporal AWS-09); cambio IAM en AWS.
+- **Notas:** sin secretos ni Access Key Id en el buzón. Perfil CLI `cursor` sigue
+  operativo para SSM/agente. AWS-09 debe figurar como cumple (sin consola).
+
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

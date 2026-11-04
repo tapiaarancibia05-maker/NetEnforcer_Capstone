@@ -93,20 +93,9 @@ riesgos:
     fecha: 2026-11-04
     revisar_antes: 2026-12-02
 
-  - id: AWS-09
-    evidencia_igual: "Sin MFA: Cursor"
-    justificacion: >-
-      El usuario IAM «Cursor» (cuenta de emergencia de Cristian, R2; ver AWS-11) todavía conserva
-      la contraseña de consola web sin MFA. Cristian aceptó quitarla (Mensaje 59, 04-11-2026);
-      comprobado ese día con la API de IAM que aún la tiene. Al quitarla, AWS-09 pasa solo a
-      «cumple» y esta aceptación deja de aplicar. Solo cubre a «Cursor»: si otro usuario queda
-      sin MFA, AWS-09 vuelve a ser falla.
-    compensacion: >-
-      Solo Cristian lo usa (AWS-11); CloudTrail atribuye cada acción al usuario; los demás
-      usuarios con consola tienen MFA (verificado el 04-11-2026).
-    aprobado_por: Giovanni (R4)
-    fecha: 2026-11-04
-    revisar_antes: 2026-11-08
+  # AWS-09: aceptación temporal retirada el 2026-11-04 ~20:50 (R2). Login profile de
+  # «Cursor» eliminado → sin consola web → el control pasa a «cumple» (reglas.py:
+  # solo falla si consola y mfa==0). Ver Msg 60 a Giovanni.
 
   - id: AWS-01
     equipo: sg-075ba623ce876bced
