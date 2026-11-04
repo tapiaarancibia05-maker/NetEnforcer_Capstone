@@ -4473,6 +4473,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   eso estos mensajes van con los números 45 y 50. La CI (Integración Continua) de la #171 quedó en
   verde.
 
+### 2026-11-04 ~19:40 — R2: #166 mergeada, rama `prd/sot` + deploy key PRD
+- **Fase:** 5/7 — Dashboard / SoT GitOps
+- **Qué:** fusionada PR **#166** (Actualizar→pipeline + purge FRR sticky) a `main`.
+  Creada rama **`prd/sot`** (desde `main`); deploy key write **`prd-sot-write-lab`**
+  (privada en `/root/.ssh/netenforcer-prd-sot` en `netenforcer-lab`). En EC2:
+  `NETENFORCER_GIT_BRANCH=prd/sot` y sync SoT verificado. Mensaje 51 a Isidora:
+  puede fusionar #170; no publicar dashboard desde `main` hasta entonces.
+- **Por qué:** Isidora necesita #166 antes de #170; la SoT aceptada en NOC no debe
+  pisarse cada 5 min desde `main` (GH-01).
+- **Archivos:** GitHub (`prd/sot`, deploy key), lab `.env`, `Isidora_R3.md`, bitácora.
+- **Notas:** no se usó `publicar-dashboard-ec2.sh`. Clave deploy no va a Git.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
