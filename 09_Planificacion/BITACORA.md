@@ -4316,6 +4316,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** a la fecha (03-11) son ~105 h; al cierre (03-12) se proyectan ~135–145 h.
 
+### 2026-11-03 — R1: diagrama de direccionamiento IP de PRD (vista de capa 3)
+- **Fase:** Monitoreo y control
+- **Qué:** `Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg`: cada subred como óvalo y solo
+  los equipos que enrutan, con la dirección de host de cada uno en cada subred. Incluye los 8
+  tránsitos /30 del perímetro HA, iBGP r1–r2, núcleo r3–r4, LAN A/B/C con VRRP (r3 .2, r4 .3,
+  VIP .1), tránsito AAA (VIP .254) y servicios detrás de fw1, el túnel IPsec y las 9 VLAN del
+  sitio Meraki (1, 66 y 100 en la VPN; 10–60 solo locales). Datos: SoT de `main`,
+  `propuesta_ha/lab.clab.yml`, `netns-addr.conf`, `/api/topology` y el extracto Meraki de PRD
+  del 04-11 01:50 UTC.
+- **Por qué:** apoyar la sección «Plan de direccionamiento IP» del Informe Final con una vista
+  distinta del diagrama de topología.
+- **Archivos:** `02_Arquitectura_Diseno/Diagramas_Red/Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg`,
+  `BITACORA.md`.
+- **Notas:** sin IP públicas (203.0.113.x y 192.0.2.x son rangos de documentación). Los switches
+  Perimetral 1 y 2 tienen IP fija en la VLAN 1 (.11 y .22); los diagramas de topología de QA y
+  PRD todavía dicen 192.168.100.3 y .2.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
