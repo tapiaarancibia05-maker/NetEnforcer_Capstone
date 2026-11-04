@@ -173,6 +173,16 @@ escenarios:
     mutacion: vlan_renombrar
     esperado: drift
     linea: "name"
+  # Drift rápido del switch (≈ 15 s) para el catálogo y el video. Si el AP1 está en ese puerto,
+  # queda fuera de línea hasta revertir (la caída del AP se mide aparte en QA-MRK-05).
+  - id: QA-MRK-06
+    equipo: meraki
+    tipo: meraki
+    titulo: "Apagar el puerto 2 de Perimetral 1 (drift de configuración del switch)"
+    referencia: "CIS 4.1 y 12.2; Ley 21.663 art. 8 c (disponibilidad)"
+    mutacion: puerto_apagar
+    esperado: drift
+    linea: "switch-port"
   - id: QA-MRK-05
     equipo: meraki-q2kd-cz6x-s4bd
     tipo: meraki

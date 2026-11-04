@@ -128,6 +128,20 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
     espera hasta 15 min a ver `sync` y mide la restauración; si no llega, el escenario queda en
     **Pendientes** (`drift_resultados/pendientes/`) con «Verificar en el NOC» y «Revertir desde la
     consola». No revierte sola: la alerta por drift abierto la decide R3.
+  - **No esperar al NOC (acumular drift):** cada drift detectado queda abierto en Pendientes y la
+    consola pasa al siguiente sin esperar el Rollback. «Verificar todos en el NOC» cierra los que
+    ya volvieron a `sync`. Uno por equipo: solo se inyecta sobre un equipo en `sync`.
+  - **Acceso a los equipos (04/11):** por defecto, **login RADIUS con el usuario personal**
+    (`ne-acceso --sh`, PR #171). Es el caso que declara el proyecto: un cambio de una persona
+    autorizada, con su cuenta, fuera del control de cambios; el NOC lo atribuye a esa persona.
+    La reversión de la consola también entra por `ne-acceso`. La clave no viaja en el comando
+    SSM: la EC2 la lee del parámetro SecureString `/netenforcer/radius/<usuario>` (configuración:
+    `"radius": {"usuario", "parametro"}` en `config.json`). «Probar mi acceso RADIUS» lo valida
+    sin cambiar nada. «Plataforma» (`docker exec`) queda como respaldo explícito y el resultado lo
+    marca sin usuario. Meraki va por la API key personal (change log a tu nombre).
+  - **Escenarios lentos** (QA-MRK-05, caída del AP, ~15 min) no entran en «Todo» ni en «Meraki».
+    QA-MRK-06 (puerto 2 de Perimetral 1) es el drift rápido del switch. Con cron, el plan estima
+    la duración.
   - Antes de cada PUT de Meraki, el estado previo queda en `drift_resultados/meraki_antes/`.
   - **PRD:** permitido en la web para el video, con la palabra `PRD` y acuerdo del equipo (la
     terminal sigue solo en QA).
