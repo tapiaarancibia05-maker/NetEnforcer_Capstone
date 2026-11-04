@@ -4330,8 +4330,9 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `02_Arquitectura_Diseno/Diagramas_Red/Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg`,
   `BITACORA.md`.
 - **Notas:** sin IP públicas (203.0.113.x y 192.0.2.x son rangos de documentación). Los switches
-  Perimetral 1 y 2 tienen IP fija en la VLAN 1 (.11 y .22); los diagramas de topología de QA y
-  PRD todavía dicen 192.168.100.3 y .2.
+  Perimetral 1 y 2 tienen IP fija en la VLAN 1 (.11 y .22). En la misma PR se corrige
+  `Topologia_NetEnforcer_PRD_2026-11-03.jpg` (decía 192.168.100.3 y .2) y su recuadro de VLAN
+  (VLAN 1, 66 y 100 en la VPN; 10–60 locales). El de QA no se corrige: hoy solo importa PRD.
 
 ## Historial de fases (marcar al completar)
 
