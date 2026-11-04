@@ -35,7 +35,17 @@ Todos los equipos del lab se abren con login RADIUS. En la consola de la EC2:
 sudo ne-acceso r1                 # vtysh en r1–r4, isp1/isp2; bash en fwa/fwb; sh en el resto
 sudo ne-acceso fw1 --check        # solo valida usuario y clave
 NE_USER=operador1 NE_PASS='...' sudo -E ne-acceso r1 --exec "conf t" "..."   # sin consola
+NE_USER=operador1 NE_PASS='...' sudo -E ne-acceso fw1 --sh "iptables -L"      # un comando sh
 ```
+
+`--sh` ejecuta un solo comando `sh` en cualquier equipo (iptables y L2 no tienen vtysh) y deja
+las mismas líneas `device-config` que una sesión. El stdin pasa al equipo (por ejemplo,
+`ne-acceso fw1 --sh iptables-restore < reglas`) y el código de salida es el del comando. Lo usa
+la consola R4 para inyectar y revertir los drift de prueba con el usuario RADIUS de quien prueba
+(canal `consola-r4`). La consola no pone la clave en el comando SSM: la EC2 la lee del parámetro
+SecureString `/netenforcer/radius/<usuario>`, para lo que el rol necesita
+`05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-radius-clave.json` (solo `ssm:GetParameter`
+sobre `/netenforcer/radius/*`).
 
 En la CLI web (`http://127.0.0.1:17680/<equipo>/` por el túnel SSM), cada consola pide
 usuario y clave antes de abrir el equipo.

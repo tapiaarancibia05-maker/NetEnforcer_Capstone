@@ -8,6 +8,8 @@
 #   sudo ne-acceso r1                         # consola del equipo (vtysh o sh según el equipo)
 #   sudo ne-acceso r1 --check                 # solo valida usuario y clave
 #   sudo ne-acceso r1 --exec "conf t" "..."   # comandos vtysh sin consola (solo equipos FRR)
+#   sudo ne-acceso fw1 --sh "iptables -L"     # un comando sh sin consola (cualquier equipo);
+#                                             # stdin pasa al equipo (p. ej. iptables-restore)
 # Sin TTY: exportar NE_USER y NE_PASS.
 #
 # Origen: el ID de la sesión SSM sale del proceso ssm-session-worker (consola: proceso padre;
@@ -98,10 +100,13 @@ if [[ "${1:-}" == "--check" ]]; then
 elif [[ "${1:-}" == "--exec" ]]; then
   MODE="exec"
   shift || true
+elif [[ "${1:-}" == "--sh" ]]; then
+  MODE="sh"
+  shift || true
 fi
 
 if [[ -z "$NODE" ]] || ! SHELL_NODO="$(node_shell "$NODE")"; then
-  echo "Uso: $0 <equipo> [--check | --exec cmd...]" >&2
+  echo "Uso: $0 <equipo> [--check | --exec cmd... | --sh 'comando']" >&2
   echo "Equipos: r1 r2 r3 r4 isp1 isp2 fwa fwb fw1 acc1 acc2 acc3 sw-transito-aaa" >&2
   echo "         host1 host2 host3 host-aaa radius syslog" >&2
   exit 2
@@ -304,6 +309,22 @@ if [[ "$MODE" == "exec" ]]; then
   cerrar_sesion
   echo "Cambios registrados en syslog: ${CAMBIOS} línea(s)."
   exit 0
+fi
+
+# Un comando sh sin consola, en cualquier equipo (iptables y L2 no tienen vtysh). El stdin de
+# ne-acceso pasa al equipo; las credenciales llegan por NE_USER/NE_PASS, no por stdin.
+if [[ "$MODE" == "sh" ]]; then
+  if [[ "$#" -ne 1 || -z "$1" ]]; then
+    echo "--sh requiere un solo comando entre comillas" >&2
+    exit 2
+  fi
+  set +e
+  docker exec -i "$CTR" sh -c "$1"
+  RC=$?
+  set -e
+  cerrar_sesion
+  echo "Cambios registrados en syslog: ${CAMBIOS} línea(s)."
+  exit "$RC"
 fi
 
 # Si se cierra la pestaña de la CLI web llega SIGHUP: igual se registran los cambios.
