@@ -4546,6 +4546,37 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos en Git/bitácora. No republicar dashboard desde `main`
   hasta merge #170.
 
+### 2026-11-04 — R4: Cursor como cuenta de emergencia (AWS-11), AWS-09 hasta el 08/11 y política IAM de claves RADIUS
+- **Fase:** 7 — Testing y cierre
+- **Qué:**
+  - Giovanni marcó como leído el Mensaje 59 de Cristian. En él, Cristian acepta que el usuario
+    IAM (Identity and Access Management) `Cursor` sea la cuenta de emergencia (break-glass) y
+    que el `AdministratorAccess` de los cinco usuarios quede como riesgo aceptado del
+    laboratorio.
+  - `riesgos_aceptados.yaml`:
+    - **AWS-11** pasa a riesgo aceptado permanente hasta el 02/12. El día a día va con el usuario
+      personal, con MFA (autenticación de varios factores), y `Cursor` solo con la clave del
+      agente; CloudTrail registra cada uso.
+    - **AWS-09** queda aceptado solo hasta el 08/11, porque `Cursor` **todavía tiene contraseña
+      de consola web** (verificado con la API de IAM el 04/11). Al quitarla, AWS-09 pasa solo a
+      «cumple».
+  - **Política IAM `netenforcer-radius-clave` aplicada** (con OK de Giovanni) al rol
+    `netenforcer-ec2-ssm`: solo `ssm:GetParameter` sobre `/netenforcer/radius/*`, para que la
+    consola R4 lea en la EC2 la clave RADIUS (Remote Authentication Dial-In User Service) de
+    quien prueba.
+- **Por qué:** registrar en la auditoría lo acordado con R2 sin dar por aplicado un control que
+  todavía no existe, y dejar lista la parte de AWS del acceso con login RADIUS personal.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`. En AWS: política en línea
+  `netenforcer-radius-clave` del rol `netenforcer-ec2-ssm`.
+- **Notas:** reversión de la política con
+  `aws iam delete-role-policy --role-name netenforcer-ec2-ssm --policy-name netenforcer-radius-clave`.
+  La clave de acceso de `Cursor` cumple 90 días el 21/11 y desde ahí AWS-10 la marcará.
+  Pendientes para usar el modo RADIUS:
+  1. El usuario RADIUS personal (R1).
+  2. El SecureString con la clave de cada persona.
+  3. Instalar el `ne-acceso --sh` en PRD (R1, tras revisar la PR #175).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2344,7 +2344,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Acepto Cursor como break-glass; claves operador1/2 cambiadas; inspección RADIUS de la madrugada |
 
 ### Hola Giovanni
