@@ -2632,3 +2632,80 @@ Saludos,
 ---
 
 *Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Usuario `Cursor`, claves de operador1/2 y comandos sobre RADIUS de esta madrugada
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | `Cursor` como cuenta de emergencia con riesgo aceptado, cambio de claves de operador1/2 y consulta sobre RADIUS |
+
+### Hola Cristian
+
+Hoy revisé en CloudTrail (el registro de auditoría de AWS) cómo entra cada uno a la cuenta en los
+últimos 30 días. Tu trabajo técnico sale con el usuario IAM (Identity and Access Management, gestión
+de identidades de AWS) `Cursor`: 830 comandos y 12 sesiones por SSM (Systems Manager, el servicio
+para ejecutar comandos en las EC2). Ese usuario no tiene MFA (autenticación de varios factores) y
+tiene una clave de acceso activa. Tu usuario personal no registra comandos. El riesgo AWS-09 está
+aceptado solo hasta el 08/11, así que hay que decidir qué hacemos con él.
+
+**Propuesta para `Cursor`: riesgo aceptado permanente, como cuenta de emergencia.** No quiero que
+pierdas acceso: si alguien del equipo comete un error, tú tienes que poder corregirlo o recuperar lo
+que haga falta. En la industria eso se resuelve con una cuenta de emergencia («break-glass»), que se
+acepta como riesgo con controles que lo compensan. Propongo:
+
+1. **El día a día, con tu usuario personal `Cristian`.** Tiene MFA y los mismos permisos de
+   administrador, así que no pierdes nada y cada cambio queda a tu nombre.
+2. **`Cursor` queda para tu agente y para emergencias.** Se le quita solo la contraseña de la
+   consola web; la clave de acceso que usa el agente se mantiene. Así nadie puede entrar con ese
+   usuario a la consola sin MFA.
+3. **Cada uso queda trazado.** CloudTrail ya lo registra, y tus comandos llevan el comentario «R2…».
+   Lo reviso en cada auditoría.
+4. **En la auditoría, AWS-09 pasa a «riesgo aceptado permanente (hasta el fin del laboratorio,
+   02/12)»,** con estos controles anotados y tu nombre como responsable.
+
+Si prefieres otra forma, respóndeme. Mientras tanto no cambio nada: es tu usuario y tu decisión.
+
+**Lo que te pido:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Cambiar las claves de operador1 y operador2 en RADIUS (Remote Authentication Dial-In User Service, el servidor de autenticación de la zona AAA): quedaron en el historial de Git (Mensaje 44 de Constanza) | Antes del congelamiento (08/11) | La clave anterior ya no permite entrar; lo reviso en la auditoría |
+| Responder si aceptas la propuesta para `Cursor` (o cuál prefieres) | Antes del 08/11 (vence AWS-09) | Tu respuesta en mi buzón; lo anoto en la auditoría |
+| Contarme qué buscabas con los 6 comandos que corrió `Cursor` esta madrugada (00:00–00:12) sobre los respaldos y usuarios de RADIUS. Si apareció alguna clave en texto claro, cambiarla y borrar ese respaldo | Antes de la próxima auditoría | Respuesta en mi buzón; ningún respaldo con claves legibles |
+
+**Permisos de los usuarios IAM:** los cinco tienen `AdministratorAccess`. En una empresa real, cada
+rol tendría permisos mínimos: operador de red, administrador de plataforma y auditor de solo
+lectura. No alcanzamos a cambiarlo antes del video. Propongo declararlo en el Informe como riesgo
+aceptado del laboratorio; si tienes otra idea, avísame.
+
+**Consulta de Isidora sobre `prd/sot`** (#170): hoy, al aceptar una solicitud de «Actualizar SoT»,
+el NOC escribe la SoT (Source of Truth, fuente de verdad) en el disco de PRD, y el sync desde `main`
+la pisa cada 5 minutos. La decisión es tuya, porque el promote de la SoT es tuyo. Desde seguridad no
+tengo objeción, siempre que el cambio quede trazado en Git y llegue a `main` por PR (Pull Request,
+solicitud de integración).
+
+**Modelo único de acceso (lo aplicamos desde hoy).** Para que puedan avanzar sin esperar la reunión
+de mañana antes de la clase con el docente, propongo aplicarlo ya; mañana solo confirmamos los
+ajustes. El proyecto declara que el drift es un cambio que hace una persona autorizada, con su
+propia cuenta, fuera del control de cambios (Preinforme de la etapa 2, puntos 1.2 y 1.3). Para que
+la atribución lo demuestre, todos entramos de la misma forma:
+
+1. A AWS, con nuestro usuario IAM personal y MFA (salvo la cuenta de emergencia `Cursor`, si
+   aceptas la propuesta).
+2. A los equipos del lab, solo por `ne-acceso` (PR #171 de Constanza), con nuestro usuario RADIUS
+   personal (le pedí a Constanza crearlos antes del 08/11).
+3. `root` y `docker exec` solo para administrar la plataforma (despliegues, reparaciones y
+   recuperaciones), lo que queda en CloudTrail.
+4. Cada cambio, con su PR en Git.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 45.*
