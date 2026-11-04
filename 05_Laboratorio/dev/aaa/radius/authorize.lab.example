@@ -5,15 +5,16 @@
 # Preferir Crypt-Password (SHA-512), no Cleartext-Password (control R1 / auditoría).
 # Generar hash en la EC2:
 #   openssl passwd -6 'tu-password'
-# o: sudo bash .../radius-authorize-to-crypt-ec2.sh (convierte Cleartext y escapa '$').
+# o: sudo bash .../radius-authorize-to-crypt-ec2.sh (convierte Cleartext).
 #
-# Importante FreeRADIUS: en el users file cada '$' del hash va como '$$'
-# (si no, falla el parse / Permission denied al incluir y el contenedor cae).
+# El hash va tal cual, con un solo '$' (FreeRADIUS 3 no lo trata como especial; con '$$'
+# rechaza toda clave). authorize.lab debe quedar 644: con 600 el contenedor no lo puede
+# leer ("Permission denied" al incluir) y FreeRADIUS no arranca.
 #
 # No commitear authorize.lab con valores reales.
 
-operador1 Crypt-Password := "$$6$$rounds=5000$$CHANGE_SALT$$CHANGE_HASH_OP1"
+operador1 Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH_OP1"
 	Reply-Message := "NetEnforcer lab - operador1"
 
-operador2 Crypt-Password := "$$6$$rounds=5000$$CHANGE_SALT$$CHANGE_HASH_OP2"
+operador2 Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH_OP2"
 	Reply-Message := "NetEnforcer lab - operador2"

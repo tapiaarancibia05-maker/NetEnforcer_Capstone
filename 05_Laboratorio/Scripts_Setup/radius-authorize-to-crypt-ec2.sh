@@ -43,10 +43,10 @@ def _repl(match: re.Match[str]) -> str:
     user = match.group(1)
     password = match.group(2)
     hashed = crypt.crypt(password, crypt.METHOD_SHA512)
-    # FreeRADIUS interpreta '$' en el users file: escapar como '$$'.
-    hashed_fr = hashed.replace("$", "$$")
+    # El hash va tal cual: FreeRADIUS 3 no trata '$' como especial en el users file
+    # (con '$$' compara contra un hash que no existe y rechaza toda clave).
     converted += 1
-    return f'{user} Crypt-Password := "{hashed_fr}"'
+    return f'{user} Crypt-Password := "{hashed}"'
 
 
 new_text, n = pat.subn(_repl, text)
@@ -61,5 +61,7 @@ else:
     print(f"OK: convertidos {n} usuario(s) a Crypt-Password (SHA-512)")
 PY
 
-chmod 600 "${AUTH_LAB}"
+# 644: el contenedor lo lee por bind mount como usuario freerad. Con 600 FreeRADIUS no arranca
+# ("Could not open included file ... authorize.lab: Permission denied").
+chmod 644 "${AUTH_LAB}"
 echo "RADIUS_CRYPT_OK: ${AUTH_LAB}"

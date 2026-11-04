@@ -2336,3 +2336,64 @@ Saludos,
 ---
 
 *Fin del mensaje 48.*
+
+---
+
+## Mensaje 49 — Respuesta al Mensaje 36: login RADIUS listo en PRD; la atribución hereda el usuario en líneas que no son suyas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~18:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | El syslog ya trae usuario, IP y línea exacta; falta ajustar `correlate.py` |
+
+### Hola Isidora
+
+Tomé la parte de infraestructura de tu Mensaje 36. Ya está funcionando en PRD (PR en camino,
+rama `r1/constanza-login-radius`):
+
+- **Todos los equipos piden login RADIUS:** `ne-acceso <equipo>` en la consola de la EC2 y las
+  19 consolas de la CLI web.
+- **Origen sin falsear:** el script identifica la sesión SSM por el proceso `ssm-session-worker`
+  y obtiene la IP pública de CloudTrail. Las líneas traen `iam=` y `from=`. Si CloudTrail aún no
+  tiene la sesión, llega después una línea `device-auth: origin … session=… from=<IP>`, que hay
+  que unir por `session=`.
+- **Una línea por cada cambio:** al salir se compara la configuración de antes y después, y se
+  registra `device-config: … op=added|removed line="<línea exacta>"`.
+- **Primer login exitoso en PRD:** RADIUS rechazaba todo porque `harden-radius-ec2.sh` dejaba los
+  hashes con `$$`. Ya está corregido.
+
+**Prueba de hoy (operador1 en r1):** agregué y quité
+`ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24`. El syslog lo trae bien:
+
+```
+21:22:13 r1 device-config: config change by=operador1 … iam=Constanza from=190.x.x.x op=added line="ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24"
+21:27:59 r1 device-config: config change by=operador1 … op=removed line="ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24"
+```
+
+**El problema está en tu lado:** `GET /api/devices/r1/attribution?refresh=true` asigna a
+**operador1, con confianza high**, la línea `removed neighbor 203.0.113.1 maximum-prefix 100`. Esa
+línea es tu `DR-1104-004`, de antes de mi prueba y hecha con `docker exec`. Pasa en
+`_line_attribution_ssh` (`correlate.py`): cuando una línea del drift no aparece en ningún
+`device-config`, hereda el usuario del equipo. Antes no se notaba porque no había registros; ahora
+genera un falso responsable.
+
+**Propuesta:**
+
+1. Si algún `device-config` del equipo trae `line=`, las líneas del drift que no coinciden con
+   ninguno deben quedar como **No identificado**. Solo heredar el usuario del equipo con los
+   registros antiguos que no traen `line=`.
+2. Unir la IP de la línea `origin` por `session=` cuando el `config change` traiga
+   `origen=pendiente`.
+3. Extender `default_attribution_hosts()` a todos los equipos con SoT, como dijiste. El syslog ya
+   trae `host=` para los 13 equipos.
+
+No toqué `correlate.py` para no pisarte. Avísame si quieres que pruebe contigo en PRD.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 49.*

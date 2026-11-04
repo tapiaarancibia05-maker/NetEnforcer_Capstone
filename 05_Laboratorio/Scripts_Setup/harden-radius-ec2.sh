@@ -37,7 +37,10 @@ if [ -z "${NE_RADIUS_SECRET:-}" ]; then
   exit 1
 fi
 
-# Host legible por freerad vía bind (644) y hashes Crypt con '$' escapados ('$$').
+# Host legible por freerad vía bind (644) y hashes Crypt con un solo '$'. FreeRADIUS 3 no trata
+# '$' como especial en el users file: con '$$' compara contra un hash que no existe y rechaza
+# toda clave (en PRD no hubo ningún login exitoso hasta el 2026-11-04). Se corrigen los '$$'
+# que hayan dejado versiones anteriores de este script.
 chmod 644 "${AUTH_LAB}" "${CLIENTS_LAB}" || true
 AUTH_LAB="${AUTH_LAB}" python3 - <<'PY'
 import os
@@ -48,22 +51,27 @@ path = Path(os.environ["AUTH_LAB"])
 text = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
 
 
-def esc(m: re.Match[str]) -> str:
+fixed = 0
+
+
+def unesc(m: re.Match[str]) -> str:
+    global fixed
     user, hashed = m.group(1), m.group(2)
-    if "$$" in hashed:
+    if "$$" not in hashed:
         return m.group(0)
-    return f'{user} Crypt-Password := "{hashed.replace("$", "$$")}"'
+    fixed += 1
+    return f'{user} Crypt-Password := "{hashed.replace("$$", "$")}"'
 
 
-new_text, n = re.subn(
+new_text = re.sub(
     r'^(\S+)\s+Crypt-Password\s*:=\s*"([^"]*)"\s*$',
-    esc,
+    unesc,
     text,
     flags=re.MULTILINE,
 )
-if n:
+if fixed:
     path.write_text(new_text, encoding="utf-8")
-    print(f"  Crypt-Password: escapados $ → $$ en {n} usuario(s)")
+    print(f"  Crypt-Password: '$$' → '$' en {fixed} usuario(s)")
 PY
 
 # /etc/raddb → /etc/freeradius (symlink). Con binds de clab, docker cp sobre

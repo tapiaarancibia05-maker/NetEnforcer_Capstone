@@ -24,27 +24,53 @@ cp clients.lab.conf.example clients.lab.conf
 ```
 
 En la EC2, esos archivos viven en `/opt/netenforcer/lab/aaa/radius/` (no
-sincronizar secretos al repo). Para pruebas:
+sincronizar secretos al repo). El script de acceso lee el secreto del cliente
+`localhost` dentro del contenedor `radius`: no hace falta exportarlo.
+
+## Acceso autenticado a los equipos (EC2 y CLI web)
+
+Todos los equipos del lab se abren con login RADIUS. En la consola de la EC2:
 
 ```bash
-export NE_RADIUS_SECRET='(mismo secret= de clients.lab.conf)'
-export NE_USER='operador1'
-export NE_PASS='(password de authorize.lab)'
+sudo ne-acceso r1                 # vtysh en r1–r4, isp1/isp2; bash en fwa/fwb; sh en el resto
+sudo ne-acceso fw1 --check        # solo valida usuario y clave
+NE_USER=operador1 NE_PASS='...' sudo -E ne-acceso r1 --exec "conf t" "..."   # sin consola
 ```
 
-Opcional en `/opt/netenforcer/app/.env` (ignorado por Git):
+En la CLI web (`http://127.0.0.1:17680/<equipo>/` por el túnel SSM), cada consola pide
+usuario y clave antes de abrir el equipo.
+
+Qué queda en el syslog por cada sesión (`session=` las une):
+
+| Línea | Cuándo |
+|---|---|
+| `device-auth: login success\|failure user=… host=… session=… canal=… ssm=… iam=… from=<IP>` | Al validar la clave |
+| `device-config: config change by=… host=… op=added\|removed line="…"` | Al salir, una por línea cambiada (máx. 30) |
+| `device-auth: logout … changes=N` | Al salir o al cerrar la pestaña |
+| `device-auth: origin … session=… from=<IP>` | Minutos después, si CloudTrail aún no tenía la IP al entrar |
+
+**Origen.** Dentro de la EC2 todas las sesiones llegan por el túnel SSM como `127.0.0.1`.
+El script identifica la sesión SSM leyendo el proceso `ssm-session-worker` (en la consola es
+el proceso padre; en la CLI web es el dueño de la conexión a nginx, cuyo puerto nginx manda
+en `X-NE-Puerto` y ttyd entrega en `TTYD_USER`). `ne-origen-ssm.py` busca esa sesión en
+CloudTrail y devuelve la IP pública. El rol de la EC2 necesita
+`05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-origen-ssm.json` (solo
+`cloudtrail:LookupEvents`):
 
 ```bash
-NE_RADIUS_SECRET=...
-NE_USER=operador1
-NE_PASS=...
+aws iam put-role-policy --role-name netenforcer-ec2-ssm --policy-name netenforcer-origen-ssm \
+  --policy-document file://05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-origen-ssm.json
 ```
 
-## Acceso autenticado (EC2)
+Instalar en la EC2 (respaldo en `/opt/netenforcer/backups/login-radius-*`):
 
 ```bash
-sudo -E /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
+sudo bash 05_Laboratorio/Scripts_Setup/install-login-radius-ec2.sh
 ```
+
+Límites: un cambio hecho con `docker exec` directo sigue sin usuario (el NOC lo muestra
+como no identificado). Si dos personas cambian el mismo equipo a la vez, cada sesión
+registra todo lo que cambió mientras estuvo abierta, incluidas líneas de la otra.
 
 ## Aplicar baseline fw1 tras redeploy
 

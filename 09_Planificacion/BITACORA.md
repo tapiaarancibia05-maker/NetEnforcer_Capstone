@@ -4355,6 +4355,55 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
 - **Notas:** cuando existan esos registros, Isidora extiende la atribución del NOC (hoy solo r1, r2
   y Meraki) a todos los equipos con SoT.
+### 2026-11-04 — R1: login RADIUS para todos los equipos del lab, con usuario, origen y línea cambiada
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `ne-auth-vtysh.sh` (también `ne-acceso`) ahora abre los 19 nodos del lab HA (vtysh,
+  bash o sh según el equipo) tras validar usuario y clave en FreeRADIUS. Por cada sesión deja en
+  syslog login, una línea `device-config` por cada línea agregada o quitada (compara la
+  configuración de antes y después) y logout, con `session=`, usuario IAM e IP de origen. La
+  sesión SSM se identifica por el proceso `ssm-session-worker`; la IP sale de CloudTrail
+  (`ne-origen-ssm.py`, rol de la EC2 con `cloudtrail:LookupEvents`). La CLI web pasa por el
+  script (nginx manda el puerto de origen en `X-NE-Puerto`; ttyd lo entrega en `TTYD_USER`) y su
+  lista de nodos quedó en la topología HA (sin sw1). Instalador: `install-login-radius-ec2.sh`.
+- **Arreglo RADIUS:** ningún login había funcionado en PRD (0 `login success` desde el 20-10).
+  `harden-radius-ec2.sh` y `radius-authorize-to-crypt-ec2.sh` guardaban los hashes con `$$`, y
+  FreeRADIUS 3.2 los compara literal. Ahora quedan con un solo `$`; el "Permission denied" que
+  se atribuía al `$` venía del `chmod 600` de `radius-authorize-to-crypt-ec2.sh` (ahora 644).
+- **Prueba en PRD (operador1 en r1, CLI web):** login success 21:21:48 UTC; `op=added` y
+  `op=removed` de `ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24` con `iam=Constanza` e IP;
+  r1 quedó como antes. Durante el arreglo, RADIUS estuvo caído ~2 min (21:18–21:19:29 UTC) por un
+  respaldo restaurado con permisos 600.
+- **Seguridad:** se quitaron de `07_Pruebas/CLI_PASO_A_PASO.md` las claves de operador1/2 (siguen
+  en el historial de Git: hay que cambiarlas en `authorize.lab`).
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/{ne-auth-vtysh.sh,ne-origen-ssm.py}`,
+  `05_Laboratorio/Scripts_Setup/{install-login-radius-ec2.sh,install-cli-web-ec2.sh,harden-radius-ec2.sh,radius-authorize-to-crypt-ec2.sh}`,
+  `05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-origen-ssm.json`,
+  `05_Laboratorio/dev/aaa/{README.md,radius/authorize.lab.example}`, `07_Pruebas/CLI_PASO_A_PASO.md`.
+- **Notas:** pendiente en el NOC (Isidora, Mensaje 49): no heredar el usuario del equipo en líneas
+  que ningún `device-config` menciona, y extender la atribución a todos los equipos.
+
+### 2026-11-04 — R1: Constanza responde a Isidora (Mensaje 49): login RADIUS en PRD y atribución heredada
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Constanza dejó el Mensaje 49 en el buzón de Isidora. Le cuenta que el login RADIUS ya
+  funciona en PRD para todos los equipos (consola EC2 y CLI web), con usuario, IAM, IP de origen y
+  línea exacta en el syslog, y le reporta que la atribución del NOC asigna a operador1 una línea de
+  drift que no hizo (`DR-1104-004`) porque `_line_attribution_ssh` hereda el usuario del equipo.
+- **Por qué:** con registros por línea, la herencia del usuario del equipo produce falsos
+  responsables con confianza alta.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** la corrección de `correlate.py` queda en manos de Isidora (código del NOC).
+
+### 2026-11-04 — R1: harden-radius corregido instalado en PRD y Mensaje 44 a Cristian
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se instaló en PRD el `harden-radius-ec2.sh` corregido (sha256 `d79732611745`) y el
+  `ne-auth-vtysh.sh` sin la línea duplicada en syslog (`6425299d9e6c`), con respaldo en
+  `/opt/netenforcer/backups/login-radius-fix-20261104T214211Z`; no se reinició nada. Constanza dejó
+  el Mensaje 44 a Cristian con la causa del fallo de RADIUS y le pide cambiar las claves de
+  operador1/2.
+- **Por qué:** sin el harden corregido, el siguiente arranque de la EC2 volvía a poner `$$` en los
+  hashes y el login RADIUS dejaba de funcionar.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** Constanza asumió el riesgo de instalarlo sin esperar la respuesta de Cristian.
 
 ## Historial de fases (marcar al completar)
 
