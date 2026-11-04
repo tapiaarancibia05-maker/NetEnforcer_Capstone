@@ -5,6 +5,8 @@ Corre con: `uvicorn netenforcer.dashboard.api:app --reload --port 8000`
 
 from __future__ import annotations
 
+import logging
+import threading
 from typing import Any, Literal
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
@@ -26,7 +28,12 @@ from netenforcer.remediacion.rollback import RollbackError
 from netenforcer.sot.history_db import ChangeControlRow, list_change_control_events
 from netenforcer.sot.promote import PromoteError
 
+logger = logging.getLogger(__name__)
+
 app = FastAPI(title="NetEnforcer Dashboard API", version="1.1.0")
+
+# Evita dos extract+diff en paralelo desde el NOC (cron / lab-boot siguen aparte).
+_pipeline_lock = threading.Lock()
 
 _settings = get_settings()
 app.add_middleware(
@@ -128,6 +135,44 @@ def api_rollback(request: Request, device_id: str, body: dict[str, Any] = Body(.
         return apply_rollback(device_id, session_operator(request, body))
     except RollbackError as exc:
         raise HTTPException(status_code=400, detail=action_error_detail(exc)) from exc
+
+
+@app.post("/api/pipeline")
+def api_run_pipeline(request: Request) -> dict:
+    """Botón Actualizar del NOC: corre extract + Diff Engine (+ atribución).
+
+    Requiere permiso ``acciones`` (operador/admin). Si ya hay un pipeline en curso
+    responde **409**.
+    """
+    # session_operator valida sesión cuando AUTH está activo (body vacío OK).
+    session_operator(request, {})
+    if not _pipeline_lock.acquire(blocking=False):
+        raise HTTPException(
+            status_code=409,
+            detail="Ya hay un pipeline en curso; espera a que termine",
+        )
+    try:
+        from netenforcer.pipeline.run import run_pipeline
+
+        logger.info("NOC: pipeline manual (extract+diff+atribución)")
+        result = run_pipeline(get_settings(), include_attribution=True)
+        diff = result.get("diff") if isinstance(result, dict) else None
+        any_drift = bool(diff.get("any_drift")) if isinstance(diff, dict) else None
+        return {
+            "ok": True,
+            "finishedAt": result.get("finished_at"),
+            "extractedHosts": result.get("extracted_hosts") or [],
+            "anyDrift": any_drift,
+            "attributionPath": result.get("attribution_path"),
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        # Frontera API: cualquier fallo del extract/diff debe llegar legible al NOC.
+        logger.exception("NOC: pipeline manual falló")
+        raise HTTPException(status_code=500, detail=str(exc) or "Pipeline falló") from exc
+    finally:
+        _pipeline_lock.release()
 
 
 def _change_control(row: ChangeControlRow) -> dict:

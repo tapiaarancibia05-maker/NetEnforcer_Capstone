@@ -143,6 +143,44 @@ def _render_frr_sot_secrets(
     return rendered
 
 
+# Knobs de interfaz que ``vtysh -b`` NO elimina si la SoT los omite (quedan
+# del running previo). Caso real PRD 2026-11-03: ``ip ospf cost 500`` en r2 eth1.
+_FRR_STICKY_IFACE_KNOBS: tuple[str, ...] = (
+    "ip ospf cost",
+    "description",
+    "bandwidth",
+    "ip ospf hello-interval",
+    "ip ospf dead-interval",
+    "ip ospf priority",
+    "ip ospf retransmit-interval",
+    "ip ospf transmit-delay",
+)
+
+
+def _frr_iface_blocks(sot_text: str) -> dict[str, list[str]]:
+    """Agrupa líneas de la SoT por ``interface`` (sin la cabecera interface)."""
+    blocks: dict[str, list[str]] = {}
+    iface: str | None = None
+    for raw in sot_text.splitlines():
+        line = raw.strip()
+        if line.startswith("interface "):
+            iface = line.split(None, 1)[1]
+            blocks.setdefault(iface, [])
+        elif line in ("exit", "!"):
+            iface = None
+        elif iface is not None and line:
+            blocks[iface].append(line)
+    return blocks
+
+
+def _frr_vtysh_batch(cmds: list[str]) -> str:
+    """Arma ``vtysh -c …`` con configure/end/write, o ``true`` si no hay cmds."""
+    if not cmds:
+        return "true"
+    quoted = " ".join(f"-c '{c}'" for c in ["configure terminal", *cmds, "end", "write"])
+    return f"vtysh {quoted}"
+
+
 def _frr_no_shutdown_cmds(sot_text: str) -> str:
     """Genera ``no shutdown`` para ifaces de la SoT que no declaran ``shutdown``.
 
@@ -150,32 +188,34 @@ def _frr_no_shutdown_cmds(sot_text: str) -> str:
     lo limpiamos de forma explícita (caso demo eth2).
     """
     cmds: list[str] = []
-    iface: str | None = None
-    block: list[str] = []
-    for raw in sot_text.splitlines():
-        line = raw.strip()
-        if line.startswith("interface "):
-            if iface and not any(b == "shutdown" for b in block):
-                cmds.append(f"interface {iface}")
-                cmds.append("no shutdown")
-            iface = line.split(None, 1)[1]
-            block = []
-        elif line in ("exit", "!", ""):
-            if iface and not any(b == "shutdown" for b in block):
-                cmds.append(f"interface {iface}")
-                cmds.append("no shutdown")
-            iface = None
-            block = []
-        elif iface is not None:
-            block.append(line)
-    if iface and not any(b == "shutdown" for b in block):
+    for iface, block in _frr_iface_blocks(sot_text).items():
+        if any(b == "shutdown" for b in block):
+            continue
         cmds.append(f"interface {iface}")
         cmds.append("no shutdown")
-    if not cmds:
-        return "true"
-    # Una sola sesión vtysh: configure + cmds + end + write
-    quoted = " ".join(f"-c '{c}'" for c in ["configure terminal", *cmds, "end", "write"])
-    return f"vtysh {quoted}"
+    return _frr_vtysh_batch(cmds)
+
+
+def _frr_purge_sticky_cmds(sot_text: str) -> str:
+    """Genera ``no <knob>`` en ifaces donde la SoT no declara ese knob.
+
+    Tras ``vtysh -b`` FRR conserva knobs omitidos (p. ej. un ``ip ospf cost``
+    metido a mano). Sin este paso el rollback responde 200 pero el Diff Engine
+    sigue viendo drift.
+    """
+    cmds: list[str] = []
+    for iface, block in _frr_iface_blocks(sot_text).items():
+        declared: set[str] = set()
+        for line in block:
+            for knob in _FRR_STICKY_IFACE_KNOBS:
+                if line == knob or line.startswith(f"{knob} "):
+                    declared.add(knob)
+        for knob in _FRR_STICKY_IFACE_KNOBS:
+            if knob in declared:
+                continue
+            cmds.append(f"interface {iface}")
+            cmds.append(f"no {knob}")
+    return _frr_vtysh_batch(cmds)
 
 
 def _apply_frr_sot(
@@ -197,6 +237,7 @@ def _apply_frr_sot(
     tmp = Path(f"/tmp/ne-rollback-{host_id}.conf")
     tmp.write_text(rendered, encoding="utf-8")
     cleanup = _frr_no_shutdown_cmds(rendered)
+    purge = _frr_purge_sticky_cmds(rendered)
     try:
         subprocess.check_call(
             ["docker", "cp", str(tmp), f"{container}:/etc/frr/frr.conf"],
@@ -212,6 +253,7 @@ def _apply_frr_sot(
                 "(pgrep -x bgpd >/dev/null || /usr/lib/frr/bgpd -d -A 127.0.0.1) || true; "
                 "vtysh -b; "
                 f"{cleanup}; "
+                f"{purge}; "
                 "for i in /sys/class/net/eth*; do "
                 'n=$(basename "$i"); ip link set "$n" up 2>/dev/null || true; done; '
                 "echo OK",
