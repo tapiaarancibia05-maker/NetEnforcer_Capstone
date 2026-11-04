@@ -4257,6 +4257,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** las 35 actualizaciones que no son de seguridad no se aplicaron para no arriesgar las
   demos antes del congelamiento (08/11).
 
+### 2026-11-03 — R1: diagrama de topología del ambiente PRD (lab)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `Topologia_NetEnforcer_PRD_2026-11-03.jpg`, con el mismo formato del de QA, a partir de
+  `GET /api/topology` del lab (04-11 00:14 UTC): 27/27 equipos, 37/37 enlaces, OSPF 10/10, sin drift,
+  túnel IPsec IKEv2 al MX100 Primario `ESTABLISHED`. La sandbox (QA) aparece detenida. Se borraron,
+  sin subirlos, dos borradores del de QA que estaban sueltos en `Diagramas_Arquitectura/`.
+- **Por qué:** documentar la topología de PRD antes del congelamiento del 08/11.
+- **Archivos:** `02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-03.jpg`,
+  `BITACORA.md`.
+- **Notas:** sin IP públicas ni secretos. fwa "activo" / fwb "en espera" se toma del diagrama de QA
+  (misma topología HA); no se revisó por separado en PRD.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
