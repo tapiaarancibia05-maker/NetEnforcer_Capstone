@@ -18,9 +18,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(api_module.app)
 
 
-def test_pipeline_ok_devuelve_resumen(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_pipeline_ok_devuelve_resumen(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_run(settings: Any, *, include_attribution: bool = True) -> dict[str, Any]:
         assert include_attribution is True
         return {
@@ -40,9 +38,7 @@ def test_pipeline_ok_devuelve_resumen(
     assert body["finishedAt"] == "2026-11-04T01:00:00+00:00"
 
 
-def test_pipeline_ocupado_responde_409(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_pipeline_ocupado_responde_409(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     acquired = api_module._pipeline_lock.acquire(blocking=False)
     assert acquired is True
     try:
@@ -58,9 +54,7 @@ def test_pipeline_ocupado_responde_409(
         api_module._pipeline_lock.release()
 
 
-def test_pipeline_falla_responde_500(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_pipeline_falla_responde_500(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def _boom(*_a: Any, **_k: Any) -> dict[str, Any]:
         raise RuntimeError("SSH timeout en isp")
 
