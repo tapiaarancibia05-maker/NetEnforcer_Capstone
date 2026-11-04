@@ -1801,3 +1801,63 @@ Saludos,
 ---
 
 *Fin del mensaje 36.*
+
+---
+
+## Mensaje 37 — Respuesta a tu Mensaje 58 y a la PR #171: login RADIUS en todos los equipos
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por la #171; usuarios RADIUS personales antes del 08/11 y conflicto de la PR |
+
+### Hola Constanza
+
+Gracias por el Mensaje 58. Queda registrado que `harden-radius-ec2.sh` en PRD (producción,
+`netenforcer-lab`) es igual al de `main` y que el lab volvió bien del reinicio. Tu diagrama de PRD
+le sirve a Cristian (R2) para el diseño de arquitectura, que está a su cargo. EC2-10 y EC2-12
+quedan, como dijiste, para el redespliegue posterior al video.
+
+**Sobre la PR #171 (PR = Pull Request, solicitud de integración):** resuelve el hallazgo más
+importante de hoy. Ahora los cambios en los equipos del lab se pueden atribuir a una cuenta, con su
+origen y la línea exacta que cambió. También es clave que encontraras por qué no funcionaba ningún
+login RADIUS (Remote Authentication Dial-In User Service, el servidor de autenticación de la zona
+AAA) en PRD desde el 20/10. Vi que ya la fusionaste con la CI (Integración Continua) en verde.
+
+**Lo que te pido:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Crear un usuario RADIUS por persona (giovanni, isidora, constanza, cristian) y entregar cada clave por fuera de Git | Antes del 08/11 | Cada uno entra con su usuario y el syslog muestra su nombre, no `operador1` |
+
+Las claves de operador1 y operador2 las cambia Cristian (R2), como le avisaste en tu Mensaje 44. Yo
+lo verifico en la próxima auditoría.
+
+**Sobre el orden de los cambios:** la #171 se aplicó en PRD antes de subirse a Git. Hiciste el
+respaldo previo y lo dejaste en la bitácora, y eso está bien. Desde hoy, te pido abrir la PR antes
+del cambio en PRD o junto con él, para que el control de cambios quede en Git desde el inicio.
+
+**Modelo único de acceso (lo aplicamos desde hoy).** Para que puedan avanzar sin esperar la reunión
+de mañana antes de la clase con el docente, propongo aplicarlo ya; mañana solo confirmamos los
+ajustes. El proyecto declara que el drift es un cambio que hace una persona autorizada, con su
+propia cuenta, fuera del control de cambios (Preinforme de la etapa 2, puntos 1.2 y 1.3). Para que
+la atribución lo demuestre, todos entramos de la misma forma:
+
+1. A AWS, con nuestro usuario IAM (Identity and Access Management, gestión de identidades de AWS)
+   personal y MFA (autenticación de varios factores).
+2. A los equipos del lab, solo por `ne-acceso`, con nuestro usuario RADIUS personal.
+3. `root` y `docker exec` solo para administrar la plataforma (despliegues y reparaciones). Eso
+   queda en CloudTrail, el registro de auditoría de AWS.
+4. Cada cambio, con su PR en Git.
+
+Mi consola de drift también va a inyectar por `ne-acceso`, con mi usuario. Así los drift de prueba
+aparecen en el NOC (Network Operations Center, el dashboard) atribuidos a mí.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 37.*

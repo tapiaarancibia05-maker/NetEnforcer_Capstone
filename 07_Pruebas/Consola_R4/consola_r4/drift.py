@@ -13,6 +13,8 @@ detección (desde la inyección hasta que el NOC lo muestra) y el de restauraci�
 - Modo NOC (para el video): el drift queda abierto y se resuelve con el botón Rollback del NOC;
   la consola espera a ver `sync`. Si no llega, el escenario queda en `pendientes/` con su
   reversión, sin revertir solo (la alerta por drift abierto la decide R3).
+  Con «No esperar al NOC» (``esperar=False``), tras la detección el drift pasa directo a
+  `pendientes/` y la consola sigue con el siguiente: los drift se acumulan en el NOC.
 - QA y PRD: en PRD la acción pide escribir «PRD».
 """
 
@@ -518,11 +520,13 @@ def correr_lab(
     noc: bool = False,
     entorno: str = "QA",
     pendientes: Path = PENDIENTES,
+    esperar: bool = True,
 ) -> Resultado:
     """Un escenario del lab. La reversión corre siempre que exista la carpeta de respaldo.
 
     Con ``noc``, tras la detección se espera el Rollback del NOC; si no llega, el drift queda
-    abierto en ``pendientes`` con su ``revertir.sh`` (no se revierte solo).
+    abierto en ``pendientes`` con su ``revertir.sh`` (no se revierte solo). Con ``noc`` y sin
+    ``esperar``, queda abierto en ``pendientes`` de inmediato (drift acumulados en el NOC).
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
     tope = limite(forzar)
@@ -548,7 +552,7 @@ def correr_lab(
         r.error = str(exc)
     finally:
         if dejar_al_noc:
-            if not esperar_noc(r, e["equipo"], ssm):
+            if not esperar or not esperar_noc(r, e["equipo"], ssm):
                 r.pendiente = guardar_pendiente(
                     r, e, entorno, {"carpeta": r.carpeta}, pendientes
                 ).name
@@ -575,11 +579,13 @@ def correr_meraki(
     entorno: str = "QA",
     pendientes: Path = PENDIENTES,
     respaldos: Path = MERAKI_ANTES,
+    esperar: bool = True,
 ) -> Resultado:
     """Un escenario Meraki: PUT por API, espera del NOC por SSM y PUT de reversión.
 
     El estado previo se escribe en disco antes del PUT. Con ``noc``, igual que en el lab:
-    se espera el Rollback del NOC y, si no llega, queda pendiente con el PUT de reversión.
+    se espera el Rollback del NOC (salvo sin ``esperar``) y, si no llega, queda pendiente con
+    el PUT de reversión.
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
     # Un AP tarda minutos en caer y en volver a la nube: su escenario declara un límite mayor.
@@ -613,7 +619,7 @@ def correr_meraki(
         r.error = str(exc)
     finally:
         if dejar_al_noc:
-            if not esperar_noc(r, e["equipo"], ssm):
+            if not esperar or not esperar_noc(r, e["equipo"], ssm):
                 r.pendiente = guardar_pendiente(r, e, entorno, reversion, pendientes).name
         else:
             try:

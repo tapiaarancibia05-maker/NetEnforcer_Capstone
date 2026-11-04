@@ -4405,6 +4405,48 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
 - **Notas:** Constanza asumió el riesgo de instalarlo sin esperar la respuesta de Cristian.
 
+### 2026-11-04 — R4: consola de drift con opción para acumular drift en el NOC sin esperar el Rollback
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la pestaña Drift de la consola R4 suma la casilla «No esperar al NOC (acumular drift)».
+  Cada drift detectado queda abierto en el NOC (Network Operations Center, el dashboard) y en
+  Pendientes con su reversión, y la consola pasa al siguiente sin esperar el Rollback. Un drift
+  abierto a propósito no detiene la corrida con «Detener al primer error», y el plan avisa si se
+  eligen dos escenarios del mismo equipo (solo se inyecta sobre un equipo en `sync`). En
+  Pendientes, el botón «Verificar todos en el NOC» cierra los que ya volvieron a `sync`.
+- **Por qué:** Isidora pidió varios drift fuera de Meraki, sin reversión automática, para
+  resolverlos desde el NOC. Con «Dejar para el NOC», la consola esperaba hasta 15 min el `sync` de
+  cada escenario antes de seguir.
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/drift.py`, `web/acciones.py`, `web/servidor.py`,
+  `web/static/app.js`, `tests/test_drift.py`, `tests/test_video.py`, `tests/test_web.py`,
+  `BITACORA.md`.
+- **Notas:** black, flake8 y pytest de la consola en verde (247 pruebas). La inyección sigue
+  usando `docker exec`. Con la PR #171 (login RADIUS) ya en `main`, el siguiente paso es inyectar
+  por `ne-acceso` con un usuario RADIUS personal, para que el drift de prueba quede atribuido a una
+  persona.
+
+### 2026-11-04 — R4: mensajes 37 a R1, 45 a R2 y 50 a R3 (modelo único de acceso) y Mensaje 58 leído
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni marcó como leído el Mensaje 58 de Constanza y dejó tres mensajes:
+  - **37 a Constanza:** respuesta al 58 y a la PR #171. Le pide crear un usuario RADIUS (Remote
+    Authentication Dial-In User Service) por persona antes del 08/11.
+  - **45 a Cristian:** propone dejar el usuario IAM (Identity and Access Management) `Cursor` como
+    cuenta de emergencia, con riesgo aceptado permanente (AWS-09) y controles compensatorios: el
+    día a día con su usuario personal y sin contraseña de consola web para `Cursor`. Le pide cambiar
+    las claves de operador1/2 y aclarar los comandos sobre RADIUS de la madrugada del 04/11.
+  - **50 a Isidora:** atribución errónea de `DR-1104-004`, extensión de la atribución a todos los
+    equipos, y cuentas genéricas del NOC (`admin`, `usuario1` a `usuario3`).
+- **Por qué:** el 04/11 se confirmó con CloudTrail que cada integrante entraba a los equipos del lab
+  por SSM (Systems Manager) como `root` y `docker exec`, sin pasar por el AAA (Authentication,
+  Authorization and Accounting). Así el NOC no podía atribuir el drift a una persona, que es lo que
+  el proyecto declara (Preinforme de la etapa 2, puntos 1.2 y 1.3: cambios no documentados hechos
+  por personas autorizadas). El modelo único de acceso se aplica desde hoy y se confirma en la
+  reunión del 05/11, antes de la clase.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`,
+  `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. La PR #171 trajo el Mensaje 44 a Cristian y el 49 a Isidora; por
+  eso estos mensajes van con los números 45 y 50. La CI (Integración Continua) de la #171 quedó en
+  verde.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

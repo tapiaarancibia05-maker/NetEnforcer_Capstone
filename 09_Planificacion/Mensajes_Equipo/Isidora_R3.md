@@ -2397,3 +2397,62 @@ Saludos,
 ---
 
 *Fin del mensaje 49.*
+
+---
+
+## Mensaje 50 — PR #170, atribución de DR-1104-004 y cuentas genéricas del NOC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Atribución por persona en todos los equipos, cuentas genéricas del NOC y tu consulta sobre `prd/sot` |
+
+### Hola Isidora
+
+Gracias por tu Mensaje 36 a Constanza. Hoy llegué al mismo hallazgo por mi lado: entrábamos a los
+equipos del lab sin pasar por RADIUS (Remote Authentication Dial-In User Service, el servidor de
+autenticación de la zona AAA), así que nadie quedaba registrado. Constanza ya lo resolvió en la
+PR #171 (PR = Pull Request, solicitud de integración): el syslog trae el usuario, el origen y la
+línea exacta que cambió.
+
+La PR #170 tiene la CI (Integración Continua) en verde y depende de la #166 de Cristian. Hiciste el
+respaldo antes de tocar PRD (producción, `netenforcer-lab`), y eso está bien. Desde ahora, te pido
+abrir la PR antes del cambio en PRD o junto con él, para que el control de cambios quede en Git
+desde el inicio.
+
+**Lo que te pido:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Que la atribución no le asigne usuario a una línea que ningún `device-config` menciona (hoy le asigna `DR-1104-004` a operador1; Mensaje 49 de Constanza) | Antes del video | `DR-1104-004` aparece sin usuario o con el correcto |
+| Extender la atribución a todos los equipos con SoT (Source of Truth, fuente de verdad), ahora que la #171 ya está en `main` | Antes del congelamiento (08/11) | Un drift de prueba que inyecto en fwa aparece con mi usuario y mi IP |
+| Desactivar las cuentas genéricas del NOC (`admin` «Admin PRD» y `usuario1` a `usuario3`, sin MFA y sin uso) o asignarlas a una persona, y pedir el segundo MFA (autenticación de varios factores) a cada administrador con su cuenta personal | Antes del 08/11 | La prueba de roles del NOC (DSH-01) de mi consola no encuentra cuentas genéricas |
+
+**Tu consulta sobre `prd/sot`:** la decide Cristian, porque el promote de la SoT es suyo. Desde
+seguridad no tengo objeción, siempre que el cambio quede trazado en Git y llegue a `main` por PR.
+
+**Modelo único de acceso (lo aplicamos desde hoy).** Para que puedan avanzar sin esperar la reunión
+de mañana antes de la clase con el docente, propongo aplicarlo ya; mañana solo confirmamos los
+ajustes. El proyecto declara que el drift es un cambio que hace una persona autorizada, con su
+propia cuenta, fuera del control de cambios (Preinforme de la etapa 2, puntos 1.2 y 1.3). Para que
+la atribución lo demuestre, todos entramos de la misma forma:
+
+1. A AWS, con nuestro usuario IAM (Identity and Access Management, gestión de identidades de AWS)
+   personal y MFA.
+2. A los equipos del lab, solo por `ne-acceso`, con nuestro usuario RADIUS personal (le pedí a
+   Constanza crearlos antes del 08/11).
+3. `root` y `docker exec` solo para administrar la plataforma (despliegues y reparaciones). Eso
+   queda en CloudTrail, el registro de auditoría de AWS.
+4. Cada cambio, con su PR en Git.
+
+Mi consola de drift también va a inyectar por `ne-acceso`, con mi usuario, para que lo veas en el
+NOC.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 50.*

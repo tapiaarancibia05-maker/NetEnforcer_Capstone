@@ -1731,12 +1731,15 @@ def _correr_escenarios(
     parar: bool,
     cliente: Any,
     nombres: dict[str, str] | None = None,
+    esperar: bool = True,
 ) -> dict[str, Any]:
     """Corre los escenarios en orden; con `parar`, se detiene al primero que no termine bien.
 
     «Detener» en la página corta la inyección o la espera (el comando SSM se cancela en la EC2),
-    pero nunca la reversión del escenario en curso.
+    pero nunca la reversión del escenario en curso. Con `noc` y sin `esperar`, cada drift
+    detectado queda abierto en Pendientes y se pasa al siguiente (no cuenta como error).
     """
+    acumular = noc and not esperar
     ctx, entorno = sesion.ctx, sesion.entorno
     nombres = nombres or {}
 
@@ -1766,8 +1769,14 @@ def _correr_escenarios(
                     e["id"],
                     "",
                     "corriendo",
-                    f"NOC: drift en {r.deteccion_s} s. Aplica Rollback a {e['equipo']} en el "
-                    "NOC; la consola espera a ver «sync».",
+                    f"NOC: drift en {r.deteccion_s} s. "
+                    + (
+                        f"Queda abierto en {e['equipo']} para el Rollback del NOC; sigue con el "
+                        "siguiente."
+                        if acumular
+                        else f"Aplica Rollback a {e['equipo']} en el NOC; la consola espera a "
+                        "ver «sync»."
+                    ),
                 )
                 return
             t.paso(e["id"], "", "corriendo", f"NOC: {r.obtenido or '—'} en {r.deteccion_s} s")
@@ -1788,10 +1797,13 @@ def _correr_escenarios(
                 forzar,
                 noc=noc,
                 entorno=entorno,
+                esperar=esperar,
             )
         else:
-            r = drift.correr_lab(e, ssm, pausa, forzar, noc=noc, entorno=entorno)
+            r = drift.correr_lab(e, ssm, pausa, forzar, noc=noc, entorno=entorno, esperar=esperar)
         ok = r.veredicto.startswith("OK") and r.restaurado
+        # Al acumular, un drift detectado que queda abierto a propósito no es un error.
+        sigue = ok or (acumular and bool(r.pendiente))
         t.paso(
             e["id"],
             "",
@@ -1806,7 +1818,7 @@ def _correr_escenarios(
         )
         resultados.append(r)
         registrar(f"drift {e['id']}: {r.veredicto} (web)", ctx, r.carpeta)
-        if t.cancelada() or (parar and not ok):
+        if t.cancelada() or (parar and not sigue):
             motivo = "detenida desde la página" if t.cancelada() else "se detuvo al primer error"
             siguiente = i + 1
             for resto in elegidos[siguiente:]:
@@ -1815,7 +1827,9 @@ def _correr_escenarios(
                 )
             break
     modo = ("pipeline forzado" if forzar else "cron (5 min)") + (
-        " · resuelto desde el NOC" if noc else ""
+        " · acumulados para el NOC (sin esperar)"
+        if acumular
+        else " · resuelto desde el NOC" if noc else ""
     )
     carpeta = drift.guardar(resultados, modo, entorno=entorno)
     corridos = len(resultados)
@@ -1839,8 +1853,10 @@ def plan_drift(
     pausar: bool,
     noc: bool = False,
     parar: bool = True,
+    esperar: bool = True,
 ) -> Plan:
     entorno = sesion.entorno
+    acumular = noc and not esperar
     sesion.requiere_aws()
     if preauditoria.estado_ec2(sesion.ctx) != "running":
         raise GuardaError(
@@ -1872,7 +1888,24 @@ def plan_drift(
         "Solo inyecta si el equipo está en sync en el NOC. «Detener» corta la inyección o la "
         "espera (cancela el comando en la EC2), nunca la reversión."
     )
-    if noc:
+    if acumular:
+        resumen.append(
+            "Dejar para el NOC sin esperar: cada drift detectado queda abierto en el NOC y en "
+            "Pendientes con su reversión, y la consola pasa al siguiente. Resuélvelos con Rollback "
+            "y luego «Verificar todos en el NOC» (los no resueltos se revierten desde Pendientes)."
+        )
+        por_equipo: dict[str, list[str]] = {}
+        for e in elegidos:
+            por_equipo.setdefault(e["equipo"], []).append(e["id"])
+        repetidos = {k: v for k, v in por_equipo.items() if len(v) > 1}
+        if repetidos:
+            resumen.append(
+                "Ojo, mismo equipo: "
+                + "; ".join(f"{k}: {', '.join(v)}" for k, v in repetidos.items())
+                + ". Solo se inyecta sobre un equipo en sync: tras el primero, el resto de ese "
+                "equipo queda como «no inyectado» (sin tocar nada). Elige uno por equipo."
+            )
+    elif noc:
         resumen.append(
             "Dejar para el NOC: tras la detección, aplica Rollback desde el NOC. La consola espera "
             f"hasta {drift.LIMITE_NOC_S // 60} min a ver «sync»; si no llega, queda en Pendientes "
@@ -1884,11 +1917,14 @@ def plan_drift(
         resumen.append("PRD: el lab canónico (fase D del paso QA→PRD y el video).")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
-        return _correr_escenarios(t, sesion, elegidos, forzar, pausar, noc, parar, cliente)
+        return _correr_escenarios(
+            t, sesion, elegidos, forzar, pausar, noc, parar, cliente, esperar=esperar
+        )
 
     return Plan(
         "drift",
-        f"Inyectar {len(elegidos)} escenarios de drift en {entorno}",
+        f"Inyectar {len(elegidos)} escenarios de drift en {entorno}"
+        + (" (acumulados para el NOC)" if acumular else ""),
         Riesgo.COMPARTIDO,
         entorno,
         resumen,
@@ -2217,11 +2253,29 @@ def _pendiente(sesion: Sesion, archivo: str) -> dict[str, Any]:
     return p
 
 
-def tarea_drift_verificar(t: Tarea, sesion: Sesion, archivo: str) -> dict[str, Any]:
+def tarea_drift_verificar_todos(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    """Verifica en el NOC todos los pendientes del entorno; cierra los que ya están en `sync`."""
+    _exigir_ec2_encendida(sesion)
+    abiertos = [p for p in drift.listar_pendientes() if p["entorno"] == sesion.entorno]
+    if not abiertos:
+        t.paso("noc", f"Pendientes de {sesion.entorno}", "ok", "no hay drift abiertos")
+        return {"cerrados": [], "abiertos": []}
+    cerrados, siguen = [], []
+    for p in abiertos:
+        clave = f"noc-{p['archivo']}"
+        r = tarea_drift_verificar(t, sesion, p["archivo"], clave)
+        (cerrados if r["cerrado"] else siguen).append(p["id"])
+    return {"cerrados": cerrados, "abiertos": siguen}
+
+
+def tarea_drift_verificar(
+    t: Tarea, sesion: Sesion, archivo: str, clave: str = "noc"
+) -> dict[str, Any]:
     """Lee el estado del equipo en el NOC; si está en `sync`, cierra el pendiente."""
     p = _pendiente(sesion, archivo)
     _exigir_ec2_encendida(sesion)
-    t.paso("noc", f"Estado de {p['equipo']} en el NOC", "corriendo")
+    texto = f"{p['id']} · estado de {p['equipo']} en el NOC"
+    t.paso(clave, texto, "corriendo")
     _, salida, _ = preauditoria.ssm_ejecutar(
         sesion.ctx,
         drift.script_esperar(p["equipo"], "sync", 0, False, 0),
@@ -2232,11 +2286,9 @@ def tarea_drift_verificar(t: Tarea, sesion: Sesion, archivo: str) -> dict[str, A
     if estado == "sync":
         drift.cerrar_pendiente(archivo, "NOC")
         registrar(f"drift {p['id']}: resuelto por el NOC (web)", sesion.ctx, archivo)
-        t.paso(
-            "noc", f"Estado de {p['equipo']} en el NOC", "ok", "sync: cerrado (lo resolvió el NOC)"
-        )
+        t.paso(clave, texto, "ok", "sync: cerrado (lo resolvió el NOC)")
     else:
-        t.paso("noc", f"Estado de {p['equipo']} en el NOC", "aviso", f"{estado}: sigue abierto")
+        t.paso(clave, texto, "aviso", f"{estado}: sigue abierto")
     return {"estado": estado, "cerrado": estado == "sync"}
 
 

@@ -332,6 +332,49 @@ def test_correr_lab_noc_sin_rollback_queda_pendiente(catalogo, tmp_path: Path) -
     assert json.loads(cerrado.read_text(encoding="utf-8"))["cerrado"]["como"] == "NOC"
 
 
+def test_correr_lab_noc_sin_esperar_queda_pendiente_de_inmediato(catalogo, tmp_path: Path) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n"], llamados)
+    e = _por_id(catalogo, "QA-FW-01")
+    r = drift.correr_lab(e, ssm, noc=True, pendientes=tmp_path, esperar=False)
+    assert len(llamados) == 1  # solo inyección y detección: ni espera del NOC ni reversión
+    assert r.pendiente and not r.restaurado and r.deteccion_s == 9
+    [p] = drift.listar_pendientes(tmp_path)
+    assert p["reversion"] == {"carpeta": "/root/drift/x"}
+
+
+def test_correr_lab_sin_esperar_y_sin_drift_revierte_igual(catalogo, tmp_path: Path) -> None:
+    """Si no se detectó drift, no hay nada que dejar al NOC: se revierte como siempre."""
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        ["CARPETA=/root/drift/x\nESTADO=sync\nSEGUNDOS=300\n", "ESTADO=sync\nSEGUNDOS=8\n"],
+        llamados,
+    )
+    r = drift.correr_lab(
+        _por_id(catalogo, "QA-FW-01"), ssm, noc=True, pendientes=tmp_path, esperar=False
+    )
+    assert not r.pendiente and "revertir.sh" in llamados[1]
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_correr_meraki_noc_sin_esperar_no_espera_ni_revierte(catalogo, tmp_path: Path) -> None:
+    cliente = ClienteFalso()
+    llamados: list[str] = []
+    ssm = _ssm_falso(["PREVIO=sync\n", "ESTADO=drift\nSEGUNDOS=11\n"], llamados)
+    r = drift.correr_meraki(
+        _por_id(catalogo, "QA-MRK-02"),
+        cliente,  # type: ignore[arg-type]
+        "L_1",
+        ssm,
+        noc=True,
+        pendientes=tmp_path / "p",
+        respaldos=tmp_path / "r",
+        esperar=False,
+    )
+    assert r.pendiente and len(cliente.puts) == 1 and len(llamados) == 2
+    assert drift.listar_pendientes(tmp_path / "p")
+
+
 def test_correr_meraki_noc_pendiente_guarda_el_put_de_reversion(catalogo, tmp_path: Path) -> None:
     cliente = ClienteFalso()
     ssm = _ssm_falso(

@@ -2309,7 +2309,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `harden-radius-ec2.sh` instalado igual a `main`; reinicio del lab verificado; diagrama de PRD en la PR #162 |
 
 ### Hola Giovanni
