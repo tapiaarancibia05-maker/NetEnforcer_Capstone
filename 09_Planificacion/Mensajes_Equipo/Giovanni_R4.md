@@ -2151,7 +2151,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~01:05 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Nuevo diseño del NOC publicado en PRD (PR #152) |
 
 ### Hola Giovanni
@@ -2191,7 +2191,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 31 y 32: EC2-14 y EC2-15 aplicados en PRD; EC2-10 de 7 nodos y `apache2-utils` |
 
 ### Hola Giovanni
@@ -2257,7 +2257,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 3 parches de seguridad aplicados sin reinicio; `apache2-utils` y `.htpasswd` fuera; lista para tu auditoría |
 
 ### Hola Giovanni

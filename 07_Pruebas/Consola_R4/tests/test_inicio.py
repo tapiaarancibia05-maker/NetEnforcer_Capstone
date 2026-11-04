@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -114,6 +115,19 @@ def test_tablero_resumen(tmp_path: Path) -> None:
         "4 pruebas de drift",
     )
     assert r["pendientes"] == ["PR a main", "A5 MFA"]
+    assert (r["hoy_titulo"], r["hoy"]) == ("", [])
+
+
+def test_tablero_resumen_lee_la_seccion_de_hoy(tmp_path: Path) -> None:
+    tablero = tmp_path / "TABLERO.md"
+    tablero.write_text(
+        "## 0-hoy. Estado al 03/11 (14:40) — qué sigue\n\n- **Reunión:** 20:00\n"
+        "- Git: `main` al día\n  - sub-viñeta que no entra\n\n## 0-ayer. Estado\n- fuera\n",
+        encoding="utf-8",
+    )
+    r = inicio.tablero_resumen(tablero)
+    assert r["hoy_titulo"] == "Estado al 03/11 (14:40) — qué sigue"
+    assert r["hoy"] == ["Reunión: 20:00", "Git: main al día"]
 
 
 def _datos() -> dict[str, Any]:
@@ -174,3 +188,34 @@ def test_preauditoria_parcial_sin_ec2() -> None:
     assert preauditoria.totales(filas) == (
         "1/2 controles cumplen · normativos 1/1 · 2 no verificables"
     )
+
+
+def _nota(sesiones: Path, nombre: str, puntos: list[str]) -> None:
+    cuerpo = "\n".join(f"- {p}" for p in puntos)
+    (sesiones / nombre).write_text(
+        f"# Nota\n\n## Qué se hizo\n{cuerpo}\n\n## Decisiones\n- x\n", "utf-8"
+    )
+
+
+def test_nota_vigente_avisa_si_el_tablero_es_anterior(tmp_path: Path) -> None:
+    tablero = tmp_path / "TABLERO.md"
+    tablero.write_text("x", encoding="utf-8")
+    hace_un_dia = time.time() - 86400
+    os.utime(tablero, (hace_un_dia, hace_un_dia))
+    hoy = time.strftime("%Y-%m-%d_%H%M")
+    _nota(tmp_path, "2020-01-01_0900.md", ["vieja"])
+    _nota(tmp_path, f"{hoy}.md", ["pauta v16", "20:30 inicio (consola R4, PRD) · Git: 0"])
+    _nota(tmp_path, f"{hoy}_git.md", ["no es nota de sesión"])
+    r = inicio.nota_vigente(tmp_path, tablero)
+    assert r["archivo"] == f"{hoy}.md"
+    assert r["puntos"] == ["pauta v16"]
+    assert r["tablero_atrasado"] is True
+
+
+def test_nota_vigente_sin_avisar_si_solo_hay_lineas_de_la_consola(tmp_path: Path) -> None:
+    tablero = tmp_path / "TABLERO.md"
+    _nota(tmp_path, "2020-01-01_0900.md", ["08:00 inicio (consola R4, QA) · Git: 0"])
+    tablero.write_text("x", encoding="utf-8")
+    r = inicio.nota_vigente(tmp_path, tablero)
+    assert r["puntos"] == [] and r["tablero_atrasado"] is False
+    assert inicio.nota_vigente(tmp_path / "no-existe", tablero) == {}

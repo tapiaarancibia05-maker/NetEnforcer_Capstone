@@ -10,8 +10,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const PESTANAS = [
   ['inicio', '1', 'Inicio'], ['ec2', '2', 'EC2'], ['meraki', '3', 'Meraki'],
   ['preauditoria', '4', 'Pre-auditoría'], ['linea_base', '5', 'Línea base'],
-  ['drift', '6', 'Drift'], ['auditoria', '7', 'Auditoría'], ['git', '8', 'Git'],
-  ['cierre', '9', 'Cierre'], ['roles', '10', 'Roles NOC'], ['resumen', 'Σ', 'Resumen'],
+  ['drift', '6', 'Drift'], ['roles', '7', 'Roles NOC'], ['auditoria', '8', 'Auditoría'],
+  ['git', '9', 'Git'], ['resumen', 'Σ', 'Resumen'], ['cierre', '10', 'Cierre'],
 ];
 
 // ------------------------------------------------------------------ utilidades
@@ -28,6 +28,11 @@ function siglas(texto) {
   const re = new RegExp(`\\b(${claves.join('|')})\\b`, 'g');
   return esc(texto).replace(re, m => `<abbr title="${esc(glos[m])}">${m}</abbr>`);
 }
+
+/** Vuelve clicables los enlaces a artifacts de claude.ai (la pauta) ya escapados: se abren en
+    una pestaña nueva de este mismo Chrome, que la consola abre en el perfil de alumno. */
+const enlaces = html => html.replace(/https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+/g,
+  u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
 const IP_PUBLICA = /(?<!MX )(?<!MS )(?<!MR )(?<![\w.-])(?!10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)(\d{1,3}(?:\.\d{1,3}){3})(?![\w.])/g;
 const taparIp = t => String(t).replace(IP_PUBLICA, m => m.split('.').slice(0, 2).join('.') + '.x.x');
@@ -115,7 +120,11 @@ async function conPlan(nombre, datos, contenedor) {
   let plan;
   try {
     plan = await api(`/api/planes/${nombre}`, { metodo: 'POST', cuerpo: datos || {} });
-  } catch (e) { aviso(e.message, 'falla'); return null; }
+  } catch (e) {
+    // «Ya está al día» no es una falla: no hay nada que traer.
+    aviso(e.message, /^Ya está al día/.test(e.message) ? '' : 'falla');
+    return null;
+  }
   const palabra = await abrirModal(plan);
   if (palabra === null) { aviso('Cancelado: no se ejecutó nada.'); return null; }
   try {
@@ -337,7 +346,7 @@ const VISTAS = {
   },
   auditoria: {
     montar(v) {
-      v.innerHTML = esqueleto('auditoria', '7 · Auditoría formal y mensajes de corrección',
+      v.innerHTML = esqueleto('auditoria', '8 · Auditoría formal y mensajes de corrección',
         `<label class="casilla"><input type="checkbox" id="aud-lab" checked> Con el lab</label>
          <button class="btn primario" data-accion="auditoria">▶ Correr auditoría</button>
          <button class="btn" data-accion="auditoria-ultima">Ver la última corrida</button>`,
@@ -346,47 +355,65 @@ const VISTAS = {
   },
   git: {
     montar(v) {
-      v.innerHTML = esqueleto('git', '8 · Respaldo en Git',
+      v.innerHTML = esqueleto('git', '9 · Respaldo en Git',
         `<button class="btn" data-accion="git-refrescar">↻ Actualizar</button>
          <button class="btn" data-accion="revisiones">▶ Revisiones de la CI</button>`,
         '<p class="sub">Flujo: mensajes primero → commit → push → PR → fusión (cada paso con su confirmación).</p>');
     },
-    alMostrar(v) { if (!E.git) ACCIONES['git-refrescar'](); },
+    // Se refresca cada vez que se entra: Git cambia desde Claude Code o la terminal.
+    alMostrar(v) { ACCIONES['git-refrescar'](); },
   },
   cierre: {
     montar(v) {
-      v.innerHTML = esqueleto('cierre', '9 · Cierre de sesión',
+      v.innerHTML = esqueleto('cierre', '10 · Cierre de sesión',
         `<button class="btn primario" data-accion="cierre-estado">▶ Revisar estado</button>
          <button class="btn" data-accion="cierre-nota">Completar nota de sesión</button>`);
     },
   },
   drift: {
     montar(v) {
-      v.innerHTML = esqueleto('drift', '6 · Pruebas de drift con reversión (QA, y PRD con confirmación)',
-        `<button class="btn chico" data-accion="drift-sel" data-grupo="lab">Lab</button>
-         <button class="btn chico" data-accion="drift-sel" data-grupo="meraki">Meraki</button>
-         <button class="btn chico" data-accion="drift-sel" data-grupo="neg">Negativos</button>
-         <button class="btn chico" data-accion="drift-sel" data-grupo="todo">Todo</button>
-         <button class="btn chico" data-accion="drift-sel" data-grupo="nada">Ninguno</button>
-         <select id="drift-modo"><option value="f">Pipeline forzado (segundos)</option><option value="c">Cron (métrica real, ≤ 5 min)</option></select>
-         <label class="casilla"><input type="checkbox" id="drift-pausa"> Pausa para mirar el NOC</label>
-         <label class="casilla" title="Solo escenarios con ✓ en la columna NOC"><input type="checkbox" id="drift-noc"> Dejar para el NOC (sin reversión automática)</label>
-         <label class="casilla" title="Si un escenario no termina bien, no se corren los siguientes"><input type="checkbox" id="drift-parar" checked> Detener al primer error</label>
-         <button class="btn primario" data-accion="drift">▶ Preparar prueba</button>`,
-        `<p class="sub">Cada escenario se inyecta solo si el equipo está en sync, deja su reversión antes y se revierte al final. «Detener» corta la inyección o la espera (cancela el comando en la EC2), nunca la reversión. Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión.</p>
-         <div id="drift-restos"></div>
-         <p class="sub"><button class="btn chico" data-accion="drift-restos">Revisar restos de pruebas anteriores</button> pendientes, comandos de la consola aún corriendo en la EC2 y drift en el NOC (solo lectura).</p>
-         <div id="drift-pendientes"></div>
-         <p class="sub">Ciclo del motor (QA o PRD, sin inyectar nada):
-         <button class="btn chico" data-accion="pipeline-ahora">⟳ Correr pipeline ahora</button>
-         <select id="ciclo-minutos"><option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select>
-         <button class="btn chico" data-accion="ciclo-demo">Modo demo (cada 1 min)</button>
-         <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
-         <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></p>
-         <p class="sub">🎬 Video: 1) <button class="btn chico primario" data-accion="preparar-grabacion">Preparar grabación</button> revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido.
-         2) <button class="btn chico primario" data-accion="video">🎬 Escenas del video</button> corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto pirata); cada una espera tu Rollback en el NOC y anota su tiempo.</p>
-         <p class="sub">D3 · failover de Meraki: <label class="casilla"><input type="checkbox" id="d3-isidora"> Isidora está disponible en el centro de datos</label>
-         <button class="btn chico peligro" data-accion="d3">Cambiar al MX de respaldo y volver</button> mide la conmutación y el túnel en cada cambio; la vuelta al principal corre siempre. Pide escribir «D3».</p>`);
+      v.innerHTML = `${panelEstudio('drift')}<div class="panel"><div class="panel-cab"><div>
+        <div class="panel-titulo"><span class="punto"></span>6 · Pruebas de drift con reversión (QA, y PRD con confirmación)</div>
+        <p class="sub">Cada escenario se inyecta solo si el equipo está en sync, deja su reversión antes y se revierte al final. «Detener» corta la inyección o la espera (cancela el comando en la EC2), nunca la reversión.</p></div></div>
+      <div class="bloques">
+        <div class="bloque"><h3>Antes de inyectar</h3>
+          <p class="sub">Pendientes, comandos de la consola aún corriendo en la EC2 y drift en el NOC (solo lectura).</p>
+          <div class="fila-botones"><button class="btn chico" data-accion="drift-restos">Revisar restos de pruebas anteriores</button></div>
+          <div id="drift-restos"></div><div id="drift-pendientes"></div></div>
+        <div class="bloque"><h3>Catálogo de escenarios</h3>
+          <p class="sub">Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión.</p>
+          <div class="fila-botones"><span class="sub">Elegir:</span>
+            <button class="btn chico" data-accion="drift-sel" data-grupo="lab">Lab</button>
+            <button class="btn chico" data-accion="drift-sel" data-grupo="meraki">Meraki</button>
+            <button class="btn chico" data-accion="drift-sel" data-grupo="neg">Negativos</button>
+            <button class="btn chico" data-accion="drift-sel" data-grupo="todo">Todo</button>
+            <button class="btn chico" data-accion="drift-sel" data-grupo="nada">Ninguno</button></div>
+          <div class="fila-botones">
+            <select id="drift-modo"><option value="f">Pipeline forzado (segundos)</option><option value="c">Cron (métrica real, ≤ 5 min)</option></select>
+            <label class="casilla"><input type="checkbox" id="drift-pausa"> Pausa para mirar el NOC</label>
+            <label class="casilla" title="Solo escenarios con ✓ en la columna NOC"><input type="checkbox" id="drift-noc"> Dejar para el NOC (sin reversión automática)</label>
+            <label class="casilla" title="Si un escenario no termina bien, no se corren los siguientes"><input type="checkbox" id="drift-parar" checked> Detener al primer error</label>
+            <button class="btn primario" data-accion="drift">▶ Preparar prueba</button></div>
+          <div class="resultado"></div></div>
+        <div class="bloque"><h3>Ciclo del motor</h3>
+          <p class="sub">QA o PRD, sin inyectar nada. El modo demo vuelve solo al ciclo normal después del plazo elegido.</p>
+          <div class="fila-botones">
+            <button class="btn chico" data-accion="pipeline-ahora">⟳ Correr pipeline ahora</button>
+            <select id="ciclo-minutos"><option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select>
+            <button class="btn chico" data-accion="ciclo-demo">Modo demo (cada 1 min)</button>
+            <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
+            <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></div></div>
+        <div class="bloque"><h3>🎬 Video</h3>
+          <p class="sub">1) Preparar grabación revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido. 2) Escenas del video corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto pirata); cada una espera tu Rollback en el NOC y anota su tiempo.</p>
+          <div class="fila-botones">
+            <button class="btn chico primario" data-accion="preparar-grabacion">1 · Preparar grabación</button>
+            <button class="btn chico primario" data-accion="video">2 · 🎬 Escenas del video</button></div></div>
+        <div class="bloque"><h3>D3 · failover de Meraki</h3>
+          <p class="sub">Cambia al MX de respaldo y vuelve; mide la conmutación y el túnel en cada cambio. La vuelta al principal corre siempre. Pide escribir «D3».</p>
+          <div class="fila-botones">
+            <label class="casilla"><input type="checkbox" id="d3-isidora"> Isidora está disponible en el centro de datos</label>
+            <button class="btn chico peligro" data-accion="d3">Cambiar al MX de respaldo y volver</button></div></div>
+      </div>${LIMPIAR}<div class="tareas"></div></div>`;
     },
     alMostrar(v) {
       if (!E.catalogo.length) cargarCatalogo();
@@ -397,17 +424,22 @@ const VISTAS = {
   },
   roles: {
     montar(v) {
-      v.innerHTML = esqueleto('roles', '10 · Prueba de roles del NOC (DSH-01) y Rollback como operador (A4)',
-        `<button class="btn primario" data-accion="roles">▶ Preparar prueba</button>`,
-        `<p class="sub">Con tu cuenta de administrador se crean gio.lector, gio.auditor y gio.operador, se prueba qué puede hacer cada rol y se eliminan al terminar. La clave y el código MFA se usan una sola vez y no se guardan.</p>
-         <div class="fila-botones">
-           <label class="casilla">Usuario <input type="text" id="roles-usuario" value="giovanni" autocomplete="off" spellcheck="false"></label>
-           <label class="casilla">Clave <input type="password" id="roles-clave" autocomplete="off"></label>
-           <label class="casilla">Código MFA <input type="text" id="roles-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" size="7"></label>
-           <label class="casilla" title="Cambia el lab (acc2) y el MX (regla L7) unos minutos; avisa por WhatsApp antes"><input type="checkbox" id="roles-a4"> Incluir A4 (L2 y L7)</label>
-           <label class="casilla" title="En QA el certificado es autofirmado"><input type="checkbox" id="roles-tls"> Certificado de una CA real</label>
-         </div>
-         <p class="sub">El código MFA vence en alrededor de un minuto: escríbelo al final y confirma enseguida.</p>`);
+      v.innerHTML = `${panelEstudio('roles')}<div class="panel"><div class="panel-cab"><div>
+        <div class="panel-titulo"><span class="punto"></span>7 · Prueba de roles del NOC (DSH-01) y Rollback como operador (A4)</div>
+        <p class="sub">Con tu cuenta de administrador se crean gio.lector, gio.auditor y gio.operador, se prueba qué puede hacer cada rol y se eliminan al terminar. La clave y el código MFA se usan una sola vez y no se guardan.</p></div></div>
+      <div class="bloques">
+        <div class="bloque"><h3>Cuenta de administrador</h3>
+          <p class="sub">El código MFA vence en alrededor de un minuto: escríbelo al final y confirma enseguida.</p>
+          <div class="fila-botones">
+            <label class="casilla">Usuario <input type="text" id="roles-usuario" value="giovanni" autocomplete="off" spellcheck="false"></label>
+            <label class="casilla">Clave <input type="password" id="roles-clave" autocomplete="off"></label>
+            <label class="casilla">Código MFA <input type="text" id="roles-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" size="7"></label></div></div>
+        <div class="bloque"><h3>Alcance de la prueba</h3>
+          <div class="fila-botones">
+            <label class="casilla" title="Cambia el lab (acc2) y el MX (regla L7) unos minutos; avisa por WhatsApp antes"><input type="checkbox" id="roles-a4"> Incluir A4 (L2 y L7)</label>
+            <label class="casilla" title="En QA el certificado es autofirmado"><input type="checkbox" id="roles-tls"> Certificado de una CA real</label>
+            <button class="btn primario" data-accion="roles">▶ Preparar prueba</button></div></div>
+      </div><div class="resultado"></div>${LIMPIAR}<div class="tareas"></div></div>`;
     },
   },
   resumen: {
@@ -756,6 +788,7 @@ function pintarInicio(d) {
   const g = d.git;
   const alertas = g.commits_nuevos_main.filter(c => c.alertas).length;
   const mk = d.meraki_detalle || {};
+  const nv = d.nota_vigente || {};
   res('inicio').innerHTML = `<div class="rejilla">
     ${tarjeta(g.commits_nuevos_main.length, `commits nuevos en main (${alertas} con alerta)`)}
     ${tarjeta(`${g.rama_atras_de_main} / ${g.rama_adelante_de_main}`, `${g.rama_actual}: atrás / adelante de main`)}
@@ -770,9 +803,12 @@ function pintarInicio(d) {
   ${tabla(['Buzón', 'Mensaje', 'De', 'Asunto'], g.mensajes_en_commits_nuevos.map(m => `<tr><td>${esc(m.buzon)}</td><td>${esc(m.titulo)}</td><td>${esc(m.de)}</td><td>${siglas(m.asunto)}</td></tr>`))}
   <h3 class="panel-titulo">Tu buzón (estado nuevo)</h3>
   ${tabla(['Mensaje', 'Fecha', 'De', 'Asunto'], d.mensajes_nuevos.map(m => `<tr><td>${esc(m.titulo)}</td><td>${esc(m.Fecha)}</td><td>${esc(m.De)}</td><td>${siglas(m.Asunto)}</td></tr>`))}
-  <h3 class="panel-titulo">Tablero</h3>
-  <p class="sub">${siglas(d.tablero.ultima_actualizacion || '')}</p>
-  <ul>${(d.tablero.pendientes || []).map(p => `<li>${siglas(p)}</li>`).join('')}</ul>
+  <h3 class="panel-titulo">Tablero · qué toca hoy</h3>
+  ${nv.tablero_atrasado ? `<p>${ins(`Tablero de las ${nv.tablero_hora}: hay avances más nuevos en la nota ${nv.archivo}`, 'aviso')}</p>` : ''}
+  <p class="sub">${siglas(d.tablero.hoy_titulo || '')}${d.tablero.hoy_titulo ? ' · ' : ''}Última actualización: ${siglas(d.tablero.ultima_actualizacion || '—')}</p>
+  ${(d.tablero.hoy || []).length ? `<ul class="hoy">${d.tablero.hoy.map(p => `<li>${enlaces(siglas(p))}</li>`).join('')}</ul>` : '<p class="vacio">El tablero no tiene sección «0-hoy».</p>'}
+  ${(nv.puntos || []).length ? `<h3 class="panel-titulo">Nota de sesión vigente · ${esc(nv.archivo)}</h3><ul class="hoy">${nv.puntos.map(p => `<li>${enlaces(siglas(p))}</li>`).join('')}</ul>` : ''}
+  ${(d.tablero.pendientes || []).length ? `<details><summary class="sub">Pendientes abiertos del tablero (${d.tablero.pendientes.length})</summary><ul>${d.tablero.pendientes.map(p => `<li>${siglas(p)}</li>`).join('')}</ul></details>` : ''}
   ${d.notas_claudeai.length ? `<p>${ins(`${d.notas_claudeai.length} notas de claude.ai por incorporar`, 'aviso')} (las incorpora Claude Code)</p>` : ''}`;
 }
 
