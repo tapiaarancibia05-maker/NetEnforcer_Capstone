@@ -193,6 +193,7 @@ def test_sin_proveedor_la_api_queda_como_antes(client: TestClient) -> None:
         ("GET", "/api/users"),
         ("POST", "/api/devices/r1/rollback"),
         ("POST", "/api/devices/r1/sot/refresh"),
+        ("POST", "/api/pipeline"),
     ],
 )
 def test_sin_sesion_responde_401(
@@ -235,6 +236,8 @@ def test_lector_usa_mfa_y_ve_pero_no_actua(store: FakeStore, client: TestClient)
     assert client.get("/api/users").status_code == 403
     rollback = client.post("/api/devices/r1/rollback", json={}, headers=HEADERS)
     assert rollback.status_code == 403
+    pipeline = client.post("/api/pipeline", json={}, headers=HEADERS)
+    assert pipeline.status_code == 403
     assert ("denegado", "lector1") in store.events
 
 

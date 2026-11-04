@@ -774,6 +774,7 @@
        GET /api/attribution        quién hizo el cambio (syslog + RADIUS)
        GET /api/topology           topología viva (docker, OSPF, IPsec Meraki)
        GET /api/sot                última versión de la SoT en Git (commit)
+       POST /api/pipeline                  extract + Diff Engine (botón Actualizar de topología)
        POST /api/devices/{id}/sot/refresh  SoT del equipo a la última versión (botón Actualizar SoT)
        POST /api/devices/{id}/rollback     vuelve el equipo a su SoT (botón Rollback)
        GET /api/devices/{id}/change-control  expediente durable (db-sot) de promote/rollback (Bitácora)
@@ -849,7 +850,7 @@
   };
 
   // Datos que vienen del motor.
-  const live = { devices:[], topo:null, attrib:[], details:{}, cc:{}, sot:null, lastOk:null, error:null, loading:false, sig:'' };
+  const live = { devices:[], topo:null, attrib:[], details:{}, cc:{}, sot:null, lastOk:null, error:null, loading:false, pipelineBusy:false, sig:'' };
   const liveEvents = [];           // transiciones detectadas mientras la vista está abierta
   let evSeq = 1;
   let topoDrag = false;
@@ -1148,8 +1149,31 @@
     } finally {
       live.loading = false;
     }
-    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.cc, live.sot, live.error]);
+    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.cc, live.sot, live.error, live.pipelineBusy]);
     if (sig !== live.sig) { live.sig = sig; if (!topoDrag) render(); }
+  }
+
+  /* Botón Actualizar (topo): extract + Diff Engine; luego refresca la vista.
+     Sin permiso acciones (lector/auditor) solo relee la API, como antes. */
+  async function runPipelineThenRefresh(){
+    if (live.pipelineBusy || live.loading) return;
+    if (auth.enabled && !can('acciones')) {
+      await refreshAll();
+      return;
+    }
+    live.pipelineBusy = true;
+    live.error = null;
+    if (!topoDrag) render();
+    try {
+      await postJSON('/api/pipeline', {});
+      await refreshAll();
+    } catch (e) {
+      live.error = (e && e.message) || 'Pipeline falló';
+      console.error('pipeline', e);
+    } finally {
+      live.pipelineBusy = false;
+      if (!topoDrag) render();
+    }
   }
 
   function pushLiveEvent(level, text, ref){
@@ -2860,7 +2884,17 @@
       el('div', {class:'np-title'}, [
         el('h2', {}, [el('span', {style:`color:${npColor}; display:flex`}, [ICONS.topology()]), 'Topología UNO AFP']),
       ]),
-      el('div', {class:'np-actions'}, [el('button', {class:'btn btn-sm', onclick:() => { refreshAll(); }}, [ICONS.refresh(), 'Actualizar'])]),
+      el('div', {class:'np-actions'}, [
+        el('button', {
+          class:'btn btn-sm',
+          type:'button',
+          disabled: live.pipelineBusy || undefined,
+          title: (!auth.enabled || can('acciones'))
+            ? 'Corre extract + Diff Engine y actualiza la vista'
+            : 'Actualiza la vista con los últimos datos de la API',
+          onclick:() => { runPipelineThenRefresh(); },
+        }, [ICONS.refresh(), live.pipelineBusy ? 'Corriendo…' : 'Actualizar']),
+      ]),
     ]);
 
     // Sin respuesta de /api/topology no se dibuja nada: nunca el diseño fijo ni un dibujo inventado.

@@ -129,6 +129,21 @@ Snapshot para `topologia.html` (auto-refresh ~8s). La API lo cachea 4 s
 
 Último commit de la SoT en Git (`commit`, `message`, `branch`, `author`, `committedAt`).
 
+### `POST /api/pipeline`
+
+Botón **Actualizar** de la topología del NOC. Corre el ciclo completo
+(`run_pipeline`: extract + Diff Engine + atribución) y deja los JSON de estado
+listos para los GET. Body vacío `{}`. Respuesta ejemplo:
+
+```json
+{"ok": true, "finishedAt": "2026-11-04T01:20:00+00:00",
+ "extractedHosts": ["isp", "fwa"], "anyDrift": false, "attributionPath": "…"}
+```
+
+Si ya hay un pipeline en curso → **409**. Fallo interno → **500** con `detail`.
+Permiso `acciones` (operador/admin). Lógica en `dashboard/api.py` →
+`pipeline/run.py`.
+
 ### `POST /api/devices/{device_id}/sot/refresh` y `POST /api/devices/{device_id}/rollback`
 
 Botones **Actualizar SoT** y **Rollback** del NOC. Body JSON del modal:
@@ -191,6 +206,7 @@ enviar la cabecera `X-Requested-With: NetEnforcer`.
 | `PATCH`, `DELETE /api/users/{usuario}` | admin | 200, 204, 400, 404 |
 | `POST /api/users/{usuario}/reset-password`, `reset-mfa`, `unlock`, `forget-devices` | admin | 200 |
 | `POST /api/devices/{id}/rollback` | operador, admin | 403 sin permiso |
+| `POST /api/pipeline` | operador, admin | 403 sin permiso; 409 si ya corre |
 | `POST /api/devices/{id}/sot/refresh` | admin | 403 sin permiso |
 
 Todos los roles usan MFA. `recordar` solo aplica a lector y auditor, por 8 horas (`canRemember`). `GET /api/auth/me` informa `mfaOff` mientras esté apagado. Sin sesión: 401. Con clave temporal sin cambiar: 403 con `passwordChangeRequired`. Base no

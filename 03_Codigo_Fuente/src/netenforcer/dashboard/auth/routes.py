@@ -47,6 +47,7 @@ USERNAME_RE = re.compile(r"^[a-z][a-z0-9._-]{2,31}$")
 _ACTION_ROUTES = (
     (re.compile(r"^/api/devices/[^/]+/rollback$"), "acciones"),
     (re.compile(r"^/api/devices/[^/]+/sot/refresh$"), "sot"),
+    (re.compile(r"^/api/pipeline$"), "acciones"),
     (re.compile(r"^/api/auth/mfa-switch$"), "usuarios"),
 )
 _PUBLIC = {"/api/auth/login"}
