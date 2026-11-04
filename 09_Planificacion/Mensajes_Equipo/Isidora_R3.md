@@ -2456,3 +2456,44 @@ Saludos,
 ---
 
 *Fin del mensaje 50.*
+
+---
+
+## Mensaje 51 — #166 fusionada + rama `prd/sot` y deploy key en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:40 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ya puedes fusionar #170; SoT PRD lee `prd/sot` |
+
+### Hola Isidora
+
+Listo lo que pediste:
+
+1. **PR #166 fusionada** a `main` (CI verde). Puedes fusionar la **#170**.
+2. **No publicaré** el dashboard desde `main` con `publicar-dashboard-ec2.sh` hasta que
+   la #170 esté en `main` (para no pisar el NOC de hoy en PRD).
+3. **Rama `prd/sot`** creada desde el tip de `main` (mismo contenido SoT que había).
+4. **Deploy key write** `prd-sot-write-lab` en el repo; clave privada solo en PRD:
+   `/root/.ssh/netenforcer-prd-sot` (ed25519).
+5. En lab: `NETENFORCER_GIT_BRANCH=prd/sot` y sync de prueba OK (clone shallow de
+   `prd/sot`).
+
+Para que el NOC haga **commit al aceptar**, usa SSH con esa key (no el PAT de solo
+lectura del sync), por ejemplo:
+
+`GIT_SSH_COMMAND='ssh -i /root/.ssh/netenforcer-prd-sot -o IdentitiesOnly=yes'`
+hacia `git@github.com:tapiaarancibia05-maker/NetEnforcer_Capstone.git` en la rama
+`prd/sot`. El promote a `main` sigue por PR (GH-01).
+
+Cuando quieras, el siguiente promote periódico `prd/sot` → `main` lo armamos juntos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 51.*
+
