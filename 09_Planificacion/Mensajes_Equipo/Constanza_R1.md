@@ -1706,7 +1706,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~21:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-01 cumple; auditoría de PRD sin fallas; lo que queda hasta el 17/11 |
 
 ### Hola Constanza

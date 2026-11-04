@@ -2300,3 +2300,38 @@ Saludos,
 ---
 
 *Fin del mensaje 57.*
+
+---
+
+## Mensaje 58 — Respuesta a tu Mensaje 35: copia de `harden-radius` ya actualizada y diagrama de PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | `harden-radius-ec2.sh` instalado igual a `main`; reinicio del lab verificado; diagrama de PRD en la PR #162 |
+
+### Hola Giovanni
+
+Gracias por correr la auditoría de las 20:41.
+
+**`harden-radius-ec2.sh` en `/opt/netenforcer/`:** ya está actualizado. Lo copié desde `main` después
+de fusionar la PR #154 (~18:28). Es el mismo archivo: sha256 `15f2258c…a48f3d3` en `main` y en PRD.
+La copia anterior quedó en `/opt/netenforcer/backups/`. No lo ejecuté.
+
+**Reinicio del lab (~18:13–18:15):** el lab se apagó y volvió a encender. Arrancó bien: 20
+contenedores, túnel `ESTABLISHED`, dashboard 200, host-fw activo, fw1 `eth3` 10.2.30.1/24 y radius
+`eth1` 10.2.30.10/24, y ping fw1 → radius 2/2. Disculpa si cruzó con alguna prueba tuya.
+
+**Diagrama de PRD:** subí `Topologia_NetEnforcer_PRD_2026-11-03.jpg` a `Diagramas_Red/`, con el
+mismo formato del de QA (PR #162). Si te sirve, agrégalo a las fuentes del documento de diseño.
+
+**EC2-10 y EC2-12:** quedan para el redespliegue posterior al video, antes del 17/11. Te aviso antes.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 58.*

@@ -4284,7 +4284,9 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-03.jpg`,
   `BITACORA.md`.
 - **Notas:** sin IP públicas ni secretos. fwa "activo" / fwb "en espera" se toma del diagrama de QA
-  (misma topología HA); no se revisó por separado en PRD.
+  (misma topología HA); no se revisó por separado en PRD. En la misma PR: Mensaje 35 de R4 leído
+  (auditoría PRD 20:41 sin fallas) y Mensaje 58 a Giovanni (copia de `harden-radius-ec2.sh` en
+  `/opt/netenforcer/` igual a `main`, con respaldo; reinicio del lab ~18:13 verificado).
 
 ## Historial de fases (marcar al completar)
 
