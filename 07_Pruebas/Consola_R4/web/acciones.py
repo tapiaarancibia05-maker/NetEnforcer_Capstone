@@ -56,6 +56,9 @@ from .tareas import Tarea
 PYTHON = Path(sys.executable)
 CODIGO = RAIZ / "03_Codigo_Fuente"
 CONSOLA = RAIZ / "07_Pruebas" / "Consola_R4"
+# Inicio del aviso de «nada que traer» al poner al día: la página lo muestra como aviso,
+# no como falla.
+AL_DIA = "Ya está al día:"
 AUDITORIA_DIR = RAIZ / "07_Pruebas" / "Auditoria_Seguridad"
 _CONVENCIONAL = re.compile(
     r"^(feat|fix|test|docs|chore|ci|refactor|style|perf|build)(\([\w./-]+\))?!?: \S"
@@ -366,12 +369,18 @@ def tarea_inicio(t: Tarea, sesion: Sesion, traer: bool = True) -> dict[str, Any]
     t.paso("tablero", "Tablero y notas de claude.ai")
     tablero = inicio.tablero_resumen(inicio.SYNC / "TABLERO.md")
     notas = inicio.notas_claudeai_pendientes(inicio.SYNC / "sesiones", inicio.SYNC / "TABLERO.md")
+    nota = inicio.nota_vigente(inicio.SYNC / "sesiones", inicio.SYNC / "TABLERO.md")
     t.paso(
         "tablero",
         "Tablero y notas de claude.ai",
-        "aviso" if notas else "ok",
+        "aviso" if notas or nota.get("tablero_atrasado") else "ok",
         tablero.get("ultima_actualizacion", "")
-        + (f" · {len(notas)} notas por incorporar" if notas else ""),
+        + (f" · {len(notas)} notas por incorporar" if notas else "")
+        + (
+            f" · hay avances más nuevos en {nota['archivo']}"
+            if nota.get("tablero_atrasado")
+            else ""
+        ),
     )
     datos = {
         "entorno": sesion.entorno,
@@ -382,6 +391,7 @@ def tarea_inicio(t: Tarea, sesion: Sesion, traer: bool = True) -> dict[str, Any]
         "meraki": _meraki_para_nota(mk),
         "notas_claudeai": notas,
         "tablero": tablero,
+        "nota_vigente": nota,
     }
     t.paso("nota", "Nota de sesión")
     ruta, nueva = inicio.crear_nota(datos)
@@ -403,20 +413,24 @@ def _meraki_para_nota(mk: dict[str, Any]) -> dict[str, Any]:
 def plan_poner_al_dia(sesion: Sesion, revisados: bool) -> Plan:
     cfg = sesion.config
     g = inicio.git_estado(cfg, traer=True)
-    if g["cambios_sin_commit"]:
-        raise GuardaError("Hay cambios sin commit: haz commit (opción 8) antes de poner al día.")
     if g["rama_actual"] != cfg["rama"]:
         raise GuardaError(f"Estás en '{g['rama_actual']}': no se toca tu rama.")
-    if g["mensajes_en_commits_nuevos"] and not revisados:
-        raise GuardaError("Main trae mensajes del equipo: revísalos y marca «Ya los revisé».")
-    _, antes = _git("rev-parse", "--short", "HEAD")
     pasos = []
     if g["commits_nuevos_main"]:
         pasos.append(f"git fetch origin main:main ({len(g['commits_nuevos_main'])} commits nuevos)")
     if g["rama_atras_de_main"] not in ("0", "?") or g["commits_nuevos_main"]:
         pasos.append(f"git merge --ff-only main en {cfg['rama']}")
+    # Primero se dice si no hay nada que traer: con 0 atrás y sin commits nuevos, los cambios sin
+    # commit no importan (antes salía ese error aunque la rama estuviera al día).
     if not pasos:
-        raise GuardaError("Tu rama ya está al día con main: no hay nada que hacer.")
+        raise GuardaError(
+            f"{AL_DIA} {cfg['rama']} no está atrás de main y main no trae commits nuevos."
+        )
+    if g["cambios_sin_commit"]:
+        raise GuardaError("Hay cambios sin commit: haz commit (pestaña Git) antes de poner al día.")
+    if g["mensajes_en_commits_nuevos"] and not revisados:
+        raise GuardaError("Main trae mensajes del equipo: revísalos y marca «Ya los revisé».")
+    _, antes = _git("rev-parse", "--short", "HEAD")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         t.paso("main", "Poner al día main local")
@@ -475,7 +489,7 @@ def plan_ec2(sesion: Sesion, entorno: str, accion: str) -> Plan:
             f"⚠️ La encendió {fila['quien']}: puede estar trabajando. Pregúntale antes de apagarla."
         )
     if accion == "encender":
-        resumen.append("Consume créditos de AWS: apágala al terminar (opción 9).")
+        resumen.append("Consume créditos de AWS: apágala al terminar (pestaña Cierre).")
     base = ["--profile", cfg["perfil_aws"], "--region", cfg["region"]]
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
@@ -570,7 +584,7 @@ def _ec2_lista(sesion: Sesion, con_ec2: bool) -> bool:
     estado = preauditoria.estado_ec2(sesion.ctx)
     if estado != "running":
         raise GuardaError(
-            f"La EC2 de {sesion.entorno} está {estado}: enciéndela (opción 2) o corre en modo "
+            f"La EC2 de {sesion.entorno} está {estado}: enciéndela (pestaña EC2) o corre en modo "
             "parcial (sin el lab)."
         )
     return True

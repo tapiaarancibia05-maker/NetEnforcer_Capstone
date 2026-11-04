@@ -11,8 +11,8 @@ Para cerrar la consola, Ctrl+C en esta terminal.
 
 from __future__ import annotations
 
+import logging
 import sys
-import webbrowser
 from pathlib import Path
 
 import click
@@ -20,8 +20,17 @@ import click
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from consola_r4.nucleo import GuardaError  # noqa: E402
-from web import acciones, seguridad  # noqa: E402
+from web import acciones, navegador, seguridad  # noqa: E402
 from web.servidor import crear_app  # noqa: E402
+
+
+class _SinResetDeWindows(logging.Filter):
+    """Oculta el ConnectionResetError (WinError 10054) que asyncio registra en Windows cuando el
+    navegador cierra una conexión: no es una falla de la consola."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        exc = record.exc_info[1] if record.exc_info else None
+        return not isinstance(exc, ConnectionResetError)
 
 
 @click.command()
@@ -30,6 +39,7 @@ from web.servidor import crear_app  # noqa: E402
 def main(puerto: int, no_abrir: bool) -> None:
     import uvicorn
 
+    logging.getLogger("asyncio").addFilter(_SinResetDeWindows())
     try:
         sesion = acciones.Sesion()
     except GuardaError as exc:
@@ -38,10 +48,16 @@ def main(puerto: int, no_abrir: bool) -> None:
     app = crear_app(sesion, llave, puerto)
     url = f"http://127.0.0.1:{puerto}/?t={llave}"
     click.echo(f"Consola web R4 en http://127.0.0.1:{puerto} (solo este PC). Ctrl+C para cerrar.")
-    if not no_abrir:
-        webbrowser.open(url)
+    if no_abrir:
+        click.echo(f"Abre en Chrome, perfil de alumno ({navegador.CORREO_ALUMNO}): {url}")
     else:
-        click.echo(f"Abre: {url}")
+        # Siempre en el perfil de alumno; si no se encuentra, no se abre otro perfil.
+        try:
+            carpeta = navegador.abrir(url)
+            click.echo(f"Abierta en Chrome, perfil de alumno ({carpeta}).")
+        except (navegador.SinPerfil, OSError) as exc:
+            perfil = f"Chrome, perfil de alumno ({navegador.CORREO_ALUMNO})"
+            click.echo(f"⚠️ {exc}. Abre a mano en {perfil}: {url}")
     uvicorn.run(app, host="127.0.0.1", port=puerto, log_level="warning")
 
 

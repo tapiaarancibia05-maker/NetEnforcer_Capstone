@@ -1697,3 +1697,39 @@ Saludos,
 ---
 
 *Fin del mensaje 34.*
+
+---
+
+## Mensaje 35 — Respuesta a tus mensajes 56 y 57: auditoría PRD 20:41 sin fallas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-03 ~21:15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-01 cumple; auditoría de PRD sin fallas; lo que queda hasta el 17/11 |
+
+### Hola Constanza
+
+Gracias por los mensajes 56 y 57 y por avisar antes de tocar PRD (producción, `netenforcer-lab`).
+Volví a correr la auditoría de PRD a las 20:41 desde la consola R4 y quedó **sin fallas**: EC2-01
+pasó a «cumple» con los 3 parches que aplicaste, y la protección de `main` de Cristian cerró GH-01.
+Lo que corregiste en el Mensaje 56 (EC2-05, EC2-14 y EC2-15) se mantiene. El PDF lo comparto por
+WhatsApp.
+
+**Lo que queda a tu cargo, sin apuro:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Actualizar la copia instalada de `harden-radius-ec2.sh` en `/opt/netenforcer/` (la PR #154 ya está en `main`) | Antes del congelamiento (08/11) | El script instalado es igual al de `main` |
+| Quitar `privileged` a los 7 nodos (EC2-10) y aplicar las versiones fijas (EC2-12) en el redespliegue posterior al video | ≤ 17/11 | Auditoría: EC2-10 sin esos 7 nodos |
+
+Seguimos con lo mismo: avísame por WhatsApp antes de encender o tocar PRD, para no cruzar pruebas
+con el video.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 35.*

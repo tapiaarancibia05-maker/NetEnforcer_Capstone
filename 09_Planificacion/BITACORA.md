@@ -4257,6 +4257,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** las 35 actualizaciones que no son de seguridad no se aplicaron para no arriesgar las
   demos antes del congelamiento (08/11).
 
+### 2026-11-03 — R4: auditoría PRD 20:41 sin fallas, consola R4 mejorada y Mensaje 35 a R1
+- **Fase:** 7 — Testing y cierre
+- **Qué:** auditoría de PRD (producción) de confirmación desde la consola R4 a las 20:41: 0 fallas;
+  EC2-01 (parches de seguridad, R1) y GH-01 (protección de `main`, R2) corregidos desde las 14:27.
+  Mejoras de la consola: pestañas en orden de trabajo (Roles NOC 7, Auditoría 8, Git 9, Cierre 10),
+  Drift y Roles en bloques, Inicio con la sección «0-hoy» del tablero y aviso si quedó atrás de la
+  nota de sesión, «Poner al día» avisa «Ya está al día», la pestaña Git se refresca al entrar, se
+  abre siempre en Chrome con el perfil de alumno y se filtra el `ConnectionResetError` de Windows.
+  Mensaje 35 a Constanza; mensajes 55 a 57 del buzón R4 leídos.
+- **Por qué:** confirmar en PRD las correcciones antes del congelamiento (08/11) y dejar la consola
+  lista para grabar el video.
+- **Archivos:** `07_Pruebas/Consola_R4/` (`r4_web.py`, `web/navegador.py`, `web/acciones.py`,
+  `consola_r4/inicio.py`, `web/static/*`, `README.md` y pruebas),
+  `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`, `BITACORA.md`.
+- **Notas:** 239 pruebas de la consola en verde. AWS-09 (usuario Cursor sin MFA) está aceptado solo
+  hasta el 08/11: se decide en la reunión del 03/11.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

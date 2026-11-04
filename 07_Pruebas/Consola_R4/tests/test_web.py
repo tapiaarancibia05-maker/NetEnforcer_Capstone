@@ -366,6 +366,31 @@ def test_preparar_grabacion_limpio_activa_el_modo_demo(monkeypatch):
     assert plan.ejecutar(Tarea("t", "t")) == {"equipos": 20, "vuelve": "17:30", "minutos": 15}
 
 
+def _git_falso(atras, nuevos, cambios):
+    return {
+        "rama_actual": "r4/giovanni",
+        "rama_atras_de_main": atras,
+        "commits_nuevos_main": nuevos,
+        "cambios_sin_commit": cambios,
+        "mensajes_en_commits_nuevos": [],
+    }
+
+
+def test_poner_al_dia_avisa_al_dia_aunque_haya_cambios_sin_commit(monkeypatch):
+    sesion = acciones.Sesion(dict(CONFIG))
+    monkeypatch.setattr(acciones.inicio, "git_estado", lambda c, traer: _git_falso("0", [], ["x"]))
+    with pytest.raises(GuardaError, match=f"^{acciones.AL_DIA}"):
+        acciones.plan_poner_al_dia(sesion, True)
+
+
+def test_poner_al_dia_con_commits_nuevos_pide_commit_antes(monkeypatch):
+    sesion = acciones.Sesion(dict(CONFIG))
+    git = _git_falso("2", [{"hash": "a"}], ["x"])
+    monkeypatch.setattr(acciones.inicio, "git_estado", lambda c, traer: git)
+    with pytest.raises(GuardaError, match="cambios sin commit"):
+        acciones.plan_poner_al_dia(sesion, True)
+
+
 def test_catalogo_marca_lo_que_resuelve_el_noc():
     filas = {f["id"]: f for f in acciones.catalogo_drift()}
     assert filas["QA-FW-01"]["noc"] and filas["QA-MRK-01"]["noc"] and not filas["QA-MRK-05"]["noc"]

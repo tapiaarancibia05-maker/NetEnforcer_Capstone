@@ -317,6 +317,39 @@ def notas_claudeai_pendientes(sesiones: Path, tablero: Path) -> list[str]:
     return sorted(n.name for n in sesiones.glob("claudeai_*.md") if n.stat().st_mtime > limite)
 
 
+_NOTA = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{4}\.md$")
+
+
+def nota_vigente(sesiones: Path, tablero: Path, maximo: int = 5) -> dict[str, Any]:
+    """Últimos puntos de la nota de sesión más reciente y si el tablero quedó atrás.
+
+    El tablero se reescribe al cerrar la sesión; lo hecho después solo está en la nota. Se avisa
+    cuando la nota empezó después de la última escritura del tablero y tiene puntos propios (las
+    líneas que agrega la consola, «(consola R4 …)», no cuentan).
+    """
+    notas = (
+        sorted(n for n in sesiones.glob("*.md") if _NOTA.match(n.name)) if sesiones.exists() else []
+    )
+    if not notas:
+        return {}
+    nota = notas[-1]
+    texto = nota.read_text(encoding="utf-8")
+    hecho = re.search(r"^## Qué se hizo\s*$(.*?)(?=^## |\Z)", texto, re.M | re.S)
+    puntos = [
+        _limpiar(p, 300)
+        for p in re.findall(r"^- (.+)$", hecho.group(1) if hecho else "", re.M)
+        if "(consola R4" not in p and p.strip()
+    ]
+    inicio_nota = datetime.strptime(nota.stem, "%Y-%m-%d_%H%M")
+    hora_tablero = datetime.fromtimestamp(tablero.stat().st_mtime) if tablero.exists() else None
+    return {
+        "archivo": nota.name,
+        "puntos": puntos[-maximo:],
+        "tablero_hora": hora_tablero.strftime("%d/%m %H:%M") if hora_tablero else "",
+        "tablero_atrasado": bool(puntos) and (hora_tablero is None or inicio_nota > hora_tablero),
+    }
+
+
 def _limpiar(texto: str, largo: int = 150) -> str:
     texto = re.sub(r"\*\*|`", "", texto).strip()
     return texto if len(texto) <= largo else texto[: largo - 1] + "…"
@@ -335,11 +368,17 @@ def tablero_resumen(ruta: Path, maximo: int = 6) -> dict[str, Any]:
     seccion = re.search(r"^### 3\.0-bis.*?$(.*?)(?=^### )", texto, re.M | re.S)
     fuente = seccion.group(1) if seccion else texto
     pendientes = [_limpiar(p) for p in re.findall(r"^- \[ \] (.+)$", fuente, re.M)]
+    # «0-hoy» es la foto del día que deja cada cierre: título y viñetas de primer nivel.
+    hoy = re.search(r"^## 0-hoy\.?\s*(.*?)$(.*?)(?=^## |\Z)", texto, re.M | re.S)
     return {
         "ultima_actualizacion": linea("Última actualización"),
         "fase": linea("Fase actual"),
         "plan": linea("Plan vigente"),
         "pendientes": pendientes[:maximo],
+        "hoy_titulo": _limpiar(hoy.group(1), 120) if hoy else "",
+        "hoy": (
+            [_limpiar(v, 420) for v in re.findall(r"^- (.+)$", hoy.group(2), re.M)] if hoy else []
+        ),
     }
 
 
