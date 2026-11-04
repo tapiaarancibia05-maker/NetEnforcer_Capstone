@@ -1576,7 +1576,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 ### 2026-10-17 — RADIUS fuera de Git + avance tareas R2
 - **Fase:** 7 — Testing / seguridad
-- **Qué:** `aauthorize.lab` y `clients.lab.conf` dejan de versionarse; quedan
+- **Qué:** `authorize.lab` y `clients.lab.conf` dejan de versionarse; quedan
   plantillas `.example`. Scripts deploy/fix/ne-auth usan
   `NE_RADIUS_SECRET` / `NE_USER` / `NE_PASS` (sin `testing123` ni passwords
   en el script). Mensajes 3 y 4 de Cristian marcados `leído` con seguimiento.
@@ -3933,8 +3933,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Qué:** (1) `deploy-lab-merged-ec2.sh` y `lab-boot-redeploy-ec2.sh` normalizan
   CRLF→LF en `propuesta_ha`/frr/aaa antes de deploy; scripts instalados en
   `/opt/netenforcer/` del lab. (2) `radius-authorize-to-crypt-ec2.sh` +
-  `aauthorize.lab` en Crypt-Password (SHA-512); 0 Cleartext; RAD-01 OK.
-  Plantilla `aauthorize.lab.example` actualizada.
+  `authorize.lab` en Crypt-Password (SHA-512); 0 Cleartext; RAD-01 OK.
+  Plantilla `authorize.lab.example` actualizada.
 - **Por qué:** pendientes R2 del Msg 39 Gio (CRLF L1 + control R1 RADIUS).
 - **Archivos:** Scripts_Setup deploy/lab-boot/radius-crypt; aaa example;
   bitácora; cambios en EC2 lab.
@@ -4000,19 +4000,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
 ### 2026-11-02 ~19:15 — PRD: enlace fw1↔radius rojo (RADIUS crash-loop)
 - **Fase:** 7 — lab PRD / RAD-01
-- **Qué:** Causa: `docker cp` de `aauthorize.lab` como root → FreeRADIUS
+- **Qué:** Causa: `docker cp` de `authorize.lab` como root → FreeRADIUS
   (`freerad`) no podía leer el `$INCLUDE` (Permission denied) → contenedor
   exit 1 → `fw1:eth3` LOWERLAYERDOWN → NOC enlace rojo. Fix en vivo: chown
   freerad + recrear veth; `harden-radius-ec2.sh` ahora chown/chmod y limpia
   eth huérfano; crypt script escapa `$`→`$$`.
 - **Por qué:** el enlace no debía estar caído; era fallo de permisos post-Crypt.
 - **Archivos:** `harden-radius-ec2.sh`, `radius-authorize-to-crypt-ec2.sh`,
-  `aauthorize.lab.example`, bitácora; scripts sync en `/opt/netenforcer/`.
+  `authorize.lab.example`, bitácora; scripts sync en `/opt/netenforcer/`.
 - **Notas:** verificado `fw1_eth3=up`, `radius_eth1=up`, radius Up.
 
 ### 2026-11-02 ~19:20 — Persistencia RAD-01 post-reboot (lab AAA / clab)
 - **Fase:** 7 — lab PRD
-- **Qué:** Binds de `aauthorize.lab` + `clients.lab.conf` en `lab.clab.yml`
+- **Qué:** Binds de `authorize.lab` + `clients.lab.conf` en `lab.clab.yml`
   (HA y legacy); harden escapa Crypt `$`→`$$`, chmod 644 en host, chown
   freerad tras `docker cp`, recrea veth si falta. (Usuarios RADIUS no van a
   `04_Source_of_Truth/` — secretos; la baseline durable es lab aaa + lab-boot.)
@@ -4023,7 +4023,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 ### 2026-11-02 ~19:45 — Prueba reboot lab-boot: bind + harden
 - **Fase:** 7 — lab PRD
 - **Qué:** Reboot EC2 + lab-boot. Primer intento falló: `docker cp` sobre
-  `aauthorize.lab` bind-mount → busy. Harden actualizado (omite cp si hay bind).
+  `authorize.lab` bind-mount → busy. Harden actualizado (omite cp si hay bind).
   Re-ejecución: RAD-01_OK, enlace up, `lab-boot.ready` OK.
 - **Por qué:** validar persistencia post-reinicio del fix RADIUS/fw1.
 - **Archivos:** `harden-radius-ec2.sh` (bind-aware), bitácora; sync en EC2.
@@ -4400,11 +4400,11 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   r1 quedó como antes. Durante el arreglo, RADIUS estuvo caído ~2 min (21:18–21:19:29 UTC) por un
   respaldo restaurado con permisos 600.
 - **Seguridad:** se quitaron de `07_Pruebas/CLI_PASO_A_PASO.md` las claves de operador1/2 (siguen
-  en el historial de Git: hay que cambiarlas en `aauthorize.lab`).
+  en el historial de Git: hay que cambiarlas en `authorize.lab`).
 - **Archivos:** `05_Laboratorio/dev/aaa/auth/{ne-auth-vtysh.sh,ne-origen-ssm.py}`,
   `05_Laboratorio/Scripts_Setup/{install-login-radius-ec2.sh,install-cli-web-ec2.sh,harden-radius-ec2.sh,radius-authorize-to-crypt-ec2.sh}`,
   `05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-origen-ssm.json`,
-  `05_Laboratorio/dev/aaa/{README.md,radius/aauthorize.lab.example}`, `07_Pruebas/CLI_PASO_A_PASO.md`.
+  `05_Laboratorio/dev/aaa/{README.md,radius/authorize.lab.example}`, `07_Pruebas/CLI_PASO_A_PASO.md`.
 - **Notas:** pendiente en el NOC (Isidora, Mensaje 49): no heredar el usuario del equipo en líneas
   que ningún `device-config` menciona, y extender la atribución a todos los equipos.
 

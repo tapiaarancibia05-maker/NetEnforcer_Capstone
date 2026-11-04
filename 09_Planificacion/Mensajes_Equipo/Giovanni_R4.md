@@ -1959,7 +1959,7 @@ Sobre los pendientes R2 de tu **Mensaje 39**:
 | # | Hallazgo | Estado |
 |---|----------|--------|
 | 1 | CRLF en `propuesta_ha` al desplegar | **Hecho** — `dos2unix`/strip en deploy + lab-boot (PR **#135**) |
-| 2 | RADIUS Cleartext → Crypt-Password | **Hecho** — script + `aauthorize.lab` en PRD (PR **#135**) |
+| 2 | RADIUS Cleartext → Crypt-Password | **Hecho** — script + `authorize.lab` en PRD (PR **#135**) |
 | 3a | **AWS-10** (keys `cristian` >90 d) | **Hecho** — ya roté las access keys |
 | 3b | **GH-08** (entropía en `test_rollback_frr_fw.py`) | **Hecho** — `# pragma: allowlist secret` (PR **#135**) |
 | 3c | **GH-01** (proteger `main`) | **Pendiente** — sigue bloqueado sin GitHub Pro / Student Pack |
