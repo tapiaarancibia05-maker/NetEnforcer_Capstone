@@ -4304,6 +4304,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin acta el 18-09 (sin actividad registrada). Asistentes y presidente según las
   actas 1 y 2; R4 (dueño de las actas) puede corregirlos.
 
+### 2026-11-03 — R1: horas-hombre de Rol 1 en la Tabla 15 del Informe Final
+- **Fase:** Monitoreo y control
+- **Qué:** en el borrador v4 del Informe Final, fila Rol 1 de la Tabla 15: 10 h/semana × 10 semanas
+  = 100 h-h (mismo criterio que Rol 2: ago–oct 2026), resaltada en amarillo como la de Rol 2.
+  Solo cambia esa fila. Estimación: ~30 h medidas en las sesiones de Claude Code (14-10 al 03-11),
+  ~40 h de trabajo con Cursor al mismo ritmo (sep–oct), ~14 h de reuniones (14 actas), ~15 h del
+  inicio del proyecto y ~6 h en el centro de datos.
+- **Por qué:** el informe pide las horas de cada integrante antes del 05/11.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`,
+  `BITACORA.md`.
+- **Notas:** a la fecha (03-11) son ~105 h; al cierre (03-12) se proyectan ~135–145 h.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
