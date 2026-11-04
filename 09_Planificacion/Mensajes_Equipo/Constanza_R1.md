@@ -1733,3 +1733,71 @@ Saludos,
 ---
 
 *Fin del mensaje 35.*
+
+---
+
+## Mensaje 36 — Login RADIUS para todos los equipos del lab: saber quién cambia cada uno y desde dónde
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~13:18 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Los eventos de drift del lab no traen usuario ni IP: propuesta de login RADIUS en todos los equipos |
+
+### Hola Constanza
+
+Estoy probando en PRD los nuevos Eventos de auditoría del NOC. Ahora se guardan en la base (tabla
+`audit_events`) con un ID por evento. En los equipos del laboratorio, los eventos de drift aparecen
+sin usuario ni IP de origen. Ejemplo: `DR-1104-004` en r1, línea eliminada
+`neighbor 203.0.113.1 maximum-prefix 100`. Solo Meraki trae el usuario, porque sale de su change log.
+
+**Por qué pasa:** la atribución se basa en las líneas `device-auth` / `device-config` del syslog, y
+solo existen si se entra con `ne-auth-vtysh.sh`. En PRD hay **0 líneas de ese tipo**. Revisé cómo se
+entra hoy a cada equipo:
+
+| Equipos | Acceso actual | Registro de quién |
+|---|---|---|
+| r1, r2 | CLI web (`docker exec … vtysh`); el script existe pero no se usa | No |
+| r3, r4 | CLI web (`docker exec … vtysh`) | No |
+| isp1, isp2 | Solo `docker exec` en la EC2 | No |
+| fwa, fwb | Solo `docker exec` en la EC2 | No |
+| fw1 | CLI web (`docker exec … sh`) | No |
+| acc1–acc3, sw-transito-aaa | Solo `docker exec` en la EC2 | No |
+
+**Lo que quiero hacer:** que la única forma de entrar a cualquier equipo sea un login RADIUS que
+registre en el syslog, por cada sesión, usuario, IP de origen, equipo y hora de entrada, cambio y
+salida. Esto aplica a la CLI web y a la consola de la EC2. Como es infraestructura del lab, prefiero
+acordarlo contigo antes de tocar nada.
+
+**Lo que falta:**
+
+1. **Extender el script a todos los nodos.** `ne-auth-vtysh.sh` acepta solo `r1|r2` y solo abre
+   `vtysh`. Habría que admitir r3, r4, isp1, isp2 y fwa/fwb (`vtysh`), y fw1, acc1–acc3 y
+   sw-transito-aaa (`sh`, porque son iptables o bridge Linux).
+2. **Registrar la IP de origen.** Hoy las líneas traen `user=… host=… at=…`, sin la IP. Habría que
+   agregar `from=<IP>`; la atribución del NOC ya lee ese campo.
+3. **Cómo llega la IP desde la CLI web.** La CLI web pasa por nginx (`127.0.0.1:7680` → ttyd `77xx`),
+   y ttyd no le entrega al proceso la IP del navegador. ¿Se te ocurre una forma segura de pasarla?
+   Si va como argumento del comando, el usuario podría falsearla.
+4. **La CLI web debe entrar por el script.** Hoy cada ttyd ejecuta `docker exec -it … vtysh` o `sh`
+   directo.
+5. **La consola de la EC2.** Con `docker exec` directo cualquier cambio sigue siendo anónimo. ¿Lo
+   limitamos o al menos dejamos registrado quién abre la sesión SSM?
+6. **Granularidad.** El script deja un solo `config change` al cerrar la sesión, no cada comando.
+   Sirve para atribuir el drift a la sesión, con menos precisión que Meraki.
+7. **Sesiones en paralelo.** Si dos personas abren el mismo equipo a la vez, sus registros no
+   deberían mezclarse.
+
+Por mi parte, cuando existan esas líneas, extiendo la atribución del NOC, que hoy solo calcula r1,
+r2 y Meraki, a todos los equipos con SoT. Así los eventos se completan con usuario e IP.
+
+¿Te parece bien? ¿Prefieres hacer tú la parte de infraestructura o que la prepare yo en una rama para
+que la revises en la PR?
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 36.*

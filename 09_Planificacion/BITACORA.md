@@ -4304,6 +4304,58 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin acta el 18-09 (sin actividad registrada). Asistentes y presidente según las
   actas 1 y 2; R4 (dueño de las actas) puede corregirlos.
 
+### 2026-11-03 — R1: horas-hombre de Rol 1 en la Tabla 15 del Informe Final
+- **Fase:** Monitoreo y control
+- **Qué:** en el borrador v4 del Informe Final, fila Rol 1 de la Tabla 15: 10 h/semana × 10 semanas
+  = 100 h-h (mismo criterio que Rol 2: ago–oct 2026), resaltada en amarillo como la de Rol 2.
+  Solo cambia esa fila. Estimación: ~30 h medidas en las sesiones de Claude Code (14-10 al 03-11),
+  ~40 h de trabajo con Cursor al mismo ritmo (sep–oct), ~14 h de reuniones (14 actas), ~15 h del
+  inicio del proyecto y ~6 h en el centro de datos.
+- **Por qué:** el informe pide las horas de cada integrante antes del 05/11.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`,
+  `BITACORA.md`.
+- **Notas:** a la fecha (03-11) son ~105 h; al cierre (03-12) se proyectan ~135–145 h.
+
+### 2026-11-03 — R1: diagrama de direccionamiento IP de PRD (vista de capa 3)
+- **Fase:** Monitoreo y control
+- **Qué:** `Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg`: cada subred como óvalo y solo
+  los equipos que enrutan, con la dirección de host de cada uno en cada subred. Incluye los 8
+  tránsitos /30 del perímetro HA, iBGP r1–r2, núcleo r3–r4, LAN A/B/C con VRRP (r3 .2, r4 .3,
+  VIP .1), tránsito AAA (VIP .254) y servicios detrás de fw1, el túnel IPsec y las 9 VLAN del
+  sitio Meraki (1, 66 y 100 en la VPN; 10–60 solo locales). Datos: SoT de `main`,
+  `propuesta_ha/lab.clab.yml`, `netns-addr.conf`, `/api/topology` y el extracto Meraki de PRD
+  del 04-11 01:50 UTC.
+- **Por qué:** apoyar la sección «Plan de direccionamiento IP» del Informe Final con una vista
+  distinta del diagrama de topología.
+- **Archivos:** `02_Arquitectura_Diseno/Diagramas_Red/Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg`,
+  `BITACORA.md`.
+- **Notas:** sin IP públicas (203.0.113.x y 192.0.2.x son rangos de documentación). Los switches
+  Perimetral 1 y 2 tienen IP fija en la VLAN 1 (.11 y .22). En la misma PR se corrige
+  `Topologia_NetEnforcer_PRD_2026-11-03.jpg` (decía 192.168.100.3 y .2) y su recuadro de VLAN
+  (VLAN 1, 66 y 100 en la VPN; 10–60 locales). El de QA no se corrige: hoy solo importa PRD.
+
+### 2026-11-04 — R3: Isidora marca como leído el Mensaje 48 de R4
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora marcó como leído el Mensaje 48 de Giovanni (auditoría de PRD de las 12:58 con
+  el nuevo diseño del NOC publicado: DSH-01 cumple, TLS activo, `login.html` en `644`). Sin
+  respuesta, porque el mensaje no pide ninguna acción.
+- **Por qué:** mantener el buzón de R3 al día.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** queda anotado el aviso de R4: si se vuelve a publicar con `publicar-dashboard-ec2.sh`,
+  hay que incluir la carpeta `img/`.
+
+### 2026-11-04 — R3: Isidora envía el Mensaje 36 a R1 (login RADIUS en todos los equipos del lab)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora dejó el Mensaje 36 en el buzón de Constanza. Propone que la única entrada a los
+  equipos del lab (CLI web y consola de la EC2) sea un login RADIUS que registre usuario, IP de
+  origen y equipo, y detalla lo que falta: extender `ne-auth-vtysh.sh` a todos los nodos, agregar
+  `from=<IP>`, pasar la IP desde la CLI web y que ttyd entre por el script.
+- **Por qué:** en PRD los eventos de drift del lab no traen usuario ni IP. Hoy se entra con
+  `docker exec` directo, y el syslog no tiene ninguna línea `device-auth` / `device-config`.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** cuando existan esos registros, Isidora extiende la atribución del NOC (hoy solo r1, r2
+  y Meraki) a todos los equipos con SoT.
+
 ### 2026-11-03 ~22:30 — R2: botón Actualizar del NOC corre el pipeline
 - **Fase:** 5/7 — Dashboard + Diff Engine
 - **Qué:** el botón rojo **Actualizar** de la topología ya no solo relee la API: llama
@@ -4419,6 +4471,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   Meraki no entrega la IP de origen de los cambios hechos en su Dashboard: se muestra «No
   informada por Meraki». En PRD falta `SOT_HISTORY_DSN`, por eso `change_control_events` estaba
   vacía; las acciones ahora quedan en `audit_events`.
+
 
 ## Historial de fases (marcar al completar)
 
