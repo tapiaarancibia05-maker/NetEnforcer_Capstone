@@ -4546,6 +4546,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos en Git/bitácora. No republicar dashboard desde `main`
   hasta merge #170.
 
+### 2026-11-04 ~20:50 — R2: sin contraseña de consola en IAM `Cursor` (AWS-09)
+
+- **Fase:** 7 — Testing y cierre / seguridad AWS
+- **Qué:** Eliminado el login profile (consola web) del usuario IAM `Cursor`.
+  Access key del agente permanece Active. Mensaje **60** a Giovanni para
+  re-auditoría AWS-09.
+- **Por qué:** acuerdo Msg 59 (break-glass) y pendiente que Gio verificó aún
+  abierto (password de consola seguía activa).
+- **Archivos:** `Giovanni_R4.md` (Msg 60), `BITACORA.md`; cambio solo en AWS IAM.
+- **Notas:** sin secretos ni Access Key Id en el buzón. Perfil CLI `cursor` sigue
+  operativo para SSM/agente.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2344,7 +2344,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Acepto Cursor como break-glass; claves operador1/2 cambiadas; inspección RADIUS de la madrugada |
 
 ### Hola Giovanni
@@ -2372,3 +2372,32 @@ Saludos,
 ---
 
 *Fin del mensaje 59.*
+
+---
+
+## Mensaje 60 — Consola web de `Cursor` sin contraseña (AWS-09 / Msg 59)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~20:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Login profile de `Cursor` eliminado; access key del agente intacta |
+
+### Hola Giovanni
+
+Hecho el control pendiente del break-glass (`Cursor`):
+
+- Eliminé el **login profile** (contraseña de consola web) del usuario IAM `Cursor`.
+- Verificado: `GetLoginProfile` → `NoSuchEntity`.
+- La **access key** del agente sigue `Active`; `sts get-caller-identity` con el perfil CLI `cursor` responde OK.
+- Sin MFA en `Cursor` (sigue siendo cuenta de emergencia / agente; el día a día va con `Cristian` + MFA).
+
+Puedes re-chequearlo en la próxima auditoría: AWS-09 no debería volver a fallar por password de consola en `Cursor`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 60.*
