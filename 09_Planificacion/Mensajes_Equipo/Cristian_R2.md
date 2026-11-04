@@ -2583,3 +2583,52 @@ Saludos,
 ---
 
 *Fin del mensaje 43.*
+
+---
+
+## Mensaje 44 — Usuarios operador1/operador2: el login RADIUS no funcionaba en PRD (corregido)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~18:45 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | `harden-radius-ec2.sh` corregido e instalado en PRD; falta cambiar las claves de operador1/2 |
+
+### Hola Cristian
+
+Probé hoy en PRD los usuarios `operador1` y `operador2` que creaste. Al principio no entraban:
+**ningún login RADIUS había funcionado en PRD** (0 `login success` en el syslog desde el 20-10).
+
+**Causa:** `harden-radius-ec2.sh`, que corre en cada arranque, y `radius-authorize-to-crypt-ec2.sh`
+guardaban los hashes con `$$`. FreeRADIUS 3.2 no trata el `$` como especial en el users file y
+compara literal, así que rechazaba toda clave. El "Permission denied" que se le atribuía al `$`
+venía del `chmod 600` de `radius-authorize-to-crypt-ec2.sh`: el contenedor no podía leer el archivo.
+
+**Lo que hice (PR #171, rama `r1/constanza-login-radius`):**
+
+1. Dejé `authorize.lab` con un solo `$` y reinicié el contenedor `radius`. Respaldos en
+   `/opt/netenforcer/backups/authorize.lab.antes-fix-dolar*`. RADIUS estuvo caído ~2 min
+   (21:18–21:19:29 UTC) por un respaldo que restauré con permisos 600; ya está bien.
+2. Corregí `harden-radius-ec2.sh` (ahora convierte `$$` en `$`) y `radius-authorize-to-crypt-ec2.sh`
+   (sin `$$` y con `644`).
+3. **Instalé en PRD el `harden-radius-ec2.sh` corregido** (`/opt/netenforcer/harden-radius-ec2.sh`,
+   sha256 `d79732611745…`, respaldo en `/opt/netenforcer/backups/login-radius-fix-20261104T214211Z`),
+   para que un reinicio de la EC2 no vuelva a romper el login. No reinicié nada.
+
+**Prueba:** `operador1` entró a r1 por la CLI web y el syslog registró login, la línea cambiada
+(`ip prefix-list NE-PRUEBA …`, agregada y luego quitada) y logout, con usuario, usuario IAM e IP.
+
+**Te pido:**
+
+- **Cambiar las claves de operador1/2 en `authorize.lab`.** Estaban escritas en
+  `07_Pruebas/CLI_PASO_A_PASO.md`; ya las quité, pero siguen en el historial de Git. Para generar
+  el hash: `openssl passwd -6` (un solo `$`) y dejar el archivo en `644`.
+- Revisar la PR #171 si quieres validar el cambio a `harden-radius`.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 44.*

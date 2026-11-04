@@ -4382,6 +4382,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** la corrección de `correlate.py` queda en manos de Isidora (código del NOC).
 
+### 2026-11-04 — R1: harden-radius corregido instalado en PRD y Mensaje 44 a Cristian
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se instaló en PRD el `harden-radius-ec2.sh` corregido (sha256 `d79732611745`) y el
+  `ne-auth-vtysh.sh` sin la línea duplicada en syslog (`6425299d9e6c`), con respaldo en
+  `/opt/netenforcer/backups/login-radius-fix-20261104T214211Z`; no se reinició nada. Constanza dejó
+  el Mensaje 44 a Cristian con la causa del fallo de RADIUS y le pide cambiar las claves de
+  operador1/2.
+- **Por qué:** sin el harden corregido, el siguiente arranque de la EC2 volvía a poner `$$` en los
+  hashes y el login RADIUS dejaba de funcionar.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** Constanza asumió el riesgo de instalarlo sin esperar la respuesta de Cristian.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
