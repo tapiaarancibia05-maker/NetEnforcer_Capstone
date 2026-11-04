@@ -4334,6 +4334,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Topologia_NetEnforcer_PRD_2026-11-03.jpg` (decía 192.168.100.3 y .2) y su recuadro de VLAN
   (VLAN 1, 66 y 100 en la VPN; 10–60 locales). El de QA no se corrige: hoy solo importa PRD.
 
+### 2026-11-04 — R3: Isidora marca como leído el Mensaje 48 de R4
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora marcó como leído el Mensaje 48 de Giovanni (auditoría de PRD de las 12:58 con
+  el nuevo diseño del NOC publicado: DSH-01 cumple, TLS activo, `login.html` en `644`). Sin
+  respuesta, porque el mensaje no pide ninguna acción.
+- **Por qué:** mantener el buzón de R3 al día.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** queda anotado el aviso de R4: si se vuelve a publicar con `publicar-dashboard-ec2.sh`,
+  hay que incluir la carpeta `img/`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

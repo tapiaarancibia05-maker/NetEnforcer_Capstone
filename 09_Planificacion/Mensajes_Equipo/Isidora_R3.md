@@ -2315,7 +2315,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 ~13:15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Diseño del NOC en PRD: la auditoría de las 12:58 no encuentra problemas |
 
 ### Hola Isidora
