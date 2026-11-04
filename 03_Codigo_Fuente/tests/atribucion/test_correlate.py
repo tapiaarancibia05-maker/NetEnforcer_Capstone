@@ -376,6 +376,46 @@ def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
     assert report.attribution["confidence"] == "none"
 
 
+def test_meraki_label_switch_y_puerto_toma_el_mas_reciente() -> None:
+    """Change log del Dashboard: «Perimetral 1 / 2»; gana el cambio más reciente."""
+    from netenforcer.atribucion.correlate import _line_attribution_meraki
+    from netenforcer.diff_engine.compare import DiffResult, LineChange
+
+    line = "switch-port Perimetral 1 2 disabled trunk vlan 100 voice None allowed 40,50,100"
+    diff = DiffResult(
+        host="meraki",
+        has_drift=True,
+        equal_count=10,
+        changes=[LineChange(operation="insert", line=line, severity="high")],
+    )
+    events = [
+        {
+            "ts": "2026-11-04T14:55:07.160681Z",
+            "adminName": "ISIDORA",
+            "page": "Switch ports",
+            "label": "Perimetral 1 / 2",
+            "oldValue": '{"Port":"enabled"}',
+            "newValue": '{"Port":"disabled"}',
+        },
+        {
+            "ts": "2026-11-04T02:45:32.058769Z",
+            "adminName": "Giovanni",
+            "page": "via API",
+            "label": "Perimetral 1 / 2",
+            "newValue": '{"portId":"2","vlan":100}',
+        },
+        {
+            "ts": "2026-11-04T15:00:00.000000Z",
+            "adminName": "Otro",
+            "page": "Switch ports",
+            "label": "Perimetral 2 / 2",
+        },
+    ]
+    rows = _line_attribution_meraki(diff, events)
+    assert rows[0]["user"] == "ISIDORA"
+    assert rows[0]["confidence"] == "high"
+
+
 # --- render_text / write_json_report ----------------------------------------
 
 

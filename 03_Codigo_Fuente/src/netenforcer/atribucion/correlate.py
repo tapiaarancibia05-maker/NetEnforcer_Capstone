@@ -211,6 +211,8 @@ _SWITCH_PORT_LINE_RE = re.compile(
     re.IGNORECASE,
 )
 _MX_PORT_LINE_RE = re.compile(r"^mx-port\s+(?P<port>\S+)\s+", re.IGNORECASE)
+# Label del change log al editar un puerto de switch en el Dashboard: «Perimetral 1 / 2».
+_LABEL_SWITCH_PORT_RE = re.compile(r"^(?P<name>[^/]+?)\s*/\s*(?P<port>[\w.-]+)$")
 _VLAN_LINE_RE = re.compile(r"^vlan\s+(?P<id>\d+)\b", re.IGNORECASE)
 
 
@@ -298,6 +300,14 @@ def _meraki_event_mentions_port(event: dict, port: str) -> bool:
     return False
 
 
+def _meraki_label_switch_port(event: dict) -> Optional[tuple[str, str]]:
+    """``(switch, puerto)`` en minúsculas si el label es «<switch> / <puerto>»."""
+    match = _LABEL_SWITCH_PORT_RE.match(str(event.get("label") or "").strip())
+    if not match:
+        return None
+    return " ".join(match.group("name").lower().split()), match.group("port").lower()
+
+
 def _meraki_event_matches_line(event: dict, line: str) -> bool:
     """Empareja change log ↔ línea SoT sin cruzar MS/MX ni heredar por nº de puerto.
 
@@ -315,6 +325,11 @@ def _meraki_event_matches_line(event: dict, line: str) -> bool:
         return False
 
     if line_kind == "switch_port":
+        # «Perimetral 1 / 2» (UI o vía API) nombra switch y puerto: deben coincidir ambos.
+        labeled = _meraki_label_switch_port(event)
+        if labeled is not None:
+            name = " ".join(meta.get("name", "").lower().split())
+            return labeled == (name, meta.get("port", "").lower())
         if event_kind not in ("switch_port", "other"):
             return False
         if event_kind == "other" and "port" not in haystack:
@@ -421,10 +436,9 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
         api_op = _OP_TO_API.get(change.operation)
         if api_op is None:
             continue
-        matched = next(
-            (e for e in reversed(events) if _meraki_event_matches_line(e, change.line)),
-            None,
-        )
+        # El más reciente: el change log puede traer cambios viejos sobre el mismo recurso.
+        candidates = [e for e in events if _meraki_event_matches_line(e, change.line)]
+        matched = max(candidates, key=lambda e: str(e.get("ts") or ""), default=None)
         if matched is None:
             # Sin match: omitir fila con user → la UI muestra «No identificado».
             rows.append(
