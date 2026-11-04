@@ -80,6 +80,14 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .tarjeta span { font-size: 11.5px; color: var(--tenue); }
 .fila-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .vacio { color: var(--muy-tenue); font-size: 13px; padding: 8px 0; }
+/* bloques: cada grupo de acciones con su título y sus botones en una fila */
+.bloques { display: grid; gap: 12px; margin-bottom: 12px; }
+.bloque { border: 1px solid var(--borde-suave); border-radius: 8px; background: var(--panel-2); padding: 12px 14px;
+  display: grid; gap: 8px; min-width: 0; }
+.bloque h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--texto); }
+.bloque .sub { margin: 0; }
+.bloque .resultado:empty, .bloque #drift-restos:empty, .bloque #drift-pendientes:empty { display: none; }
+ul.hoy { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
 
 /* estudio: solo se ve con el interruptor "Modo estudio" */
 .solo-estudio { display: none; }

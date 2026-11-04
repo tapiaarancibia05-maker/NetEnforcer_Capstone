@@ -68,7 +68,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
   Una medición hecha en un entorno no se carga en el otro, y cada cambio se revierte solo en el
   entorno donde se hizo.
 
-- **Prueba de roles del NOC (opción 10, en la terminal y en la pestaña «10 · Roles NOC» de la web):** con la cuenta de administrador crea
+- **Prueba de roles del NOC (opción 10, en la terminal y en la pestaña «7 · Roles NOC» de la web):** con la cuenta de administrador crea
   `gio.lector`, `gio.auditor` y `gio.operador`, registra su MFA, mide la matriz de permisos de cada
   rol (ver, usuarios, Rollback, Actualizar SoT, apagar el MFA) y las elimina al terminar, aunque
   algo falle. Opcional A4: drift L2 y L7 (`QA-L2-01`, `QA-MRK-03`) con Rollback desde la API del
