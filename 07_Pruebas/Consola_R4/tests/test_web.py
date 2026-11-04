@@ -323,6 +323,27 @@ def test_drift_noc_rechaza_lo_que_el_rollback_no_restaura(monkeypatch):
     assert any("Dejar para el NOC" in x for x in plan.resumen)
 
 
+def test_drift_acumular_avisa_y_marca_equipos_repetidos(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    plan = acciones.plan_drift(
+        sesion, ["QA-BGP-01", "QA-FW-01"], True, False, noc=True, esperar=False
+    )
+    assert "acumulados" in plan.titulo
+    assert any("sin esperar" in x for x in plan.resumen)
+    assert not any("mismo equipo" in x for x in plan.resumen)
+    plan = acciones.plan_drift(
+        sesion, ["QA-BGP-01", "QA-BGP-02", "QA-FW-01"], True, False, noc=True, esperar=False
+    )
+    assert any("mismo equipo" in x and "r1: QA-BGP-01, QA-BGP-02" in x for x in plan.resumen)
+
+
+def test_drift_sin_noc_ignora_esperar(monkeypatch):
+    plan = acciones.plan_drift(
+        _sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False, noc=False, esperar=False
+    )
+    assert "acumulados" not in plan.titulo
+
+
 def test_preparar_grabacion_rechaza_si_hay_pendientes(monkeypatch):
     sesion = _sesion_drift(monkeypatch, "PRD")
     monkeypatch.setattr(
