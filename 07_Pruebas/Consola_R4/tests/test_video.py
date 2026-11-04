@@ -21,6 +21,7 @@ CONFIG = {
     "buzon": "09_Planificacion/Mensajes_Equipo/Giovanni_R4.md",
     "ec2": {"QA": {"nombre": "sandbox", "id": "i-qa"}, "PRD": {"nombre": "lab", "id": "i-prd"}},
     "meraki": {"org_id": "1", "red_id": "L_1", "org_nombre": "o", "red_nombre": "r"},
+    "radius": {"usuario": "giovanni", "parametro": "/netenforcer/radius/giovanni"},
 }
 
 
@@ -102,7 +103,7 @@ def test_se_detiene_al_primer_error(sesion, monkeypatch):
     elegidos = [catalogo["QA-BGP-01"], catalogo["QA-FW-01"], catalogo["QA-BGP-02"]]
     corridos: list[str] = []
 
-    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True):
+    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None):
         corridos.append(e["id"])
         return _resultado(e, e["id"] != "QA-FW-01")
 
@@ -121,7 +122,7 @@ def test_acumular_no_espera_al_noc_y_no_se_detiene(sesion, monkeypatch):
     elegidos = [catalogo["QA-BGP-01"], catalogo["QA-FW-01"], catalogo["QA-OSPF-01"]]
     vistos: list[tuple[str, bool]] = []
 
-    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True):
+    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None):
         vistos.append((e["id"], esperar))
         r = _resultado(e, True)
         r.restaurado, r.restauracion_s, r.pendiente = False, None, f"{e['id']}.json"

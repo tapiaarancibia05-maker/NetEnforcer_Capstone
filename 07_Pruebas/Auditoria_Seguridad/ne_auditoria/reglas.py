@@ -224,6 +224,7 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
         )
 
     out.extend(reglas_dashboard(ne.get("api_acciones_sin_sesion"), equipo))
+    out.extend(reglas_acceso(h.get("acceso_lab"), equipo))
 
     # Un hallazgo por puerto (EC2-05-tcp22): así un riesgo aceptado cubre solo ese puerto y uno
     # nuevo aparece como falla aparte, en vez de quedar tapado dentro de una lista.
@@ -503,6 +504,123 @@ def reglas_contenedores_detenidos(lista: list[dict], equipo: str) -> list[Hallaz
                     **ref,
                 )
             )
+    return out
+
+
+# El proyecto declara que el drift es un cambio de una persona AUTORIZADA, con su cuenta, fuera
+# del control de cambios (Preinforme etapa 2, 1.2–1.3): para atribuirlo, todo acceso a un equipo
+# del lab debe pasar por el login RADIUS (ne-acceso, PR #171) y dejar usuario en el syslog.
+REF_ACCESO = dict(
+    cis="5.3, 6.7, 8.5",
+    nist="PR.AA-01, PR.AA-05, DE.CM-03",
+    iso="5.16, 8.5, 8.15",
+    legal=[NCG278, L21663, L21459],
+)
+# Cuentas que no identifican a una persona (se atribuye a la cuenta, no a quién la usó).
+CUENTA_GENERICA = re.compile(
+    r"^(operador\d*|operator\d*|admin\d*|administrador\d*|usuario\d*|user\d*|test\w*|prueba\w*|"
+    r"demo\w*|guest|invitado|root|lab\d*)$",
+    re.IGNORECASE,
+)
+
+
+def reglas_acceso(acc: dict | None, equipo: str) -> list[Hallazgo]:
+    """AAA-01..03: login RADIUS instalado, CLI web por el login y uso real con usuario."""
+    titulo1, titulo2, titulo3 = (
+        "Login RADIUS para entrar a los equipos (ne-acceso)",
+        "CLI web entra por el login RADIUS",
+        "Cambios en los equipos con usuario identificado",
+    )
+    if acc is None:
+        motivo = "sin datos de acceso (recolector v<6)"
+        return [
+            _nv("AAA-01", "ec2", equipo, titulo1, motivo),
+            _nv("AAA-02", "ec2", equipo, titulo2, motivo),
+            _nv("AAA-03", "ec2", equipo, titulo3, motivo),
+        ]
+    out: list[Hallazgo] = []
+    if acc.get("ne_acceso"):
+        extra = "" if acc.get("ne_acceso_sh") else " Sin modo --sh (la consola R4 no puede usarlo)."
+        out.append(
+            _ok("AAA-01", "ec2", equipo, titulo1, "ne-acceso instalado." + extra, **REF_ACCESO)
+        )
+    else:
+        out.append(
+            _falla(
+                "AAA-01",
+                "ec2",
+                equipo,
+                titulo1,
+                "Alta",
+                "No está /usr/local/bin/ne-acceso: se entra a los equipos sin autenticación "
+                "propia y el cambio no queda atribuido a una persona.",
+                "Instalar el login RADIUS (install-login-radius-ec2.sh) y entrar a los equipos "
+                "solo con ne-acceso y un usuario personal.",
+                **REF_ACCESO,
+            )
+        )
+    if not acc.get("cli_web"):
+        out.append(_info("AAA-02", "ec2", equipo, titulo2, "La CLI web no está instalada."))
+    elif acc.get("cli_web_por_login"):
+        out.append(
+            _ok(
+                "AAA-02",
+                "ec2",
+                equipo,
+                titulo2,
+                "Cada consola de la CLI web abre el login RADIUS.",
+                **REF_ACCESO,
+            )
+        )
+    else:
+        out.append(
+            _falla(
+                "AAA-02",
+                "ec2",
+                equipo,
+                titulo2,
+                "Alta",
+                "La CLI web abre los equipos con docker exec directo, sin login.",
+                "Reinstalar la CLI web con install-cli-web-ec2.sh (cada ttyd entra por "
+                "ne-auth-vtysh.sh).",
+                **REF_ACCESO,
+            )
+        )
+    equipos = acc.get("equipos") or {}
+    if not acc.get("syslog_existe"):
+        out.append(_nv("AAA-03", "ec2", equipo, titulo3, "no está el syslog del host"))
+    elif not equipos:
+        out.append(
+            _falla(
+                "AAA-03",
+                "ec2",
+                equipo,
+                titulo3,
+                "Media",
+                "Ningún inicio de sesión por ne-acceso en las últimas "
+                f"{acc.get('lineas_revisadas')} líneas del syslog: los cambios en los equipos no "
+                "tienen usuario.",
+                "Entrar a los equipos solo con ne-acceso (consola, CLI web y pruebas de drift de "
+                "la consola R4) y dejar docker exec para la administración de la plataforma.",
+                **REF_ACCESO,
+            )
+        )
+    else:
+        detalle = "; ".join(
+            f"{eq}: {d['logins']} login(s), {d['cambios']} línea(s) cambiada(s) "
+            f"[{', '.join(d['usuarios'])}]"
+            for eq, d in sorted(equipos.items())
+        )
+        out.append(
+            _ok(
+                "AAA-03",
+                "ec2",
+                equipo,
+                titulo3,
+                f"Con login por ne-acceso en {len(equipos)} equipo(s): {detalle}.",
+                **REF_ACCESO,
+            )
+        )
     return out
 
 
@@ -1079,6 +1197,35 @@ def reglas_radius(nodo: str, det: dict) -> list[Hallazgo]:
                 legal=[L21719, NCG278],
             )
         )
+    usuarios = det.get("usuarios")
+    if usuarios is not None:
+        genericas = [u for u in usuarios if CUENTA_GENERICA.match(u)]
+        if genericas:
+            out.append(
+                _falla(
+                    f"AAA-04-{nodo}",
+                    "radius",
+                    nodo,
+                    "Cuentas RADIUS personales (sin cuentas genéricas)",
+                    "Media",
+                    f"{len(genericas)} cuenta(s) genérica(s): {', '.join(genericas)}. El NOC "
+                    "atribuye el cambio a la cuenta, no a la persona que la usó.",
+                    "Crear un usuario RADIUS por persona y desactivar las cuentas genéricas (o "
+                    "dejarlas solo para pruebas, con riesgo aceptado).",
+                    **REF_ACCESO,
+                )
+            )
+        else:
+            out.append(
+                _ok(
+                    f"AAA-04-{nodo}",
+                    "radius",
+                    nodo,
+                    "Cuentas RADIUS personales (sin cuentas genéricas)",
+                    f"{len(usuarios)} cuenta(s), ninguna genérica.",
+                    **REF_ACCESO,
+                )
+            )
     return out
 
 

@@ -471,3 +471,55 @@ def test_dsh01_base_de_usuarios_caida_503_no_es_cumple() -> None:
 
     [h] = reglas.reglas_dashboard({"sot/refresh": 503, "rollback": 401}, "x")
     assert h.estado == "no_verificable" and "503" in h.evidencia
+
+
+# --- AAA: el drift es un cambio de una persona autorizada; su acceso debe quedar atribuido
+
+
+def _acceso(**cambios):
+    base = {
+        "ne_acceso": True,
+        "ne_acceso_sh": True,
+        "cli_web": True,
+        "cli_web_por_login": True,
+        "syslog_existe": True,
+        "lineas_revisadas": 20000,
+        "equipos": {"r1": {"logins": 2, "cambios": 3, "usuarios": ["giovanni"]}},
+    }
+    base.update(cambios)
+    return base
+
+
+def test_aaa_sin_datos_del_recolector_es_no_verificable(datos_lab):
+    datos_lab["ec2"]["host"].pop("acceso_lab", None)
+    h = _por_id(evaluar(datos_lab))
+    assert all(h[i].estado == "no_verificable" for i in ("AAA-01", "AAA-02", "AAA-03"))
+
+
+def test_aaa_cumple_con_login_cli_web_y_uso_con_usuario(datos_lab):
+    datos_lab["ec2"]["host"]["acceso_lab"] = _acceso()
+    h = _por_id(evaluar(datos_lab))
+    assert h["AAA-01"].estado == h["AAA-02"].estado == h["AAA-03"].estado == "cumple"
+    assert "r1: 2 login(s), 3 línea(s) cambiada(s) [giovanni]" in h["AAA-03"].evidencia
+    assert h["AAA-01"].responsable == "R1 (Constanza)"
+
+
+def test_aaa_falla_sin_login_o_con_docker_exec_directo(datos_lab):
+    datos_lab["ec2"]["host"]["acceso_lab"] = _acceso(
+        ne_acceso=False, ne_acceso_sh=False, cli_web_por_login=False, equipos={}
+    )
+    h = _por_id(evaluar(datos_lab))
+    assert h["AAA-01"].estado == "falla" and h["AAA-01"].severidad == "Alta"
+    assert h["AAA-02"].estado == "falla" and "docker exec" in h["AAA-02"].evidencia
+    assert h["AAA-03"].estado == "falla" and "no tienen usuario" in h["AAA-03"].evidencia
+
+
+def test_aaa_04_marca_cuentas_radius_genericas(datos_lab):
+    rad = next(c for c in datos_lab["ec2"]["contenedores"]["lista"] if c["tipo"] == "radius")
+    rad["detalle"]["usuarios"] = ["operador1", "operador2", "giovanni", "isidora"]
+    h = _por_id(evaluar(datos_lab))
+    falla = h["AAA-04-radius"]
+    assert falla.estado == "falla" and "operador1, operador2" in falla.evidencia
+    assert falla.responsable == "R2 (Cristian)"
+    rad["detalle"]["usuarios"] = ["giovanni", "isidora", "constanza", "cristian"]
+    assert _por_id(evaluar(datos_lab))["AAA-04-radius"].estado == "cumple"

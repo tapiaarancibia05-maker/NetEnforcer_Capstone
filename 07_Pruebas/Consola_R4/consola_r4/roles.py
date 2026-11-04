@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 import struct
 import time
@@ -173,6 +174,37 @@ def matriz(sesiones: dict[str, Noc]) -> list[dict[str, Any]]:
     return filas
 
 
+# Cuentas que no identifican a una persona: en el NOC, la acción se atribuye a la cuenta.
+CUENTA_GENERICA = re.compile(
+    r"^(admin\d*|administrador\d*|operador\d*|operator\d*|usuario\d*|user\d*|test\w*|"
+    r"prueba\w*|demo\w*|guest|invitado|root)$",
+    re.IGNORECASE,
+)
+
+
+def revisar_cuentas(usuarios: list[dict[str, Any]]) -> list[str]:
+    """Cuentas activas genéricas, sin MFA o sin uso (las de esta prueba, gio.*, no cuentan)."""
+    activas = [
+        u
+        for u in usuarios
+        if u.get("active", True) and not str(u.get("username", "")).startswith(PREFIJO)
+    ]
+    notas = []
+    genericas = [u["username"] for u in activas if CUENTA_GENERICA.match(str(u.get("username")))]
+    if genericas:
+        notas.append(
+            "Cuentas genéricas activas: " + ", ".join(genericas) + ". Una acción hecha con ellas "
+            "no identifica a la persona: desactivarlas o asignarlas a alguien (DSH-01)."
+        )
+    sin_mfa = [u["username"] for u in activas if not u.get("mfa")]
+    if sin_mfa:
+        notas.append("Cuentas activas sin MFA: " + ", ".join(sin_mfa) + ".")
+    sin_uso = [u["username"] for u in activas if not u.get("lastLogin")]
+    if sin_uso:
+        notas.append("Cuentas activas que nunca han entrado: " + ", ".join(sin_uso) + ".")
+    return notas
+
+
 def observar_doble_mfa(admin: Noc) -> str:
     """Actualizar SoT debería pedir un segundo MFA (flujo acordado con R3); la API lo informa."""
     r = admin.pedir("POST", f"/api/devices/{SONDA_ID}/sot/refresh", SONDA)
@@ -257,6 +289,9 @@ def prueba(
         nota = observar_doble_mfa(adm)
         if nota:
             inf.observaciones.append(nota)
+        r = adm.pedir("GET", "/api/users")
+        if r.status_code == 200:
+            inf.observaciones.extend(revisar_cuentas(r.json()))
         if durante:
             inf.a4 = durante(sesiones)
     except Exception as exc:  # noqa: BLE001 — se informa y se limpia igual
