@@ -2592,7 +2592,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~18:45 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `harden-radius-ec2.sh` corregido e instalado en PRD; falta cambiar las claves de operador1/2 |
 
 ### Hola Cristian
@@ -2641,7 +2641,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `Cursor` como cuenta de emergencia con riesgo aceptado, cambio de claves de operador1/2 y consulta sobre RADIUS |
 
 ### Hola Cristian

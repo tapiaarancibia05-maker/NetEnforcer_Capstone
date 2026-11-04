@@ -4529,6 +4529,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 
   Mientras falten, el modo RADIUS no inyecta («no se inyectó: …») y no toca nada.
 
+### 2026-11-04 ~19:55 — R2: msgs 44–45 leídos; rotación operador1/2; respuesta Gio/Conny
+
+- **Fase:** 7 — Testing y cierre / AAA
+- **Qué:** Marcados leídos Msg 44 (Constanza) y 45 (Giovanni) en `Cristian_R2.md`.
+  Rotadas claves RADIUS `operador1`/`operador2` en PRD (`authorize.lab` Crypt
+  SHA-512, un solo `$`, 644); LabOp1!/LabOp2! rechazadas; `.bak` con Cleartext
+  eliminados del dir radius. Claves nuevas solo en `Local_NoGit/` (gitignored) y
+  canal privado hacia Constanza. Mensaje **59** a Giovanni (acepta Cursor
+  break-glass AWS-09; explica SSM madrugada; `prd/sot` OK). Mensaje **38** a
+  Constanza (rotación hecha; claves por WhatsApp).
+- **Por qué:** Gio Msg 45 + Conny Msg 44 pedían rotar antes del 08/11 y responder
+  la propuesta break-glass / inspección RADIUS.
+- **Archivos:** `Cristian_R2.md`, `Giovanni_R4.md` (Msg 59), `Constanza_R1.md`
+  (Msg 38), `BITACORA.md`; lab `authorize.lab` (no en Git).
+- **Notas:** sin secretos en Git/bitácora. No republicar dashboard desde `main`
+  hasta merge #170.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

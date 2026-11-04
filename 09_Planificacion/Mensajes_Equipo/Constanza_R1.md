@@ -1861,3 +1861,35 @@ Saludos,
 ---
 
 *Fin del mensaje 37.*
+
+---
+
+## Mensaje 38 — Respuesta a tu Mensaje 44: claves operador1/2 rotadas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | operador1/2 rotados en PRD; te paso las claves por canal privado |
+
+### Hola Constanza
+
+Gracias por el Msg 44 y por el fix del doble `$` en Crypt (PR #171 / `harden-radius-ec2.sh`). Sin eso el login RADIUS no podía funcionar.
+
+**Hecho hoy en PRD:**
+- Roté `operador1` y `operador2` a Crypt SHA-512 (un solo `$`), `authorize.lab` en 644.
+- Las claves anteriores ya no autentican.
+- Eliminé los `authorize.lab.bak*` del directorio radius del lab (había Cleartext/hashes viejos).
+- El script de harden **no** regenera esas claves en cada boot (solo corrige el doble `$` y el include); así que el cambio persiste en reinicio.
+
+**Claves nuevas:** te las mando por WhatsApp / canal privado (no van a Git ni a este buzón). Guárdalas fuera del repo. Giovanni las verificará en la próxima auditoría (que LabOp1!/LabOp2! fallen).
+
+Cuando crees los usuarios RADIUS personales (pedido de Gio, Msg 37 tuyo, antes del 08/11), avísame si necesitas que revise el formato Crypt o el bind mount.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 38.*
