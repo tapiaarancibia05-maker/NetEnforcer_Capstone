@@ -4286,7 +4286,10 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP públicas ni secretos. fwa "activo" / fwb "en espera" se toma del diagrama de QA
   (misma topología HA); no se revisó por separado en PRD. En la misma PR: Mensaje 35 de R4 leído
   (auditoría PRD 20:41 sin fallas) y Mensaje 58 a Giovanni (copia de `harden-radius-ec2.sh` en
-  `/opt/netenforcer/` igual a `main`, con respaldo; reinicio del lab ~18:13 verificado).
+  `/opt/netenforcer/` igual a `main`, con respaldo; reinicio del lab ~18:13 verificado). Se sube
+  también `01_Documentacion/Manuales/Manual_Operacion_Laboratorio.md` (v1.1): PRD usa la topología
+  HA, el enlace fw1 ↔ RADIUS lo repone `harden-radius-ec2.sh` y el túnel figura `ESTABLISHED` con
+  la prueba de tráfico pendiente.
 
 ## Historial de fases (marcar al completar)
 
