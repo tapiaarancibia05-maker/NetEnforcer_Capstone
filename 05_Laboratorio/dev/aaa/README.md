@@ -27,6 +27,20 @@ En la EC2, esos archivos viven en `/opt/netenforcer/lab/aaa/radius/` (no
 sincronizar secretos al repo). El script de acceso lee el secreto del cliente
 `localhost` dentro del contenedor `radius`: no hace falta exportarlo.
 
+### Usuarios personales
+
+Cada integrante entra con su propio usuario RADIUS (`constanza`, `giovanni`, `isidora`,
+`cristian`); `operador1`/`operador2` quedan para pruebas. La clave se genera en el PC de quien la
+entrega y a la EC2 solo viaja el hash:
+
+```bash
+openssl passwd -6 -stdin <<< 'clave'          # en el PC → $6$...
+printf '%s\n' 'constanza $6$...' | sudo bash 05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh
+```
+
+El script agrega o actualiza cada usuario, respalda `authorize.lab`, lo deja en `644`, reinicia
+el contenedor `radius` y restaura el respaldo si FreeRADIUS no queda listo.
+
 ## Acceso autenticado a los equipos (EC2 y CLI web)
 
 Todos los equipos del lab se abren con login RADIUS. En la consola de la EC2:

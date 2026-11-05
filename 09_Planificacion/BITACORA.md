@@ -4591,6 +4591,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   operativo para SSM/agente. AWS-09 debe figurar como cumple (sin consola).
 
 
+### 2026-11-04 — R1: usuarios RADIUS personales (pedido de R4, Mensaje 37)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh`, que agrega o actualiza
+  usuarios en `authorize.lab` a partir de líneas `<usuario> <hash SHA-512>` por stdin. Respalda,
+  deja un solo `$` y el archivo en 644, reinicia el contenedor `radius` y restaura si FreeRADIUS no
+  queda listo. Usuarios: `constanza`, `giovanni`, `isidora`, `cristian`.
+- **Por qué:** con `operador1` compartido, el syslog no identifica a la persona. Giovanni pidió un
+  usuario por integrante antes del 08/11 (modelo único de acceso).
+- **Claves:** generadas al azar en el PC de R1; a Git y a la EC2 solo llegan los hashes. Cada clave
+  se entrega por privado.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
