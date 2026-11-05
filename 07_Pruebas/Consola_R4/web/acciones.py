@@ -2662,7 +2662,10 @@ def plan_roles(
         f"Crear {', '.join(roles.PREFIJO + r for r in roles.ROLES_PRUEBA)} en el NOC de {entorno} "
         f"con tu cuenta «{admin}» y registrar su MFA.",
         "Medir la matriz de permisos de cada rol (ver, usuarios, Rollback, Actualizar SoT, apagar "
-        "el MFA) con pedidos que la API rechaza antes de tocar nada.",
+        "el MFA, marcar revisado, exportar evidencia, solicitar y rechazar Actualizar SoT) con "
+        "pedidos que la API rechaza antes de tocar nada.",
+        "Ojo: los intentos de Rollback y Actualizar SoT quedan en «Eventos de auditoría» del NOC "
+        f"con el equipo {roles.SONDA_ID} (correr después de grabar el video o avisar a R3).",
         "Eliminar las 3 cuentas al terminar, aunque algo falle.",
     ]
     if a4:

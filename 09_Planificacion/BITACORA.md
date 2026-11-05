@@ -4791,6 +4791,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** un equipo retirado de la organización no deja enlaces recordados. El enlace caído
   también genera su evento `EN-` en Eventos de auditoría.
 
+### 2026-11-04 ~23:20 — R4: consola R4, Inicio con pendientes de la nota y Roles NOC con los permisos de la #170
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Inicio muestra primero «Pendientes y bloqueos» de la nota de sesión vigente (el tablero
+  queda como foto del último cierre). La prueba de roles del NOC (Network Operations Center) agrega
+  marcar revisado, exportar evidencia, solicitar y rechazar Actualizar SoT (Source of Truth), separa
+  lector de auditor y lee el segundo MFA (Multi-Factor Authentication) desde `/api/auth/me`.
+- **Por qué:** Inicio mostraba lo del último cierre y no lo de la sesión en curso; la PR #170 agregó
+  permisos que la prueba no cubría.
+- **Archivos:** `07_Pruebas/Consola_R4/` (inicio, roles, acciones, app.js y pruebas).
+- **Notas:** la prueba de roles deja eventos `__auditoria_r4__` en el historial del NOC; correrla
+  después de grabar o avisar a R3. 269 pruebas OK.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
