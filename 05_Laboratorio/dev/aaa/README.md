@@ -69,7 +69,7 @@ Qué queda en el syslog por cada sesión (`session=` las une):
 | Línea | Cuándo |
 |---|---|
 | `device-auth: login success\|failure user=… host=… session=… canal=… ssm=… iam=… from=<IP>` | Al validar la clave |
-| `device-config: config change by=… host=… op=added\|removed line="…"` | Al salir, una por línea cambiada (máx. 30) |
+| `device-config: config change by=… host=… op=added\|removed line="…"` | Con la sesión abierta, ~10 s después del cambio (`NE_INTERVALO`), una por línea cambiada (máx. 30 por revisión); al salir, lo pendiente |
 | `device-auth: logout … changes=N` | Al salir o al cerrar la pestaña |
 | `device-auth: origin … session=… from=<IP>` | Minutos después, si CloudTrail aún no tenía la IP al entrar |
 

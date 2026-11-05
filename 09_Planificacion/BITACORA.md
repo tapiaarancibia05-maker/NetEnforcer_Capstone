@@ -4899,6 +4899,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
   queda a decisión del equipo.
 
+### 2026-11-05 — R1: ne-acceso registra los cambios en vivo, sin esperar a cerrar la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** en la consola interactiva, `ne-auth-vtysh.sh` compara la configuración del equipo cada
+  10 s (`NE_INTERVALO`) y deja en syslog una línea `device-config` por cada línea agregada o
+  quitada apenas ocurre; al cerrar solo registra lo pendiente. Un candado evita registrar dos veces
+  lo mismo, y una lectura vacía no se toma como borrado.
+- **Por qué:** Cristian cambió r2 por la CLI web y el NOC mostró el drift sin responsable hasta que
+  salió de la consola. Giovanni y el equipo trabajan con la consola abierta.
+- **Prueba:** simulación local con sesión de 19 s: la línea agregada quedó en syslog 5 s después del
+  cambio y 16 s antes del logout; `changes=2` sin duplicados.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
