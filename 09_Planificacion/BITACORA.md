@@ -4899,6 +4899,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
   queda a decisión del equipo.
 
+### 2026-11-05 ~20:25 — R3: topología, el enlace ya no queda cortado al arrastrar un equipo Meraki
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** al arrastrar Perimetral 1 (o cualquier switch o AP Meraki) el equipo se movía, pero sus
+  cables quedaban en el lugar anterior, cortados en un punto vacío. Causa: cada lectura de 8 s
+  reemplazaba el objeto del equipo en `TNODES` y, si los datos no cambiaban, el dibujo no se
+  rehacía; el equipo dibujado quedaba ligado al objeto viejo y los cables al nuevo. Ahora
+  `addMerakiNodes` actualiza el mismo objeto y no recalcula la posición mientras se arrastra.
+- **Por qué:** Isidora reportó que el enlace cortado persistía en PRD (captura del 05/11).
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** aplicado en PRD con respaldo `topo-enlace-arrastre-20261105T232154Z`. Probado en Node
+  (con `main` falla y con el parche pasa) y con `node --check`. La posición arrastrada ahora sí se
+  guarda.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
