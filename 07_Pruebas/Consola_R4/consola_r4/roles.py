@@ -34,7 +34,10 @@ from consola_r4.nucleo import RAIZ, Contexto, ejecutar
 PREFIJO = "gio."
 ROLES_PRUEBA = ("lector", "auditor", "operador")
 SONDA_ID = "__auditoria_r4__"
-SONDA = {"confirm": "no-coincide", "operator": "", "reason": ""}
+# El motivo queda en «Eventos de auditoría» del NOC: así se distingue la prueba de R4. La
+# confirmación no coincide con el equipo, de modo que la API la rechaza sin tocar nada.
+MOTIVO_SONDA = "Prueba de auditoría R4 (sonda sin efecto)"
+SONDA = {"confirm": "no-coincide", "operator": "", "reason": MOTIVO_SONDA}
 CABECERA = {"X-Requested-With": "NetEnforcer"}  # la API la exige en toda escritura (CSRF)
 SALIDA = RAIZ / "Local_NoGit" / "auditoria_resultados"
 A4_ESCENARIOS = ("QA-L2-01", "QA-MRK-03")  # Rollback L2 y L7 desde el NOC como operador
@@ -93,7 +96,7 @@ MATRIZ: list[tuple[str, str, str, dict[str, Any] | None, frozenset[str]]] = [
         "Solicitar Actualizar SoT",
         "POST",
         f"/api/devices/{SONDA_ID}/sot-request",
-        SONDA,  # sin nota: 400 si se permite
+        SONDA,  # la confirmación no coincide: 400 si se permite
         frozenset({"operador", "admin"}),
     ),
     (
@@ -225,7 +228,7 @@ def revisar_cuentas(usuarios: list[dict[str, Any]]) -> list[str]:
     if genericas:
         notas.append(
             "Cuentas genéricas activas: " + ", ".join(genericas) + ". Una acción hecha con ellas "
-            "no identifica a la persona: desactivarlas o asignarlas a alguien (DSH-01)."
+            "no identifica a la persona: desactivarlas o asignarlas a alguien (DSH-02)."
         )
     sin_mfa = [u["username"] for u in activas if not u.get("mfa")]
     if sin_mfa:
@@ -249,7 +252,7 @@ def observar_doble_mfa(admin: Noc) -> str:
         return ""
     return (
         "Tu cuenta de administrador no tiene activado el segundo MFA para Actualizar SoT "
-        "(sotStepUp): el NOC solo lo exige a las cuentas que lo tienen. Acordarlo con R3 (DSH-01)."
+        "(sotStepUp): el NOC solo lo exige a las cuentas que lo tienen. Acordarlo con R3 (DSH-04)."
     )
 
 

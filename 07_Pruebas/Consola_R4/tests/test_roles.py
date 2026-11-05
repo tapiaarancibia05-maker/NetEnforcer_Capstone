@@ -311,3 +311,11 @@ def test_revisar_cuentas_marca_genericas_sin_mfa_y_sin_uso():
     assert any("sin MFA: usuario1." in n for n in notas)
     assert any("nunca han entrado: usuario1." in n for n in notas)
     assert roles.revisar_cuentas([usuarios[2]]) == []
+
+
+def test_las_sondas_llevan_el_motivo_de_la_prueba_r4() -> None:
+    srv = NocFalso()
+    _prueba(srv)
+    cuerpos = [c for c in roles.MATRIZ if c[3] is roles.SONDA]
+    assert cuerpos and all(c[3]["reason"] == roles.MOTIVO_SONDA for c in cuerpos)
+    assert len(roles.MOTIVO_SONDA) >= 10  # el NOC exige notas de al menos 10 caracteres
