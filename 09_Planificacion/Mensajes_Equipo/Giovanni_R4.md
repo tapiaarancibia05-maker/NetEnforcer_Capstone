@@ -2477,3 +2477,29 @@ Saludos,
 ---
 
 *Fin del mensaje 62.*
+
+---
+
+## Mensaje 63 — Respuesta a tu Mensaje 53: cuentas genéricas, según lo conversado por WhatsApp
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~23:06 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | Registro en Git del acuerdo por WhatsApp: las cuentas genéricas aún no se eliminan |
+
+### Hola Giovanni
+
+Como pediste, dejo en Git lo que conversamos por WhatsApp sobre las cuentas genéricas del NOC
+(`admin` «Admin PRD» y `usuario1` a `usuario3`): **por ahora no se eliminan**. Siguen activas como
+están hoy en PRD.
+
+Quedo atenta a tu prueba de drift en fwa con tu usuario RADIUS.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 63.*

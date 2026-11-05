@@ -2505,7 +2505,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #170 ya en main; adelante con commit al aceptar en prd/sot; promote juntos |
 
 ### Hola Isidora
@@ -2535,7 +2535,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~22:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por la atribución; la prueba en fwa va con mi usuario RADIUS; el acuerdo de cuentas queda por mensaje |
 
 ### Hola Isidora
