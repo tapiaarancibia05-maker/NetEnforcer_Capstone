@@ -1,4 +1,4 @@
-"""Rollback L2 lab: parse SoT, script apply y rollback_host (QA-L2-01/02/03)."""
+"""Rollback L2 lab: parse SoT, script apply y rollback_host (DRIFT-ACC2-L2-01/02/03)."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def test_parse_l2_sot_members_and_mtu() -> None:
 
 
 def test_build_script_covers_qa_l2_scenarios() -> None:
-    """QA-L2-01 admin up, QA-L2-02 master, QA-L2-03 mtu 9500."""
+    """DRIFT-ACC2-L2-01 admin up, DRIFT-ACC3-L2-02 master, DRIFT-SWAAA-L2-03 mtu 9500."""
     state = parse_l2_sot(normalize_config(_SOT_ACC2, kind="l2switch"))
     script = build_l2_apply_script(state)
     assert "ip link set eth3 up" in script or "ip link set eth3 up" in script.replace("  ", " ")
@@ -113,7 +113,7 @@ def test_rollback_host_l2_verifies_sync(tmp_path: Path) -> None:
         result = rollback_host(
             "acc2",
             operator="cristian",
-            reason="prueba rollback L2 QA-L2-01",
+            reason="prueba rollback L2 DRIFT-ACC2-L2-01",
             confirm="acc2",
             settings=settings,
         )

@@ -4,7 +4,7 @@
 |-------|-------|
 | **Autor** | Giovanni Borzone (R4) |
 | **Fecha** | 2026-10-13 |
-| **Estado** | Diseño. **Ningún escenario ejecutado.** |
+| **Estado** | Diseño inicial (13/10), **reemplazado** por el catálogo ejecutable `drift.yaml` (v1.1, 05/11), que es el que corre la consola R4. Se conserva como registro del diseño. |
 | **Base** | SoT de `main` (`04_Source_of_Truth/`), `diff_engine/normalize.py`, `diff_engine/classify.py`, `atribucion/correlate.py`, protocolo de la Parte E de la guía R4 |
 | **Requisitos para ejecutar** | Acceso SSM (Session Manager de AWS) con un usuario IAM propio (R4: perfil `r4-giovanni`, vía `aws login`), EC2 `netenforcer-lab` encendida y `MERAKI_API_KEY` cargada en el `.env` de la EC2 (solo para los escenarios Meraki) |
 

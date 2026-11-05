@@ -115,7 +115,7 @@ def build_l2_apply_script(state: L2DesiredState) -> str:
     """Genera un script ``sh`` que deja el contenedor alineado con la SoT.
 
     Orden: crear bridges → attrs STP/VLAN → master → MTU → admin → IP → hostname.
-    Así se cubren QA-L2-01 (admin), QA-L2-02 (master) y QA-L2-03 (MTU).
+    Así se cubren DRIFT-ACC2-L2-01 (admin), DRIFT-ACC3-L2-02 (master) y DRIFT-SWAAA-L2-03 (MTU).
 
     Args:
         state: Estado parseado de la SoT.
@@ -156,7 +156,7 @@ def build_l2_apply_script(state: L2DesiredState) -> str:
             f"ip link set dev {iface} master {br}"
         )
 
-    # MTU: puertos primero, bridge después (QA-L2-03).
+    # MTU: puertos primero, bridge después (DRIFT-SWAAA-L2-03).
     port_mtus = {k: v for k, v in state.mtu.items() if not k.startswith("br")}
     br_mtus = {k: v for k, v in state.mtu.items() if k.startswith("br")}
     for iface, mtu in sorted(port_mtus.items()):

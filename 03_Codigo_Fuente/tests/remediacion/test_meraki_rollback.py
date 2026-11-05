@@ -170,7 +170,7 @@ def test_apply_meraki_sot_restores_mx_port_for_mx_child() -> None:
 
 
 def test_parse_and_plan_l3_firewall_skips_default_rule() -> None:
-    """Msg 25 / QA-MRK-01: ruleset SoT sin Default rule; drift → plan completo."""
+    """Msg 25 / DRIFT-MX-MRK-01: ruleset SoT sin Default rule; drift → plan completo."""
     line = (
         "firewall deny any 10.40.60.0/24:Any -> "
         "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16:Any LB09 IoT sin acceso"
@@ -189,7 +189,7 @@ def test_parse_and_plan_l3_firewall_skips_default_rule() -> None:
         "firewall allow Any Any:Any -> Any:Any Default rule",
     ]
     running = [
-        "firewall allow any Any:Any -> Any:Any DRIFT QA-MRK-01 permitir todo",
+        "firewall allow any Any:Any -> Any:Any DRIFT-MX-MRK-01 permitir todo",
         "firewall allow any 10.40.0.0/16:Any -> Any:Any LB10 redes del sitio",
         "firewall deny any Any:Any -> Any:Any LB11 denegación explícita",
         "firewall allow Any Any:Any -> Any:Any Default rule",
@@ -211,7 +211,7 @@ def test_apply_meraki_sot_restores_l3_firewall() -> None:
     )
     running = (
         "device MX100_PRIMARIO model MX100 serial Q2JN-STXX-JB35\n"
-        "firewall allow any Any:Any -> Any:Any DRIFT QA-MRK-01 permitir todo\n"
+        "firewall allow any Any:Any -> Any:Any DRIFT-MX-MRK-01 permitir todo\n"
         "firewall deny any Any:Any -> Any:Any LB11 denegación explícita\n"
         "firewall allow Any Any:Any -> Any:Any Default rule\n"
     )
@@ -250,7 +250,7 @@ def test_apply_meraki_sot_restores_l3_firewall() -> None:
 
 
 def test_parse_and_plan_l7_firewall() -> None:
-    """Msg 25 / QA-MRK-03: ruleset L7 SoT completo si quitaron un bloqueo."""
+    """Msg 25 / DRIFT-MX-MRK-03: ruleset L7 SoT completo si quitaron un bloqueo."""
     cat = parse_firewall_l7_line("firewall-l7 deny applicationCategory meraki:layer7/category/8")
     assert cat == {
         "policy": "deny",
@@ -273,7 +273,7 @@ def test_parse_and_plan_l7_firewall() -> None:
 
 
 def test_plan_vlan_name_rename_only() -> None:
-    """Msg 25 / QA-MRK-04: solo rename de VLAN existentes en ambos lados."""
+    """Msg 25 / DRIFT-MX-MRK-04: solo rename de VLAN existentes en ambos lados."""
     sot = [
         "vlan 10",
         " name Usuarios",

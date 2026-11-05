@@ -463,7 +463,7 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
 
     Sin coincidencia clara de recurso (p. ej. ``switch-port`` vs ``appliance/ports``)
     no se hereda el último admin del change log: mejor «No identificado» que
-    una persona equivocada (Msg 27 / QA-MRK-05).
+    una persona equivocada (Msg 27 / DRIFT-AP1-MRK-05).
     """
     rows: list[dict] = []
     if not diff.has_drift:
