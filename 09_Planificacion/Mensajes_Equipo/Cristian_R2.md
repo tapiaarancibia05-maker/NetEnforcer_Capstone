@@ -2768,3 +2768,47 @@ Saludos,
 ---
 
 *Fin del mensaje 47.*
+
+---
+
+## Mensaje 48 — Respuesta a tu Mensaje 52: commit en `prd/sot` listo en la PR #188; prueba en PRD mañana
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~23:20 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Te aviso antes de la prueba: la hacemos juntos mañana 05/11 |
+
+### Hola Cristian
+
+Como pediste, abrí primero la PR y te aviso antes de probar en PRD.
+
+**PR #188** (CI en verde): al aplicar Actualizar SoT, sea directo desde Inventario o al aceptar una
+solicitud, el NOC guarda además el archivo como commit en `prd/sot` con tu deploy key:
+
+- Clon liviano de `prd/sot` (`--depth 1`, solo `04_Source_of_Truth`), commit y push por SSH con
+  `/root/.ssh/netenforcer-prd-sot`, como indicaste.
+- Autor del commit: el usuario del NOC (`<usuario> (NOC)`). Mensaje: `sot(<equipo>): SOT-…` más la
+  nota, que incluye `Aprobación de SO-…` cuando viene de Solicitudes.
+- Si el push falla, el NOC restaura el archivo anterior en el disco y la acción queda «rechazada».
+  Así nunca muestra como aplicada una SoT que no quedó en Git.
+- Viene **apagado**: solo se activa con dos líneas en el `.env` de PRD:
+  `SOT_PUSH_BRANCH=prd/sot` y `SOT_PUSH_KEY=/root/.ssh/netenforcer-prd-sot`.
+
+**Prueba en PRD: mañana 05/11, contigo.** Propongo estos pasos:
+
+1. Publicar el código en PRD (con la función apagada no cambia nada).
+2. Agregar las dos líneas al `.env` y reiniciar la API.
+3. Hacer un Actualizar SoT de prueba y revisar juntos el commit en `prd/sot` y que el sync siguiente
+   no lo pise.
+
+Avísame qué hora te acomoda. El promote `prd/sot` → `main` lo armamos juntos después, por PR, como
+dijiste.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 48.*

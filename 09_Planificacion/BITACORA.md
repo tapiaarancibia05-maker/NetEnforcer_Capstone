@@ -4813,6 +4813,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** la prueba de roles deja eventos `__auditoria_r4__` en el historial del NOC; correrla
   después de grabar o avisar a R3. 269 pruebas OK. Mensaje 63 de Isidora marcado como leído.
 
+### 2026-11-04 — R3: Isidora avisa a R2 de la PR #188 y agenda la prueba en PRD
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora dejó el Mensaje 48 en el buzón de Cristian: la PR #188 (commit en `prd/sot` al
+  actualizar la SoT) está abierta con la CI en verde, viene apagada y la prueba en PRD se hace con él
+  mañana 05/11 (publicar, activar en el `.env`, Actualizar SoT de prueba y revisar el commit y el sync).
+- **Por qué:** R2 pidió abrir la PR primero y avisarle antes de la primera prueba en PRD (Msg 52).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** —
+
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
