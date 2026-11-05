@@ -4757,6 +4757,40 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Giovanni_R4.md`, `Constanza_R1.md`, `Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni claves.
 
+### 2026-11-04 — R3: Isidora iguala Actualizar SoT de Inventario a la ventana de Aceptar
+- **Fase:** 7 — Testing y cierre
+- **Qué:** el botón Actualizar SoT de la vista del equipo abre la misma ventana que «Aceptar» en
+  Solicitudes: solo el aviso y, para `admin`, el segundo MFA. Se quitaron la versión del equipo, el
+  recuadro de Git, la nota y el nombre del equipo; la API completa la confirmación y deja la nota
+  «Actualizar SoT directo desde Inventario». Desde Inventario no se aplica sola: se confirma con el
+  botón (para que un clic accidental en el ícono no cambie la SoT).
+- **Por qué:** pedido de Isidora; ambos caminos deben verse idénticos.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `tests/dashboard/test_audit_log.py`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** primera PR abierta antes de publicar en PRD, como pidió R4 (Msg 50).
+
+### 2026-11-04 — R3: Isidora hace que «Restablecer posiciones» también vuelva el zoom original
+- **Fase:** 7 — Testing y cierre
+- **Qué:** el botón ↻ de la topología, además de devolver los equipos a su posición original y borrar
+  las posiciones guardadas en el navegador (`ne-topo-pos-v10`), deja el zoom como al abrir la vista.
+- **Por qué:** la topología de Isidora quedó desordenada (posiciones guardadas mientras el puerto 2 de
+  Perimetral 1 estaba apagado y AP1-P1 sin LLDP); el botón debe dejar todo como al principio.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** causa de fondo pendiente: sin enlace LLDP el AP pierde su equipo padre y se reubica. Se
+  propone recordar el último padre conocido y dibujar el enlace caído.
+
+### 2026-11-04 — R3: Isidora hace que la topología recuerde los enlaces LLDP de Meraki
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la API guarda los últimos enlaces LLDP vistos (`state_dir/topology/meraki_lldp.json`). Si uno
+  deja de aparecer (puerto apagado, AP sin energía), lo sigue entregando con los mismos equipos y
+  puertos, caído («sin LLDP desde …»), en vez de colgar el equipo del hub `meraki`.
+- **Por qué:** causa de fondo de la topología desordenada: sin LLDP el AP perdía su equipo padre, se
+  movía de lugar y aparecía una línea hacia el hub. Ahora conserva su lugar y el enlace se ve rojo.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`,
+  `tests/dashboard/test_topology.py`, `BITACORA.md`.
+- **Notas:** un equipo retirado de la organización no deja enlaces recordados. El enlace caído
+  también genera su evento `EN-` en Eventos de auditoría.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

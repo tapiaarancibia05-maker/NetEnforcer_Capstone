@@ -296,6 +296,12 @@ def api_sot_refresh(request: Request, device_id: str, body: dict[str, Any] = Bod
         # Aprobación desde Solicitudes: la confirmación y la nota salen de la solicitud.
         body["confirm"] = device_id
         body["reason"] = f"Aprobación de {request_id}: {req.get('reason') or ''}".strip()
+    else:
+        # Directo desde Inventario: misma ventana que Aceptar (sin nota ni nombre del equipo);
+        # el administrador ya confirmó con el botón (y con el segundo MFA si su cuenta lo exige).
+        body["confirm"] = device_id
+        if len(str(body.get("reason") or "").strip()) < 10:
+            body["reason"] = "Actualizar SoT directo desde Inventario"
     try:
         result = apply_sot_refresh(device_id, body)
     except PromoteError as exc:

@@ -1336,9 +1336,6 @@
     if (kind === 'rollback' ? d.status !== 'drift' : d.status !== 'drift' && d.status !== 'sync') return null;
     return iconButton(cls, icon, label, () => open(d.id), actionBlock(d, kind));
   }
-  const sotVersion = (v, empty) => el('div', {class:'sot-ver'}, v
-    ? [el('span', {}, [v.message || '—']), el('span', {class:'mono'}, [`${shortCommit(v.commit)} · ${v.branch || ''} · ${v.author || ''} · ${v.committedAt || ''}`])]
-    : [el('span', {class:'muted'}, [empty])]);
 
   // cfg: kind, title, icon, btnClass, submit, busy, path, warn(d), snapshot(d) → { sections, payload },
   //      done(res, d) → nodos del resultado, event(res) → texto para la bitácora.
@@ -1351,8 +1348,9 @@
     const f = { operator, reason:'', confirm:'', otp:'', error:null, done:null };
     // Segundo MFA (DSH-01): solo al administrador del sitio y solo en Actualizar SoT.
     const needOtp = !!(cfg.stepUp && auth.enabled && auth.user && auth.user.sotStepUp);
-    // Aprobación desde Solicitudes: la nota y la confirmación salen de la solicitud (las pone la API).
-    const approval = !!cfg.requestId;
+    // Actualizar SoT (desde Solicitudes o desde Inventario): sin nota ni nombre del equipo; la API
+    // completa ambos. Solo queda el segundo MFA si la cuenta lo exige.
+    const approval = !!cfg.minimal;
     const otpOk = () => !needOtp || /^\d{6}$/.test(f.otp.trim());
     const valid = () => approval ? otpOk() : f.operator.trim() && f.reason.trim().length >= 10 && f.confirm === d.label && otpOk();
 
@@ -1381,7 +1379,8 @@
     openModal(paint => {
       const title = [cfg.icon(), `${cfg.title} de ${d.label}` + (cfg.requestId ? ` · ${cfg.requestId}` : '')];
       // Sin segundo MFA (administradores del equipo), Aceptar se aplica con un solo clic.
-      if (approval && !needOtp && !f.started) { f.started = true; setTimeout(() => run(paint)); }
+      // Desde Solicitudes el clic de confirmación fue «Aceptar»; desde Inventario se confirma con el botón.
+      if (cfg.requestId && !needOtp && !f.started) { f.started = true; setTimeout(() => run(paint)); }
       if (f.done && cfg.noResolve) return { title, body:cfg.done(f.done, d),
         foot:[el('button', {class:'btn btn-brand', 'data-autofocus':'', onclick:() => closeModal()}, ['Cerrar'])] };
       if (f.done) return { title, body:[...cfg.done(f.done, d),
@@ -1443,17 +1442,10 @@
 
   /* Actualizar SoT: la SoT del equipo pasa a la última versión de Git y se vuelve a comparar. */
   function openSotUpdate(id, requestId){
-    openAction(id, { kind:'sot', title:'Actualizar SoT', icon:ICONS.git, btnClass:'btn-purple', path:'/sot/refresh', stepUp:true, requestId:requestId || null,
+    openAction(id, { kind:'sot', title:'Actualizar SoT', icon:ICONS.git, btnClass:'btn-purple', path:'/sot/refresh', stepUp:true, minimal:true, requestId:requestId || null,
       submit:'Actualizar SoT', busy:'Actualizando…',
-      warn:d => requestId ? `se actualizará la fuente de verdad de ${d.label} con el drift de la solicitud ${requestId}.` : `esta acción cambia la fuente de verdad de ${d.label}.`,
-      snapshot:d => {
-        if (requestId) return { payload:{}, sections:[] };
-        const cur = (live.details[d.id] || {}).sot || null, head = live.sot;
-        return { payload:{ fromCommit:cur ? cur.commit : null, toCommit:head ? head.commit : null }, sections:[
-          el('div', {}, [el('div', {class:'modal-sub'}, ['Versión del equipo']), sotVersion(cur, 'El motor no informa la versión de este equipo.')]),
-          el('div', {}, [el('div', {class:'modal-sub'}, ['Última versión en Git']), sotVersion(head, 'El motor no informa la última versión (GET /api/sot).')]),
-        ] };
-      },
+      warn:d => requestId ? `se actualizará la fuente de verdad de ${d.label} con el drift de la solicitud ${requestId}.` : `se actualizará la fuente de verdad de ${d.label} con el drift detectado.`,
+      snapshot:() => ({ payload:{}, sections:[] }),
       done:(r, d) => { const moved = r.status === 'applied', prev = r.previous || {}, cur = r.current || {}; return [
         el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [el('b', {}, [moved ? 'SoT actualizada. ' : 'Ya estaba en la última versión. ']),
           moved ? `${shortCommit(prev.commit)} → ${shortCommit(cur.commit)}: ${cur.message || ''}` : sotLabel(cur)])]),
@@ -3186,7 +3178,7 @@
       el('button', {title:'Acercar', 'aria-label':'Acercar', onclick:() => zoomTopo(svg, 1 / 1.25)}, [ICONS.plus()]),
       el('button', {title:'Alejar', 'aria-label':'Alejar', onclick:() => zoomTopo(svg, 1.25)}, [ICONS.minus()]),
       el('button', {title:'Ajustar a la vista', 'aria-label':'Ajustar a la vista', onclick:() => { state.topoView = { ...TVB }; applyTopoView(svg); }}, [ICONS.fit()]),
-      el('button', {title:'Restablecer posiciones de los equipos', 'aria-label':'Restablecer posiciones de los equipos', onclick:() => { resetTopoPos(); render(); }}, [ICONS.refresh()]),
+      el('button', {title:'Restablecer posiciones de los equipos y el zoom', 'aria-label':'Restablecer posiciones de los equipos y el zoom', onclick:() => { resetTopoPos(); state.topoView = { ...TVB }; render(); }}, [ICONS.refresh()]),
     ]);
     const layers = el('div', {class:'np-layers', role:'group', 'aria-label':'Capas'}, [
       layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('ip', 'IP'), layerBtn('anim', 'Tráfico'),

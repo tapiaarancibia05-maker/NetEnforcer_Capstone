@@ -510,3 +510,20 @@ def test_firewall_meraki_no_es_enlace_ni_se_solicita(client: tuple[TestClient, F
     body = {"operator": "usuario3", "reason": "Cambio aprobado por CHG-051", "confirm": "meraki"}
     r = http.post("/api/devices/meraki/sot-request", json=body)
     assert r.status_code == 400 and "equipo" in r.json()["detail"]
+
+
+def test_api_actualizar_sot_directo_sin_nota_ni_confirmacion(
+    client: tuple[TestClient, FakeStore], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Desde Inventario se ve igual que Aceptar: la API completa confirmación y nota."""
+    http, store = client
+    seen: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        api_module, "apply_sot_refresh", lambda d, b: seen.append(b) or {"status": "applied"}
+    )
+    r = http.post("/api/devices/r1/sot/refresh", json={"operator": "isidora"})
+    assert r.status_code == 200
+    assert seen[0]["confirm"] == "r1"
+    assert seen[0]["reason"] == "Actualizar SoT directo desde Inventario"
+    accion = [x for x in store.rows if x["category"] == "accion"][0]
+    assert accion["reason"] == "Actualizar SoT directo desde Inventario"
