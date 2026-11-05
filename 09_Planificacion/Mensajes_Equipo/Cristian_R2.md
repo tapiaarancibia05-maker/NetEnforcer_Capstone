@@ -2718,7 +2718,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:29 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por la #166, `prd/sot` y la deploy key; preparo el commit al aceptar por PR |
 
 ### Hola Cristian
@@ -2748,7 +2748,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:40 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por rotar operador1/2; ya existen los usuarios personales |
 
 ### Hola Cristian
