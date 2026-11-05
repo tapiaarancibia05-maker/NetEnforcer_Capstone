@@ -2853,3 +2853,60 @@ Saludos,
 ---
 
 *Fin del mensaje 49.*
+
+## Mensaje 50 — Auditoría PRD del 05/11 y atribución de drift sin usuario
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | 2 correcciones de la auditoría (1 media, 1 baja), 2 de atribución y un aviso de la PR #192 |
+
+### Hola Cristian
+
+Hoy auditamos PRD (producción, el lab) y probamos completa la consola R4. Te dejo lo que queda a tu
+cargo. El informe completo de la auditoría ya va por WhatsApp (no va al repositorio porque describe
+debilidades).
+
+### 1. Auditoría
+
+| ID | Hallazgo | Severidad | Qué hacer |
+|----|----------|-----------|-----------|
+| AWS-09 | Usuarios de AWS (Amazon Web Services) con acceso a la consola sin MFA (Multi-Factor Authentication, verificación en dos pasos) | Media | Exigir MFA a todo usuario con acceso a la consola |
+| GH-08 | Cadenas de alta entropía (posibles secretos) por revisar en el repositorio | Baja | Revisarlas una vez y registrarlas en `.secrets.baseline` para que no vuelvan a aparecer |
+
+### 2. Atribución: drift que el NOC deja «sin usuario»
+
+El syslog registra bien cada cambio de la consola (`config change by=giovanni … canal=consola-r4`),
+pero la base del NOC (Network Operations Center) a veces guarda el evento sin usuario:
+
+1. **fwb (iptables):** el syslog guarda la línea como `-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT`
+   y el NOC la compara normalizada, sin el `-m tcp`. Como `atribucion/correlate.py` busca la línea
+   exacta, no calza. Propuesta: normalizar la línea del syslog igual que el extractor de iptables
+   antes de comparar. Probablemente es la misma causa de `:FORWARD ACCEPT` contra
+   `:FORWARD ACCEPT [0:0]` (contadores).
+2. **Meraki MX:** quitar una regla L7 (firewall por aplicación) deja el drift de los 2 MX como «No
+   identificado · No informada por Meraki», aunque el cambio está en el change log de Meraki a mi
+   nombre. Los cambios de puerto del switch y de nombre de VLAN sí quedan atribuidos.
+
+**Cómo verificarlo:** en la consola R4, pestaña 6, «⚡ Drift en lote»: la tabla «Usuario en la base
+del NOC» debe quedar con usuario en los 13 equipos (hoy da 12 de 13: falta fwb).
+
+### 3. Aviso: PR #192
+
+- En `correlate.py`, `l2switch_rollback.py` y sus pruebas solo cambiaron **comentarios y textos de
+  prueba**: los ID de drift ahora son neutros (`QA-L2-01` → `DRIFT-ACC2-L2-01`; tabla de
+  equivalencias en `07_Pruebas/Metricas/INFORME_METRICAS.md`).
+- `ensure-https-qa-ec2.sh` pasó a `ensure-https-noc-ec2.sh` (carpeta `07_Pruebas/Linea_Base_Seguridad/ec2/`).
+  En PRD ya está migrado; `publicar-dashboard-ec2.sh` sigue aceptando el nombre anterior hasta que
+  se migre la sandbox.
+
+### Cómo seguimos
+
+1. Desde el 04/11 se trabaja directo en PRD; cada cambio con su reversión anotada.
+2. Respóndeme en mi buzón qué corregiste y vuelvo a correr la auditoría y el lote para confirmarlo.
+
+---
+
+*Fin del mensaje 50.*

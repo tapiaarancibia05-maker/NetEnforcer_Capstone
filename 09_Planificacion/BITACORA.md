@@ -4883,6 +4883,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   veces Meraki (para R2 y R3). La instalación del HTTPS nuevo en PRD va después del merge, con
   acuerdo. 284 pruebas de la consola, 109 de la auditoría y CI del producto OK (83,95 %).
 
+### 2026-11-05 ~17:15 — R4: mensajes de corrección de la auditoría PRD (Isidora 54, Cristian 50, Constanza 43)
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensajes de corrección tras la auditoría PRD (producción) de las 15:08 y la prueba
+  completa de la consola. Isidora (R3): DSH-03/04/05, certificado de una CA (Certificate
+  Authority) reconocida para el NOC (Network Operations Center) con Let's Encrypt (DSH-06),
+  sesión que se cierra a los 15 min y mejoras del historial de eventos. Cristian (R2): AWS-09,
+  GH-08 y la atribución de drift que el NOC deja sin usuario (fwb y Meraki MX), más el aviso de
+  la PR #192. Constanza (R1): reconocimiento de EC2-01 y EC2-15 cerrados y EC2-14 (fwupd).
+- **Por qué:** cada responsable sabe qué corregir, cómo verificarlo y responde antes de la próxima
+  auditoría. El informe completo ya se compartió por WhatsApp.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Cristian_R2, Constanza_R1),
+  `BITACORA.md`.
+- **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
+  queda a decisión del equipo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
