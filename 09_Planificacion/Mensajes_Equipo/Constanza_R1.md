@@ -1902,7 +1902,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:29 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ya no se inventan responsables; `DR-1104-004` queda «No identificado» |
 
 ### Hola Constanza
