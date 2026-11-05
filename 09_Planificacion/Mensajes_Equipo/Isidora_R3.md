@@ -2563,3 +2563,65 @@ Saludos,
 ---
 
 *Fin del mensaje 53.*
+
+## Mensaje 54 — Auditoría PRD del 05/11 y mejoras del NOC que salieron de las pruebas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | 6 correcciones de la auditoría (5 media, 1 baja) y 4 mejoras del NOC |
+
+### Hola Isidora
+
+Hoy auditamos PRD (producción, el lab) y probamos completa la consola R4 contra el NOC (Network
+Operations Center, el dashboard). Te dejo lo que queda a tu cargo. El informe completo de la
+auditoría ya va por WhatsApp (no va al repositorio porque describe debilidades).
+
+### 1. Auditoría: cuentas del NOC
+
+| ID | Hallazgo | Severidad | Qué hacer |
+|----|----------|-----------|-----------|
+| DSH-04 (constanza, cristian, giovanni, isidora) | Los 4 administradores no tienen el segundo MFA (Multi-Factor Authentication, verificación en dos pasos) para Actualizar SoT (Source of Truth, fuente de verdad) | Media | Activar `sot_step_up` a las 4 cuentas de administrador (lo asignas tú por SQL; la mía incluida) |
+| DSH-03 (usuario2) | Cuenta activa sin MFA | Media | Registrar su MFA o desactivarla |
+| DSH-05 (usuario2) | Cuenta que nunca se ha usado | Baja | Desactivarla si nadie la necesita |
+
+### 2. Certificado del NOC de una CA reconocida (control nuevo DSH-06)
+
+Hoy el NOC usa un certificado autofirmado: el navegador muestra «No es seguro». Desde hoy la
+auditoría lo mide (DSH-06, severidad media) y en la próxima corrida aparecerá a tu cargo. La forma
+gratuita es un nombre de **DuckDNS** que apunte a la IP elástica del lab y un certificado de
+**Let's Encrypt** (CA = Certificate Authority, autoridad certificadora) con `certbot`, que se renueva
+solo. Los pasos exactos están en `07_Pruebas/Linea_Base_Seguridad/ec2/README.md` (sección «Certificado
+de una CA reconocida»). El HTTPS del NOC ya quedó preparado en PRD (`https-noc.sh`, PR #192): apenas
+exista el certificado, lo usa. Cuando lo tengas, avísame el nombre para que la consola entre por él.
+
+### 3. Sesión del NOC: se cierra a los 15 minutos
+
+Autoricé sesiones de 8 horas, pero hoy el NOC vuelve al login a los **15 minutos sin actividad**:
+`IDLE_MINUTES = 15` en `dashboard/auth/routes.py`, y la página también cierra sola
+(`idleMs` en `NetEnforcer_Dashboard.html`). Como solo cuenta como actividad lo que cambia algo (no el
+refresco automático del NOC), un operador que solo monitorea escribe clave y código MFA cada 15
+minutos: en un turno de 8 a 9 horas, unas 30 veces. Propuesta: **8 horas para el rol lector** (la
+pantalla de monitoreo) y 15 minutos para operador y administrador. Es un control de seguridad: lo
+decidimos como equipo; dime si te parece o si prefieres otra opción.
+
+### 4. Historial de eventos de auditoría
+
+1. Las acciones **rechazadas** (por ejemplo, las sondas de la prueba de roles) aparecen con situación
+   «Activo» en rojo, como si hubiera algo abierto (`NetEnforcer_Dashboard.html`, línea 2483):
+   deberían decir «Rechazado».
+2. Para que la primera lectura sea más cómoda: un selector de cantidad **20 / 50 / 100** (20 por
+   defecto) con «ver más», siempre del más reciente al más antiguo, también al filtrar. La API ya
+   acepta `limit`.
+
+### Cómo seguimos
+
+1. Desde el 04/11 se trabaja directo en PRD; cada cambio con su reversión anotada.
+2. Lo que toque la SoT, de común acuerdo (ticket CHG).
+3. Respóndeme en mi buzón qué corregiste y vuelvo a correr la auditoría para confirmar el cierre.
+
+---
+
+*Fin del mensaje 54.*

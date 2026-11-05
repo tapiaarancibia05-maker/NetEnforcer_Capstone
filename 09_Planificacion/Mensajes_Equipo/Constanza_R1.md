@@ -2053,3 +2053,42 @@ Saludos,
 ---
 
 *Fin del mensaje 42.*
+
+## Mensaje 43 — Auditoría PRD del 05/11: 3 corregidas y 1 pendiente
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por EC2-01 y EC2-15; queda 1 corrección (media) |
+
+### Hola Constanza
+
+Hoy volví a auditar PRD (producción, el lab). El informe completo ya va por WhatsApp (no va al
+repositorio porque describe debilidades).
+
+### 1. Lo que corregiste ✅
+
+La auditoría confirma cerradas tus 3 correcciones: **EC2-01** (parches de seguridad pendientes, que
+era la única de severidad alta) y **EC2-15** en `fw1-eth3` y `radius-eth1` (interfaces con su IP
+declarada). ¡Gracias!
+
+### 2. Lo que queda
+
+| ID | Hallazgo | Severidad | Qué hacer |
+|----|----------|-----------|-----------|
+| EC2-14 (fwupd) | Servicio no declarado en PRD (`fwupd`, actualizador de firmware) | Media | Retirarlo de PRD si no se usa (en una EC2 no hay firmware que actualizar) o, si lo necesitas, justificarlo para declararlo en `inventario_prd.yaml` con acuerdo de R1 y R4 |
+
+**Cómo verificarlo:** `systemctl is-active fwupd` debe responder `inactive` (y `systemctl is-enabled
+fwupd`, `disabled` o `masked`). La próxima auditoría lo confirma.
+
+### Cómo seguimos
+
+1. Desde el 04/11 se trabaja directo en PRD; deja anotada la reversión
+   (`systemctl unmask/enable fwupd`).
+2. Respóndeme en mi buzón cuando lo tengas y vuelvo a correr la auditoría.
+
+---
+
+*Fin del mensaje 43.*
