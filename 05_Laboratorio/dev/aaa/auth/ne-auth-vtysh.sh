@@ -1,17 +1,95 @@
 #!/bin/bash
-# Acceso autenticado a vtysh (lab canónico + módulo AAA).
-# Flujo: user/pass → FreeRADIUS → syslog (quién+cuándo) → vtysh.
+# Acceso autenticado a los equipos del lab (CLI web y consola de la EC2).
+# Flujo: usuario/clave → FreeRADIUS → syslog (quién, desde dónde, cuándo) → consola del equipo.
+# Al cerrar la sesión compara la configuración de antes y después y deja una línea
+# device-config por cada línea agregada o quitada, con el usuario que la cambió.
 #
-# Uso en EC2 netenforcer-lab:
-#   sudo /opt/netenforcer/lab/aaa/auth/ne-auth-vtysh.sh r1
+# Uso en la EC2 (también como `ne-acceso`):
+#   sudo ne-acceso r1                         # consola del equipo (vtysh o sh según el equipo)
+#   sudo ne-acceso r1 --check                 # solo valida usuario y clave
+#   sudo ne-acceso r1 --exec "conf t" "..."   # comandos vtysh sin consola (solo equipos FRR)
+#   sudo ne-acceso fw1 --sh "iptables -L"     # un comando sh sin consola (cualquier equipo);
+#                                             # stdin pasa al equipo (p. ej. iptables-restore)
+# Sin TTY: exportar NE_USER y NE_PASS.
 #
-# Solo validar (secretos fuera de Git; ver authorize.lab.example):
-#   export NE_RADIUS_SECRET='...'   # mismo secret que clients.lab.conf
-#   NE_USER=operador1 NE_PASS='...' sudo -E .../ne-auth-vtysh.sh r1 --check
+# Origen: el ID de la sesión SSM sale del proceso ssm-session-worker (consola: proceso padre;
+# CLI web: dueño de la conexión a nginx, cuyo puerto llega en TTYD_USER). La IP de esa sesión
+# la entrega CloudTrail (ne-origen-ssm.py); si aún no aparece, se registra más tarde con una
+# línea `origin` que trae el mismo session=.
 
 set -euo pipefail
 
 CLAB_PREFIX="clab-netenforcer-dev"
+RAD="${CLAB_PREFIX}-radius"
+SYS="${CLAB_PREFIX}-syslog"
+SELF="$(readlink -f "$0")"
+ORIGEN_SSM="$(dirname "$SELF")/ne-origen-ssm.py"
+# Copia en el host EC2 (sobrevive recreate del contenedor; ver install-syslog-persist-ec2.sh).
+HOST_SYSLOG_LOG="${NE_SYSLOG_HOST_LOG:-/opt/netenforcer/lab/syslog/logs/messages}"
+MAX_LINEAS=30
+
+# Equipo → shell interactiva y forma de leer su configuración (la misma del extractor).
+node_shell() {
+  case "$1" in
+    r1 | r2 | r3 | r4 | isp1 | isp2) echo vtysh ;;
+    fwa | fwb) echo bash ;;
+    fw1 | acc1 | acc2 | acc3 | sw-transito-aaa | host1 | host2 | host3 | host-aaa | radius | syslog) echo sh ;;
+    *) return 1 ;;
+  esac
+}
+
+node_kind() {
+  case "$1" in
+    r1 | r2 | r3 | r4 | isp1 | isp2) echo frr ;;
+    fwa | fwb) echo fw-frr ;;
+    fw1) echo iptables ;;
+    acc1 | acc2 | acc3 | sw-transito-aaa) echo l2 ;;
+    *) echo ninguno ;;
+  esac
+}
+
+ts_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+log_syslog() {
+  local tag="$1"
+  local msg="$2"
+  local line
+  local dir_host dir_bind
+  line="$(date '+%b %e %H:%M:%S') ${NODE} ${tag}: ${msg}"
+  # Host (persistente) + contenedor (atribución vía docker exec). Si el /var/log del contenedor
+  # es un bind de la misma carpeta del host, basta una escritura (si no, la línea sale doble).
+  dir_host="$(dirname "${HOST_SYSLOG_LOG}")"
+  mkdir -p "${dir_host}"
+  printf '%s\n' "${line}" >> "${HOST_SYSLOG_LOG}" || true
+  if docker ps --format '{{.Names}}' | grep -qx "$SYS"; then
+    dir_bind="$(docker inspect -f \
+      '{{range .Mounts}}{{if eq .Destination "/var/log"}}{{.Source}}{{end}}{{end}}' "$SYS")"
+    if [[ "$(readlink -f "${dir_bind:-/nonexistent}")" != "$(readlink -f "${dir_host}")" ]]; then
+      printf '%s\n' "$line" | docker exec -i "$SYS" sh -c 'cat >> /var/log/messages' || true
+    fi
+  fi
+}
+
+# IP de una sesión SSM según CloudTrail (vacío si todavía no aparece).
+ip_de_sesion() {
+  [[ -n "$1" && -x "$ORIGEN_SSM" ]] || return 0
+  timeout 20 "$ORIGEN_SSM" "$1" 2>/dev/null || true
+}
+
+# Modo interno: espera a que CloudTrail publique la sesión (tarda minutos) y deja la IP.
+if [[ "${1:-}" == "--origen-tardio" ]]; then
+  NODE="$2" NS="$3" SID="$4" USERNAME="$5"
+  for _ in $(seq 1 15); do
+    sleep 60
+    IP="$(ip_de_sesion "$SID")"
+    if [[ -n "$IP" ]]; then
+      log_syslog "device-auth" "origin user=${USERNAME} host=${NODE} at=$(ts_iso) session=${NS} ssm=${SID} from=${IP} source=ne-acceso"
+      exit 0
+    fi
+  done
+  log_syslog "device-auth" "origin user=${USERNAME} host=${NODE} at=$(ts_iso) session=${NS} ssm=${SID} origen=no-encontrado source=ne-acceso"
+  exit 0
+fi
 
 NODE="${1:-}"
 shift || true
@@ -22,35 +100,48 @@ if [[ "${1:-}" == "--check" ]]; then
 elif [[ "${1:-}" == "--exec" ]]; then
   MODE="exec"
   shift || true
+elif [[ "${1:-}" == "--sh" ]]; then
+  MODE="sh"
+  shift || true
 fi
 
-if [[ -z "$NODE" || ! "$NODE" =~ ^(r1|r2)$ ]]; then
-  echo "Uso: $0 <r1|r2> [--check | --exec cmd...]" >&2
+if [[ -z "$NODE" ]] || ! SHELL_NODO="$(node_shell "$NODE")"; then
+  echo "Uso: $0 <equipo> [--check | --exec cmd... | --sh 'comando']" >&2
+  echo "Equipos: r1 r2 r3 r4 isp1 isp2 fwa fwb fw1 acc1 acc2 acc3 sw-transito-aaa" >&2
+  echo "         host1 host2 host3 host-aaa radius syslog" >&2
   exit 2
 fi
-
+KIND="$(node_kind "$NODE")"
 CTR="${CLAB_PREFIX}-${NODE}"
-RAD="${CLAB_PREFIX}-radius"
-SYS="${CLAB_PREFIX}-syslog"
-# Copia en el host EC2 (sobrevive recreate del contenedor; ver install-syslog-persist-ec2.sh).
-HOST_SYSLOG_LOG="${NE_SYSLOG_HOST_LOG:-/opt/netenforcer/lab/syslog/logs/messages}"
+CANAL="${NE_CANAL:-consola}"
 
 if ! docker ps --format '{{.Names}}' | grep -qx "$CTR"; then
   echo "Contenedor no encontrado: $CTR" >&2
   exit 1
 fi
 
-log_syslog() {
-  local tag="$1"
-  local msg="$2"
-  local line
-  line="$(date '+%b %e %H:%M:%S') ${NODE} ${tag}: ${msg}"
-  # Dual-write: host (persistente) + contenedor (atribuación vía docker exec).
-  mkdir -p "$(dirname "${HOST_SYSLOG_LOG}")"
-  printf '%s\n' "${line}" >> "${HOST_SYSLOG_LOG}" || true
-  if docker ps --format '{{.Names}}' | grep -qx "$SYS"; then
-    docker exec "$SYS" sh -c "printf '%s\n' \"$line\" >> /var/log/messages" || true
+# ID de la sesión SSM que abrió este acceso. No se le pregunta al usuario: se lee del sistema.
+ssm_session_id() {
+  local pid="" port args
+  if [[ "$CANAL" == "cli-web" ]]; then
+    # nginx pone en X-NE-Puerto el puerto de origen de la conexión del túnel; ttyd lo deja
+    # en TTYD_USER. El dueño de esa conexión hacia nginx es el ssm-session-worker del túnel.
+    port="${TTYD_USER:-}"
+    [[ "$port" =~ ^[0-9]{1,5}$ ]] || return 1
+    pid="$(ss -tnpH "( sport = :${port} and dport = :7680 )" 2>/dev/null \
+      | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)"
+  else
+    pid=$$
+    while [[ -n "$pid" && "$pid" -gt 1 ]]; do
+      grep -qa 'ssm-session-worker' "/proc/${pid}/cmdline" 2>/dev/null && break
+      pid="$(awk '{print $4}' "/proc/${pid}/stat" 2>/dev/null || true)"
+    done
   fi
+  [[ -n "$pid" && -r "/proc/${pid}/cmdline" ]] || return 1
+  mapfile -d '' args < "/proc/${pid}/cmdline"
+  [[ "${args[0]:-}" == *ssm-session-worker ]] || return 1
+  [[ "${args[1]:-}" =~ ^[A-Za-z0-9._@+=,-]{1,96}$ ]] || return 1
+  printf '%s' "${args[1]}"
 }
 
 prompt_creds() {
@@ -68,32 +159,120 @@ prompt_creds() {
   echo
 }
 
-radius_auth() {
-  local out
-  local secret="${NE_RADIUS_SECRET:-}"
-  if [[ -z "$secret" ]]; then
-    echo "Define NE_RADIUS_SECRET (mismo valor que secret= en clients.lab.conf)" >&2
-    exit 2
-  fi
-  out="$(docker exec "$RAD" radtest "$USERNAME" "$PASSWORD" 127.0.0.1 0 "$secret" 2>&1 || true)"
-  if echo "$out" | grep -q "Received Access-Accept"; then
-    return 0
-  fi
-  return 1
+# Escapa comillas y barras para un atributo de radclient.
+esc() {
+  local s="${1//\\/\\\\}"
+  printf '%s' "${s//\"/\\\"}"
 }
 
-prompt_creds
-TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# La clave va por stdin y el secreto por archivo temporal: no quedan en la lista de procesos.
+radius_auth() {
+  local out
+  out="$(printf 'User-Name = "%s"\nUser-Password = "%s"\n' "$(esc "$USERNAME")" "$(esc "$PASSWORD")" \
+    | docker exec -i "$RAD" sh -c '
+      umask 077; f=$(mktemp)
+      awk "/^client localhost \\{/,/^\\}/" /etc/raddb/clients.conf \
+        | sed -nE "s/^[[:space:]]*secret[[:space:]]*=[[:space:]]*\"?([^\"]*)\"?[[:space:]]*$/\\1/p" \
+        | head -1 > "$f"
+      radclient -x -S "$f" 127.0.0.1:1812 auth; rc=$?; rm -f "$f"; exit $rc' 2>&1 || true)"
+  grep -q "Received Access-Accept" <<< "$out"
+}
 
-if radius_auth; then
-  MSG="login success user=${USERNAME} host=${NODE} at=${TS} source=ne-auth-vtysh"
-  log_syslog "device-auth" "$MSG"
-  echo "Access-Accept — usuario=${USERNAME} host=${NODE} (${TS})"
-else
-  MSG="login failure user=${USERNAME} host=${NODE} at=${TS} source=ne-auth-vtysh"
-  log_syslog "device-auth" "$MSG"
+# Configuración actual normalizada (una línea por dato, sin encabezados ni contadores).
+snapshot() {
+  {
+    case "$KIND" in
+      frr) docker exec "$CTR" vtysh -c 'show running-config' ;;
+      iptables) docker exec "$CTR" iptables-save -t filter ;;
+      fw-frr)
+        docker exec "$CTR" iptables-save -t filter
+        docker exec "$CTR" vtysh -c 'show running-config'
+        ;;
+      # Mismo script que netenforcer.extractor.l2switch.L2_EXTRACT_SCRIPT.
+      l2) docker exec -i "$CTR" sh -s << 'EOS'
+echo "hostname $(hostname)"
+for b in /sys/class/net/*/bridge; do
+  [ -d "$b" ] || continue
+  br=$(basename "$(dirname "$b")")
+  echo "bridge $br stp_state $(cat "$b/stp_state")"
+  echo "bridge $br vlan_filtering $(cat "$b/vlan_filtering" 2>/dev/null || echo 0)"
+  for m in /sys/class/net/"$br"/brif/*; do
+    [ -e "$m" ] && echo "bridge $br member $(basename "$m")"
+  done
+done
+for i in /sys/class/net/*; do
+  n=$(basename "$i")
+  case "$n" in lo|eth0) continue ;; esac
+  if [ $(( $(cat "$i/flags") & 1 )) -eq 1 ]; then st=up; else st=down; fi
+  echo "interface $n admin $st"
+  echo "interface $n mtu $(cat "$i/mtu")"
+  [ -e "$i/master" ] && echo "interface $n master $(basename "$(readlink "$i/master")")"
+  ip -o -4 addr show dev "$n" 2>/dev/null | while read -r _ _ _ cidr _; do
+    echo "interface $n ip address $cidr"
+  done
+done
+EOS
+        ;;
+      *) : ;;
+    esac
+  } 2>/dev/null | sed -E 's/[[:space:]]+\[[0-9]+:[0-9]+\]$//; s/^[[:space:]]+//; s/[[:space:]]+$//' \
+    | grep -vE '^($|!|#|Building configuration|Current configuration)' | LC_ALL=C sort -u || true
+}
+
+campos_origen() {
+  local c="session=${NS} canal=${CANAL}"
+  if [[ -n "$SID" ]]; then
+    c+=" ssm=${SID} iam=${SID%-*}"
+    if [[ -n "$IP" ]]; then c+=" from=${IP}"; else c+=" origen=pendiente"; fi
+  else
+    c+=" origen=sin-sesion-ssm"
+  fi
+  printf '%s' "$c"
+}
+
+# Registra cada línea agregada o quitada durante la sesión.
+registrar_cambios() {
+  local antes="$1" despues="$2" ts n=0 total op linea
+  ts="$(ts_iso)"
+  [[ -z "$IP" && -n "$SID" ]] && IP="$(ip_de_sesion "$SID")"
+  total="$( { LC_ALL=C comm -13 "$antes" "$despues"; LC_ALL=C comm -23 "$antes" "$despues"; } | wc -l)"
+  while IFS='|' read -r op linea; do
+    n=$((n + 1))
+    if ((n > MAX_LINEAS)); then
+      log_syslog "device-config" "config change by=${USERNAME} host=${NODE} at=${ts} $(campos_origen) op=truncado line=\"$((total - MAX_LINEAS)) lineas mas\" source=ne-acceso"
+      break
+    fi
+    linea="$(printf '%s' "$linea" | tr -d '"[:cntrl:]' | cut -c1-200)"
+    log_syslog "device-config" "config change by=${USERNAME} host=${NODE} at=${ts} $(campos_origen) op=${op} line=\"${linea}\" source=ne-acceso"
+  done < <(LC_ALL=C comm -13 "$antes" "$despues" | sed 's/^/added|/'
+    LC_ALL=C comm -23 "$antes" "$despues" | sed 's/^/removed|/')
+  CAMBIOS="$total"
+}
+
+NS="$(date -u +%H%M%S)-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
+SID="$(ssm_session_id || true)"
+IP="$(ip_de_sesion "$SID")"
+
+INTENTOS=1
+[[ "$MODE" == "shell" && -z "${NE_USER:-}" ]] && INTENTOS=3
+for intento in $(seq 1 "$INTENTOS"); do
+  prompt_creds
+  if [[ ! "$USERNAME" =~ ^[A-Za-z0-9._-]{1,32}$ ]]; then
+    echo "Usuario no válido" >&2
+    USERNAME="invalido"
+  elif radius_auth; then
+    log_syslog "device-auth" "login success user=${USERNAME} host=${NODE} at=$(ts_iso) $(campos_origen) source=ne-acceso"
+    echo "Access-Accept — usuario=${USERNAME} equipo=${NODE} sesión=${NS}"
+    break
+  fi
+  log_syslog "device-auth" "login failure user=${USERNAME} host=${NODE} at=$(ts_iso) $(campos_origen) source=ne-acceso"
   echo "Access-Reject — acceso denegado" >&2
-  exit 1
+  ((intento == INTENTOS)) && exit 1
+done
+unset PASSWORD NE_PASS
+
+if [[ -n "$SID" && -z "$IP" ]]; then
+  setsid nohup "$SELF" --origen-tardio "$NODE" "$NS" "$SID" "$USERNAME" > /dev/null 2>&1 < /dev/null &
 fi
 
 if [[ "$MODE" == "check" ]]; then
@@ -101,9 +280,25 @@ if [[ "$MODE" == "check" ]]; then
   exit 0
 fi
 
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+snapshot > "$TMP/antes"
+CAMBIOS=0
+CERRADA=0
+
+cerrar_sesion() {
+  ((CERRADA)) && return 0
+  CERRADA=1
+  if [[ "$KIND" != "ninguno" ]]; then
+    snapshot > "$TMP/despues"
+    registrar_cambios "$TMP/antes" "$TMP/despues"
+  fi
+  log_syslog "device-auth" "logout user=${USERNAME} host=${NODE} at=$(ts_iso) $(campos_origen) changes=${CAMBIOS} source=ne-acceso"
+}
+
 if [[ "$MODE" == "exec" ]]; then
-  if [[ "$#" -lt 1 ]]; then
-    echo "--exec requiere al menos un comando vtysh" >&2
+  if [[ "$#" -lt 1 || "$SHELL_NODO" != "vtysh" ]]; then
+    echo "--exec requiere comandos vtysh y un equipo FRR (r1-r4, isp1, isp2)" >&2
     exit 2
   fi
   ARGS=()
@@ -111,19 +306,34 @@ if [[ "$MODE" == "exec" ]]; then
     ARGS+=(-c "$c")
   done
   docker exec "$CTR" vtysh "${ARGS[@]}"
-  CFG_MSG="config change via vtysh by=${USERNAME} host=${NODE} at=${TS} source=ne-auth-vtysh"
-  log_syslog "device-config" "$CFG_MSG"
-  echo "Cambio aplicado y registrado en syslog (device-config)."
+  cerrar_sesion
+  echo "Cambios registrados en syslog: ${CAMBIOS} línea(s)."
   exit 0
 fi
 
-echo "Abriendo vtysh en ${NODE}. Salir con 'exit'."
-echo "(Al salir se registrara fin de sesion + device-config en syslog.)"
+# Un comando sh sin consola, en cualquier equipo (iptables y L2 no tienen vtysh). El stdin de
+# ne-acceso pasa al equipo; las credenciales llegan por NE_USER/NE_PASS, no por stdin.
+if [[ "$MODE" == "sh" ]]; then
+  if [[ "$#" -ne 1 || -z "$1" ]]; then
+    echo "--sh requiere un solo comando entre comillas" >&2
+    exit 2
+  fi
+  set +e
+  docker exec -i "$CTR" sh -c "$1"
+  RC=$?
+  set -e
+  cerrar_sesion
+  echo "Cambios registrados en syslog: ${CAMBIOS} línea(s)."
+  exit "$RC"
+fi
+
+# Si se cierra la pestaña de la CLI web llega SIGHUP: igual se registran los cambios.
+trap 'cerrar_sesion; exit 0' HUP TERM
+echo "Abriendo ${SHELL_NODO} en ${NODE}. Salir con 'exit'."
+echo "(Al salir se registran en syslog las líneas de configuración que cambiaste.)"
 set +e
-docker exec -it "$CTR" vtysh
+docker exec -it "$CTR" "$SHELL_NODO"
 RC=$?
 set -e
-END_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-log_syslog "device-config" "config change via vtysh by=${USERNAME} host=${NODE} at=${END_TS} source=ne-auth-vtysh session=interactive"
-log_syslog "device-auth" "logout user=${USERNAME} host=${NODE} at=${END_TS} source=ne-auth-vtysh"
+cerrar_sesion
 exit "$RC"

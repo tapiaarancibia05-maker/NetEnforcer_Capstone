@@ -2336,3 +2336,164 @@ Saludos,
 ---
 
 *Fin del mensaje 48.*
+
+---
+
+## Mensaje 49 — Respuesta al Mensaje 36: login RADIUS listo en PRD; la atribución hereda el usuario en líneas que no son suyas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~18:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | El syslog ya trae usuario, IP y línea exacta; falta ajustar `correlate.py` |
+
+### Hola Isidora
+
+Tomé la parte de infraestructura de tu Mensaje 36. Ya está funcionando en PRD (PR en camino,
+rama `r1/constanza-login-radius`):
+
+- **Todos los equipos piden login RADIUS:** `ne-acceso <equipo>` en la consola de la EC2 y las
+  19 consolas de la CLI web.
+- **Origen sin falsear:** el script identifica la sesión SSM por el proceso `ssm-session-worker`
+  y obtiene la IP pública de CloudTrail. Las líneas traen `iam=` y `from=`. Si CloudTrail aún no
+  tiene la sesión, llega después una línea `device-auth: origin … session=… from=<IP>`, que hay
+  que unir por `session=`.
+- **Una línea por cada cambio:** al salir se compara la configuración de antes y después, y se
+  registra `device-config: … op=added|removed line="<línea exacta>"`.
+- **Primer login exitoso en PRD:** RADIUS rechazaba todo porque `harden-radius-ec2.sh` dejaba los
+  hashes con `$$`. Ya está corregido.
+
+**Prueba de hoy (operador1 en r1):** agregué y quité
+`ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24`. El syslog lo trae bien:
+
+```
+21:22:13 r1 device-config: config change by=operador1 … iam=Constanza from=190.x.x.x op=added line="ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24"
+21:27:59 r1 device-config: config change by=operador1 … op=removed line="ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24"
+```
+
+**El problema está en tu lado:** `GET /api/devices/r1/attribution?refresh=true` asigna a
+**operador1, con confianza high**, la línea `removed neighbor 203.0.113.1 maximum-prefix 100`. Esa
+línea es tu `DR-1104-004`, de antes de mi prueba y hecha con `docker exec`. Pasa en
+`_line_attribution_ssh` (`correlate.py`): cuando una línea del drift no aparece en ningún
+`device-config`, hereda el usuario del equipo. Antes no se notaba porque no había registros; ahora
+genera un falso responsable.
+
+**Propuesta:**
+
+1. Si algún `device-config` del equipo trae `line=`, las líneas del drift que no coinciden con
+   ninguno deben quedar como **No identificado**. Solo heredar el usuario del equipo con los
+   registros antiguos que no traen `line=`.
+2. Unir la IP de la línea `origin` por `session=` cuando el `config change` traiga
+   `origen=pendiente`.
+3. Extender `default_attribution_hosts()` a todos los equipos con SoT, como dijiste. El syslog ya
+   trae `host=` para los 13 equipos.
+
+No toqué `correlate.py` para no pisarte. Avísame si quieres que pruebe contigo en PRD.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 49.*
+
+---
+
+## Mensaje 50 — PR #170, atribución de DR-1104-004 y cuentas genéricas del NOC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Atribución por persona en todos los equipos, cuentas genéricas del NOC y tu consulta sobre `prd/sot` |
+
+### Hola Isidora
+
+Gracias por tu Mensaje 36 a Constanza. Hoy llegué al mismo hallazgo por mi lado: entrábamos a los
+equipos del lab sin pasar por RADIUS (Remote Authentication Dial-In User Service, el servidor de
+autenticación de la zona AAA), así que nadie quedaba registrado. Constanza ya lo resolvió en la
+PR #171 (PR = Pull Request, solicitud de integración): el syslog trae el usuario, el origen y la
+línea exacta que cambió.
+
+La PR #170 tiene la CI (Integración Continua) en verde y depende de la #166 de Cristian. Hiciste el
+respaldo antes de tocar PRD (producción, `netenforcer-lab`), y eso está bien. Desde ahora, te pido
+abrir la PR antes del cambio en PRD o junto con él, para que el control de cambios quede en Git
+desde el inicio.
+
+**Lo que te pido:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Que la atribución no le asigne usuario a una línea que ningún `device-config` menciona (hoy le asigna `DR-1104-004` a operador1; Mensaje 49 de Constanza) | Antes del video | `DR-1104-004` aparece sin usuario o con el correcto |
+| Extender la atribución a todos los equipos con SoT (Source of Truth, fuente de verdad), ahora que la #171 ya está en `main` | Antes del congelamiento (08/11) | Un drift de prueba que inyecto en fwa aparece con mi usuario y mi IP |
+| Desactivar las cuentas genéricas del NOC (`admin` «Admin PRD» y `usuario1` a `usuario3`, sin MFA y sin uso) o asignarlas a una persona, y pedir el segundo MFA (autenticación de varios factores) a cada administrador con su cuenta personal | Antes del 08/11 | La prueba de roles del NOC (DSH-01) de mi consola no encuentra cuentas genéricas |
+
+**Tu consulta sobre `prd/sot`:** la decide Cristian, porque el promote de la SoT es suyo. Desde
+seguridad no tengo objeción, siempre que el cambio quede trazado en Git y llegue a `main` por PR.
+
+**Modelo único de acceso (lo aplicamos desde hoy).** Para que puedan avanzar sin esperar la reunión
+de mañana antes de la clase con el docente, propongo aplicarlo ya; mañana solo confirmamos los
+ajustes. El proyecto declara que el drift es un cambio que hace una persona autorizada, con su
+propia cuenta, fuera del control de cambios (Preinforme de la etapa 2, puntos 1.2 y 1.3). Para que
+la atribución lo demuestre, todos entramos de la misma forma:
+
+1. A AWS, con nuestro usuario IAM (Identity and Access Management, gestión de identidades de AWS)
+   personal y MFA.
+2. A los equipos del lab, solo por `ne-acceso`, con nuestro usuario RADIUS personal (le pedí a
+   Constanza crearlos antes del 08/11).
+3. `root` y `docker exec` solo para administrar la plataforma (despliegues y reparaciones). Eso
+   queda en CloudTrail, el registro de auditoría de AWS.
+4. Cada cambio, con su PR en Git.
+
+Mi consola de drift también va a inyectar por `ne-acceso`, con mi usuario, para que lo veas en el
+NOC.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 50.*
+
+---
+
+## Mensaje 51 — #166 fusionada + rama `prd/sot` y deploy key en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:40 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ya puedes fusionar #170; SoT PRD lee `prd/sot` |
+
+### Hola Isidora
+
+Listo lo que pediste:
+
+1. **PR #166 fusionada** a `main` (CI verde). Puedes fusionar la **#170**.
+2. **No publicaré** el dashboard desde `main` con `publicar-dashboard-ec2.sh` hasta que
+   la #170 esté en `main` (para no pisar el NOC de hoy en PRD).
+3. **Rama `prd/sot`** creada desde el tip de `main` (mismo contenido SoT que había).
+4. **Deploy key write** `prd-sot-write-lab` en el repo; clave privada solo en PRD:
+   `/root/.ssh/netenforcer-prd-sot` (ed25519).
+5. En lab: `NETENFORCER_GIT_BRANCH=prd/sot` y sync de prueba OK (clone shallow de
+   `prd/sot`).
+
+Para que el NOC haga **commit al aceptar**, usa SSH con esa key (no el PAT de solo
+lectura del sync), por ejemplo:
+
+`GIT_SSH_COMMAND='ssh -i /root/.ssh/netenforcer-prd-sot -o IdentitiesOnly=yes'`
+hacia `git@github.com:tapiaarancibia05-maker/NetEnforcer_Capstone.git` en la rama
+`prd/sot`. El promote a `main` sigue por PR (GH-01).
+
+Cuando quieras, el siguiente promote periódico `prd/sot` → `main` lo armamos juntos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 51.*
+

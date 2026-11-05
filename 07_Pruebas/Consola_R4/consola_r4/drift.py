@@ -13,12 +13,21 @@ detección (desde la inyección hasta que el NOC lo muestra) y el de restauraci�
 - Modo NOC (para el video): el drift queda abierto y se resuelve con el botón Rollback del NOC;
   la consola espera a ver `sync`. Si no llega, el escenario queda en `pendientes/` con su
   reversión, sin revertir solo (la alerta por drift abierto la decide R3).
+  Con «No esperar al NOC» (``esperar=False``), tras la detección el drift pasa directo a
+  `pendientes/` y la consola sigue con el siguiente: los drift se acumulan en el NOC.
 - QA y PRD: en PRD la acción pide escribir «PRD».
+- Acceso a los equipos del lab: por defecto con login RADIUS (`ne-acceso`, PR #171), con el
+  usuario personal de quien prueba. Así el drift de prueba es el caso que declara el proyecto: un
+  cambio de una persona autorizada, con su cuenta, fuera del control de cambios, y el NOC lo
+  atribuye a esa persona. La clave no viaja en el comando SSM: la EC2 la lee de un parámetro
+  SecureString. El «acceso de plataforma» (`docker exec` directo) queda solo como respaldo
+  explícito y el resultado lo marca como no atribuible.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shlex
 import time
 from collections.abc import Callable
@@ -46,8 +55,54 @@ TIPOS = ("frr", "iptables", "l2", "meraki")
 # lab (PR #99) y en Meraki puertos de switch, firewall L3 y L7 y nombres de VLAN (PR #90; A3 y A4
 # validados en QA el 01/11). Un AP apagado (offline) no se restaura con Rollback.
 TIPOS_NOC = ("frr", "iptables", "l2")
-MUTACIONES_NOC = ("puerto_habilitar", "l3_permitir_todo", "l7_quitar_primera", "vlan_renombrar")
+MUTACIONES_NOC = (
+    "puerto_habilitar",
+    "puerto_apagar",
+    "l3_permitir_todo",
+    "l7_quitar_primera",
+    "vlan_renombrar",
+)
 LIMITE_NOC_S = 900
+# Escenarios con una espera declarada mayor que esto no entran en «Todo» (AP: ~10 min).
+LENTO_S = 600
+# Login RADIUS de los equipos del lab (instalado por install-login-radius-ec2.sh, PR #171).
+NE_ACCESO = "/usr/local/bin/ne-acceso"
+EQUIPOS_ACCESO = (
+    "r1 r2 r3 r4 isp1 isp2 fwa fwb fw1 acc1 acc2 acc3 sw-transito-aaa "
+    "host1 host2 host3 host-aaa radius syslog"
+).split()
+
+
+@dataclass(frozen=True)
+class Acceso:
+    """Usuario RADIUS personal y el parámetro SecureString de su clave (la clave no se guarda)."""
+
+    usuario: str
+    parametro: str
+    region: str = "us-east-1"
+
+    def __post_init__(self) -> None:
+        # Van dentro de un script bash: solo caracteres seguros (igual que exige ne-acceso).
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,32}", self.usuario):
+            raise ValueError("usuario RADIUS no válido")
+        if not re.fullmatch(r"/netenforcer/radius/[A-Za-z0-9._-]{1,64}", self.parametro):
+            raise ValueError("el parámetro debe ser /netenforcer/radius/<nombre>")
+        if not re.fullmatch(r"[a-z]{2}-[a-z]+-\d", self.region):
+            raise ValueError("región AWS no válida")
+
+    @property
+    def etiqueta(self) -> str:
+        return f"RADIUS {self.usuario}"
+
+
+def acceso_desde_config(config: dict[str, Any]) -> Acceso | None:
+    """Lee `radius: {usuario, parametro}` de la configuración personal (None si no está)."""
+    r = config.get("radius") or {}
+    if not r.get("usuario") or not r.get("parametro"):
+        return None
+    return Acceso(r["usuario"], r["parametro"], config.get("region", "us-east-1"))
+
+
 # Tiempo máximo de cada espera de un escenario (detección o vuelta a sync). Al agotarse, el
 # comando SSM se cancela y se revierte (incidente del 02/11: una espera sin límite dejó el
 # catálogo pegado mientras el servidor seguía inyectando).
@@ -89,6 +144,8 @@ class Resultado:
     inyectado: bool = (
         True  # False si la precondición (equipo en sync) lo impidió: nada que revertir
     )
+    acceso: str = ""  # "RADIUS <usuario>", "plataforma (sin usuario)" o "API Meraki"
+    syslog_lineas: int | None = None  # líneas device-config que dejó ne-acceso al inyectar
 
     @property
     def veredicto(self) -> str:
@@ -148,6 +205,48 @@ def _respaldo(e: dict[str, Any]) -> str:
     if e["tipo"] == "iptables":
         return "docker exec $C iptables-save > $D/antes.rules\nchmod 600 $D/antes.rules\n"
     return "docker exec $C ip -o link > $D/antes.link\n"
+
+
+def _clave_radius(acceso: Acceso) -> str:
+    """Deja la clave en NE_PASS leyéndola en la EC2 (rol de la instancia), nunca en el comando."""
+    py = (
+        f'import boto3; print(boto3.client("ssm", region_name="{acceso.region}").get_parameter('
+        f'Name="{acceso.parametro}", WithDecryption=True)["Parameter"]["Value"])'
+    )
+    return (
+        f"NE_PASS=$(python3 -c {shlex.quote(py)} 2>/dev/null) || "
+        f'{{ echo "NO_INYECTADO=no se pudo leer la clave RADIUS ({acceso.parametro})"; exit 3; }}\n'
+    )
+
+
+def _ne_acceso(equipo: str, acceso: Acceso, *args: str) -> str:
+    """Llamada a ne-acceso con el usuario personal; canal consola-r4 en el syslog."""
+    return (
+        f'NE_USER={acceso.usuario} NE_PASS="$NE_PASS" NE_CANAL=consola-r4 {NE_ACCESO} '
+        f"{equipo} " + " ".join(shlex.quote(a) for a in args)
+    )
+
+
+def _cuerpo_reversion_radius(e: dict[str, Any], acceso: Acceso) -> str:
+    """revertir.sh por ne-acceso: la vuelta atrás también queda atribuida a la persona."""
+    eq = e["equipo"]
+    if e["tipo"] == "frr":
+        cuerpo = (
+            "docker cp $D/antes.conf $C:/tmp/drift-antes.conf\n"
+            + _ne_acceso(
+                eq,
+                acceso,
+                "--sh",
+                "python3 /usr/lib/frr/frr-reload.py --reload /tmp/drift-antes.conf > /dev/null; "
+                "rm -f /tmp/drift-antes.conf",
+            )
+            + "\n"
+        )
+    elif e["tipo"] == "iptables":
+        cuerpo = _ne_acceso(eq, acceso, "--sh", "iptables-restore") + " < $D/antes.rules\n"
+    else:
+        cuerpo = _ne_acceso(eq, acceso, "--sh", e["revertir"]) + "\n"
+    return _clave_radius(acceso) + cuerpo
 
 
 def _cuerpo_reversion(e: dict[str, Any]) -> str:
@@ -222,9 +321,13 @@ def _espera(
 
     Con ``estricto``, también `sync` se espera hasta verlo (rollback desde el NOC); si no, basta
     la primera corrida del pipeline tras T0 (la reversión de la consola ya es inmediata).
+    Con ``estricto`` el estado se lee desde la primera vuelta, sin esperar otra corrida: el
+    Rollback del NOC deja el equipo en sync por sí mismo (03/11: la espera no vio un Rollback
+    hecho en vivo porque aguardaba una corrida nueva del pipeline).
     Imprime ESTADO=, SEGUNDOS= (desde T0) y una línea DIFF: por cada línea agregada o quitada.
     """
     basta_una = "False" if estricto else f'"{esperado}" == "sync"'
+    sin_corrida = "True" if estricto else "False"
     pipeline = (
         f"flock -w {limite} /run/netenforcer-pipeline.lock "
         "/opt/netenforcer/netenforcer-pipeline-ec2.sh "
@@ -238,7 +341,9 @@ def _espera(
 T0 = float(os.environ["T0"])
 d = {{"status": "sin-respuesta", "diff": []}}
 while True:
-    corrio = os.path.exists("{ULTIMA_CORRIDA}") and os.path.getmtime("{ULTIMA_CORRIDA}") > T0
+    corrio = {sin_corrida} or (
+        os.path.exists("{ULTIMA_CORRIDA}") and os.path.getmtime("{ULTIMA_CORRIDA}") > T0
+    )
     if corrio:
         try:
             d = leer(API + "/" + resolver())
@@ -259,14 +364,49 @@ for l in d.get("diff", []):
     return pipeline + f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
 
 
+def _precondicion_radius(e: dict[str, Any], acceso: Acceso) -> str:
+    """ne-acceso instalado con --sh, clave legible y login aceptado, antes de tocar nada."""
+    if e["equipo"] not in EQUIPOS_ACCESO:
+        raise ValueError(f"{e['id']}: ne-acceso no conoce el equipo {e['equipo']}")
+    return (
+        f"grep -q -e '--sh' {NE_ACCESO} 2>/dev/null || "
+        '{ echo "NO_INYECTADO=ne-acceso no está instalado o no tiene --sh"; exit 3; }\n'
+        + _clave_radius(acceso)
+        + _ne_acceso(e["equipo"], acceso, "--check")
+        + " > /dev/null 2>&1 || "
+        f'{{ echo "NO_INYECTADO=login RADIUS rechazado para {acceso.usuario}"; exit 3; }}\n'
+        f'echo "ACCESO={acceso.etiqueta}"\n'
+    )
+
+
 def script_inyectar(
     e: dict[str, Any],
     forzar: bool = True,
     limite: int = LIMITE_CRON_S,
     carpeta: str | None = None,
+    acceso: Acceso | None = None,
 ) -> str:
-    """Precondición (equipo en sync), respaldo, revertir.sh, inyección y espera del drift."""
+    """Precondición (equipo en sync), respaldo, revertir.sh, inyección y espera del drift.
+
+    Con ``acceso`` la inyección y revertir.sh entran por ne-acceso con login RADIUS (el syslog
+    registra usuario y línea cambiada); sin él, por `docker exec` directo (acceso de plataforma).
+    """
     carpeta = carpeta or carpeta_nueva(e)
+    if acceso:
+        previa = _precondicion_radius(e, acceso)
+        # Cuerpo escrito con heredoc sin comillas: todo $ se escapa para que llegue literal.
+        reversion = _cuerpo_reversion_radius(e, acceso).replace("$", "\\$")
+        inyeccion = (
+            f"SALIDA=$({_ne_acceso(e['equipo'], acceso, '--sh', e['inyectar'])} 2>&1) || "
+            '{ echo "$SALIDA" | tail -3; exit 4; }\n'
+            'echo "SYSLOG_LINEAS=$(echo "$SALIDA" | sed -n '
+            "'s/^Cambios registrados en syslog: \\([0-9]*\\).*/\\1/p')\"\n"
+            "unset NE_PASS\n"
+        )
+    else:
+        previa = 'echo "ACCESO=plataforma (sin usuario)"\n'
+        reversion = _cuerpo_reversion(e).replace("$C", "\\$C").replace("$D", "\\$D")
+        inyeccion = f"docker exec $C sh -c {shlex.quote(e['inyectar'])}\n"
     return (
         "set -eu\n"
         + script_previo(e["equipo"]).replace("<<'EOP'\n", "<<'EOP' > /tmp/r4-previo.$$\n", 1)
@@ -274,18 +414,26 @@ def script_inyectar(
         + 'echo "PREVIO=$PREVIO"\n'
         + '[ "$PREVIO" = sync ] || { echo "ERROR=el equipo no está en sync: no se inyecta"; '
         + "exit 3; }\n"
-        f"X={X}; C=$X-{e['equipo']}\n"
+        + previa
+        + f"X={X}; C=$X-{e['equipo']}\n"
         f"D={shlex.quote(carpeta)}; mkdir -p $D; chmod 700 $D\n"
         'echo "CARPETA=$D"\n' + _respaldo(e) + "cat > $D/revertir.sh <<EOR\n"
         "#!/bin/bash\n"
         f"# Revierte {e['id']} ({e['titulo']})\n"
         "set -eu\n"
-        "C=$C; D=$D\n" + _cuerpo_reversion(e).replace("$C", "\\$C").replace("$D", "\\$D") + "EOR\n"
+        "C=$C; D=$D\n" + reversion + "EOR\n"
         "chmod 700 $D/revertir.sh\n"
         "export T0=$(date +%s)\n"
-        f"docker exec $C sh -c {shlex.quote(e['inyectar'])}\n"
-        'echo "INYECTADO=$T0"\n' + _espera(e["equipo"], e["esperado"], forzar, limite, "$D")
+        + inyeccion
+        + 'echo "INYECTADO=$T0"\n'
+        + _espera(e["equipo"], e["esperado"], forzar, limite, "$D")
     )
+
+
+def script_probar_acceso(acceso: Acceso, equipo: str = "r1") -> str:
+    """Solo lectura de configuración: ¿ne-acceso tiene --sh, la clave se lee y RADIUS acepta?"""
+    e = {"id": "PRUEBA", "equipo": equipo}
+    return "set -eu\n" + _precondicion_radius(e, acceso) + 'echo "AUTH=ok"\n'
 
 
 def script_revertir(
@@ -390,6 +538,9 @@ def anotar_deteccion(r: Resultado, e: dict[str, Any], salida: str, errores: str 
     r.obtenido = datos.get("ESTADO", "")
     r.deteccion_s = int(datos["SEGUNDOS"]) if "SEGUNDOS" in datos else None
     r.diff = diff
+    r.acceso = datos.get("ACCESO", r.acceso)
+    if datos.get("SYSLOG_LINEAS", "").isdigit():
+        r.syslog_lineas = int(datos["SYSLOG_LINEAS"])
     if e.get("linea") and r.obtenido == "drift":
         r.linea_encontrada = any(e["linea"] in d for d in diff)
     if not r.obtenido:
@@ -445,6 +596,31 @@ def puerto_habilitar(cliente: Cliente, red: str, puerto: str = "15") -> tuple[st
     return ruta, {"enabled": True, "type": "access", "vlan": 10, "name": "DRIFT-PIRATA"}, antes
 
 
+def puerto_apagar(
+    cliente: Cliente, red: str, switch: str = "Perimetral 1", puerto: str = "2"
+) -> tuple[str, Any, Any]:
+    """Apaga un puerto de un switch MS: drift de configuración del switch (≈ 15 s en el NOC).
+
+    Es el drift rápido para el catálogo y el video; la caída del AP (QA-MRK-05) va aparte.
+    Si el AP está en ese puerto, queda fuera de línea hasta revertir.
+    """
+    equipos = cliente.get(f"/networks/{red}/devices")
+    d = next(
+        (
+            x
+            for x in equipos
+            if x.get("name") == switch and str(x.get("model", "")).startswith("MS")
+        ),
+        None,
+    )
+    if d is None:
+        raise RuntimeError(f"no está el switch {switch} en la red")
+    ruta = f"/devices/{d['serial']}/switch/ports/{puerto}"
+    if not cliente.get(ruta).get("enabled"):
+        raise RuntimeError(f"el puerto {puerto} de {switch} ya está apagado: revísalo antes")
+    return ruta, {"enabled": False}, {"enabled": True}
+
+
 def l7_quitar_primera(cliente: Cliente, red: str) -> tuple[str, Any, Any]:
     ruta = f"/networks/{red}/appliance/firewall/l7FirewallRules"
     reglas = [
@@ -485,6 +661,7 @@ def ap_puerto_apagar(cliente: Cliente, red: str, ap: str = "NE-LAB-AP1-P1") -> t
 MUTACIONES: dict[str, Callable[[Cliente, str], tuple[str, Any, Any]]] = {
     "l3_permitir_todo": l3_permitir_todo,
     "puerto_habilitar": puerto_habilitar,
+    "puerto_apagar": puerto_apagar,
     "l7_quitar_primera": l7_quitar_primera,
     "vlan_renombrar": vlan_renombrar,
     "ap_puerto_apagar": ap_puerto_apagar,
@@ -518,11 +695,17 @@ def correr_lab(
     noc: bool = False,
     entorno: str = "QA",
     pendientes: Path = PENDIENTES,
+    esperar: bool = True,
+    acceso: Acceso | None = None,
 ) -> Resultado:
     """Un escenario del lab. La reversión corre siempre que exista la carpeta de respaldo.
 
+    Con ``acceso``, la inyección y la reversión entran por ne-acceso con login RADIUS; sin él,
+    por `docker exec` (acceso de plataforma, sin usuario en el NOC).
+
     Con ``noc``, tras la detección se espera el Rollback del NOC; si no llega, el drift queda
-    abierto en ``pendientes`` con su ``revertir.sh`` (no se revierte solo).
+    abierto en ``pendientes`` con su ``revertir.sh`` (no se revierte solo). Con ``noc`` y sin
+    ``esperar``, queda abierto en ``pendientes`` de inmediato (drift acumulados en el NOC).
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
     tope = limite(forzar)
@@ -531,15 +714,21 @@ def correr_lab(
     r.carpeta = carpeta_nueva(e)
     dejar_al_noc = False
     no_inyectado = False
+    r.acceso = acceso.etiqueta if acceso else "plataforma (sin usuario)"
     try:
-        estado, salida, errores = ssm(script_inyectar(e, forzar, tope, r.carpeta), intentos)
-        previo = leer_salida(salida)[0].get("PREVIO")
+        estado, salida, errores = ssm(script_inyectar(e, forzar, tope, r.carpeta, acceso), intentos)
+        datos = leer_salida(salida)[0]
+        previo = datos.get("PREVIO")
         if previo and previo != "sync":
             no_inyectado = True
             r.inyectado = False
             r.error = (
                 f"no se inyectó: el equipo estaba en «{previo}» en el NOC (debe estar en sync)"
             )
+        elif "NO_INYECTADO" in datos:  # precondición del login RADIUS: no se tocó nada
+            no_inyectado = True
+            r.inyectado = False
+            r.error = f"no se inyectó: {datos['NO_INYECTADO']}"
         else:
             anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
             pausa(r)
@@ -548,7 +737,7 @@ def correr_lab(
         r.error = str(exc)
     finally:
         if dejar_al_noc:
-            if not esperar_noc(r, e["equipo"], ssm):
+            if not esperar or not esperar_noc(r, e["equipo"], ssm):
                 r.pendiente = guardar_pendiente(
                     r, e, entorno, {"carpeta": r.carpeta}, pendientes
                 ).name
@@ -575,13 +764,16 @@ def correr_meraki(
     entorno: str = "QA",
     pendientes: Path = PENDIENTES,
     respaldos: Path = MERAKI_ANTES,
+    esperar: bool = True,
 ) -> Resultado:
     """Un escenario Meraki: PUT por API, espera del NOC por SSM y PUT de reversión.
 
     El estado previo se escribe en disco antes del PUT. Con ``noc``, igual que en el lab:
-    se espera el Rollback del NOC y, si no llega, queda pendiente con el PUT de reversión.
+    se espera el Rollback del NOC (salvo sin ``esperar``) y, si no llega, queda pendiente con
+    el PUT de reversión.
     """
     r = Resultado(e["id"], e["equipo"], e["titulo"], e["esperado"])
+    r.acceso = "API Meraki (change log con el usuario de la API key)"
     # Un AP tarda minutos en caer y en volver a la nube: su escenario declara un límite mayor.
     tope = int(e.get("limite", limite(forzar)))
     intentos = intentos_para(tope)
@@ -613,7 +805,7 @@ def correr_meraki(
         r.error = str(exc)
     finally:
         if dejar_al_noc:
-            if not esperar_noc(r, e["equipo"], ssm):
+            if not esperar or not esperar_noc(r, e["equipo"], ssm):
                 r.pendiente = guardar_pendiente(r, e, entorno, reversion, pendientes).name
         else:
             try:
@@ -678,13 +870,13 @@ def guardar(
         f"restaurados {m['restaurados']} · detección promedio {m['deteccion_prom_s']} s "
         f"(máx. {m['deteccion_max_s']} s) · restauración promedio {m['restauracion_prom_s']} s.",
         "",
-        "| ID | Equipo | Esperado | Obtenido | Detección (s) | Restauración (s) | Resuelto por "
-        "| Veredicto |",
-        "|---|---|---|---|---|---|---|---|",
+        "| ID | Equipo | Acceso | Esperado | Obtenido | Detección (s) | Restauración (s) "
+        "| Resuelto por | Veredicto |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in resultados:
         tabla.append(
-            f"| {r.id} | {r.equipo} | {r.esperado} | {r.obtenido or '—'} | "
+            f"| {r.id} | {r.equipo} | {r.acceso or '—'} | {r.esperado} | {r.obtenido or '—'} | "
             f"{r.deteccion_s if r.deteccion_s is not None else '—'} | "
             f"{r.restauracion_s if r.restauracion_s is not None else '—'} | "
             f"{r.resuelto_por or '—'} | {r.veredicto} |"

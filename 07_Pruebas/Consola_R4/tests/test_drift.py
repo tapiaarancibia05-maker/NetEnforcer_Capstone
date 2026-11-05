@@ -225,7 +225,10 @@ class ClienteFalso:
                 ]
             }
         if ruta.endswith("/devices"):
-            return [{"serial": "MX-1", "model": "MX100"}, {"serial": "MS-1", "model": "MS120-24"}]
+            return [
+                {"serial": "MX-1", "model": "MX100"},
+                {"serial": "MS-1", "model": "MS120-24", "name": "Perimetral 1"},
+            ]
         if ruta.endswith("/switch/ports/statuses"):
             return [
                 {"portId": "1", "lldp": {"systemName": "Meraki MX100 - MX100_PRIMARIO"}},
@@ -332,6 +335,49 @@ def test_correr_lab_noc_sin_rollback_queda_pendiente(catalogo, tmp_path: Path) -
     assert json.loads(cerrado.read_text(encoding="utf-8"))["cerrado"]["como"] == "NOC"
 
 
+def test_correr_lab_noc_sin_esperar_queda_pendiente_de_inmediato(catalogo, tmp_path: Path) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n"], llamados)
+    e = _por_id(catalogo, "QA-FW-01")
+    r = drift.correr_lab(e, ssm, noc=True, pendientes=tmp_path, esperar=False)
+    assert len(llamados) == 1  # solo inyección y detección: ni espera del NOC ni reversión
+    assert r.pendiente and not r.restaurado and r.deteccion_s == 9
+    [p] = drift.listar_pendientes(tmp_path)
+    assert p["reversion"] == {"carpeta": "/root/drift/x"}
+
+
+def test_correr_lab_sin_esperar_y_sin_drift_revierte_igual(catalogo, tmp_path: Path) -> None:
+    """Si no se detectó drift, no hay nada que dejar al NOC: se revierte como siempre."""
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        ["CARPETA=/root/drift/x\nESTADO=sync\nSEGUNDOS=300\n", "ESTADO=sync\nSEGUNDOS=8\n"],
+        llamados,
+    )
+    r = drift.correr_lab(
+        _por_id(catalogo, "QA-FW-01"), ssm, noc=True, pendientes=tmp_path, esperar=False
+    )
+    assert not r.pendiente and "revertir.sh" in llamados[1]
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_correr_meraki_noc_sin_esperar_no_espera_ni_revierte(catalogo, tmp_path: Path) -> None:
+    cliente = ClienteFalso()
+    llamados: list[str] = []
+    ssm = _ssm_falso(["PREVIO=sync\n", "ESTADO=drift\nSEGUNDOS=11\n"], llamados)
+    r = drift.correr_meraki(
+        _por_id(catalogo, "QA-MRK-02"),
+        cliente,  # type: ignore[arg-type]
+        "L_1",
+        ssm,
+        noc=True,
+        pendientes=tmp_path / "p",
+        respaldos=tmp_path / "r",
+        esperar=False,
+    )
+    assert r.pendiente and len(cliente.puts) == 1 and len(llamados) == 2
+    assert drift.listar_pendientes(tmp_path / "p")
+
+
 def test_correr_meraki_noc_pendiente_guarda_el_put_de_reversion(catalogo, tmp_path: Path) -> None:
     cliente = ClienteFalso()
     ssm = _ssm_falso(
@@ -362,7 +408,7 @@ def test_metricas_y_resumen(tmp_path: Path) -> None:
     assert m["deteccion_prom_s"] == 15.0 and m["deteccion_max_s"] == 20
     carpeta = drift.guardar(rs, "pipeline forzado", base=tmp_path)
     texto = (carpeta / "resumen.md").read_text(encoding="utf-8")
-    assert "| A | r1 | drift | drift | 10 | 8 | — | OK |" in texto
+    assert "| A | r1 | — | drift | drift | 10 | 8 | — | OK |" in texto
 
 
 # --- AP: se vigila su estado (offline → online), no su configuración
@@ -417,3 +463,110 @@ def test_espera_envia_el_token_de_servicio_si_existe() -> None:
     assert "/opt/netenforcer/app/.env" in s
     cuerpo = s.split("<<'EOP'\n", 1)[1].rsplit("EOP", 1)[0]
     compile(cuerpo, "sondeo", "exec")  # el python que corre en la EC2 es válido
+
+
+# --- Acceso por login RADIUS (ne-acceso): el drift de prueba queda atribuido a una persona
+
+ACCESO = drift.Acceso("giovanni", "/netenforcer/radius/giovanni")
+
+
+def test_acceso_valida_usuario_parametro_y_region() -> None:
+    assert ACCESO.etiqueta == "RADIUS giovanni"
+    for malo in (
+        lambda: drift.Acceso("gio; rm -rf /", "/netenforcer/radius/gio"),
+        lambda: drift.Acceso("gio", "/otra/ruta/gio"),
+        lambda: drift.Acceso("gio", "/netenforcer/radius/gio", "us-east-1; x"),
+    ):
+        with pytest.raises(ValueError):
+            malo()
+    assert drift.acceso_desde_config({}) is None
+    cfg = {
+        "region": "us-east-1",
+        "radius": {"usuario": "gio", "parametro": "/netenforcer/radius/gio"},
+    }
+    assert drift.acceso_desde_config(cfg) == drift.Acceso("gio", "/netenforcer/radius/gio")
+
+
+def test_inyectar_por_ne_acceso_sin_la_clave_en_el_comando(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"), acceso=ACCESO)
+    assert "ne-acceso fwa --sh 'iptables -I FORWARD 1 -j ACCEPT'" in s
+    assert "docker exec $C sh -c" not in s  # ya no entra por fuera del AAA
+    assert "/netenforcer/radius/giovanni" in s and "WithDecryption=True" in s
+    assert "NE_CANAL=consola-r4" in s and 'echo "ACCESO=RADIUS giovanni"' in s
+    # La precondición (ne-acceso con --sh y login aceptado) va antes del respaldo.
+    assert s.index("--check") < s.index("iptables-save > $D/antes.rules")
+    # revertir.sh también entra por ne-acceso y queda escrito con $ literales.
+    assert "ne-acceso fwa --sh iptables-restore < \\$D/antes.rules" in s
+    assert "NE_PASS=\\$(python3" in s
+
+
+def test_reversion_frr_por_ne_acceso(catalogo) -> None:
+    s = drift.script_inyectar(_por_id(catalogo, "QA-BGP-01"), acceso=ACCESO)
+    assert "docker cp \\$D/antes.conf \\$C:/tmp/drift-antes.conf" in s
+    assert "ne-acceso r1 --sh 'python3 /usr/lib/frr/frr-reload.py --reload" in s
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="sin bash")
+def test_scripts_con_acceso_tienen_sintaxis_bash_valida(catalogo) -> None:
+    scripts = [drift.script_inyectar(e, acceso=ACCESO) for e in catalogo if e["tipo"] != "meraki"]
+    scripts.append(drift.script_probar_acceso(ACCESO))
+    for s in scripts:
+        r = subprocess.run(["bash", "-n"], input=s.encode(), capture_output=True)
+        assert r.returncode == 0, r.stderr.decode()
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="sin bash")
+def test_ne_acceso_tiene_sintaxis_bash_valida_y_modo_sh() -> None:
+    script = drift.RAIZ / "05_Laboratorio" / "dev" / "aaa" / "auth" / "ne-auth-vtysh.sh"
+    texto = script.read_bytes().replace(b"\r\n", b"\n")
+    assert b'MODE="sh"' in texto and b'docker exec -i "$CTR" sh -c "$1"' in texto
+    r = subprocess.run(["bash", "-n"], input=texto, capture_output=True)
+    assert r.returncode == 0, r.stderr.decode()
+
+
+def test_correr_lab_sin_login_radius_no_inyecta_ni_revierte(catalogo) -> None:
+    llamados: list[str] = []
+    ssm = _ssm_falso(["PREVIO=sync\nNO_INYECTADO=login RADIUS rechazado para giovanni\n"], llamados)
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, acceso=ACCESO)
+    assert not r.inyectado and r.veredicto == "NO INYECTADO" and "rechazado" in r.error
+    assert len(llamados) == 1  # no se tocó nada: tampoco se revierte
+
+
+def test_correr_lab_anota_acceso_y_lineas_de_syslog(catalogo) -> None:
+    ssm = _ssm_falso(
+        [
+            "PREVIO=sync\nACCESO=RADIUS giovanni\nCARPETA=/root/drift/x\nSYSLOG_LINEAS=1\n"
+            "ESTADO=drift\nSEGUNDOS=9\n",
+            "ESTADO=sync\nSEGUNDOS=8\n",
+        ],
+        [],
+    )
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, acceso=ACCESO)
+    assert r.acceso == "RADIUS giovanni" and r.syslog_lineas == 1 and r.restaurado
+
+
+def test_sin_acceso_queda_marcado_como_plataforma(catalogo) -> None:
+    ssm = _ssm_falso(["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n", "ESTADO=sync\n"], [])
+    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    assert r.acceso == "plataforma (sin usuario)"
+
+
+# --- Mejoras del 04/11: drift rápido del switch y espera del Rollback sin otra corrida
+
+
+def test_puerto_apagar_perimetral_1_puerto_2() -> None:
+    ruta, nuevo, antes = drift.puerto_apagar(ClienteFalso(), "L_1")  # type: ignore[arg-type]
+    assert ruta == "/devices/MS-1/switch/ports/2"
+    assert nuevo == {"enabled": False} and antes == {"enabled": True}
+    with pytest.raises(RuntimeError, match="no está el switch"):
+        drift.puerto_apagar(ClienteFalso(), "L_1", switch="Perimetral 9")  # type: ignore[arg-type]
+
+
+def test_qa_mrk_06_lo_restaura_el_noc_y_mrk_05_es_lento(catalogo) -> None:
+    assert drift.puede_noc(_por_id(catalogo, "QA-MRK-06"))
+    assert int(_por_id(catalogo, "QA-MRK-05")["limite"]) > drift.LENTO_S
+
+
+def test_espera_del_noc_no_aguarda_otra_corrida_del_pipeline() -> None:
+    assert "corrio = True or" in drift.script_esperar_noc("r1", 60)
+    assert "corrio = False or" in drift.script_esperar("r1", "drift", 1.0, False, 60)

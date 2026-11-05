@@ -4334,6 +4334,32 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Topologia_NetEnforcer_PRD_2026-11-03.jpg` (decía 192.168.100.3 y .2) y su recuadro de VLAN
   (VLAN 1, 66 y 100 en la VPN; 10–60 locales). El de QA no se corrige: hoy solo importa PRD.
 
+### 2026-11-03 ~22:30 — R2: botón Actualizar del NOC corre el pipeline
+- **Fase:** 5/7 — Dashboard + Diff Engine
+- **Qué:** el botón rojo **Actualizar** de la topología ya no solo relee la API: llama
+  `POST /api/pipeline` (extract + Diff Engine + atribución vía `run_pipeline`) y después
+  refresca la vista. Candado anti-doble clic (**409** si ya corre). Permiso `acciones`
+  (operador/admin); lector/auditor siguen con refresco de API solamente. UI muestra
+  «Corriendo…» mientras dura.
+- **Por qué:** el operador esperaba re-auditar el lab desde el NOC, no solo recargar JSON.
+- **Archivos:** `dashboard/api.py`, `dashboard/auth/routes.py`, `dashboard/API.md`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `tests/dashboard/test_pipeline_api.py`,
+  `tests/dashboard/test_auth.py`, bitácora.
+- **Notas:** 11 tests locales en verde. Sync hot a PRD (`netenforcer-lab`) vía S3/SSM:
+  API + `index.html` OK (`/api/pipeline` en OpenAPI).
+
+### 2026-11-03 ~22:45 — R2: rollback FRR no limpiaba knobs omitidos en la SoT
+- **Fase:** 6 — Remediación
+- **Qué:** el botón Rollback sí respondía **200 applied**, pero en FRR `vtysh -b` no
+  elimina knobs que la SoT omite (p. ej. `ip ospf cost 500` en r2 eth1). Se añadió
+  `_frr_purge_sticky_cmds` (mismo patrón que `no shutdown`) y se verificó en PRD:
+  r2 quedó `sync` y eth1 sin el cost residual.
+- **Por qué:** el NOC mostraba éxito y el Diff Engine seguía en drift → sensación de
+  que el rollback «no hacía nada».
+- **Archivos:** `remediacion/rollback.py`, `tests/remediacion/test_rollback_frr_fw.py`,
+  bitácora.
+- **Notas:** fix ya en API de `netenforcer-lab`.
+
 ### 2026-11-04 — R3: Isidora marca como leído el Mensaje 48 de R4
 - **Fase:** 7 — Testing y cierre
 - **Qué:** Isidora marcó como leído el Mensaje 48 de Giovanni (auditoría de PRD de las 12:58 con
@@ -4355,6 +4381,215 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
 - **Notas:** cuando existan esos registros, Isidora extiende la atribución del NOC (hoy solo r1, r2
   y Meraki) a todos los equipos con SoT.
+### 2026-11-04 — R1: login RADIUS para todos los equipos del lab, con usuario, origen y línea cambiada
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `ne-auth-vtysh.sh` (también `ne-acceso`) ahora abre los 19 nodos del lab HA (vtysh,
+  bash o sh según el equipo) tras validar usuario y clave en FreeRADIUS. Por cada sesión deja en
+  syslog login, una línea `device-config` por cada línea agregada o quitada (compara la
+  configuración de antes y después) y logout, con `session=`, usuario IAM e IP de origen. La
+  sesión SSM se identifica por el proceso `ssm-session-worker`; la IP sale de CloudTrail
+  (`ne-origen-ssm.py`, rol de la EC2 con `cloudtrail:LookupEvents`). La CLI web pasa por el
+  script (nginx manda el puerto de origen en `X-NE-Puerto`; ttyd lo entrega en `TTYD_USER`) y su
+  lista de nodos quedó en la topología HA (sin sw1). Instalador: `install-login-radius-ec2.sh`.
+- **Arreglo RADIUS:** ningún login había funcionado en PRD (0 `login success` desde el 20-10).
+  `harden-radius-ec2.sh` y `radius-authorize-to-crypt-ec2.sh` guardaban los hashes con `$$`, y
+  FreeRADIUS 3.2 los compara literal. Ahora quedan con un solo `$`; el "Permission denied" que
+  se atribuía al `$` venía del `chmod 600` de `radius-authorize-to-crypt-ec2.sh` (ahora 644).
+- **Prueba en PRD (operador1 en r1, CLI web):** login success 21:21:48 UTC; `op=added` y
+  `op=removed` de `ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24` con `iam=Constanza` e IP;
+  r1 quedó como antes. Durante el arreglo, RADIUS estuvo caído ~2 min (21:18–21:19:29 UTC) por un
+  respaldo restaurado con permisos 600.
+- **Seguridad:** se quitaron de `07_Pruebas/CLI_PASO_A_PASO.md` las claves de operador1/2 (siguen
+  en el historial de Git: hay que cambiarlas en `authorize.lab`).
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/{ne-auth-vtysh.sh,ne-origen-ssm.py}`,
+  `05_Laboratorio/Scripts_Setup/{install-login-radius-ec2.sh,install-cli-web-ec2.sh,harden-radius-ec2.sh,radius-authorize-to-crypt-ec2.sh}`,
+  `05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-origen-ssm.json`,
+  `05_Laboratorio/dev/aaa/{README.md,radius/authorize.lab.example}`, `07_Pruebas/CLI_PASO_A_PASO.md`.
+- **Notas:** pendiente en el NOC (Isidora, Mensaje 49): no heredar el usuario del equipo en líneas
+  que ningún `device-config` menciona, y extender la atribución a todos los equipos.
+
+### 2026-11-04 — R1: Constanza responde a Isidora (Mensaje 49): login RADIUS en PRD y atribución heredada
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Constanza dejó el Mensaje 49 en el buzón de Isidora. Le cuenta que el login RADIUS ya
+  funciona en PRD para todos los equipos (consola EC2 y CLI web), con usuario, IAM, IP de origen y
+  línea exacta en el syslog, y le reporta que la atribución del NOC asigna a operador1 una línea de
+  drift que no hizo (`DR-1104-004`) porque `_line_attribution_ssh` hereda el usuario del equipo.
+- **Por qué:** con registros por línea, la herencia del usuario del equipo produce falsos
+  responsables con confianza alta.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** la corrección de `correlate.py` queda en manos de Isidora (código del NOC).
+
+### 2026-11-04 — R1: harden-radius corregido instalado en PRD y Mensaje 44 a Cristian
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se instaló en PRD el `harden-radius-ec2.sh` corregido (sha256 `d79732611745`) y el
+  `ne-auth-vtysh.sh` sin la línea duplicada en syslog (`6425299d9e6c`), con respaldo en
+  `/opt/netenforcer/backups/login-radius-fix-20261104T214211Z`; no se reinició nada. Constanza dejó
+  el Mensaje 44 a Cristian con la causa del fallo de RADIUS y le pide cambiar las claves de
+  operador1/2.
+- **Por qué:** sin el harden corregido, el siguiente arranque de la EC2 volvía a poner `$$` en los
+  hashes y el login RADIUS dejaba de funcionar.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** Constanza asumió el riesgo de instalarlo sin esperar la respuesta de Cristian.
+
+### 2026-11-04 — R4: consola de drift con opción para acumular drift en el NOC sin esperar el Rollback
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la pestaña Drift de la consola R4 suma la casilla «No esperar al NOC (acumular drift)».
+  Cada drift detectado queda abierto en el NOC (Network Operations Center, el dashboard) y en
+  Pendientes con su reversión, y la consola pasa al siguiente sin esperar el Rollback. Un drift
+  abierto a propósito no detiene la corrida con «Detener al primer error», y el plan avisa si se
+  eligen dos escenarios del mismo equipo (solo se inyecta sobre un equipo en `sync`). En
+  Pendientes, el botón «Verificar todos en el NOC» cierra los que ya volvieron a `sync`.
+- **Por qué:** Isidora pidió varios drift fuera de Meraki, sin reversión automática, para
+  resolverlos desde el NOC. Con «Dejar para el NOC», la consola esperaba hasta 15 min el `sync` de
+  cada escenario antes de seguir.
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/drift.py`, `web/acciones.py`, `web/servidor.py`,
+  `web/static/app.js`, `tests/test_drift.py`, `tests/test_video.py`, `tests/test_web.py`,
+  `BITACORA.md`.
+- **Notas:** black, flake8 y pytest de la consola en verde (247 pruebas). La inyección sigue
+  usando `docker exec`. Con la PR #171 (login RADIUS) ya en `main`, el siguiente paso es inyectar
+  por `ne-acceso` con un usuario RADIUS personal, para que el drift de prueba quede atribuido a una
+  persona.
+
+### 2026-11-04 — R4: mensajes 37 a R1, 45 a R2 y 50 a R3 (modelo único de acceso) y Mensaje 58 leído
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Giovanni marcó como leído el Mensaje 58 de Constanza y dejó tres mensajes:
+  - **37 a Constanza:** respuesta al 58 y a la PR #171. Le pide crear un usuario RADIUS (Remote
+    Authentication Dial-In User Service) por persona antes del 08/11.
+  - **45 a Cristian:** propone dejar el usuario IAM (Identity and Access Management) `Cursor` como
+    cuenta de emergencia, con riesgo aceptado permanente (AWS-09) y controles compensatorios: el
+    día a día con su usuario personal y sin contraseña de consola web para `Cursor`. Le pide cambiar
+    las claves de operador1/2 y aclarar los comandos sobre RADIUS de la madrugada del 04/11.
+  - **50 a Isidora:** atribución errónea de `DR-1104-004`, extensión de la atribución a todos los
+    equipos, y cuentas genéricas del NOC (`admin`, `usuario1` a `usuario3`).
+- **Por qué:** el 04/11 se confirmó con CloudTrail que cada integrante entraba a los equipos del lab
+  por SSM (Systems Manager) como `root` y `docker exec`, sin pasar por el AAA (Authentication,
+  Authorization and Accounting). Así el NOC no podía atribuir el drift a una persona, que es lo que
+  el proyecto declara (Preinforme de la etapa 2, puntos 1.2 y 1.3: cambios no documentados hechos
+  por personas autorizadas). El modelo único de acceso se aplica desde hoy y se confirma en la
+  reunión del 05/11, antes de la clase.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`,
+  `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. La PR #171 trajo el Mensaje 44 a Cristian y el 49 a Isidora; por
+  eso estos mensajes van con los números 45 y 50. La CI (Integración Continua) de la #171 quedó en
+  verde.
+
+### 2026-11-04 ~19:40 — R2: #166 mergeada, rama `prd/sot` + deploy key PRD
+- **Fase:** 5/7 — Dashboard / SoT GitOps
+- **Qué:** fusionada PR **#166** (Actualizar→pipeline + purge FRR sticky) a `main`.
+  Creada rama **`prd/sot`** (desde `main`); deploy key write **`prd-sot-write-lab`**
+  (privada en `/root/.ssh/netenforcer-prd-sot` en `netenforcer-lab`). En EC2:
+  `NETENFORCER_GIT_BRANCH=prd/sot` y sync SoT verificado. Mensaje 51 a Isidora:
+  puede fusionar #170; no publicar dashboard desde `main` hasta entonces.
+- **Por qué:** Isidora necesita #166 antes de #170; la SoT aceptada en NOC no debe
+  pisarse cada 5 min desde `main` (GH-01).
+- **Archivos:** GitHub (`prd/sot`, deploy key), lab `.env`, `Isidora_R3.md`, bitácora.
+- **Notas:** no se usó `publicar-dashboard-ec2.sh`. Clave deploy no va a Git.
+
+### 2026-11-04 — R4: consola y auditoría con acceso atribuible (login RADIUS), QA-MRK-06 y modo --sh de ne-acceso
+- **Fase:** 7 — Testing y cierre
+- **Qué:**
+  - **`ne-acceso --sh`** (script de R1, a revisión de Constanza en la PR): ejecuta un comando
+    `sh` en cualquier equipo con login RADIUS (Remote Authentication Dial-In User Service). Deja
+    las mismas líneas `device-config` que una sesión; el stdin pasa al equipo y devuelve el
+    código de salida real. Antes solo existía `--exec` para vtysh, y iptables y L2 quedaban
+    fuera.
+  - **Consola R4, drift:** inyecta y revierte por `ne-acceso` con el usuario RADIUS personal de
+    quien prueba (canal `consola-r4`).
+    - La clave no va en el comando SSM (Systems Manager): la EC2 la lee del parámetro
+      SecureString `/netenforcer/radius/<usuario>`.
+    - «Plataforma» (`docker exec`) queda como respaldo explícito, y el resultado lo marca sin
+      usuario. Se agrega el botón «Probar mi acceso RADIUS» y las escenas del video entran con
+      RADIUS.
+    - Escenario nuevo **QA-MRK-06** (puerto 2 de Perimetral 1, drift de configuración del
+      switch); reemplaza al puerto pirata (QA-MRK-02) en la escena 3 del video.
+    - QA-MRK-05 (caída del AP, ~15 min) sale de «Todo». La espera del Rollback del NOC lee el
+      estado sin aguardar otra corrida del pipeline, y con cron el plan estima la duración.
+  - **Auditoría:** controles AAA-01 a AAA-04 (login RADIUS instalado, CLI web por el login,
+    cambios con usuario en el syslog y cuentas RADIUS genéricas). El recolector pasa a la v6 y
+    lee solo los nombres de las cuentas, nunca las claves.
+  - **Prueba de roles del NOC (Network Operations Center):** marca las cuentas activas
+    genéricas, sin MFA (autenticación de varios factores) o que nunca han entrado.
+  - **Política IAM (Identity and Access Management) preparada, sin aplicar:**
+    `iam/netenforcer-ec2-radius-clave.json` (solo `ssm:GetParameter` sobre `/netenforcer/radius/*`).
+- **Por qué:** el proyecto declara que el drift es un cambio que hace una persona autorizada,
+  con su propia cuenta, fuera del control de cambios (Preinforme de la etapa 2, puntos 1.2 y
+  1.3). Las pruebas entraban por `docker exec`, sin pasar por el AAA (Authentication,
+  Authorization and Accounting), y el NOC no podía atribuirlas a nadie.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `05_Laboratorio/Scripts_Setup/iam/netenforcer-ec2-radius-clave.json`,
+  `07_Pruebas/Casos_Prueba/drift_qa.yaml`, `07_Pruebas/Consola_R4/` (`consola_r4/drift.py`,
+  `roles.py`, `web/acciones.py`, `servidor.py`, `static/app.js`, `README.md`, pruebas),
+  `07_Pruebas/Auditoria_Seguridad/` (`recolector_ec2.py`, `reglas.py`, pruebas), `BITACORA.md`.
+- **Notas:** consola 266 pruebas, auditoría 96 y motor 85,46 %, todo en verde. Para usar el modo
+  RADIUS faltan cuatro pasos, cada uno con su OK:
+  1. El usuario RADIUS personal (Constanza).
+  2. El SecureString con la clave (lo crea cada persona).
+  3. La política IAM en el rol `netenforcer-ec2-ssm`.
+  4. Instalar el `ne-acceso` nuevo en PRD tras la revisión.
+
+  Mientras falten, el modo RADIUS no inyecta («no se inyectó: …») y no toca nada.
+
+### 2026-11-04 ~19:55 — R2: msgs 44–45 leídos; rotación operador1/2; respuesta Gio/Conny
+
+- **Fase:** 7 — Testing y cierre / AAA
+- **Qué:** Marcados leídos Msg 44 (Constanza) y 45 (Giovanni) en `Cristian_R2.md`.
+  Rotadas claves RADIUS `operador1`/`operador2` en PRD (`authorize.lab` Crypt
+  SHA-512, un solo `$`, 644); LabOp1!/LabOp2! rechazadas; `.bak` con Cleartext
+  eliminados del dir radius. Claves nuevas solo en `Local_NoGit/` (gitignored) y
+  canal privado hacia Constanza. Mensaje **59** a Giovanni (acepta Cursor
+  break-glass AWS-09; explica SSM madrugada; `prd/sot` OK). Mensaje **38** a
+  Constanza (rotación hecha; claves por WhatsApp).
+- **Por qué:** Gio Msg 45 + Conny Msg 44 pedían rotar antes del 08/11 y responder
+  la propuesta break-glass / inspección RADIUS.
+- **Archivos:** `Cristian_R2.md`, `Giovanni_R4.md` (Msg 59), `Constanza_R1.md`
+  (Msg 38), `BITACORA.md`; lab `authorize.lab` (no en Git).
+- **Notas:** sin secretos en Git/bitácora. No republicar dashboard desde `main`
+  hasta merge #170.
+
+### 2026-11-04 — R4: Cursor como cuenta de emergencia (AWS-11), AWS-09 hasta el 08/11 y política IAM de claves RADIUS
+- **Fase:** 7 — Testing y cierre
+- **Qué:**
+  - Giovanni marcó como leído el Mensaje 59 de Cristian. En él, Cristian acepta que el usuario
+    IAM (Identity and Access Management) `Cursor` sea la cuenta de emergencia (break-glass) y
+    que el `AdministratorAccess` de los cinco usuarios quede como riesgo aceptado del
+    laboratorio.
+  - `riesgos_aceptados.yaml`:
+    - **AWS-11** pasa a riesgo aceptado permanente hasta el 02/12. El día a día va con el usuario
+      personal, con MFA (autenticación de varios factores), y `Cursor` solo con la clave del
+      agente; CloudTrail registra cada uso.
+    - **AWS-09** queda aceptado solo hasta el 08/11, porque `Cursor` **todavía tiene contraseña
+      de consola web** (verificado con la API de IAM el 04/11). Al quitarla, AWS-09 pasa solo a
+      «cumple».
+  - **Política IAM `netenforcer-radius-clave` aplicada** (con OK de Giovanni) al rol
+    `netenforcer-ec2-ssm`: solo `ssm:GetParameter` sobre `/netenforcer/radius/*`, para que la
+    consola R4 lea en la EC2 la clave RADIUS (Remote Authentication Dial-In User Service) de
+    quien prueba.
+- **Por qué:** registrar en la auditoría lo acordado con R2 sin dar por aplicado un control que
+  todavía no existe, y dejar lista la parte de AWS del acceso con login RADIUS personal.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`. En AWS: política en línea
+  `netenforcer-radius-clave` del rol `netenforcer-ec2-ssm`.
+- **Notas:** reversión de la política con
+  `aws iam delete-role-policy --role-name netenforcer-ec2-ssm --policy-name netenforcer-radius-clave`.
+  La clave de acceso de `Cursor` cumple 90 días el 21/11 y desde ahí AWS-10 la marcará.
+  Pendientes para usar el modo RADIUS:
+  1. El usuario RADIUS personal (R1).
+  2. El SecureString con la clave de cada persona.
+  3. Instalar el `ne-acceso --sh` en PRD (R1, tras revisar la PR #175).
+
+### 2026-11-04 ~20:50 — R2: sin contraseña de consola en IAM `Cursor` (AWS-09)
+
+- **Fase:** 7 — Testing y cierre / seguridad AWS
+- **Qué:** Eliminado el login profile (consola web) del usuario IAM `Cursor`.
+  Access key del agente permanece Active. Mensaje **60** a Giovanni para
+  re-auditoría AWS-09.
+- **Por qué:** acuerdo Msg 59 (break-glass) y pendiente que Gio verificó aún
+  abierto (password de consola seguía activa).
+- **Archivos:** `Giovanni_R4.md` (Msg 60), `BITACORA.md`,
+  `riesgos_aceptados.yaml` (retirada aceptación temporal AWS-09); cambio IAM en AWS.
+- **Notas:** sin secretos ni Access Key Id en el buzón. Perfil CLI `cursor` sigue
+  operativo para SSM/agente. AWS-09 debe figurar como cumple (sin consola).
+
 
 ### 2026-11-03 ~22:30 — R2: botón Actualizar del NOC corre el pipeline
 - **Fase:** 5/7 — Dashboard + Diff Engine

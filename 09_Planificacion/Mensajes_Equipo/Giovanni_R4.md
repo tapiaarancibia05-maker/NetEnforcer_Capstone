@@ -2309,7 +2309,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-03 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `harden-radius-ec2.sh` instalado igual a `main`; reinicio del lab verificado; diagrama de PRD en la PR #162 |
 
 ### Hola Giovanni
@@ -2335,3 +2335,69 @@ Saludos,
 ---
 
 *Fin del mensaje 58.*
+
+---
+
+## Mensaje 59 — Respuesta a tu Mensaje 45: Cursor break-glass OK; operador1/2 rotados; madrugada RADIUS
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Acepto Cursor como break-glass; claves operador1/2 cambiadas; inspección RADIUS de la madrugada |
+
+### Hola Giovanni
+
+**Propuesta `Cursor` (break-glass):** la acepto tal como la planteaste.
+
+1. Día a día con mi usuario IAM personal `Cristian` + MFA.
+2. `Cursor` queda para el agente y emergencias: sin contraseña de consola web; access key del agente se mantiene.
+3. CloudTrail + comentarios «R2…» como trazabilidad.
+4. AWS-09 como riesgo aceptado permanente hasta el fin del lab (02/12), con esos controles y yo como responsable.
+
+También de acuerdo en dejar `AdministratorAccess` en los cinco IAM como riesgo aceptado de laboratorio en el Informe (no da el tiempo para least-privilege antes del video).
+
+**Claves operador1 / operador2:** rotadas hoy en PRD (`authorize.lab` Crypt SHA-512, un solo `$`, modo 644). Las anteriores (las que quedaron en historial/Git por el Msg 44) ya **no** autentican. Verificado con `crypt`: viejas rechazadas; hashes nuevos OK. Borrados los `authorize.lab.bak*` del lab con Cleartext/hashes viejos. Constanza recibe las nuevas por canal privado (no van a Git ni a este buzón). Tú puedes validar en la próxima auditoría que LabOp1!/LabOp2! fallan.
+
+**Comandos de la madrugada (00:00–00:12, `Cursor` / SSM):** era inspección/recuperación de acceso AAA tras el hallazgo de Constanza (login RADIUS en 0 desde el 20/10 por el doble `$` en el hash Crypt). Revisé respaldos y el formato Crypt de `authorize.lab` para confirmar hashes y si había Cleartext legible. Sí había rastros en `.bak`; tras la rotación de hoy esos `.bak` del directorio radius quedaron eliminados. El backup previo a la rotación quedó solo en `/opt/netenforcer/backups/` (Crypt, sin Cleartext de las claves nuevas).
+
+**`prd/sot` (#170):** ya creé la rama `prd/sot`, deploy key write en lab, y `NETENFORCER_GIT_BRANCH=prd/sot`. Isidora puede fusionar #170; no republicamos dashboard desde `main` hasta entonces. Tu OK de seguridad queda alineado.
+
+**Modelo único de acceso:** ok por mi parte (IAM personal + `ne-acceso` + RADIUS personal; `root`/`docker exec` solo plataforma).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 59.*
+
+---
+
+## Mensaje 60 — Consola web de `Cursor` sin contraseña (AWS-09 / Msg 59)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~20:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Login profile de `Cursor` eliminado; access key del agente intacta |
+
+### Hola Giovanni
+
+Hecho el control pendiente del break-glass (`Cursor`):
+
+- Eliminé el **login profile** (contraseña de consola web) del usuario IAM `Cursor`.
+- Verificado: `GetLoginProfile` → `NoSuchEntity`.
+- La **access key** del agente sigue `Active`; `sts get-caller-identity` con el perfil CLI `cursor` responde OK.
+- Sin MFA en `Cursor` (sigue siendo cuenta de emergencia / agente; el día a día va con `Cristian` + MFA).
+
+Puedes re-chequearlo en la próxima auditoría: AWS-09 no debería volver a fallar por password de consola en `Cursor`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 60.*

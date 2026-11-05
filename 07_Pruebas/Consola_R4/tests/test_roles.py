@@ -85,7 +85,14 @@ class SesionFalsa:
             if "usuarios" not in permisos:
                 return Resp(403)
             if metodo == "GET":
-                return Resp(200, [{"username": n} for n in srv.usuarios])
+                # Como el NOC real: activa, con MFA y último ingreso (sin hash ni secreto).
+                return Resp(
+                    200,
+                    [
+                        {"username": n, "active": True, "mfa": True, "lastLogin": "2026-11-04"}
+                        for n in srv.usuarios
+                    ],
+                )
             if metodo == "DELETE":
                 srv.usuarios.pop(ruta.rsplit("/", 1)[1], None)
                 return Resp(204)
@@ -241,3 +248,20 @@ def test_plan_web_corre_y_usa_los_secretos_una_sola_vez(
     assert r["creadas"] == r["eliminadas"] and "203.0.113.10" not in str(r)
     with pytest.raises(KeyError):  # la clave y el código ya no existen en el plan
         plan.ejecutar(Tarea("roles", plan.titulo))
+
+
+def test_revisar_cuentas_marca_genericas_sin_mfa_y_sin_uso():
+    from consola_r4 import roles
+
+    usuarios = [
+        {"username": "admin", "mfa": True, "active": True, "lastLogin": "2026-11-04T10:00:00"},
+        {"username": "usuario1", "mfa": False, "active": True, "lastLogin": None},
+        {"username": "giovanni", "mfa": True, "active": True, "lastLogin": "2026-11-04T10:00:00"},
+        {"username": "usuario9", "mfa": False, "active": False, "lastLogin": None},  # inactiva
+        {"username": "gio.lector", "mfa": False, "active": True, "lastLogin": None},  # la prueba
+    ]
+    notas = roles.revisar_cuentas(usuarios)
+    assert any("genéricas activas: admin, usuario1" in n for n in notas)
+    assert any("sin MFA: usuario1." in n for n in notas)
+    assert any("nunca han entrado: usuario1." in n for n in notas)
+    assert roles.revisar_cuentas([usuarios[2]]) == []

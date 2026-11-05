@@ -1716,9 +1716,65 @@ def catalogo_drift() -> list[dict[str, Any]]:
                 for k in ("id", "equipo", "tipo", "titulo", "esperado", "referencia")
             },
             "noc": drift.puede_noc(e),
+            # Escenarios lentos (AP: ~10 min) no entran en «Todo»; se eligen a mano.
+            "lento": int(e.get("limite") or 0) > drift.LENTO_S,
+            "minutos": round(int(e["limite"]) / 60) if e.get("limite") else None,
         }
         for e in drift.cargar()
     ]
+
+
+def _acceso(sesion: Sesion, modo: str) -> drift.Acceso | None:
+    """«radius»: usuario personal de la configuración; «plataforma»: docker exec (sin usuario)."""
+    if modo == "plataforma":
+        return None
+    if modo != "radius":
+        raise GuardaError(f"Acceso desconocido: {modo}")
+    try:
+        acceso = drift.acceso_desde_config(sesion.config)
+    except ValueError as exc:
+        raise GuardaError(f"Configuración RADIUS no válida: {exc}") from exc
+    if acceso is None:
+        raise GuardaError(
+            "Falta tu usuario RADIUS en Local_NoGit/R4/consola/config.json "
+            '("radius": {"usuario": …, "parametro": "/netenforcer/radius/<usuario>"}). '
+            "Mientras no exista, elige «Acceso de plataforma» (queda sin usuario en el NOC)."
+        )
+    return acceso
+
+
+def _texto_acceso(acceso: drift.Acceso | None) -> str:
+    if acceso:
+        return (
+            f"Acceso a los equipos del lab: login RADIUS como «{acceso.usuario}» (ne-acceso). "
+            "El NOC atribuye cada drift a esa cuenta; la clave la lee la EC2 de "
+            f"{acceso.parametro} y no pasa por el comando."
+        )
+    return (
+        "Acceso de PLATAFORMA (docker exec directo): el drift queda SIN usuario en el NOC. "
+        "Úsalo solo si el login RADIUS no está disponible; no sirve como evidencia de atribución."
+    )
+
+
+def tarea_drift_acceso(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    """Prueba el login RADIUS de la consola (ne-acceso --check en r1); no cambia configuración."""
+    _exigir_ec2_encendida(sesion)
+    acceso = _acceso(sesion, "radius")
+    assert acceso is not None
+    t.paso("acceso", f"Login RADIUS como {acceso.usuario} (ne-acceso --check en r1)", "corriendo")
+    _, salida, errores = preauditoria.ssm_ejecutar(
+        sesion.ctx, drift.script_probar_acceso(acceso), 30, f"R4 probar acceso {sesion.entorno}"
+    )
+    datos = drift.leer_salida(salida)[0]
+    ok = datos.get("AUTH") == "ok"
+    motivo = datos.get("NO_INYECTADO") or (errores or salida).strip()[-200:] or "sin respuesta"
+    t.paso(
+        "acceso",
+        f"Login RADIUS como {acceso.usuario} (ne-acceso --check en r1)",
+        "ok" if ok else "falla",
+        "aceptado: la consola puede inyectar con tu usuario" if ok else motivo,
+    )
+    return {"ok": ok, "usuario": acceso.usuario, "motivo": "" if ok else motivo}
 
 
 def _correr_escenarios(
@@ -1731,12 +1787,16 @@ def _correr_escenarios(
     parar: bool,
     cliente: Any,
     nombres: dict[str, str] | None = None,
+    esperar: bool = True,
+    acceso: drift.Acceso | None = None,
 ) -> dict[str, Any]:
     """Corre los escenarios en orden; con `parar`, se detiene al primero que no termine bien.
 
     «Detener» en la página corta la inyección o la espera (el comando SSM se cancela en la EC2),
-    pero nunca la reversión del escenario en curso.
+    pero nunca la reversión del escenario en curso. Con `noc` y sin `esperar`, cada drift
+    detectado queda abierto en Pendientes y se pasa al siguiente (no cuenta como error).
     """
+    acumular = noc and not esperar
     ctx, entorno = sesion.ctx, sesion.entorno
     nombres = nombres or {}
 
@@ -1766,8 +1826,14 @@ def _correr_escenarios(
                     e["id"],
                     "",
                     "corriendo",
-                    f"NOC: drift en {r.deteccion_s} s. Aplica Rollback a {e['equipo']} en el "
-                    "NOC; la consola espera a ver «sync».",
+                    f"NOC: drift en {r.deteccion_s} s. "
+                    + (
+                        f"Queda abierto en {e['equipo']} para el Rollback del NOC; sigue con el "
+                        "siguiente."
+                        if acumular
+                        else f"Aplica Rollback a {e['equipo']} en el NOC; la consola espera a "
+                        "ver «sync»."
+                    ),
                 )
                 return
             t.paso(e["id"], "", "corriendo", f"NOC: {r.obtenido or '—'} en {r.deteccion_s} s")
@@ -1788,10 +1854,22 @@ def _correr_escenarios(
                 forzar,
                 noc=noc,
                 entorno=entorno,
+                esperar=esperar,
             )
         else:
-            r = drift.correr_lab(e, ssm, pausa, forzar, noc=noc, entorno=entorno)
+            r = drift.correr_lab(
+                e,
+                ssm,
+                pausa,
+                forzar,
+                noc=noc,
+                entorno=entorno,
+                esperar=esperar,
+                acceso=acceso,
+            )
         ok = r.veredicto.startswith("OK") and r.restaurado
+        # Al acumular, un drift detectado que queda abierto a propósito no es un error.
+        sigue = ok or (acumular and bool(r.pendiente))
         t.paso(
             e["id"],
             "",
@@ -1800,13 +1878,15 @@ def _correr_escenarios(
             f"{'sí' if r.restaurado else 'NO'} ({r.restauracion_s} s"
             + (f", por {r.resuelto_por}" if r.resuelto_por else "")
             + f") · escena {int(time.time() - inicio)} s"
+            + (f" · acceso: {r.acceso}" if r.acceso else "")
+            + (f" · {r.syslog_lineas} línea(s) en syslog" if r.syslog_lineas is not None else "")
             + (" · queda en Pendientes" if r.pendiente else "")
             + (f" · {r.error}" if r.error else ""),
             cancelable=False,  # el resultado se anota aunque se haya pulsado «Detener»
         )
         resultados.append(r)
         registrar(f"drift {e['id']}: {r.veredicto} (web)", ctx, r.carpeta)
-        if t.cancelada() or (parar and not ok):
+        if t.cancelada() or (parar and not sigue):
             motivo = "detenida desde la página" if t.cancelada() else "se detuvo al primer error"
             siguiente = i + 1
             for resto in elegidos[siguiente:]:
@@ -1815,7 +1895,9 @@ def _correr_escenarios(
                 )
             break
     modo = ("pipeline forzado" if forzar else "cron (5 min)") + (
-        " · resuelto desde el NOC" if noc else ""
+        " · acumulados para el NOC (sin esperar)"
+        if acumular
+        else " · resuelto desde el NOC" if noc else ""
     )
     carpeta = drift.guardar(resultados, modo, entorno=entorno)
     corridos = len(resultados)
@@ -1839,8 +1921,11 @@ def plan_drift(
     pausar: bool,
     noc: bool = False,
     parar: bool = True,
+    esperar: bool = True,
+    acceso_modo: str = "radius",
 ) -> Plan:
     entorno = sesion.entorno
+    acumular = noc and not esperar
     sesion.requiere_aws()
     if preauditoria.estado_ec2(sesion.ctx) != "running":
         raise GuardaError(
@@ -1858,6 +1943,8 @@ def plan_drift(
                 "desmarca «Dejar para el NOC»."
             )
     hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
+    hay_lab = any(e["tipo"] != "meraki" for e in elegidos)
+    acceso = _acceso(sesion, acceso_modo) if hay_lab else None
     cliente = _cliente_meraki() if hay_meraki else None
     resumen = [
         f"{e['id']} · {e['equipo']} · {e['titulo']} (esperado: {e['esperado']})" for e in elegidos
@@ -1868,11 +1955,50 @@ def plan_drift(
         + f" · máximo {drift.limite(forzar) // 60} min por espera"
         + (" · se detiene al primer error" if parar else " · sigue aunque uno falle")
     )
+    if hay_lab:
+        resumen.append(_texto_acceso(acceso))
+    if hay_meraki:
+        resumen.append(
+            "Meraki: el cambio va por la API con tu API key personal; el change log de Meraki lo "
+            "registra a tu nombre."
+        )
+    if not forzar:
+        # Con cron, cada espera (detección y vuelta a sync) puede tomar hasta un ciclo de 5 min.
+        esperas = sum(1 if (noc and not esperar) else 2 for _ in elegidos)
+        resumen.append(
+            f"Duración estimada con cron: hasta ~{esperas * 5} min ({len(elegidos)} escenarios, "
+            "cada espera hasta 5 min)."
+            + (" Es largo: considera «Pipeline forzado» o menos escenarios." if esperas > 6 else "")
+        )
+    lentos = [
+        f"{e['id']} (~{int(e['limite']) // 60} min)"
+        for e in elegidos
+        if int(e.get("limite") or 0) > drift.LENTO_S
+    ]
+    if lentos:
+        resumen.append("Escenarios lentos: " + ", ".join(lentos) + ".")
     resumen.append(
         "Solo inyecta si el equipo está en sync en el NOC. «Detener» corta la inyección o la "
         "espera (cancela el comando en la EC2), nunca la reversión."
     )
-    if noc:
+    if acumular:
+        resumen.append(
+            "Dejar para el NOC sin esperar: cada drift detectado queda abierto en el NOC y en "
+            "Pendientes con su reversión, y la consola pasa al siguiente. Resuélvelos con Rollback "
+            "y luego «Verificar todos en el NOC» (los no resueltos se revierten desde Pendientes)."
+        )
+        por_equipo: dict[str, list[str]] = {}
+        for e in elegidos:
+            por_equipo.setdefault(e["equipo"], []).append(e["id"])
+        repetidos = {k: v for k, v in por_equipo.items() if len(v) > 1}
+        if repetidos:
+            resumen.append(
+                "Ojo, mismo equipo: "
+                + "; ".join(f"{k}: {', '.join(v)}" for k, v in repetidos.items())
+                + ". Solo se inyecta sobre un equipo en sync: tras el primero, el resto de ese "
+                "equipo queda como «no inyectado» (sin tocar nada). Elige uno por equipo."
+            )
+    elif noc:
         resumen.append(
             "Dejar para el NOC: tras la detección, aplica Rollback desde el NOC. La consola espera "
             f"hasta {drift.LIMITE_NOC_S // 60} min a ver «sync»; si no llega, queda en Pendientes "
@@ -1884,11 +2010,14 @@ def plan_drift(
         resumen.append("PRD: el lab canónico (fase D del paso QA→PRD y el video).")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
-        return _correr_escenarios(t, sesion, elegidos, forzar, pausar, noc, parar, cliente)
+        return _correr_escenarios(
+            t, sesion, elegidos, forzar, pausar, noc, parar, cliente, esperar=esperar, acceso=acceso
+        )
 
     return Plan(
         "drift",
-        f"Inyectar {len(elegidos)} escenarios de drift en {entorno}",
+        f"Inyectar {len(elegidos)} escenarios de drift en {entorno}"
+        + (" (acumulados para el NOC)" if acumular else ""),
         Riesgo.COMPARTIDO,
         entorno,
         resumen,
@@ -2000,7 +2129,8 @@ def tarea_drift_restos(t: Tarea, sesion: Sesion) -> dict[str, Any]:
 ESCENAS_VIDEO = (
     ("QA-BGP-01", "Escena 1 · router r1: se quita el filtro de prefijos hacia ISP1 (BGP)"),
     ("QA-FW-01", "Escena 2 · firewall fwa: regla «aceptar todo» al inicio de FORWARD"),
-    ("QA-MRK-02", "Escena 3 · Meraki real: puerto sin uso habilitado (puerto pirata)"),
+    # 04/11: el drift rápido del switch (≈ 15 s) reemplaza al puerto pirata (QA-MRK-02).
+    ("QA-MRK-06", "Escena 3 · Meraki real: se apaga el puerto 2 de Perimetral 1 (switch)"),
 )
 
 
@@ -2142,9 +2272,14 @@ def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
     )
 
 
-def plan_video(sesion: Sesion) -> Plan:
-    """Las escenas del video en orden, para resolver cada una con el botón Rollback del NOC."""
+def plan_video(sesion: Sesion, acceso_modo: str = "radius") -> Plan:
+    """Las escenas del video en orden, para resolver cada una con el botón Rollback del NOC.
+
+    Por defecto entra a los equipos con login RADIUS: el video debe mostrar el drift atribuido
+    a una persona, que es lo que el proyecto promete.
+    """
     _exigir_ec2_encendida(sesion)
+    acceso = _acceso(sesion, acceso_modo)
     catalogo = {e["id"]: e for e in drift.cargar()}
     faltan = [i for i, _ in ESCENAS_VIDEO if i not in catalogo or not drift.puede_noc(catalogo[i])]
     if faltan:
@@ -2184,7 +2319,9 @@ def plan_video(sesion: Sesion) -> Plan:
             )
             raise RuntimeError("Hay equipos Meraki fuera de línea: no se graba la escena 3.")
         t.paso("meraki", "Meraki: equipos en línea", "ok", f"{len(mk['equipos'])} en línea")
-        r = _correr_escenarios(t, sesion, elegidos, True, False, True, True, cliente, nombres)
+        r = _correr_escenarios(
+            t, sesion, elegidos, True, False, True, True, cliente, nombres, acceso=acceso
+        )
         registrar("escenas del video (web)", sesion.ctx, json.dumps(r["metricas"]))
         return r
 
@@ -2195,6 +2332,7 @@ def plan_video(sesion: Sesion) -> Plan:
         sesion.entorno,
         [
             *(texto for _, texto in ESCENAS_VIDEO),
+            _texto_acceso(acceso),
             "Antes: revisa que no haya drift, pendientes ni comandos vivos, y Meraki en línea.",
             "Cada escena: inyecta (solo si el equipo está en sync), espera el drift con el "
             "pipeline forzado y te deja el Rollback en el NOC; la consola espera a ver «sync».",
@@ -2217,11 +2355,29 @@ def _pendiente(sesion: Sesion, archivo: str) -> dict[str, Any]:
     return p
 
 
-def tarea_drift_verificar(t: Tarea, sesion: Sesion, archivo: str) -> dict[str, Any]:
+def tarea_drift_verificar_todos(t: Tarea, sesion: Sesion) -> dict[str, Any]:
+    """Verifica en el NOC todos los pendientes del entorno; cierra los que ya están en `sync`."""
+    _exigir_ec2_encendida(sesion)
+    abiertos = [p for p in drift.listar_pendientes() if p["entorno"] == sesion.entorno]
+    if not abiertos:
+        t.paso("noc", f"Pendientes de {sesion.entorno}", "ok", "no hay drift abiertos")
+        return {"cerrados": [], "abiertos": []}
+    cerrados, siguen = [], []
+    for p in abiertos:
+        clave = f"noc-{p['archivo']}"
+        r = tarea_drift_verificar(t, sesion, p["archivo"], clave)
+        (cerrados if r["cerrado"] else siguen).append(p["id"])
+    return {"cerrados": cerrados, "abiertos": siguen}
+
+
+def tarea_drift_verificar(
+    t: Tarea, sesion: Sesion, archivo: str, clave: str = "noc"
+) -> dict[str, Any]:
     """Lee el estado del equipo en el NOC; si está en `sync`, cierra el pendiente."""
     p = _pendiente(sesion, archivo)
     _exigir_ec2_encendida(sesion)
-    t.paso("noc", f"Estado de {p['equipo']} en el NOC", "corriendo")
+    texto = f"{p['id']} · estado de {p['equipo']} en el NOC"
+    t.paso(clave, texto, "corriendo")
     _, salida, _ = preauditoria.ssm_ejecutar(
         sesion.ctx,
         drift.script_esperar(p["equipo"], "sync", 0, False, 0),
@@ -2232,11 +2388,9 @@ def tarea_drift_verificar(t: Tarea, sesion: Sesion, archivo: str) -> dict[str, A
     if estado == "sync":
         drift.cerrar_pendiente(archivo, "NOC")
         registrar(f"drift {p['id']}: resuelto por el NOC (web)", sesion.ctx, archivo)
-        t.paso(
-            "noc", f"Estado de {p['equipo']} en el NOC", "ok", "sync: cerrado (lo resolvió el NOC)"
-        )
+        t.paso(clave, texto, "ok", "sync: cerrado (lo resolvió el NOC)")
     else:
-        t.paso("noc", f"Estado de {p['equipo']} en el NOC", "aviso", f"{estado}: sigue abierto")
+        t.paso(clave, texto, "aviso", f"{estado}: sigue abierto")
     return {"estado": estado, "cerrado": estado == "sync"}
 
 

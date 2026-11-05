@@ -27,6 +27,7 @@ CONFIG = {
     "buzon": "09_Planificacion/Mensajes_Equipo/Giovanni_R4.md",
     "ec2": {"QA": {"nombre": "sandbox", "id": "i-qa"}, "PRD": {"nombre": "lab", "id": "i-prd"}},
     "meraki": {"org_id": "1", "red_id": "L_1", "org_nombre": "o", "red_nombre": "r"},
+    "radius": {"usuario": "giovanni", "parametro": "/netenforcer/radius/giovanni"},
 }
 
 
@@ -323,6 +324,27 @@ def test_drift_noc_rechaza_lo_que_el_rollback_no_restaura(monkeypatch):
     assert any("Dejar para el NOC" in x for x in plan.resumen)
 
 
+def test_drift_acumular_avisa_y_marca_equipos_repetidos(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    plan = acciones.plan_drift(
+        sesion, ["QA-BGP-01", "QA-FW-01"], True, False, noc=True, esperar=False
+    )
+    assert "acumulados" in plan.titulo
+    assert any("sin esperar" in x for x in plan.resumen)
+    assert not any("mismo equipo" in x for x in plan.resumen)
+    plan = acciones.plan_drift(
+        sesion, ["QA-BGP-01", "QA-BGP-02", "QA-FW-01"], True, False, noc=True, esperar=False
+    )
+    assert any("mismo equipo" in x and "r1: QA-BGP-01, QA-BGP-02" in x for x in plan.resumen)
+
+
+def test_drift_sin_noc_ignora_esperar(monkeypatch):
+    plan = acciones.plan_drift(
+        _sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False, noc=False, esperar=False
+    )
+    assert "acumulados" not in plan.titulo
+
+
 def test_preparar_grabacion_rechaza_si_hay_pendientes(monkeypatch):
     sesion = _sesion_drift(monkeypatch, "PRD")
     monkeypatch.setattr(
@@ -404,3 +426,59 @@ def test_app_js_sin_errores_de_sintaxis():
     js = Path(__file__).resolve().parents[1] / "web" / "static" / "app.js"
     r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr
+
+
+def test_drift_por_defecto_entra_con_login_radius(monkeypatch):
+    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False)
+    assert any("login RADIUS como «giovanni»" in x for x in plan.resumen)
+
+
+def test_drift_plataforma_queda_marcado_sin_usuario(monkeypatch):
+    plan = acciones.plan_drift(
+        _sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False, acceso_modo="plataforma"
+    )
+    assert any("SIN usuario en el NOC" in x for x in plan.resumen)
+
+
+def test_drift_sin_usuario_radius_en_config_explica_que_falta(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    sesion.config = {k: v for k, v in sesion.config.items() if k != "radius"}
+    with pytest.raises(GuardaError, match="Falta tu usuario RADIUS"):
+        acciones.plan_drift(sesion, ["QA-FW-01"], True, False)
+    # Solo Meraki no necesita RADIUS (va por la API key personal).
+    monkeypatch.setattr(acciones, "_cliente_meraki", lambda: object())
+    plan = acciones.plan_drift(sesion, ["QA-MRK-06"], True, False)
+    assert any("change log de Meraki" in x for x in plan.resumen)
+
+
+def test_drift_con_cron_avisa_la_duracion(monkeypatch):
+    ids = ["QA-BGP-01", "QA-OSPF-01", "QA-OSPF-02", "QA-FW-01"]
+    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "QA"), ids, False, False)
+    assert any("hasta ~40 min" in x and "Es largo" in x for x in plan.resumen)
+
+
+def test_catalogo_marca_los_escenarios_lentos():
+    filas = {f["id"]: f for f in acciones.catalogo_drift()}
+    assert filas["QA-MRK-05"]["lento"] and filas["QA-MRK-05"]["minutos"] == 15
+    assert not filas["QA-MRK-06"]["lento"] and filas["QA-MRK-06"]["noc"]
+
+
+def test_probar_acceso_radius(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    monkeypatch.setattr(acciones, "_exigir_ec2_encendida", lambda s: None)
+    scripts: list[str] = []
+
+    def ssm(ctx, script, *a):
+        scripts.append(script)
+        return "Success", "ACCESO=RADIUS giovanni\nAUTH=ok\n", ""
+
+    monkeypatch.setattr(acciones.preauditoria, "ssm_ejecutar", ssm)
+    r = acciones.tarea_drift_acceso(tareas.Tarea("x", "x"), sesion)
+    assert r["ok"] and "ne-acceso r1 --check" in scripts[0]
+    monkeypatch.setattr(
+        acciones.preauditoria,
+        "ssm_ejecutar",
+        lambda *a: ("Success", "NO_INYECTADO=login RADIUS rechazado para giovanni\n", ""),
+    )
+    r = acciones.tarea_drift_acceso(tareas.Tarea("x", "x"), sesion)
+    assert not r["ok"] and "rechazado" in r["motivo"]

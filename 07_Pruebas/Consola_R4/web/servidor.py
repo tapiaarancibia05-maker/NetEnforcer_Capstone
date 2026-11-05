@@ -247,6 +247,14 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             "Drift abierto: ¿lo resolvió el NOC?",
             lambda t, d: acciones.tarea_drift_verificar(t, sesion, _cuerpo(d, "archivo", str)),
         ),
+        "drift_acceso": (
+            "Drift: probar mi login RADIUS",
+            lambda t, d: acciones.tarea_drift_acceso(t, sesion),
+        ),
+        "drift_verificar_todos": (
+            "Drift abiertos: ¿cuáles resolvió el NOC?",
+            lambda t, d: acciones.tarea_drift_verificar_todos(t, sesion),
+        ),
     }
 
     @app.post("/api/tareas/{nombre}")
@@ -319,8 +327,10 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             bool(d.get("pausar")),
             bool(d.get("noc")),
             bool(d.get("parar", True)),
+            not bool(d.get("acumular")),
+            _cuerpo(d, "acceso", str, "radius"),
         ),
-        "video": lambda d: acciones.plan_video(sesion),
+        "video": lambda d: acciones.plan_video(sesion, _cuerpo(d, "acceso", str, "radius")),
         "d3": lambda d: acciones.plan_d3(sesion, bool(d.get("isidora"))),
         "drift_revertir": lambda d: acciones.plan_drift_revertir(
             sesion, _cuerpo(d, "archivo", str)

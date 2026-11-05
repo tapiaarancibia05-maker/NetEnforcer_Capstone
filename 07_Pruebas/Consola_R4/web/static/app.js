@@ -381,7 +381,7 @@ const VISTAS = {
           <div class="fila-botones"><button class="btn chico" data-accion="drift-restos">Revisar restos de pruebas anteriores</button></div>
           <div id="drift-restos"></div><div id="drift-pendientes"></div></div>
         <div class="bloque"><h3>Catálogo de escenarios</h3>
-          <p class="sub">Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión.</p>
+          <p class="sub">Con «Dejar para el NOC», el drift queda abierto para resolverlo con el botón Rollback del NOC; si no se resuelve, queda en Pendientes con su reversión. Con «No esperar al NOC», la consola no espera el Rollback: deja cada drift abierto y pasa al siguiente (elige uno por equipo).</p>
           <div class="fila-botones"><span class="sub">Elegir:</span>
             <button class="btn chico" data-accion="drift-sel" data-grupo="lab">Lab</button>
             <button class="btn chico" data-accion="drift-sel" data-grupo="meraki">Meraki</button>
@@ -392,8 +392,13 @@ const VISTAS = {
             <select id="drift-modo"><option value="f">Pipeline forzado (segundos)</option><option value="c">Cron (métrica real, ≤ 5 min)</option></select>
             <label class="casilla"><input type="checkbox" id="drift-pausa"> Pausa para mirar el NOC</label>
             <label class="casilla" title="Solo escenarios con ✓ en la columna NOC"><input type="checkbox" id="drift-noc"> Dejar para el NOC (sin reversión automática)</label>
+            <label class="casilla" title="Incluye «Dejar para el NOC». Cada drift detectado queda abierto en el NOC y en Pendientes, y pasa al siguiente sin esperar el Rollback. Uno por equipo."><input type="checkbox" id="drift-acumular"> No esperar al NOC (acumular drift)</label>
             <label class="casilla" title="Si un escenario no termina bien, no se corren los siguientes"><input type="checkbox" id="drift-parar" checked> Detener al primer error</label>
             <button class="btn primario" data-accion="drift">▶ Preparar prueba</button></div>
+          <div class="fila-botones"><span class="sub">Acceso a los equipos del lab:</span>
+            <select id="drift-acceso"><option value="radius">Login RADIUS con mi usuario (atribuible)</option><option value="plataforma">Plataforma: docker exec (sin usuario en el NOC)</option></select>
+            <button class="btn chico" data-accion="drift-acceso">Probar mi acceso RADIUS</button></div>
+          <p class="sub">El proyecto declara que el drift es un cambio de una persona autorizada con su propia cuenta: con «Login RADIUS» el NOC lo atribuye a tu usuario. «Plataforma» queda solo como respaldo y el resultado lo marca sin usuario.</p>
           <div class="resultado"></div></div>
         <div class="bloque"><h3>Ciclo del motor</h3>
           <p class="sub">QA o PRD, sin inyectar nada. El modo demo vuelve solo al ciclo normal después del plazo elegido.</p>
@@ -404,7 +409,7 @@ const VISTAS = {
             <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
             <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></div></div>
         <div class="bloque"><h3>🎬 Video</h3>
-          <p class="sub">1) Preparar grabación revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido. 2) Escenas del video corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto pirata); cada una espera tu Rollback en el NOC y anota su tiempo.</p>
+          <p class="sub">1) Preparar grabación revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido. 2) Escenas del video corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto 2 de Perimetral 1), entrando a los equipos con tu login RADIUS; cada una espera tu Rollback en el NOC y anota su tiempo.</p>
           <div class="fila-botones">
             <button class="btn chico primario" data-accion="preparar-grabacion">1 · Preparar grabación</button>
             <button class="btn chico primario" data-accion="video">2 · 🎬 Escenas del video</button></div></div>
@@ -469,7 +474,7 @@ const res = id => $(`#vista-${id} .resultado`);
 const tareasDe = id => $(`#vista-${id} .tareas`);
 // Pestaña donde se dibuja cada tarea al volver a engancharse tras recargar la página.
 const PESTANA_DE_TAREA = {
-  drift: 'drift', video: 'drift', d3: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_restos: 'drift',
+  drift: 'drift', video: 'drift', d3: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_verificar_todos: 'drift', drift_acceso: 'drift', drift_restos: 'drift',
   pipeline_ahora: 'drift', ciclo_demo: 'drift', ciclo_volver: 'drift', ciclo_estado: 'drift', preparar_grabacion: 'drift',
   inicio: 'inicio', poner_al_dia: 'inicio', ec2: 'ec2', ssid: 'meraki', preauditoria: 'preauditoria',
   auditoria: 'auditoria', auditoria_prd: 'auditoria', revisiones: 'git', commit: 'git', push: 'git', pr: 'git', merge: 'git',
@@ -673,7 +678,8 @@ const ACCIONES = {
     const g = b.dataset.grupo;
     $$('.drift-id').forEach(c => {
       const e = E.catalogo.find(x => x.id === c.value);
-      c.checked = g === 'todo' || (g === 'lab' && e.tipo !== 'meraki') || (g === 'meraki' && e.tipo === 'meraki') || (g === 'neg' && e.esperado === 'sync');
+      // Los lentos (AP, ~10 min) se eligen a mano: no entran en «Todo» ni en «Meraki».
+      c.checked = !e.lento && (g === 'todo' || (g === 'lab' && e.tipo !== 'meraki') || (g === 'meraki' && e.tipo === 'meraki') || (g === 'neg' && e.esperado === 'sync'));
     });
   },
   async 'drift-restos'() {
@@ -703,7 +709,8 @@ const ACCIONES = {
   async drift() {
     const ids = $$('.drift-id:checked').map(c => c.value);
     marcar('drift', 'corriendo');
-    const t = await conPlan('drift', { ids, forzar: $('#drift-modo').value === 'f', pausar: $('#drift-pausa').checked, noc: $('#drift-noc').checked, parar: $('#drift-parar').checked }, tareasDe('drift'));
+    const acumular = $('#drift-acumular').checked;  // acumular implica «Dejar para el NOC»
+    const t = await conPlan('drift', { ids, forzar: $('#drift-modo').value === 'f', pausar: $('#drift-pausa').checked, noc: $('#drift-noc').checked || acumular, acumular, parar: $('#drift-parar').checked, acceso: $('#drift-acceso').value }, tareasDe('drift'));
     cargarPendientes();
     if (!t || !t.resultado) return marcar('drift', 'pendiente');
     E.resultados.drift = { ...t.resultado, hora: t.fin };
@@ -711,6 +718,8 @@ const ACCIONES = {
     pintarDriftResultado(t.resultado);
     marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : t.resultado.pendientes.length ? 'aviso' : 'ok');
   },
+  'drift-acceso'() { return lectura('drift_acceso', {}, tareasDe('drift')); },
+  async 'drift-verificar-todos'() { await lectura('drift_verificar_todos', {}, tareasDe('drift')); cargarPendientes(); },
   async 'drift-verificar'(b) { await lectura('drift_verificar', { archivo: b.dataset.archivo }, tareasDe('drift')); cargarPendientes(); },
   async 'drift-revertir'(b) { await conPlan('drift_revertir', { archivo: b.dataset.archivo }, tareasDe('drift')); cargarPendientes(); },
   'pipeline-ahora'() { return conPlan('pipeline_ahora', {}, tareasDe('drift')); },
@@ -1017,7 +1026,7 @@ async function cargarCatalogo() {
   try {
     E.catalogo = await api('/api/drift/catalogo');
     res('drift').innerHTML = tabla(['', 'ID', 'Equipo', 'Tipo', 'Escenario', 'Esperado', 'NOC', 'Referencia'], E.catalogo.map(e => `<tr><td><input type="checkbox" class="drift-id" value="${esc(e.id)}"></td>
-      <td class="mono">${esc(e.id)}</td><td>${esc(e.equipo)}</td><td>${siglas(e.tipo.toUpperCase())}</td><td>${siglas(e.titulo)}</td>
+      <td class="mono">${esc(e.id)}</td><td>${esc(e.equipo)}</td><td>${siglas(e.tipo.toUpperCase())}</td><td>${siglas(e.titulo)}${e.lento ? ` <span class="sub">(lento: ~${esc(e.minutos)} min; no entra en «Todo»)</span>` : ''}</td>
       <td>${ins(e.esperado, e.esperado === 'sync' ? 'ok' : 'aviso')}</td><td title="¿Lo restaura el botón Rollback del NOC?">${e.noc ? '✓' : '—'}</td><td class="sub">${siglas(e.referencia || '')}</td></tr>`)) + '<div id="drift-resultado"></div>';
   } catch (e) { res('drift').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
@@ -1027,7 +1036,8 @@ async function cargarPendientes() {
   if (!caja) return;
   try {
     const ps = await api('/api/drift/pendientes');
-    caja.innerHTML = ps.length ? `<h3 class="panel-titulo">Pendientes: drift abiertos (${ps.length})</h3>` + tabla(['Desde', 'Entorno', 'ID', 'Equipo', 'Escenario', ''], ps.map(p => `<tr><td class="mono">${esc(p.creado.replace('T', ' '))}</td><td>${esc(p.entorno)}</td><td class="mono">${esc(p.id)}</td><td>${esc(p.equipo)}</td><td>${siglas(p.titulo)}</td>
+    caja.innerHTML = ps.length ? `<h3 class="panel-titulo">Pendientes: drift abiertos (${ps.length})</h3>
+      <div class="fila-botones"><button class="btn chico" data-accion="drift-verificar-todos">Verificar todos en el NOC</button><span class="sub">Cierra los que ya volvieron a sync con el Rollback; los demás siguen abiertos.</span></div>` + tabla(['Desde', 'Entorno', 'ID', 'Equipo', 'Escenario', ''], ps.map(p => `<tr><td class="mono">${esc(p.creado.replace('T', ' '))}</td><td>${esc(p.entorno)}</td><td class="mono">${esc(p.id)}</td><td>${esc(p.equipo)}</td><td>${siglas(p.titulo)}</td>
       <td><button class="btn chico" data-accion="drift-verificar" data-archivo="${esc(p.archivo)}">Verificar en el NOC</button> <button class="btn chico peligro" data-accion="drift-revertir" data-archivo="${esc(p.archivo)}">Revertir desde la consola</button></td></tr>`)) : '';
   } catch (e) { caja.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
@@ -1041,7 +1051,7 @@ function pintarDriftResultado(r) {
     ${(r.pendientes || []).length ? `<p class="aviso">Abiertos para el NOC: ${esc(r.pendientes.join(', '))}. Míralos en Pendientes.</p>` : ''}
     ${(r.no_inyectados || []).length ? `<p class="aviso">No se inyectaron (el equipo no estaba en sync en el NOC; no se tocó nada): ${esc(r.no_inyectados.join(', '))}.</p>` : ''}
     ${(r.no_corridos || []).length ? `<p class="aviso">No se corrieron (se detuvo antes): ${esc(r.no_corridos.join(', '))}.</p>` : ''}
-    ${tabla(['Escenario', 'Veredicto', 'Detección (s)', 'Restauración (s)', 'Por'], (r.escenarios || []).map(x => `<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.veredicto)}</td><td>${esc(x.deteccion_s ?? '—')}</td><td>${esc(x.restauracion_s ?? '—')}</td><td>${esc(x.resuelto_por || '—')}</td></tr>`))}
+    ${tabla(['Escenario', 'Acceso', 'Veredicto', 'Detección (s)', 'Restauración (s)', 'Por'], (r.escenarios || []).map(x => `<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.acceso || '—')}</td><td>${esc(x.veredicto)}</td><td>${esc(x.deteccion_s ?? '—')}</td><td>${esc(x.restauracion_s ?? '—')}</td><td>${esc(x.resuelto_por || '—')}</td></tr>`))}
     <p class="sub">${enlaceArchivo('drift', `${r.carpeta}/resumen.md`, 'resumen.md')} · ${enlaceArchivo('drift', `${r.carpeta}/resultados.json`, 'resultados.json')}</p>`;
 }
 
