@@ -4591,6 +4591,103 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   operativo para SSM/agente. AWS-09 debe figurar como cumple (sin consola).
 
 
+### 2026-11-04 — R3: Isidora guarda los Eventos de auditoría en la base y los ordena en pestañas
+- **Fase:** 7 — Testing y cierre
+- **Qué:** a partir de una prueba en PRD (apagó el puerto 2 del switch Perimetral 1, el que va a
+  NE-LAB-AP1-P1), Isidora corrigió los Eventos de auditoría del NOC:
+  - Nueva tabla `audit_events` (`db-sot/init/05_audit_events.sql`). La API (`audit_log.py`) revisa
+    el estado cada 20 s y guarda un evento por hallazgo nuevo. Antes la lista se armaba en el
+    navegador y se perdía al recargar.
+  - ID corto por tipo y día: `DR-MMDD-NNN` (drift), `AC-MMDD-NNN` (acción) y `EN-MMDD-NNN` (enlace).
+  - Pestañas **Alertas Drift**, **Cambios ejecutados** (Rollback / Actualizar SoT con usuario,
+    IP de origen y nota) y **Enlaces** (enlaces caídos, túnel Meraki y Red Meraki · MX100 HA).
+    Se quitaron los filtros Todos / Sin revisar / Cambios de configuración / Operacionales y el
+    subtítulo.
+  - Pestaña **Historial**: todos los eventos guardados de los últimos 30 días (drift, enlaces y
+    cambios ejecutados), con `GET /api/audit-events?days=30`; al hacer clic se abre su pestaña
+    filtrada por el ID. Se verificó que los eventos siguen en la base tras reiniciar la API.
+  - En Enlaces, el estado es un punto: amarillo si hay drift y rojo si está caído.
+  - Vista del equipo: se quitó «Marcar como revisada». Al terminar un Rollback o Actualizar SoT,
+    el botón Cerrar pasa a **Resuelto** y marca la alerta como revisada; la X o Esc no la marcan.
+  - Alertas Drift muestra solo los drift vigentes; los resueltos quedan en Historial.
+  - «Revisada» se guarda en la base (`06_audit_reviews.sql`: quién, cuándo y desde qué IP) con
+    `POST /api/devices/{id}/review` (permiso `revisar`). Antes vivía en el navegador de cada
+    usuario; ahora todos ven lo mismo.
+  - Flujo: alerta en Alertas Drift → equipo → Rollback / Actualizar SoT → Resuelto. Alertas Drift ya no
+    tiene la columna Estado: muestra solo drift vigente y sin revisar; lo revisado o resuelto pasa a Historial.
+  - Evidencia en `.txt` legible, generada por la API (`GET /api/audit-events/{id}/evidence` y
+    `/api/devices/{id}/evidence`, permiso `exportar`): ID del evento, equipo, horas en Chile, SoT
+    comparada, usuario e IP, contexto al detectarlo, quién exportó y SHA-256. Cada descarga queda en el
+    evento (`07_audit_evidence.sql`). Botón en «Evento registrado» y 9.ª columna Evidencia en Historial;
+    reemplaza el JSON que armaba el navegador.
+  - Botón para copiar el ID de cada evento; no abre el equipo (tampoco al seleccionar el texto).
+  - Segundo MFA (DSH-01) al Actualizar SoT solo para el administrador del sitio (`admin`, Admin PRD):
+    columna `auth_users.sot_step_up` (`08_auth_sot_step_up.sql`), activada solo para `admin`. Pide un
+    código TOTP nuevo antes de aplicar; si falla, no se aplica, queda «rechazado» en Cambios ejecutados
+    y cuenta para el bloqueo. Los administradores del equipo no lo tienen (pasarán a operador).
+  - Pestaña **Solicitudes** (al lado de Alertas Drift, solo administradores): el operador pide
+    «Solicitar actualización de SoT» (`SO-MMDD-NNN`, con nota e IP); el administrador la revisa y la
+    aprueba (abre Actualizar SoT, con segundo MFA si su cuenta lo exige; queda enlazada al `AC-…`) o
+    la rechaza con motivo. Si el drift cambia antes, vence. Se guardan en `audit_events`
+    (`09_audit_requests.sql`) con Historial y evidencia; `sot_update_requests` queda sin uso.
+  - Ajustes de Isidora a Solicitudes: Alertas Drift con columna Estado en símbolos (Pendiente, En
+    revisión, Respondido); ventana «Solicitud Actualización» (ID con copiar, Solicitada por, Fecha,
+    Nota, DRIFT DETECTADO; Cancelar a la izquierda, Rechazar y Aceptar en verde); Rechazar pide
+    confirmación Sí/No y guarda siempre «Solicitud rechazada: drift considerado no legítimo.
+    Realizar Rollback.»; el operador ve el aviso en el equipo y no puede volver a pedir por el mismo
+    drift. Aceptar ya no pide nota ni confirmación (las completa la API desde la solicitud): solo el
+    segundo MFA para `admin`; los administradores del equipo aplican con un clic mientras sean admin.
+    Solicitudes muestra solo las pendientes.
+  - El aviso «SO-… rechazada …: realiza Rollback» en el equipo lo ve solo quien solicita (sin permiso
+    `sot`); los administradores no lo ven.
+  - Pestaña **Bitácora** del equipo: ahora lee `audit_events` (`GET /api/audit-events?host_id=…&days=30`)
+    y muestra una línea por evento del equipo (drift, correcciones y solicitudes): fecha, ID con copiar
+    y el comando agregado o eliminado. El detalle se busca por ID en Eventos de auditoría. Se quitó el
+    expediente `change_control_events` (vacío en PRD, falta `SOT_HISTORY_DSN`). La base guarda sin
+    límite (la API no puede borrar); el NOC muestra 30 días. Falta definir respaldo de la base (`pg_dump`).
+  - Enlaces muestra solo lo vigente (lo restablecido queda en Historial). Situación con 4 estados:
+    Activo, Pendiente, Rollback y Actualizado (Resuelto para enlaces restablecidos), aplicados a todos
+    los eventos registrados según los criterios que confirmó Isidora. Historial con filtros ID (DR,
+    SO, AC, EN), Equipo (categorías de los gráficos), Fecha (calendario) y Situación, y tabla más
+    compacta. Bitácora del equipo con buscador y filtros ID y Fecha. Ambos con botón «Limpiar filtros»
+    (borra búsqueda y filtros; deshabilitado si no hay nada que limpiar).
+  - «Red Meraki · MX100 HA» pasa a llamarse **Configuración de red Meraki** (configuración de red del sitio, no un
+    equipo ni un enlace). Sale del Inicio, de los contadores y de los gráficos; ya no genera evento en
+    Enlaces (su drift queda en el equipo afectado) y la API rechaza solicitudes sobre ella. La
+    `SO-1104-001` pedida sobre la red quedó anulada. «Alerta drift detectado» del Inicio muestra solo
+    drift sin revisar (Activo o Pendiente), sin el recuadro Revisada/Sin revisar, que marcaba
+    «Revisada» por error cuando no encontraba el evento.
+  - Historial: columna Tipo con ícono de color + texto (sin píldoras) y Situación con punto de color +
+    texto; Activo y Pendiente destacados con halo, los cerrados en texto tenue. Mismo estilo en la
+    Situación de Enlaces (Vigente / Restablecido), sin texto debajo del estado. Filtros y datos sin
+    cambios.
+  - Atribución con el login RADIUS de R1 (Msg 49): con registros por línea (`op=… line="…"`), una línea
+    del drift solo se atribuye si coincide exacta; si no, queda «No identificado» (antes heredaba el
+    último usuario del equipo e inventaba responsables). La IP pendiente se une por `session=` con la
+    línea `origin`; `line="…"` se lee completo; se lee también la rotación diaria del syslog; y la
+    atribución cubre todos los equipos con SoT (14). En PRD, `DR-1104-004` (maximum-prefix) tenía a
+    operador1 como responsable falso: se limpió y queda «No identificado».
+  - Pendiente con el equipo (opción a): en PRD el sync reemplaza la SoT desde `main` cada 5 min y
+    `main` está protegida (checks obligatorios), así que una SoT aceptada se pierde. Se propone una
+    rama `prd/sot` con deploy key de escritura (Cristian) que lea el sync de PRD.
+  - La Red Meraki · MX100 HA ya no figura en el inventario ni en las alertas de drift: el drift
+    queda en el equipo afectado.
+  - Debajo de cada línea dice solo «Línea agregada» o «Línea eliminada».
+  - Usuario vacío: el emparejador del change log Meraki no reconocía el label «Perimetral 1 / 2»
+    y tomaba el cambio más antiguo. Ahora exige switch y puerto y toma el más reciente.
+- **Por qué:** el registro de auditoría debe sobrevivir a recargas, ser el mismo para todos los
+  usuarios e indicar quién, desde dónde y por qué.
+- **Archivos:** `dashboard/audit_log.py`, `dashboard/api.py`, `dashboard/auth/routes.py`,
+  `atribucion/correlate.py`, `atribucion/syslog_lab.py`, `tests/dashboard/test_audit_log.py`,
+  `tests/atribucion/test_correlate.py`,
+  `db-sot/init/05_audit_events.sql`, `06_audit_reviews.sql`, `07_audit_evidence.sql`, `08_auth_sot_step_up.sql`, `09_audit_requests.sql`, `tests/dashboard/test_auth.py`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** publicado directo en PRD por decisión de Isidora, sobre la rama de la PR #166.
+  Respaldo previo: `/opt/netenforcer/backups/noc-prd-completo-20261104T145010Z` (`restaurar.sh`).
+  Meraki no entrega la IP de origen de los cambios hechos en su Dashboard: se muestra «No
+  informada por Meraki». En PRD falta `SOT_HISTORY_DSN`, por eso `change_control_events` estaba
+  vacía; las acciones ahora quedan en `audit_events`.
+
 ### 2026-11-04 — R1: usuarios RADIUS personales (pedido de R4, Mensaje 37)
 - **Fase:** 7 — Testing y cierre
 - **Qué:** nuevo `05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh`, que agrega o actualiza

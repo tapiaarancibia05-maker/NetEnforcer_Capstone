@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import logging
 import os
 import re
@@ -18,6 +19,8 @@ _SYSLOG_GREP = (
 )
 # Persistencia en host EC2 (auditoría R4); ver install-syslog-persist-ec2.sh.
 _DEFAULT_HOST_LOG = Path("/opt/netenforcer/lab/syslog/logs/messages")
+# Rotación diaria: messages-AAAAMMDD o messages-AAAAMMDD.gz (no messages-kv.log).
+_ROTATED = re.compile(r"-\d{8}(\.gz)?")
 
 
 def _host_syslog_path() -> Path:
@@ -26,19 +29,35 @@ def _host_syslog_path() -> Path:
     return Path(raw) if raw else _DEFAULT_HOST_LOG
 
 
-def _read_host_syslog(path: Path, *, max_lines: int = 80) -> str | None:
-    """Lee líneas de atribución desde el archivo del host.
+def _read_text(path: Path) -> str:
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def _read_host_syslog(path: Path, *, max_lines: int = 600) -> str | None:
+    """Lee líneas de atribución desde el archivo del host y su última rotación.
+
+    El syslog rota cada día a medianoche UTC (``messages-AAAAMMDD[.gz]``): sin la rotación, un
+    cambio de la tarde quedaba sin atribuir apenas cambiaba el día.
 
     Returns:
         Texto filtrado, cadena vacía si el archivo existe sin matches, o None si no hay archivo.
     """
     if not path.is_file():
         return None
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError as exc:
-        logger.warning("No se pudo leer syslog host %s: %s", path, exc)
-        return None
+    rotated = sorted(
+        p
+        for p in path.parent.glob(path.name + "-*")
+        if _ROTATED.fullmatch(p.name[len(path.name) :])
+    )
+    text = ""
+    for part in [*rotated[-1:], path]:
+        try:
+            text += _read_text(part) + "\n"
+        except OSError as exc:
+            logger.warning("No se pudo leer syslog host %s: %s", part, exc)
     matches = [ln for ln in text.splitlines() if _SYSLOG_PATTERN.search(ln)]
     if not matches:
         return ""

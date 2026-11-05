@@ -291,15 +291,19 @@ def test_build_reports_end_to_end(workspace: Settings) -> None:
     )
 
     by_host = {r.host: r for r in reports}
-    assert set(by_host) == {"r1", "r2", "meraki"}
+    assert {"r1", "r2", "meraki"} <= set(by_host)
     assert by_host["r1"].attribution["confidence"] == "high"
     assert by_host["r2"].has_drift is False
     assert by_host["meraki"].has_drift is False
 
 
-def test_default_attribution_hosts_include_meraki() -> None:
-    """r1/r2 (RADIUS) + meraki (change log Dashboard)."""
-    assert default_attribution_hosts() == ["r1", "r2", "meraki"]
+def test_default_attribution_hosts_son_todos_los_equipos_con_sot() -> None:
+    """Login RADIUS en todos los equipos (Msg 49 de R1): atribución para cada equipo con SoT."""
+    from netenforcer.config.sot_registry import iter_entries
+
+    hosts = default_attribution_hosts()
+    assert hosts == [e.host_id for e in iter_entries()]
+    assert {"r1", "r3", "fwa", "acc1", "sw-transito-aaa", "meraki"} <= set(hosts)
 
 
 def test_correlate_meraki_matches_change_log_to_line() -> None:
@@ -376,6 +380,46 @@ def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
     assert report.attribution["confidence"] == "none"
 
 
+def test_meraki_label_switch_y_puerto_toma_el_mas_reciente() -> None:
+    """Change log del Dashboard: «Perimetral 1 / 2»; gana el cambio más reciente."""
+    from netenforcer.atribucion.correlate import _line_attribution_meraki
+    from netenforcer.diff_engine.compare import DiffResult, LineChange
+
+    line = "switch-port Perimetral 1 2 disabled trunk vlan 100 voice None allowed 40,50,100"
+    diff = DiffResult(
+        host="meraki",
+        has_drift=True,
+        equal_count=10,
+        changes=[LineChange(operation="insert", line=line, severity="high")],
+    )
+    events = [
+        {
+            "ts": "2026-11-04T14:55:07.160681Z",
+            "adminName": "ISIDORA",
+            "page": "Switch ports",
+            "label": "Perimetral 1 / 2",
+            "oldValue": '{"Port":"enabled"}',
+            "newValue": '{"Port":"disabled"}',
+        },
+        {
+            "ts": "2026-11-04T02:45:32.058769Z",
+            "adminName": "Giovanni",
+            "page": "via API",
+            "label": "Perimetral 1 / 2",
+            "newValue": '{"portId":"2","vlan":100}',
+        },
+        {
+            "ts": "2026-11-04T15:00:00.000000Z",
+            "adminName": "Otro",
+            "page": "Switch ports",
+            "label": "Perimetral 2 / 2",
+        },
+    ]
+    rows = _line_attribution_meraki(diff, events)
+    assert rows[0]["user"] == "ISIDORA"
+    assert rows[0]["confidence"] == "high"
+
+
 # --- render_text / write_json_report ----------------------------------------
 
 
@@ -425,3 +469,87 @@ def test_write_json_report_creates_parent_dirs(tmp_path: Path) -> None:
     assert payload["schema"] == "netenforcer.attribution_report.v1"
     assert payload["hosts"][0]["host"] == "r1"
     assert payload["hosts"][0]["attribution"]["user"] == "operador1"
+
+
+# --- Registros por línea de ne-acceso (Msg 49 de R1) -------------------------------------
+
+_NE_LOGIN = (
+    "Nov  4 21:27:48 r1 device-auth: login success user=operador1 host=r1 "
+    "at=2026-11-04T21:27:48Z session=S1 canal=cli-web from=pendiente source=ne-acceso"
+)
+_NE_CHANGE = (
+    "Nov  4 21:27:59 r1 device-config: config change by=operador1 host=r1 "
+    "at=2026-11-04T21:27:59Z session=S1 canal=cli-web from=pendiente op=removed "
+    'line="ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24" source=ne-acceso'
+)
+_NE_ORIGIN = "Nov  4 21:28:30 r1 device-auth: origin session=S1 from=198.51.100.7 source=ne-acceso"
+
+
+def test_parse_syslog_lee_line_entre_comillas() -> None:
+    ev = parse_syslog(_NE_CHANGE)[0]
+    assert ev.fields["line"] == "ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24"
+    assert ev.fields["op"] == "removed" and ev.fields["source"] == "ne-acceso"
+
+
+def test_registro_por_linea_no_inventa_responsable() -> None:
+    """La línea sin registro propio queda «No identificado» aunque otro haya entrado al equipo."""
+    from netenforcer.diff_engine.compare import LineChange
+
+    diff = DiffResult(
+        host="r1",
+        has_drift=True,
+        equal_count=50,
+        changes=[
+            LineChange(
+                operation="delete", line="neighbor 203.0.113.1 maximum-prefix 100", severity="high"
+            ),
+            LineChange(
+                operation="delete",
+                line="ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24",
+                severity="high",
+            ),
+        ],
+    )
+    report = correlate_host(
+        "r1", diff, parse_syslog("\n".join([_NE_LOGIN, _NE_CHANGE, _NE_ORIGIN]))
+    )
+    rows = {c["line"]: c for c in report.attribution["changes"]}
+    assert "neighbor 203.0.113.1 maximum-prefix 100" not in rows  # → «No identificado»
+    prueba = rows["ip prefix-list NE-PRUEBA seq 5 permit 192.0.2.0/24"]
+    assert prueba["user"] == "operador1" and prueba["confidence"] == "high"
+    assert prueba["sourceIp"] == "198.51.100.7"  # unida por session= desde la línea origin
+    assert report.attribution["user"] == "operador1"
+
+
+def test_registro_por_linea_sin_coincidencias_no_deja_usuario_de_equipo() -> None:
+    from netenforcer.diff_engine.compare import LineChange
+
+    diff = DiffResult(
+        host="r1",
+        has_drift=True,
+        equal_count=50,
+        changes=[
+            LineChange(
+                operation="delete", line="neighbor 203.0.113.1 maximum-prefix 100", severity="high"
+            )
+        ],
+    )
+    report = correlate_host("r1", diff, parse_syslog("\n".join([_NE_LOGIN, _NE_CHANGE])))
+    assert report.attribution["changes"] == []
+    assert report.attribution["user"] is None and report.attribution["confidence"] == "none"
+
+
+def test_syslog_host_lee_tambien_la_rotacion(tmp_path: Path) -> None:
+    import gzip
+
+    from netenforcer.atribucion.syslog_lab import _read_host_syslog
+
+    log = tmp_path / "messages"
+    log.write_text(_NE_ORIGIN.replace("origin", "logout") + "\n", encoding="utf-8")
+    with gzip.open(tmp_path / "messages-20261104.gz", "wt", encoding="utf-8") as fh:
+        fh.write("Nov  4 10:00:00 r1 device-config: viejo\n")
+    (tmp_path / "messages-20261105").write_text(_NE_CHANGE + "\n", encoding="utf-8")
+    (tmp_path / "messages-kv.log").write_text("no-es-rotacion device-config\n", encoding="utf-8")
+    text = _read_host_syslog(log) or ""
+    assert "NE-PRUEBA" in text and "logout" in text
+    assert "no-es-rotacion" not in text and "viejo" not in text  # solo la rotación más reciente
