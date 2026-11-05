@@ -669,3 +669,30 @@ def test_aws_13_administrator_access(datos_lab):
     assert _por_id(evaluar(datos_lab))["AWS-13"].estado == "cumple"
     del detalle[0]["politicas"]
     assert _por_id(evaluar(datos_lab))["AWS-13"].estado == "no_verificable"
+
+
+def test_dsh_06_certificado_del_noc():
+    from ne_auditoria.reglas import regla_certificado_noc
+
+    auto = regla_certificado_noc({"emisor": "CN = ne-noc", "vence": "x", "autofirmado": True}, "E")
+    assert auto.id == "DSH-06" and auto.estado == "falla" and auto.severidad == "Media"
+    assert "Let's Encrypt" in auto.recomendacion and auto.responsable == "R3 (Isidora)"
+    real = regla_certificado_noc(
+        {
+            "emisor": "C = US, O = Let's Encrypt, CN = R11",
+            "vence": "Feb 3 2027",
+            "autofirmado": False,
+        },
+        "E",
+    )
+    assert real.estado == "cumple" and "Let's Encrypt" in real.evidencia
+    assert regla_certificado_noc(None, "E").estado == "no_verificable"
+
+
+def test_dsh_06_solo_si_hay_tls(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert "DSH-06" not in h  # sin TLS ya falla EC2-04
+    datos_lab["ec2"]["host"]["netenforcer"].update(
+        nginx_tls=True, nginx_cert={"emisor": "CN = x", "vence": "y", "autofirmado": True}
+    )
+    assert _por_id(evaluar(datos_lab))["DSH-06"].estado == "falla"
