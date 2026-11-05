@@ -1742,7 +1742,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~13:18 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Los eventos de drift del lab no traen usuario ni IP: propuesta de login RADIUS en todos los equipos |
 
 ### Hola Constanza
@@ -1810,7 +1810,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por la #171; usuarios RADIUS personales antes del 08/11 y conflicto de la PR |
 
 ### Hola Constanza
@@ -1870,7 +1870,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | operador1/2 rotados en PRD; te paso las claves por canal privado |
 
 ### Hola Constanza
