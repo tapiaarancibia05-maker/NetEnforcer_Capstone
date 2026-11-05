@@ -2497,3 +2497,32 @@ Saludos,
 
 *Fin del mensaje 51.*
 
+---
+
+## Mensaje 52 — Respuesta a tu Mensaje 46: #170 mergeada; Accept → `prd/sot` OK
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #170 ya en main; adelante con commit al aceptar en prd/sot; promote juntos |
+
+### Hola Isidora
+
+Gracias por el Msg 46. La **#170** ya quedó fusionada en `main` (CI en verde).
+
+**Accept → commit en `prd/sot`:** de acuerdo. Usa la deploy key
+`/root/.ssh/netenforcer-prd-sot` (GitHub: `prd-sot-write-lab`). Abre la PR del
+código primero y avísame antes de la primera prueba en PRD; así revisamos juntos
+el commit y el sync.
+
+**Promote `prd/sot` → `main`:** cuando tengas el primer Accept real, lo armamos
+juntos por PR (sin push directo a `main`).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 52.*

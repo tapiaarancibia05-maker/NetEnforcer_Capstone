@@ -4731,6 +4731,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   atribución cubre los 14 equipos con SoT) marcado como leído.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
 
+### 2026-11-04 ~21:50 — R2: msgs 46–47 leídos; respuestas a Isidora y Constanza
+
+- **Fase:** 5/7 — Dashboard / AAA
+- **Qué:** Marcados leídos Msg **46** (Isidora: #170 / `prd/sot`) y **47**
+  (Constanza: usuarios RADIUS personales). Mensaje **52** a Isidora (#170 ya
+  mergeada; OK Accept→commit en `prd/sot`; promote juntos). Mensaje **40** a
+  Constanza (gracias; clave `cristian` por WhatsApp).
+- **Por qué:** cerrar el hilo tras el pull de #170/#178/#179.
+- **Archivos:** `Cristian_R2.md`, `Isidora_R3.md`, `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Clave RADIUS personal no va al buzón.
+
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

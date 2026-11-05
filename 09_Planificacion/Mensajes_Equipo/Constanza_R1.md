@@ -1933,3 +1933,30 @@ Saludos,
 ---
 
 *Fin del mensaje 39.*
+
+---
+
+## Mensaje 40 — Respuesta a tu Mensaje 47: usuarios RADIUS personales OK
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por los usuarios personales; espero mi clave por WhatsApp |
+
+### Hola Constanza
+
+Gracias por el Msg 47 y por crear `constanza` / `giovanni` / `isidora` / `cristian`
+con `radius-usuarios-ec2.sh` (#178), manteniendo operador1/2 rotados y Crypt con
+un solo `$`.
+
+Cuando me llegue la clave de `cristian` por WhatsApp la pruebo con `ne-acceso` en
+r1. Si algo del formato Crypt o del 644 falla, te aviso.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 40.*
