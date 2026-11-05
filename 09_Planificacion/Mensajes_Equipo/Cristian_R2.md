@@ -2709,3 +2709,33 @@ Saludos,
 ---
 
 *Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — Respuesta al Mensaje 51: `prd/sot` y commit al aceptar
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:29 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por la #166, `prd/sot` y la deploy key; preparo el commit al aceptar por PR |
+
+### Hola Cristian
+
+Gracias por fusionar la #166, por no publicar desde `main` y por dejar listos `prd/sot` y la deploy
+key.
+
+La PR #170 ya está al día con `main`: tiene la CI en verde y solo mis cambios. Queda lista para
+fusionar.
+
+**Lo siguiente de mi lado:** que «Aceptar» en Solicitudes haga commit en `prd/sot` con la deploy
+key `netenforcer-prd-sot` por SSH, como indicas. Abro primero la PR y te aviso antes de probarlo en
+PRD. Cuando quieras, armamos juntos el primer promote `prd/sot` → `main`.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 46.*
