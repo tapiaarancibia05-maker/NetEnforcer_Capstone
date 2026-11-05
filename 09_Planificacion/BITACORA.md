@@ -4858,6 +4858,31 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el segundo MFA (Multi-Factor Authentication) de Actualizar SoT hoy solo lo tiene la
   cuenta genérica `admin`; las cuatro cuentas personales de administrador no (DSH-04). 271 pruebas OK.
 
+### 2026-11-05 ~16:30 — R4: consola probada completa en PRD, drift en lote, ID neutros, DSH-06 y HTTPS del NOC sin «qa»
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Prueba completa de la consola R4 en PRD (producción) y mejoras que salieron de ella:
+  (1) «Drift en lote»: 11 escenarios, uno por equipo, con una sola corrida del pipeline; en el
+  NOC (Network Operations Center) en 20–21 s; si una inyección falla, revierte todo; «Revertir el
+  lote» deja todo en sync. (2) Los informes de drift, lote y roles listan los eventos que la
+  prueba dejó en la base del NOC, con su usuario. (3) La consola arranca en PRD y pide escribir
+  PRD o QA (Quality Assurance, pruebas) antes de correr nada; se retira el «paquete para PRD».
+  (4) ID de drift neutros con el equipo (`DRIFT-R1-BGP-01`…), catálogo `drift.yaml` con el ID
+  anterior en `antes:`. (5) Auditoría: control DSH-06 (certificado de una CA, Certificate
+  Authority, reconocida). (6) HTTPS del NOC sin «qa» (`https-noc.sh`), con Let's Encrypt si hay
+  nombre de dominio y migración con respaldo y reversión.
+- **Por qué:** dejar todo medido en el equipo real, sin nombres de QA en PRD, y preparar la escena
+  de drift del video (opción A: lote completo + Rollback de un equipo, ~1:00–1:20 editado).
+- **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Casos_Prueba/drift.yaml`,
+  `07_Pruebas/Auditoria_Seguridad/`, `07_Pruebas/Linea_Base_Seguridad/ec2/`,
+  `05_Laboratorio/Scripts_Setup/ensure-https-noc-ec2.sh`, `07_Pruebas/Metricas/INFORME_METRICAS.md`,
+  `PROMPT_MAESTRO.md`, `BITACORA.md`.
+- **Notas:** Drift completo en PRD: 19/19 detectados, 0 falsos positivos, 22/22 restaurados
+  (detección 11,2 s). Auditoría PRD 15:08: 9 fallas (antes 12), ninguna nueva. Atribución: el
+  syslog registra todo a nombre de la persona, pero el NOC deja sin usuario fwb (`-m tcp`) y a
+  veces Meraki (para R2 y R3). La instalación del HTTPS nuevo en PRD va después del merge, con
+  acuerdo. 284 pruebas de la consola, 109 de la auditoría y CI del producto OK (83,95 %).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

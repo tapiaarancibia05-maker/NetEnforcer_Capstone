@@ -68,25 +68,25 @@ def _por_id(catalogo: list[dict[str, Any]], id_: str) -> dict[str, Any]:
 
 
 def test_script_frr_respalda_antes_de_inyectar_y_revierte_con_el_respaldo(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-BGP-01"))
+    s = drift.script_inyectar(_por_id(catalogo, "DRIFT-R1-BGP-01"))
     assert s.index("antes.conf") < s.index("export T0") < s.index("no neighbor 203.0.113.1")
     assert "frr-reload.py --reload /tmp/drift-antes.conf" in s
     assert f"flock -w {drift.LIMITE_CRON_S} /run/netenforcer-pipeline.lock" in s
 
 
 def test_script_iptables_restaura_iptables_save(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"))
+    s = drift.script_inyectar(_por_id(catalogo, "DRIFT-FWA-FW-01"))
     assert "iptables-save > $D/antes.rules" in s
     assert "iptables-restore < \\$D/antes.rules" in s
 
 
 def test_script_l2_usa_la_reversion_declarada(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-L2-02"))
+    s = drift.script_inyectar(_por_id(catalogo, "DRIFT-ACC3-L2-02"))
     assert "ip link set eth2 master br0" in s
 
 
 def test_modo_cron_no_fuerza_el_pipeline(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"), forzar=False)
+    s = drift.script_inyectar(_por_id(catalogo, "DRIFT-FWA-FW-01"), forzar=False)
     assert "netenforcer-pipeline-ec2.sh" not in s and "last_run.json" in s
 
 
@@ -134,15 +134,15 @@ def test_correr_lab_detecta_y_restaura(catalogo) -> None:
     llamados: list[str] = []
     ssm = _ssm_falso(
         [
-            "CARPETA=/root/drift/QA-FW-01-1\nESTADO=drift\nSEGUNDOS=9\n"
+            "CARPETA=/root/drift/DRIFT-FWA-FW-01-1\nESTADO=drift\nSEGUNDOS=9\n"
             "DIFF:+ -A FORWARD -j ACCEPT\n",
             "REVERTIDO=1\nESTADO=sync\nSEGUNDOS=8\n",
         ],
         llamados,
     )
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm)
     assert (r.veredicto, r.deteccion_s, r.restaurado, r.restauracion_s) == ("OK", 9, True, 8)
-    assert "bash $D/revertir.sh" in llamados[1] and "/root/drift/QA-FW-01-1" in llamados[1]
+    assert "bash $D/revertir.sh" in llamados[1] and "/root/drift/DRIFT-FWA-FW-01-1" in llamados[1]
 
 
 def test_correr_lab_revierte_aunque_la_pausa_falle(catalogo) -> None:
@@ -155,7 +155,7 @@ def test_correr_lab_revierte_aunque_la_pausa_falle(catalogo) -> None:
         raise KeyboardInterrupt
 
     with pytest.raises(KeyboardInterrupt):
-        drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, pausa)
+        drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm, pausa)
     assert len(llamados) == 2  # la reversión corrió igual
 
 
@@ -166,7 +166,7 @@ def test_correr_lab_sin_salida_igual_intenta_revertir(catalogo) -> None:
     ssm = _ssm_falso(
         ["error antes del respaldo", "REVERTIDO=0\nESTADO=sync\nSEGUNDOS=3\n"], llamados
     )
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm)
     assert r.veredicto == "ERROR" and len(llamados) == 2
     assert r.carpeta in llamados[0] and r.carpeta in llamados[1]
     assert "if [ -f $D/revertir.sh ]" in llamados[1]
@@ -175,15 +175,17 @@ def test_correr_lab_sin_salida_igual_intenta_revertir(catalogo) -> None:
 def test_correr_lab_no_inyecta_si_el_equipo_no_esta_en_sync(catalogo) -> None:
     llamados: list[str] = []
     ssm = _ssm_falso(["PREVIO=drift\nERROR=el equipo no está en sync: no se inyecta\n"], llamados)
-    r = drift.correr_lab(_por_id(catalogo, "QA-BGP-02"), ssm)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-R1-BGP-02"), ssm)
     assert r.veredicto == "NO INYECTADO" and "sync" in r.error and not r.inyectado
     assert len(llamados) == 1  # sin reversión: no se tocó nada
 
 
 def test_script_inyectar_revisa_la_precondicion_antes_del_respaldo(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"), carpeta="/root/drift/QA-FW-01-X")
+    s = drift.script_inyectar(
+        _por_id(catalogo, "DRIFT-FWA-FW-01"), carpeta="/root/drift/DRIFT-FWA-FW-01-X"
+    )
     assert s.index("PREVIO=") < s.index('[ "$PREVIO" = sync ]') < s.index("antes.rules")
-    assert "D=/root/drift/QA-FW-01-X" in s
+    assert "D=/root/drift/DRIFT-FWA-FW-01-X" in s
 
 
 def test_la_reversion_se_pide_sin_poder_cancelarla(catalogo) -> None:
@@ -195,7 +197,7 @@ def test_la_reversion_se_pide_sin_poder_cancelarla(catalogo) -> None:
             raise RuntimeError("detenida desde la página")
         return "Success", "REVERTIDO=1\nESTADO=sync\nSEGUNDOS=4\n", ""
 
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm)
     assert cancelables == [True, False] and r.restaurado
 
 
@@ -277,14 +279,14 @@ def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo, tmp_path: 
         ],
         llamados,
     )
-    e = _por_id(catalogo, "QA-MRK-02")
+    e = _por_id(catalogo, "DRIFT-MS-MRK-02")
     r = drift.correr_meraki(
         e, cliente, "L_1", ssm, reloj=lambda: 1000.0, respaldos=tmp_path  # type: ignore[arg-type]
     )
     assert r.veredicto == "OK" and r.restaurado and r.resuelto_por == "consola"
     assert cliente.puts[0][1]["enabled"] is True and cliente.puts[1][1]["enabled"] is False
     assert "PREVIO=" in llamados[0] and "export T0=1000" in llamados[1]
-    respaldo = json.loads(next(tmp_path.glob("*_QA-MRK-02.json")).read_text(encoding="utf-8"))
+    respaldo = json.loads(next(tmp_path.glob("*_DRIFT-MS-MRK-02.json")).read_text(encoding="utf-8"))
     assert respaldo["cuerpo"]["enabled"] is False  # el estado previo quedó en disco antes del PUT
 
 
@@ -292,12 +294,12 @@ def test_correr_meraki_revierte_con_put_del_estado_anterior(catalogo, tmp_path: 
 
 
 def test_puede_noc_segun_lo_que_restaura_el_rollback(catalogo) -> None:
-    assert drift.puede_noc(_por_id(catalogo, "QA-FW-01"))
-    assert drift.puede_noc(_por_id(catalogo, "QA-MRK-02"))  # puerto de switch
-    assert drift.puede_noc(_por_id(catalogo, "QA-MRK-01"))  # firewall L3 de Meraki (PR #90)
+    assert drift.puede_noc(_por_id(catalogo, "DRIFT-FWA-FW-01"))
+    assert drift.puede_noc(_por_id(catalogo, "DRIFT-MS-MRK-02"))  # puerto de switch
+    assert drift.puede_noc(_por_id(catalogo, "DRIFT-MX-MRK-01"))  # firewall L3 de Meraki (PR #90)
     l2 = [e for e in catalogo if e["tipo"] == "l2" and e["esperado"] == "drift"]
     assert l2 and all(drift.puede_noc(e) for e in l2)  # PR #99
-    assert not drift.puede_noc(_por_id(catalogo, "QA-MRK-05"))  # AP apagado: no es Rollback
+    assert not drift.puede_noc(_por_id(catalogo, "DRIFT-AP1-MRK-05"))  # AP apagado: no es Rollback
 
 
 def test_script_esperar_noc_espera_sync_de_verdad() -> None:
@@ -312,7 +314,7 @@ def test_correr_lab_noc_resuelto_por_el_noc_no_revierte(catalogo, tmp_path: Path
         ["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n", "ESTADO=sync\nSEGUNDOS=40\n"],
         llamados,
     )
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, noc=True, pendientes=tmp_path)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm, noc=True, pendientes=tmp_path)
     assert r.resuelto_por == "NOC" and r.restaurado and r.restauracion_s == 40
     assert len(llamados) == 2 and "revertir.sh" not in llamados[1]
     assert not list(tmp_path.glob("*.json"))
@@ -324,7 +326,7 @@ def test_correr_lab_noc_sin_rollback_queda_pendiente(catalogo, tmp_path: Path) -
         ["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n", "ESTADO=drift\nSEGUNDOS=900\n"],
         llamados,
     )
-    e = _por_id(catalogo, "QA-FW-01")
+    e = _por_id(catalogo, "DRIFT-FWA-FW-01")
     r = drift.correr_lab(e, ssm, noc=True, entorno="PRD", pendientes=tmp_path)
     assert r.veredicto == "PENDIENTE (abierto)" and not r.restaurado
     assert len(llamados) == 2  # no se revirtió solo
@@ -338,7 +340,7 @@ def test_correr_lab_noc_sin_rollback_queda_pendiente(catalogo, tmp_path: Path) -
 def test_correr_lab_noc_sin_esperar_queda_pendiente_de_inmediato(catalogo, tmp_path: Path) -> None:
     llamados: list[str] = []
     ssm = _ssm_falso(["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n"], llamados)
-    e = _por_id(catalogo, "QA-FW-01")
+    e = _por_id(catalogo, "DRIFT-FWA-FW-01")
     r = drift.correr_lab(e, ssm, noc=True, pendientes=tmp_path, esperar=False)
     assert len(llamados) == 1  # solo inyección y detección: ni espera del NOC ni reversión
     assert r.pendiente and not r.restaurado and r.deteccion_s == 9
@@ -354,7 +356,7 @@ def test_correr_lab_sin_esperar_y_sin_drift_revierte_igual(catalogo, tmp_path: P
         llamados,
     )
     r = drift.correr_lab(
-        _por_id(catalogo, "QA-FW-01"), ssm, noc=True, pendientes=tmp_path, esperar=False
+        _por_id(catalogo, "DRIFT-FWA-FW-01"), ssm, noc=True, pendientes=tmp_path, esperar=False
     )
     assert not r.pendiente and "revertir.sh" in llamados[1]
     assert not list(tmp_path.glob("*.json"))
@@ -365,7 +367,7 @@ def test_correr_meraki_noc_sin_esperar_no_espera_ni_revierte(catalogo, tmp_path:
     llamados: list[str] = []
     ssm = _ssm_falso(["PREVIO=sync\n", "ESTADO=drift\nSEGUNDOS=11\n"], llamados)
     r = drift.correr_meraki(
-        _por_id(catalogo, "QA-MRK-02"),
+        _por_id(catalogo, "DRIFT-MS-MRK-02"),
         cliente,  # type: ignore[arg-type]
         "L_1",
         ssm,
@@ -384,7 +386,7 @@ def test_correr_meraki_noc_pendiente_guarda_el_put_de_reversion(catalogo, tmp_pa
         ["PREVIO=sync\n", "ESTADO=drift\nSEGUNDOS=11\n", "ESTADO=drift\nSEGUNDOS=900\n"], []
     )
     r = drift.correr_meraki(
-        _por_id(catalogo, "QA-MRK-02"),
+        _por_id(catalogo, "DRIFT-MS-MRK-02"),
         cliente,  # type: ignore[arg-type]
         "L_1",
         ssm,
@@ -423,7 +425,7 @@ def test_ap_puerto_apagar_busca_el_puerto_por_lldp() -> None:
 def test_correr_meraki_ap_cae_y_vuelve_online(catalogo, tmp_path: Path) -> None:
     llamados: list[str] = []
     ssm = _ssm_falso(["ESTADO=offline\nSEGUNDOS=240\n", "ESTADO=online\nSEGUNDOS=150\n"], llamados)
-    e = _por_id(catalogo, "QA-MRK-05")
+    e = _por_id(catalogo, "DRIFT-AP1-MRK-05")
     r = drift.correr_meraki(
         e, ClienteFalso(), "L_1", ssm, respaldos=tmp_path  # type: ignore[arg-type]
     )
@@ -488,7 +490,7 @@ def test_acceso_valida_usuario_parametro_y_region() -> None:
 
 
 def test_inyectar_por_ne_acceso_sin_la_clave_en_el_comando(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-FW-01"), acceso=ACCESO)
+    s = drift.script_inyectar(_por_id(catalogo, "DRIFT-FWA-FW-01"), acceso=ACCESO)
     assert "ne-acceso fwa --sh 'iptables -I FORWARD 1 -j ACCEPT'" in s
     assert "docker exec $C sh -c" not in s  # ya no entra por fuera del AAA
     assert "/netenforcer/radius/giovanni" in s and "WithDecryption=True" in s
@@ -501,7 +503,7 @@ def test_inyectar_por_ne_acceso_sin_la_clave_en_el_comando(catalogo) -> None:
 
 
 def test_reversion_frr_por_ne_acceso(catalogo) -> None:
-    s = drift.script_inyectar(_por_id(catalogo, "QA-BGP-01"), acceso=ACCESO)
+    s = drift.script_inyectar(_por_id(catalogo, "DRIFT-R1-BGP-01"), acceso=ACCESO)
     assert "docker cp \\$D/antes.conf \\$C:/tmp/drift-antes.conf" in s
     assert "ne-acceso r1 --sh 'python3 /usr/lib/frr/frr-reload.py --reload" in s
 
@@ -527,7 +529,7 @@ def test_ne_acceso_tiene_sintaxis_bash_valida_y_modo_sh() -> None:
 def test_correr_lab_sin_login_radius_no_inyecta_ni_revierte(catalogo) -> None:
     llamados: list[str] = []
     ssm = _ssm_falso(["PREVIO=sync\nNO_INYECTADO=login RADIUS rechazado para giovanni\n"], llamados)
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, acceso=ACCESO)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm, acceso=ACCESO)
     assert not r.inyectado and r.veredicto == "NO INYECTADO" and "rechazado" in r.error
     assert len(llamados) == 1  # no se tocó nada: tampoco se revierte
 
@@ -541,13 +543,13 @@ def test_correr_lab_anota_acceso_y_lineas_de_syslog(catalogo) -> None:
         ],
         [],
     )
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm, acceso=ACCESO)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm, acceso=ACCESO)
     assert r.acceso == "RADIUS giovanni" and r.syslog_lineas == 1 and r.restaurado
 
 
 def test_sin_acceso_queda_marcado_como_plataforma(catalogo) -> None:
     ssm = _ssm_falso(["CARPETA=/root/drift/x\nESTADO=drift\nSEGUNDOS=9\n", "ESTADO=sync\n"], [])
-    r = drift.correr_lab(_por_id(catalogo, "QA-FW-01"), ssm)
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm)
     assert r.acceso == "plataforma (sin usuario)"
 
 
@@ -563,8 +565,8 @@ def test_puerto_apagar_perimetral_1_puerto_2() -> None:
 
 
 def test_qa_mrk_06_lo_restaura_el_noc_y_mrk_05_es_lento(catalogo) -> None:
-    assert drift.puede_noc(_por_id(catalogo, "QA-MRK-06"))
-    assert int(_por_id(catalogo, "QA-MRK-05")["limite"]) > drift.LENTO_S
+    assert drift.puede_noc(_por_id(catalogo, "DRIFT-MS-MRK-06"))
+    assert int(_por_id(catalogo, "DRIFT-AP1-MRK-05")["limite"]) > drift.LENTO_S
 
 
 def test_espera_del_noc_no_aguarda_otra_corrida_del_pipeline() -> None:

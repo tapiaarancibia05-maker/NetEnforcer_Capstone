@@ -799,7 +799,7 @@ def ejecutar_preauditoria(ctx: Contexto, con_ec2: bool = True) -> list[dict[str,
 
 
 def guardar_completa(filas: list[dict[str, Any]], entorno: str) -> Path | None:
-    """Guarda en JSON una medición completa (con datos del lab) para el paquete PRD."""
+    """Guarda en JSON una medición completa (con datos del lab) como evidencia de la línea base."""
     if any(f["cumple"] is None for f in filas):
         return None
     SALIDA.mkdir(parents=True, exist_ok=True)

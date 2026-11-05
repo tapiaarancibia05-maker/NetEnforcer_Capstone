@@ -291,8 +291,7 @@ def _linea_base_lab(ctx: Contexto) -> None:
     explicar(
         "Carga de línea base de políticas",
         "Mide los controles, corrige en el lab los que fallan reaplicando la SoT de la topología "
-        "(con respaldo y reversión) y vuelve a medir. Siempre genera el paquete de cambio para "
-        "PRD.",
+        "(con respaldo y reversión) y vuelve a medir.",
         "La línea base se puede perder (reinicios, cambios a mano); corregirla con el mismo "
         "procedimiento cada vez evita errores y deja evidencia. Desde el paso QA→PRD (01/11) "
         "también se aplica en PRD, solo con la palabra PRD.",
@@ -311,7 +310,7 @@ def _linea_base_lab(ctx: Contexto) -> None:
         linea_base.mostrar_plan(items)
         scripts = linea_base.scripts_para(items, ctx.config["meraki"]["red_id"])
         if not scripts:
-            consola.print("No hay correcciones automáticas: todas son manuales (ver el paquete).")
+            consola.print("No hay correcciones automáticas: todas son manuales (ver responsable).")
         elif not con_ec2:
             consola.print("[yellow]Sin la EC2 encendida no se aplica nada en el lab.[/]")
         elif confirmar(
@@ -347,29 +346,8 @@ def _linea_base_lab(ctx: Contexto) -> None:
                         consola.print(f"  {f['id']} {f['control']}: {marca} · {f['evidencia']}")
                 consola.print(f"[bold]Después:[/] {preauditoria.totales(despues)}")
                 filas = despues
-    if preauditoria.guardar_completa(filas, ctx.entorno) is None:
-        previa = preauditoria.ultima_completa(ctx.entorno)
-        if previa is None:
-            consola.print(
-                "[yellow]Medición parcial y sin medición completa previa: el paquete y los "
-                "borradores se generan cuando la EC2 esté encendida.[/]"
-            )
-            registrar("carga de línea base (parcial, sin paquete)", ctx, "")
-            return
-        filas, fecha = previa
-        consola.print(
-            f"[yellow]Medición parcial: el paquete y los borradores usan la última medición "
-            f"completa ({fecha}).[/]"
-        )
-    ruta = linea_base.paquete_prd(filas, ctx, aplicado)
-    consola.print(f"[green]Paquete de cambio para PRD:[/] {ruta}")
-    for b in linea_base.borradores_por_rol(filas):
-        consola.print(f"  Borrador para el equipo (sin publicar): {b.name}")
-    consola.print(
-        "[yellow]Los borradores se revisan contigo en Claude Code (/mensaje) antes de subirlos. "
-        "En PRD no se aplica nada desde la consola.[/]"
-    )
-    registrar("carga de línea base", ctx, str(ruta))
+    preauditoria.guardar_completa(filas, ctx.entorno)
+    registrar("carga de línea base", ctx, preauditoria.totales(filas))
 
 
 def _auditoria(ctx: Contexto) -> None:
@@ -455,7 +433,7 @@ def _drift(ctx: Contexto) -> None:
     consola.print(t)
     consola.print(
         "Elige: [bold]lab[/] (todos los del lab) · [bold]meraki[/] · [bold]neg[/] (controles "
-        "negativos) · [bold]todo[/] · o IDs separados por coma (p. ej. QA-FW-01,NEG-02)"
+        "negativos) · [bold]todo[/] · o IDs separados por coma (p. ej. DRIFT-FWA-FW-01,NEG-FW1-02)"
     )
     pedido = Prompt.ask("¿Qué corro?", default="v").strip()
     if pedido.lower() == "v":
@@ -466,7 +444,8 @@ def _drift(ctx: Contexto) -> None:
         "neg": [e for e in catalogo if e["esperado"] == "sync"],
         "todo": catalogo,
     }
-    ids = {x.strip().upper() for x in pedido.split(",")}
+    alias = drift.alias_ids()  # acepta también los ID anteriores (QA-BGP-01 → DRIFT-R1-BGP-01)
+    ids = {drift.normalizar_id(x.strip().upper(), alias).upper() for x in pedido.split(",")}
     elegidos = grupos.get(pedido.lower()) or [e for e in catalogo if e["id"].upper() in ids]
     if not elegidos:
         consola.print("[red]No reconocí ningún escenario.[/]")
@@ -647,7 +626,7 @@ def _roles(ctx: Contexto) -> None:
     if not confirmar(
         Riesgo.COMPARTIDO,
         f"crear y eliminar 3 cuentas de prueba en el NOC de {ctx.entorno}"
-        + (" y correr A4 (QA-L2-01 y QA-MRK-03)" if hacer_a4 else ""),
+        + (" y correr A4 (DRIFT-ACC2-L2-01 y DRIFT-MX-MRK-03)" if hacer_a4 else ""),
         ctx,
         reversion="las cuentas se eliminan al terminar; A4 revierte cada drift al final",
     ):
@@ -698,7 +677,7 @@ MENU: list[Opcion] = [
     ),
     Opcion(
         "5",
-        "Carga de línea base de políticas (lab QA o Meraki; paquete para PRD)",
+        "Carga de línea base de políticas (lab QA o PRD, o Meraki)",
         Riesgo.COMPARTIDO,
         _linea_base,
         aws="requerido",

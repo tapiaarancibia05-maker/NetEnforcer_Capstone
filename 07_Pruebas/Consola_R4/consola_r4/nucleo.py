@@ -67,7 +67,7 @@ class Contexto:
         return self.entorno == "PRD"
 
 
-def elegir_entorno(predeterminado: str = "QA") -> str:
+def elegir_entorno(predeterminado: str = "PRD") -> str:
     """Pregunta QA o PRD al iniciar. PRD exige escribir la palabra completa."""
     eleccion = Prompt.ask("Entorno de trabajo", choices=["QA", "PRD"], default=predeterminado)
     if eleccion == "PRD":

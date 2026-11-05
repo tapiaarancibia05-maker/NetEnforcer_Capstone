@@ -71,7 +71,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
 - **Prueba de roles del NOC (opción 10, en la terminal y en la pestaña «7 · Roles NOC» de la web):** con la cuenta de administrador crea
   `gio.lector`, `gio.auditor` y `gio.operador`, registra su MFA, mide la matriz de permisos de cada
   rol (ver, usuarios, Rollback, Actualizar SoT, apagar el MFA) y las elimina al terminar, aunque
-  algo falle. Opcional A4: drift L2 y L7 (`QA-L2-01`, `QA-MRK-03`) con Rollback desde la API del
+  algo falle. Opcional A4: drift L2 y L7 (`DRIFT-ACC2-L2-01`, `DRIFT-MX-MRK-03`) con Rollback desde la API del
   NOC como operador (Meraki simula antes). La clave y el código MFA se piden en la consola: no se
   guardan ni viajan por SSM. Informe en `Local_NoGit/auditoria_resultados/roles_noc_*.md`.
 - **Pre-auditoría v0.5 (01/11):** 36 controles (`controles.yaml`) para QA y PRD; nuevos R5
@@ -101,8 +101,9 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
   (`frr-reload.py`, con la clave OSPF inyectada desde `secretos.env`), syslog, permisos de secretos,
   dashboard HTTPS y recolector M4. Cada carga deja `/root/respaldo-lb-<grupo>-<fecha>` y
   `/root/rollback-lb-<grupo>-<fecha>.sh`; después vuelve a medir. Lo manual (AWS, Meraki, MFA, RADIUS)
-  queda indicado con su responsable. Siempre genera el **paquete de cambio para PRD**
-  (`Local_NoGit/R4/paquetes_prd/`). En PRD no aplica nada.
+  queda indicado con su responsable. Desde el paso QA→PRD (01/11) también corre en PRD, solo con la
+  palabra PRD. (El «paquete de cambio para PRD» se retiró el 05/11: PRD ya tiene la línea base y se
+  mide en vivo.)
 - **Línea base Meraki (opción 5 → m):** estado deseado en
   `Linea_Base_Seguridad/meraki/linea_base_meraki.yaml` (VLAN por función en 10.40.0.0/16, firewall
   L3/L7, alertas, puertos del MX y de los switches, seguridad L2). Toma una foto (GET), calcula
@@ -116,7 +117,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
 - **Cierre (opción 9):** Git pendiente, apagado de las EC2 (avisa si las encendió otra persona; PRD
   exige escribir `PRD`) y nota de sesión con el estado final. El tablero lo actualiza Claude Code
   (`/cierre`), que es su único escritor.
-- **Pruebas de drift (opción 6, solo QA):** catálogo `07_Pruebas/Casos_Prueba/drift_qa.yaml`
+- **Pruebas de drift (opción 6, solo QA):** catálogo `07_Pruebas/Casos_Prueba/drift.yaml`
   (BGP, OSPF, VRRP, rutas, firewalls, L2, Meraki y controles negativos, con su referencia MITRE
   ATT&CK, MANRS o normativa). Cada escenario: respaldo → inyección → pipeline → espera del estado
   en la API del NOC → pausa opcional para mirarlo → reversión → verificación de `sync`. Mide la
@@ -139,8 +140,8 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
     `"radius": {"usuario", "parametro"}` en `config.json`). «Probar mi acceso RADIUS» lo valida
     sin cambiar nada. «Plataforma» (`docker exec`) queda como respaldo explícito y el resultado lo
     marca sin usuario. Meraki va por la API key personal (change log a tu nombre).
-  - **Escenarios lentos** (QA-MRK-05, caída del AP, ~15 min) no entran en «Todo» ni en «Meraki».
-    QA-MRK-06 (puerto 2 de Perimetral 1) es el drift rápido del switch. Con cron, el plan estima
+  - **Escenarios lentos** (DRIFT-AP1-MRK-05, caída del AP, ~15 min) no entran en «Todo» ni en «Meraki».
+    DRIFT-MS-MRK-06 (puerto 2 de Perimetral 1) es el drift rápido del switch. Con cron, el plan estima
     la duración.
   - Antes de cada PUT de Meraki, el estado previo queda en `drift_resultados/meraki_antes/`.
   - **PRD:** permitido en la web para el video, con la palabra `PRD` y acuerdo del equipo (la
@@ -160,7 +161,7 @@ cada opción y lo exporta en Markdown con las IP públicas tapadas.
 | A2 | Cierre de sesión (opción 9) | ✅ |
 | A2 | Respaldo en Git: commit, push y PR (opción 8) | 🔒 Bloqueada |
 | B1 | Pre-auditoría de infraestructura (matriz de cumplimiento) | ✅ |
-| B2 | Carga de línea base de políticas + paquete para PRD (opción 5) | ✅ |
+| B2 | Carga de línea base de políticas (opción 5) | ✅ |
 | C | Auditoría formal y mensajes de corrección (opción 7) | ✅ |
 | B3 | Línea base Meraki por estado deseado (opción 5 → m) | ✅ |
 | E | Pruebas de drift con reversión, visibles en el NOC (opción 6) | ✅ |

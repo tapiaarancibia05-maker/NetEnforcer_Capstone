@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-from datetime import datetime
-from pathlib import Path
 
 import pytest
 
-from consola_r4 import linea_base, nucleo
+from consola_r4 import linea_base
 from consola_r4.nucleo import GuardaError
 from web import acciones, historial
 
@@ -104,18 +102,6 @@ def test_ec2_de_prd_sigue_sin_encenderse_desde_la_consola(monkeypatch: pytest.Mo
     monkeypatch.setattr(sesion, "requiere_aws", lambda: None)
     with pytest.raises(GuardaError, match="no se enciende ni se apaga"):
         acciones.plan_ec2(sesion, "PRD", "encender")
-
-
-def test_paquete_prd_exige_la_sot_ha_en_el_arranque(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(linea_base, "PAQUETES", tmp_path)
-    ruta = linea_base.paquete_prd(
-        [FALLA_FW], nucleo.Contexto("QA", CONFIG), {}, datetime(2026, 11, 1)
-    )
-    texto = ruta.read_text(encoding="utf-8")
-    assert "sot-ha.conf" in texto and linea_base.SOT_FRR_POR_DEFECTO in texto
-    assert "netenforcer-host-fw" in texto and "fw1.rules" in texto
 
 
 # --- Catálogo v0.5: controles nuevos y riesgos aceptados -----------------------------------

@@ -319,3 +319,17 @@ def test_las_sondas_llevan_el_motivo_de_la_prueba_r4() -> None:
     cuerpos = [c for c in roles.MATRIZ if c[3] is roles.SONDA]
     assert cuerpos and all(c[3]["reason"] == roles.MOTIVO_SONDA for c in cuerpos)
     assert len(roles.MOTIVO_SONDA) >= 10  # el NOC exige notas de al menos 10 caracteres
+
+
+def test_revisar_certificado_no_corta_y_explica_el_motivo():
+    import requests
+
+    def autofirmado(*a, **k):
+        raise requests.exceptions.SSLError("certificate verify failed: self-signed certificate")
+
+    def nombre_distinto(*a, **k):
+        raise requests.exceptions.SSLError("certificate verify failed: IP address mismatch")
+
+    assert roles.revisar_certificado("https://x", autofirmado).startswith("certificado autofirmado")
+    assert "no corresponde" in roles.revisar_certificado("https://x", nombre_distinto)
+    assert roles.revisar_certificado("https://x", lambda *a, **k: None) == ""
