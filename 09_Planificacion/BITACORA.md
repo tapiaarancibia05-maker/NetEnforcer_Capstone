@@ -4701,6 +4701,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el detalle técnico de la corrección está en la PR #170.
 
 
+### 2026-11-04 — R3: Isidora iguala Actualizar SoT de Inventario a la ventana de Aceptar
+- **Fase:** 7 — Testing y cierre
+- **Qué:** el botón Actualizar SoT de la vista del equipo abre la misma ventana que «Aceptar» en
+  Solicitudes: solo el aviso y, para `admin`, el segundo MFA. Se quitaron la versión del equipo, el
+  recuadro de Git, la nota y el nombre del equipo; la API completa la confirmación y deja la nota
+  «Actualizar SoT directo desde Inventario». Desde Inventario no se aplica sola: se confirma con el
+  botón (para que un clic accidental en el ícono no cambie la SoT).
+- **Por qué:** pedido de Isidora; ambos caminos deben verse idénticos.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `tests/dashboard/test_audit_log.py`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** primera PR abierta antes de publicar en PRD, como pidió R4 (Msg 50).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
