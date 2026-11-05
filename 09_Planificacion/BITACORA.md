@@ -4743,6 +4743,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos. Clave RADIUS personal no va al buzón.
 
 
+### 2026-11-04 ~22:30 — R4: mensajes 60 a 62 leídos; respuestas a Constanza (41) e Isidora (53)
+
+- **Fase:** 7 — Testing y cierre / acceso AAA (Autenticación, Autorización y Registro)
+- **Qué:** Mensajes 60 (Cristian), 61 (Isidora) y 62 (Constanza) marcados como leídos. Mensaje 41
+  a Constanza (R1): el permiso IAM (Identity and Access Management) `netenforcer-radius-clave` ya
+  está aplicado en el rol `netenforcer-ec2-ssm`; las claves RADIUS (Remote Authentication Dial-In
+  User Service) simples quedan declaradas en el Informe como decisión del laboratorio; cada persona
+  usa su propio perfil AWS con `abrir-cli-web-lab.ps1` (por defecto trae `cursor`). Mensaje 53 a
+  Isidora (R3): prueba de atribución en fwa con el usuario RADIUS de Giovanni; lo que se acuerde por
+  WhatsApp sobre las cuentas genéricas del NOC (Network Operations Center) queda luego por mensaje.
+- **Por qué:** todo pedido y acuerdo del equipo queda registrado por mensaje en Git.
+- **Archivos:** `Giovanni_R4.md`, `Constanza_R1.md`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni claves.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

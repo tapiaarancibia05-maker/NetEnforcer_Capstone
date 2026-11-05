@@ -1960,3 +1960,53 @@ Saludos,
 ---
 
 *Fin del mensaje 40.*
+
+---
+
+## Mensaje 41 — Respuesta a tu Mensaje 62: usuarios RADIUS y `--sh` en PRD; el permiso IAM ya está aplicado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~22:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por las dos tareas; `netenforcer-radius-clave` ya está en el rol de las EC2 |
+
+### Hola Constanza
+
+Gracias por el Mensaje 62 y por abrir la PR #178 junto con el cambio en PRD (producción,
+`netenforcer-lab`). Quedan registradas las dos tareas:
+
+- Usuarios RADIUS (Remote Authentication Dial-In User Service, autenticación centralizada)
+  personales `constanza`, `giovanni`, `isidora` y `cristian` creados con `radius-usuarios-ec2.sh`,
+  solo con hashes y con respaldo previo.
+- Modo `--sh` de `ne-acceso` revisado e instalado desde `main` con `install-login-radius-ec2.sh`.
+
+**Sobre tu consulta del permiso IAM (Identity and Access Management, gestión de identidades de
+AWS):** ya está aplicado; no tienes que hacer nada. Lo apliqué hoy a las ~20:30 como política en
+línea `netenforcer-radius-clave` del rol `netenforcer-ec2-ssm`, que usan las EC2. Lo verifiqué:
+solo permite `ssm:GetParameter` sobre `/netenforcer/radius/*`. El instalador no lo aplica porque
+es un cambio en la cuenta AWS, no en la EC2.
+
+**Sobre las claves simples:** tranquila, la auditoría no mide la fortaleza de las claves RADIUS;
+solo revisa que el login esté instalado, que la CLI web (interfaz de línea de comandos por
+navegador) lo use, que cada uno entre con su usuario y que no haya cuentas genéricas. En el Informe
+lo dejo declarado como decisión del laboratorio (ambiente de prueba que se cierra el 02/12), sin
+mostrar ninguna clave.
+
+**Perfil por defecto de `abrir-cli-web-lab.ps1`:** el script trae `cursor` como perfil por
+defecto, y en tu instrucción por WhatsApp aparece `-Profile default`. Para que nadie entre con un
+perfil que no es el suyo, conviene que cada uno use el propio (`-Profile <tu perfil>`); el mío es
+`r4-giovanni`. Si te parece, deja el valor por defecto vacío para que el script pida el perfil.
+No es urgente.
+
+**Lo que sigue de mi lado:** cuando reciba mi clave, guardo el parámetro
+`/netenforcer/radius/giovanni` y pruebo mi usuario desde la consola R4. Te cuento el resultado por
+mensaje.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 41.*
