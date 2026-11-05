@@ -555,9 +555,11 @@ def _sg_aceptadas(ruta: Path = RIESGOS_AUDITORIA) -> list[str]:
 
 
 def _sg_abierto(h: dict[str, Any], e: list[str]) -> tuple[bool, str]:
-    """A1 con el criterio de la auditoría (AWS-01): 443 con login no es falla; IKE es T7; y lo
-    aceptado en `riesgos_aceptados.yaml` (puerto 80 que solo redirige) tampoco."""
+    """A1 con el criterio de la auditoría (AWS-01): 443 con login no es falla; IKE es T7; el 80
+    que solo redirige a HTTPS cumple (desde el 05-11 lo resuelve la regla, no una aceptación); y
+    lo aceptado en `riesgos_aceptados.yaml` tampoco."""
     aceptadas = _sg_aceptadas()
+    redirige = bool(((h.get("ec2") or {}).get("dashboard") or {}).get("redirect"))
     abiertas, notas = [], []
     for p in h["aws"]["sg_reglas"]:
         if not any(r.get("CidrIp") == "0.0.0.0/0" for r in p.get("IpRanges", [])):
@@ -568,6 +570,8 @@ def _sg_abierto(h: dict[str, Any], e: list[str]) -> tuple[bool, str]:
             notas.append(f"{regla}: HTTPS publicado con inicio de sesión (A2)")
         elif proto == "udp" and {desde, hasta} <= {500, 4500}:
             notas.append(f"{regla}: IKE, riesgo aceptado T7 (WAN del MX dinámica)")
+        elif proto == "tcp" and desde == hasta == 80 and redirige:
+            notas.append(f"{regla}: solo redirige a HTTPS (return 301 en nginx)")
         elif any(a.startswith(f"{regla} ") for a in aceptadas):
             notas.append(f"{regla}: riesgo aceptado en la auditoría (AWS-01)")
         else:

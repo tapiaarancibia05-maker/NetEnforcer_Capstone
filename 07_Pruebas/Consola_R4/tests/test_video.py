@@ -368,4 +368,22 @@ def test_a1_reconoce_el_puerto_80_aceptado_en_la_auditoria(monkeypatch):
 
 
 def test_a1_lee_el_archivo_real_de_riesgos():
-    assert "tcp 80-80 desde internet" in preauditoria._sg_aceptadas()
+    # Desde el 05-11 el puerto 80 que redirige ya no es una aceptación (lo resuelve la regla).
+    aceptadas = preauditoria._sg_aceptadas()
+    assert "udp 500-500 desde internet" in aceptadas
+    assert "tcp 80-80 desde internet" not in aceptadas
+
+
+def test_a1_puerto_80_cumple_solo_si_redirige_a_https(monkeypatch):
+    monkeypatch.setattr(preauditoria, "_sg_aceptadas", lambda: [])
+    regla80 = {
+        "IpProtocol": "tcp",
+        "FromPort": 80,
+        "ToPort": 80,
+        "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+    }
+    h = {"aws": {"sg_reglas": [regla80]}, "ec2": {"dashboard": {"redirect": True}}}
+    cumple, evidencia = preauditoria._sg_abierto(h, [])
+    assert cumple and "solo redirige a HTTPS" in evidencia
+    h["ec2"]["dashboard"]["redirect"] = False
+    assert not preauditoria._sg_abierto(h, [])[0]
