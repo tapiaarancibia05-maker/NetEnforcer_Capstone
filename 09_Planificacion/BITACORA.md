@@ -4791,6 +4791,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** un equipo retirado de la organización no deja enlaces recordados. El enlace caído
   también genera su evento `EN-` en Eventos de auditoría.
 
+### 2026-11-04 — R3: Isidora responde el Mensaje 53 de R4 (cuentas genéricas)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora marcó como leídos los mensajes 52 (R2) y 53 (R4) y dejó el Mensaje 63 a R4: según lo
+  conversado por WhatsApp, las cuentas genéricas del NOC (`admin`, `usuario1` a `usuario3`) aún no se
+  eliminan.
+- **Por qué:** R4 pidió que el acuerdo por WhatsApp quedara registrado en Git.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** el Mensaje 52 de R2 no requiere respuesta (confirma el commit al aceptar en `prd/sot`).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
