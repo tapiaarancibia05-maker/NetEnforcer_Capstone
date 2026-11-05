@@ -2739,3 +2739,32 @@ Saludos,
 ---
 
 *Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — Respuesta a tu Mensaje 38: usuarios RADIUS personales creados
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:40 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por rotar operador1/2; ya existen los usuarios personales |
+
+### Hola Cristian
+
+Gracias por rotar `operador1` y `operador2` y por borrar los respaldos viejos. Recibí las claves
+nuevas por privado.
+
+Ya creé los usuarios personales en PRD (`constanza`, `giovanni`, `isidora`, `cristian`) con
+`radius-usuarios-ec2.sh` (PR #178): solo recibe hashes SHA-512 con un solo `$` y deja
+`authorize.lab` en `644`. Tus usuarios rotados quedaron igual. El mío ya entra bien en r1.
+
+Tu clave te la mando por WhatsApp privado. Si quieres, revisa el formato en la PR #178.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 47.*

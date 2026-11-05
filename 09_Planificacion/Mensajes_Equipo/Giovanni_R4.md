@@ -2435,3 +2435,45 @@ Saludos,
 ---
 
 *Fin del mensaje 61.*
+
+---
+
+## Mensaje 62 — Respuesta a tu Mensaje 37: usuarios RADIUS personales creados y modo --sh en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:40 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Las dos tareas listas en PRD (PR #178); una consulta sobre el permiso IAM de la #175 |
+
+### Hola Giovanni
+
+Gracias por el Mensaje 37. Tomo el modelo único de acceso y el pedido de abrir la PR antes del
+cambio en PRD o junto con él. Así lo hice hoy con las dos tareas.
+
+**1. Usuarios RADIUS personales (PR #178).** Agregué `radius-usuarios-ec2.sh`, que recibe solo
+hashes SHA-512 (las claves no pasan por Git ni por la EC2). Respalda
+`authorize.lab`, lo deja en `644`, reinicia el contenedor `radius` y restaura si FreeRADIUS no
+queda listo. En PRD:
+
+- Creados `constanza`, `giovanni`, `isidora` y `cristian`. `operador1`/`operador2` no se tocaron.
+- Respaldo: `/opt/netenforcer/backups/authorize.lab.antes-usuarios-20261105T002710Z`.
+- Probé el mío en r1 (CLI web): `login success user=constanza … iam=Constanza` (00:30:20 UTC).
+- Como es un ambiente de prueba, acordamos claves simples y fáciles de recordar. Las de
+  giovanni, isidora y cristian las entrego por WhatsApp privado.
+
+**2. Modo `--sh` de `ne-acceso` (PR #175).** Lo revisé: usa el mismo login y registra las líneas
+cambiadas como los otros modos. Lo instalé desde `main` con `install-login-radius-ec2.sh`:
+`ne-auth-vtysh.sh` en PRD = `main` (sha256 `7e57ce70190d`), 19 consolas de la CLI web con login.
+Respaldo: `/opt/netenforcer/backups/login-radius-20261105T003232Z`.
+
+**Consulta:** la #175 trae `iam/netenforcer-ec2-radius-clave.json` (`ssm:GetParameter` sobre
+`/netenforcer/radius/*`), que no aplica el instalador. ¿A qué rol va y quién lo aplica? No lo toqué.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 62.*

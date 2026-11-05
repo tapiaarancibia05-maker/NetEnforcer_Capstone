@@ -4700,6 +4700,30 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** el detalle técnico de la corrección está en la PR #170.
 
+### 2026-11-04 — R1: usuarios RADIUS personales (pedido de R4, Mensaje 37)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh`, que agrega o actualiza
+  usuarios en `authorize.lab` a partir de líneas `<usuario> <hash SHA-512>` por stdin. Respalda,
+  deja un solo `$` y el archivo en 644, reinicia el contenedor `radius` y restaura si FreeRADIUS no
+  queda listo. Usuarios: `constanza`, `giovanni`, `isidora`, `cristian`.
+- **Por qué:** con `operador1` compartido, el syslog no identifica a la persona. Giovanni pidió un
+  usuario por integrante antes del 08/11 (modelo único de acceso).
+- **Claves:** generadas al azar en el PC de R1; a Git y a la EC2 solo llegan los hashes. Cada clave
+  se entrega por privado.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
+### 2026-11-04 — R1: usuarios RADIUS personales en PRD, modo --sh instalado y respuestas a R4/R2
+- **Fase:** 7 — Testing y cierre
+- **Qué:** en PRD se crearon `constanza`, `giovanni`, `isidora` y `cristian` con
+  `radius-usuarios-ec2.sh` (respaldo `authorize.lab.antes-usuarios-20261105T002710Z`); el login de
+  `constanza` en r1 quedó en syslog con su nombre. Se instaló desde `main` el modo `--sh` de
+  `ne-acceso` (#175) con `install-login-radius-ec2.sh` (sha256 `7e57ce70190d`, respaldo
+  `login-radius-20261105T003232Z`). Constanza marcó como leídos los Mensajes 36, 37 y 38 y respondió
+  a Giovanni (Mensaje 62) y a Cristian (Mensaje 47).
+- **Por qué:** pedido de R4 en el Mensaje 37 (modelo único de acceso, antes del 08/11).
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
+- **Notas:** pendiente saber a qué rol va `iam/netenforcer-ec2-radius-clave.json` (#175).
 
 ## Historial de fases (marcar al completar)
 
