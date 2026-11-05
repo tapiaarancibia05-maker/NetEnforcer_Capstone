@@ -4723,6 +4723,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** causa de fondo pendiente: sin enlace LLDP el AP pierde su equipo padre y se reubica. Se
   propone recordar el último padre conocido y dibujar el enlace caído.
 
+### 2026-11-04 — R3: Isidora hace que la topología recuerde los enlaces LLDP de Meraki
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la API guarda los últimos enlaces LLDP vistos (`state_dir/topology/meraki_lldp.json`). Si uno
+  deja de aparecer (puerto apagado, AP sin energía), lo sigue entregando con los mismos equipos y
+  puertos, caído («sin LLDP desde …»), en vez de colgar el equipo del hub `meraki`.
+- **Por qué:** causa de fondo de la topología desordenada: sin LLDP el AP perdía su equipo padre, se
+  movía de lugar y aparecía una línea hacia el hub. Ahora conserva su lugar y el enlace se ve rojo.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`,
+  `tests/dashboard/test_topology.py`, `BITACORA.md`.
+- **Notas:** un equipo retirado de la organización no deja enlaces recordados. El enlace caído
+  también genera su evento `EN-` en Eventos de auditoría.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

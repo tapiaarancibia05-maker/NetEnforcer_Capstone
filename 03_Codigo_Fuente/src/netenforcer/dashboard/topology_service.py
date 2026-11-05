@@ -607,6 +607,10 @@ def _link_state(
             return "up", "IPsec ESTABLISHED"
         return ("down", "IPsec DOWN") if vpn.get("available") else ("unknown", "sin strongSwan")
 
+    # Enlace LLDP que dejó de verse (puerto apagado, AP sin energía): sigue dibujado, caído.
+    if link.get("remembered"):
+        return "down", f"sin LLDP desde {link.get('lastSeen') or '—'}"
+
     # Puerto del switch Meraki apagado o sin enlace: el cable no está operativo.
     port_status = link.get("portStatus")
     if port_status and port_status != "Connected":
@@ -655,15 +659,55 @@ _MERAKI_DEVICE_RE = re.compile(
 )
 
 
+def _remember_lldp(
+    links: list[dict], node_ids: set[str], memory_path: Path, now: str
+) -> list[dict]:
+    """Recuerda los enlaces LLDP vistos y devuelve, como caídos, los que dejaron de verse.
+
+    Sin LLDP, un AP o switch perdía su equipo padre: quedaba colgando del hub y se movía de
+    lugar en la topología. Con la memoria conserva su lugar y el enlace se dibuja caído.
+
+    Args:
+        links: Enlaces LLDP vistos en esta lectura.
+        node_ids: Equipos Meraki presentes hoy (un equipo retirado no deja enlaces fantasma).
+        memory_path: Archivo JSON de estado (``state_dir/topology/meraki_lldp.json``).
+        now: Marca de tiempo UTC de esta lectura.
+
+    Returns:
+        Enlaces recordados que hoy no aparecen, marcados ``remembered``.
+    """
+    try:
+        memory = json.loads(memory_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        memory = {}
+    seen = {link["id"] for link in links}
+    for link in links:
+        memory[link["id"]] = {**link, "lastSeen": now}
+    try:
+        memory_path.parent.mkdir(parents=True, exist_ok=True)
+        memory_path.write_text(json.dumps(memory, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        logger.warning("No se pudo guardar la memoria LLDP en %s", memory_path)
+    out = []
+    for link_id, old in memory.items():
+        if link_id in seen or old.get("a") not in node_ids or old.get("b") not in node_ids:
+            continue
+        kept = {k: v for k, v in old.items() if k != "portStatus"}
+        out.append({**kept, "remembered": True})
+    return out
+
+
 def _load_dynamic_meraki_nodes(
     latest_txt: Path | None = None,
     latest_json: Path | None = None,
+    lldp_memory: Path | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Lee el extract Meraki y arma nodos + enlaces (LLDP si hay, si no hub legado).
 
     Args:
         latest_txt: ``extracted_configs/meraki/latest.txt`` (inventario en texto).
         latest_json: ``latest.json`` con ``link_layers`` de la Dashboard API.
+        lldp_memory: Archivo donde se recuerdan los enlaces LLDP (None = sin memoria).
 
     Returns:
         Nodos ``meraki-<serial>`` y enlaces ``kind=meraki``. Con LLDP, los cables
@@ -757,13 +801,20 @@ def _load_dynamic_meraki_nodes(
         )
         wired.update(pair)
 
+    if lldp_memory is not None:
+        meraki_ids = set(serial_to_id.values())
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        for link in _remember_lldp(links, meraki_ids, lldp_memory, now):
+            links.append(link)
+            wired.update((link["a"], link["b"]))
+
     # WAN: cada MX cuelga del hub ``meraki`` (el front lo reescribe a Router ISP).
     # Con LLDP, MS/MR cableados no usan el hub (evita estrellas falsas). Sin LLDP,
     # o si un equipo aún no aparece en link-layer, se conserva el hub (fallback).
     for node in nodes:
         node_id = node["id"]
         is_mx = str(node.get("role") or "").upper().startswith("MX")
-        if lldp_edges and not is_mx and node_id in wired:
+        if (lldp_edges or wired) and not is_mx and node_id in wired:
             continue
         source = "wan" if is_mx else "hub"
         links.append(
@@ -878,6 +929,7 @@ def build_topology(settings: Settings | None = None, max_age: float = 0.0) -> di
     _dyn_nodes, _dyn_links = _load_dynamic_meraki_nodes(
         _meraki_dir / "latest.txt",
         _meraki_dir / "latest.json",
+        settings.state_dir / "topology" / "meraki_lldp.json",
     )
     _lab_nodes, _lab_links, _wired, _lab_names = _load_dynamic_lab_nodes()
     # Con topology-data.json, un enlace fijo que ya no está cableado deja de dibujarse.

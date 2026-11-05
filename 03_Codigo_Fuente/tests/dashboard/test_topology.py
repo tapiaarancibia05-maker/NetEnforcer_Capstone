@@ -446,3 +446,61 @@ def test_enlace_de_meraki_offline_queda_down() -> None:
     link = {"a": "meraki-q2aa-0001", "b": "meraki-q2aa-0002", "kind": "access"}
     running = {"meraki-q2aa-0001": True, "meraki-q2aa-0002": False}
     assert topo._link_state(link, running, {}, {})[0] == "down"
+
+
+def test_lldp_recordado_mantiene_el_padre_y_se_ve_caido(tmp_path: Path) -> None:
+    """Sin LLDP, el AP sigue colgando de su switch con el enlace caído (no del hub)."""
+    meraki = tmp_path / "meraki"
+    meraki.mkdir()
+    (meraki / "latest.txt").write_text(
+        "device Perimetral 1 model MS120-24 serial Q2DX-BBBB-BBBB\n"
+        "device NE-LAB-AP1-P1 model MR42 serial Q2KD-CCCC-CCCC\n",
+        encoding="utf-8",
+    )
+    con_lldp = {
+        "organizations": [
+            {
+                "switch_port_neighbors": [
+                    {
+                        "switch_serial": "Q2DX-BBBB-BBBB",
+                        "port_id": "2",
+                        "status": "Connected",
+                        "neighbor_serial": "Q2KD-CCCC-CCCC",
+                    }
+                ],
+                "devices": [],
+            }
+        ]
+    }
+    memoria = tmp_path / "estado" / "meraki_lldp.json"
+    edge = {
+        "a_serial": "Q2DX-BBBB-BBBB",
+        "b_serial": "Q2KD-CCCC-CCCC",
+        "a_port": "Port 2",
+        "b_port": "",
+        "port_status": "Connected",
+    }
+
+    def lectura(edges: list[dict]) -> list[dict]:
+        (meraki / "latest.json").write_text(json.dumps(con_lldp), encoding="utf-8")
+        original = topo.parse_switch_port_edges
+        topo.parse_switch_port_edges = lambda *_: edges  # type: ignore[assignment]
+        try:
+            return topo._load_dynamic_meraki_nodes(
+                meraki / "latest.txt", meraki / "latest.json", memoria
+            )[1]
+        finally:
+            topo.parse_switch_port_edges = original  # type: ignore[assignment]
+
+    ap = "meraki-q2kd-cccc-cccc"
+    vivos = lectura([edge])
+    assert [lk for lk in vivos if lk.get("source") == "lldp" and lk["b"] == ap]
+    assert memoria.is_file()
+
+    sin_lldp = lectura([])  # puerto apagado: el AP desaparece del LLDP
+    recordado = [lk for lk in sin_lldp if lk.get("remembered")]
+    assert len(recordado) == 1 and recordado[0]["a"] == "meraki-q2dx-bbbb-bbbb"
+    assert recordado[0]["aIf"] == "Port 2" and "portStatus" not in recordado[0]
+    assert not [lk for lk in sin_lldp if lk["a"] == "meraki" and lk["b"] == ap]  # sin hub
+    estado, detalle = topo._link_state(recordado[0], {}, {}, {})
+    assert estado == "down" and detalle.startswith("sin LLDP desde ")
