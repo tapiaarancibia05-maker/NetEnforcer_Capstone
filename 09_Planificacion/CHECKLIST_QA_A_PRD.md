@@ -80,7 +80,7 @@ deja de usarse para pruebas.
 | B7 | Disco / MFA / hallazgos auditoría R1 | **R1** / R2 | Cumple o riesgo aceptado | ✅ 01/11 — EBS cifrado; `auditd` active + reglas EC2-08; MFA IAM = personal R1 (Msg 23 Gio); EC2-05/10/12 pendientes finos R1 |
 | B8 | Confirmar `${SOT_FW}/fw1.rules` en lab y reiniciar fw1 una vez | **R1** / R2 | fw1 con línea base; ver `fw1/PERSISTENCIA.md` | ✅ 01/11 — `propuesta_ha/fw/fw1.rules` + reinicio; INPUT DROP + `LOG_DROP` |
 | B9 | Firewall de host EC2-09 en PRD (como en QA) | **R1** / R2 | `netenforcer-host-fw` activo en lab | ✅ 01/11 — service enabled/active; INPUT DROP + `NE-HOST-IN` |
-| B10 | Llevar a lab piezas de `07_Pruebas/Linea_Base_Seguridad/qa_ec2/` (candado pipeline + HTTPS) | **R1** + R2/R3 | No solo código `main` | ✅ 01/11 — candado cron+boot; HTTPS interim autofirmado (`http=301`/`https=401`); CA real = C4 |
+| B10 | Llevar a lab piezas de `07_Pruebas/Linea_Base_Seguridad/ec2/ (antes qa_ec2/)` (candado pipeline + HTTPS) | **R1** + R2/R3 | No solo código `main` | ✅ 01/11 — candado cron+boot; HTTPS interim autofirmado (`http=301`/`https=401`); CA real = C4 |
 
 ### Fase C — Código y SoT en lab (dueño R2) — meta **06–07/11**
 

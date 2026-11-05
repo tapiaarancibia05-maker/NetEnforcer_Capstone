@@ -2,8 +2,8 @@
 # Publica el dashboard (HTML/dist) en nginx de la EC2.
 # La API sigue en 127.0.0.1:8000. nginx reenvía /api.
 #
-# En QA (sandbox): tras el bind HTTP, si existe https-qa.sh, se reaplica HTTPS y el
-# acceso (login de la API o auth_basic). Ver 07_Pruebas/Linea_Base_Seguridad/qa_ec2/.
+# Tras el bind HTTP, si existe https-noc.sh (antes https-qa.sh), se reaplica HTTPS y el
+# acceso (login de la API o auth_basic). Ver 07_Pruebas/Linea_Base_Seguridad/ec2/.
 #
 # Uso en la EC2, con el tar.gz del dist:
 #   sudo bash publicar-dashboard-ec2.sh /tmp/netenforcer-dashboard.tgz
@@ -14,7 +14,7 @@ TARBALL="${1:-/tmp/netenforcer-dashboard.tgz}"
 WEB_ROOT="/var/www/netenforcer-dashboard"
 SITE="/etc/nginx/sites-available/ne-dashboard"
 BIND_SCRIPT="/opt/netenforcer/dashboard/bind-dashboard.sh"
-HTTPS_QA="/opt/netenforcer/dashboard/https-qa.sh"
+HTTPS_NOC="/opt/netenforcer/dashboard/https-noc.sh"
 
 if [[ ! -f "$TARBALL" ]]; then
   echo "No está el paquete: $TARBALL" >&2
@@ -27,7 +27,7 @@ tar -xzf "$TARBALL" -C "$WEB_ROOT"
 
 cat > "$BIND_SCRIPT" <<'EOS'
 #!/bin/bash
-# Bind base HTTP; en QA https-qa.sh (ExecStartPost o llamada al final) pone TLS+auth.
+# Bind base HTTP; https-noc.sh (ExecStartPost o llamada al final) pone TLS+auth.
 set -euo pipefail
 cat > /etc/nginx/sites-available/ne-dashboard <<'EOF'
 server {
@@ -55,10 +55,13 @@ EOF
 ln -sfn /etc/nginx/sites-available/ne-dashboard /etc/nginx/sites-enabled/ne-dashboard
 nginx -t
 systemctl reload nginx || systemctl restart nginx
-if [[ -x /opt/netenforcer/dashboard/https-qa.sh ]]; then
+# Mientras la EC2 no se migre con ensure-https-noc-ec2.sh, sigue sirviendo el nombre anterior.
+if [[ -x /opt/netenforcer/dashboard/https-noc.sh ]]; then
+  /opt/netenforcer/dashboard/https-noc.sh || true
+elif [[ -x /opt/netenforcer/dashboard/https-qa.sh ]]; then
   /opt/netenforcer/dashboard/https-qa.sh || true
 fi
-echo "Dashboard bind OK (HTTP base; HTTPS si https-qa.sh aplicó)"
+echo "Dashboard bind OK (HTTP base; HTTPS si https-noc.sh aplicó)"
 EOS
 chmod 0755 "$BIND_SCRIPT"
 
