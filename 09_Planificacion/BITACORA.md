@@ -4688,6 +4688,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   informada por Meraki». En PRD falta `SOT_HISTORY_DSN`, por eso `change_control_events` estaba
   vacía; las acciones ahora quedan en `audit_events`.
 
+### 2026-11-04 — R3: Isidora responde los mensajes 49 (R1), 50 (R4) y 51 (R2)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora marcó como leídos los mensajes 49, 50 y 51 y respondió:
+  - Mensaje 39 a R1: atribución corregida con sus 3 propuestas.
+  - Mensaje 61 a R4: `DR-1104-004` sin usuario falso y atribución en todos los equipos; las cuentas
+    genéricas se definen por WhatsApp; desde ahora la PR va antes del cambio en PRD.
+  - Mensaje 46 a R2: gracias por `prd/sot` y la deploy key; el commit al aceptar va por PR.
+- **Por qué:** mantener el buzón de R3 al día y coordinar los pendientes del 08/11.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/{Isidora_R3,Constanza_R1,Giovanni_R4,Cristian_R2}.md`,
+  `BITACORA.md`.
+- **Notas:** el detalle técnico de la corrección está en la PR #170.
+
 ### 2026-11-04 — R1: usuarios RADIUS personales (pedido de R4, Mensaje 37)
 - **Fase:** 7 — Testing y cierre
 - **Qué:** nuevo `05_Laboratorio/Scripts_Setup/radius-usuarios-ec2.sh`, que agrega o actualiza
@@ -4708,7 +4720,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `constanza` en r1 quedó en syslog con su nombre. Se instaló desde `main` el modo `--sh` de
   `ne-acceso` (#175) con `install-login-radius-ec2.sh` (sha256 `7e57ce70190d`, respaldo
   `login-radius-20261105T003232Z`). Constanza marcó como leídos los Mensajes 36, 37 y 38 y respondió
-  a Giovanni (Mensaje 61) y a Cristian (Mensaje 46).
+  a Giovanni (Mensaje 62) y a Cristian (Mensaje 47).
 - **Por qué:** pedido de R4 en el Mensaje 37 (modelo único de acceso, antes del 08/11).
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 - **Notas:** pendiente saber a qué rol va `iam/netenforcer-ec2-radius-clave.json` (#175).
