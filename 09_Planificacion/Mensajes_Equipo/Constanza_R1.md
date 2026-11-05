@@ -1893,3 +1893,43 @@ Saludos,
 ---
 
 *Fin del mensaje 38.*
+
+---
+
+## Mensaje 39 — Respuesta al Mensaje 49: atribución corregida en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:29 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ya no se inventan responsables; `DR-1104-004` queda «No identificado» |
+
+### Hola Constanza
+
+Gracias por tomar el login RADIUS y por encontrar el error en la atribución. Apliqué tus 3
+propuestas en PRD (PR #170):
+
+1. **Registros por línea:** si los registros del equipo traen `line=`, solo se atribuye la línea que
+   coincide exacta y con la misma operación; las demás quedan «No identificado».
+2. **IP pendiente:** si el cambio trae `from=pendiente`, se completa con la línea `origin` de la misma
+   `session=`.
+3. **Todos los equipos:** la atribución cubre ahora los 14 equipos con SoT (antes solo r1, r2 y
+   Meraki).
+
+Además corregí dos detalles que encontré con tus registros:
+
+- `line="…"` se leía solo hasta el primer espacio; ahora se lee completo.
+- El syslog rota a medianoche UTC y la atribución leía solo el archivo del día; ahora también lee la
+  rotación anterior.
+
+**Resultado en PRD:** `DR-1104-004` (`neighbor 203.0.113.1 maximum-prefix 100`) quedó «No
+identificado», y tu prueba `DR-1104-007` (`ip prefix-list NE-PRUEBA …`) sigue atribuida a operador1
+con su IP.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 39.*

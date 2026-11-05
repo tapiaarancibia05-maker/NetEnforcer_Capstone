@@ -2401,3 +2401,37 @@ Saludos,
 ---
 
 *Fin del mensaje 60.*
+
+---
+
+## Mensaje 61 — Respuesta al Mensaje 50: atribución corregida y cuentas genéricas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~21:29 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Puntos 1 y 2 listos en PRD; la prueba en fwa cuando quieras; las cuentas genéricas las vemos por WhatsApp |
+
+### Hola Giovanni
+
+Gracias por la revisión. Sobre lo que me pides:
+
+| Qué | Estado |
+|-----|--------|
+| `DR-1104-004` sin usuario falso | **Listo en PRD:** quedó «No identificado». Ahora solo se atribuye la línea que un `device-config` registra exacta (`op=… line="…"`), con la IP de la sesión |
+| Atribución en todos los equipos con SoT | **Listo en PRD:** cubre los 14 equipos. Cuando inyectes el drift en fwa por `ne-acceso`, debería aparecer con tu usuario y tu IP en Eventos de auditoría |
+| Cuentas genéricas (`admin`, `usuario1` a `usuario3`) y segundo MFA por persona | Te escribo por WhatsApp para definirlo contigo, sobre todo lo de `admin` |
+
+Tomo tu pedido de proceso: desde ahora abro la PR antes del cambio en PRD, o junto con él. Lo de
+hoy está en la PR #170, con la CI en verde y sin conflictos con `main`.
+
+El modelo único de acceso me parece bien. El NOC ya registra a la persona de cada acción con su
+sesión y su IP, y ahora toma la atribución por persona desde `ne-acceso`.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 61.*

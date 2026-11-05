@@ -2345,7 +2345,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~18:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El syslog ya trae usuario, IP y línea exacta; falta ajustar `correlate.py` |
 
 ### Hola Isidora
@@ -2406,7 +2406,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Atribución por persona en todos los equipos, cuentas genéricas del NOC y tu consulta sobre `prd/sot` |
 
 ### Hola Isidora
@@ -2465,7 +2465,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~19:40 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ya puedes fusionar #170; SoT PRD lee `prd/sot` |
 
 ### Hola Isidora
