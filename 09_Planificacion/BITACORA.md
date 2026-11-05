@@ -4800,6 +4800,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** el Mensaje 52 de R2 no requiere respuesta (confirma el commit al aceptar en `prd/sot`).
 
+### 2026-11-04 — R3: Isidora agrega el commit en `prd/sot` al actualizar la SoT desde el NOC
+- **Fase:** 7 — Testing y cierre
+- **Qué:** al aplicar Actualizar SoT (directo o al aceptar una solicitud), el archivo nuevo también se
+  guarda como commit en la rama `prd/sot` con la deploy key de escritura (`sot/git_push.py`): clon
+  liviano de la rama (solo `04_Source_of_Truth`), commit con el usuario del NOC como autor y la nota,
+  y push. Si el push falla, se restaura el archivo anterior en el disco y la acción queda rechazada.
+  Se activa con `SOT_PUSH_BRANCH=prd/sot` y `SOT_PUSH_KEY=<ruta de la key>` en el `.env`; sin eso no
+  hace nada.
+- **Por qué:** en PRD el sync reemplaza la SoT desde `prd/sot` cada 5 min; sin commit, una
+  actualización aceptada se perdía (Msg 51 y 52 de R2).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/sot/git_push.py`, `config/settings.py`,
+  `dashboard/actions.py`, `tests/sot/test_git_push.py`, `tests/dashboard/test_actions_sot.py`,
+  `BITACORA.md`.
+- **Notas:** PR abierta antes de tocar PRD; la activación y la primera prueba se hacen con R2. El
+  promote `prd/sot` → `main` sigue por PR.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

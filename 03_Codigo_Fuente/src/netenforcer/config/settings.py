@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     auth_cookie_secure: bool = True
     # Archivo de root con el token de lectura de procesos locales (consola R4). Nunca en Git.
     auth_service_token_file: str = ""
+    # Commit de Actualizar SoT en Git (PRD: prd/sot). Vacío = no se hace commit (solo disco).
+    sot_push_branch: str = ""
+    sot_push_repo: str = "git@github.com:tapiaarancibia05-maker/NetEnforcer_Capstone.git"
+    # Deploy key de escritura (archivo de root en la EC2, nunca en Git).
+    sot_push_key: str = ""
 
     @property
     def attribution_json_path(self) -> Path:

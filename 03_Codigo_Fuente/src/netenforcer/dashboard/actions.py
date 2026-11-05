@@ -10,6 +10,8 @@ from typing import Any
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.dashboard.service import get_device
 from netenforcer.remediacion.rollback import rollback_host
+from netenforcer.config.sot_registry import get_entry
+from netenforcer.sot.git_push import SotPushError, push_sot_file
 from netenforcer.sot.promote import PromoteError, promote_host
 
 logger = logging.getLogger(__name__)
@@ -87,6 +89,11 @@ def apply_sot_refresh(
     ticket = reason if reason.upper().startswith("CHG") else f"CHG-UI-{reason[:24]}"
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     audit_id = f"SOT-{host_id}-{stamp}"
+    entry = get_entry(host_id, settings)
+    sot_file = entry.resolve(settings) if entry else None
+    previous_text = (
+        sot_file.read_text(encoding="utf-8") if sot_file and sot_file.is_file() else None
+    )
     result = promote_host(
         host_id,
         ticket,
@@ -97,9 +104,36 @@ def apply_sot_refresh(
         audit_id=audit_id,
     )
 
+    # PRD: el cambio también va como commit a prd/sot; si no queda en Git, se deshace en disco
+    # (si no, el sync lo pisaría a los 5 min y el NOC habría mostrado algo que no quedó).
+    git_commit = None
+    if result.wrote and entry is not None:
+        try:
+            git_commit = push_sot_file(
+                entry.relative_path,
+                result.new_body,
+                message=(
+                    f"sot({host_id}): {audit_id}\n\n{reason}\n\n"
+                    f"Aplicado por {operator} desde el NOC."
+                ),
+                author=operator,
+                settings=settings,
+            )
+        except SotPushError as exc:
+            if previous_text is None:
+                result.sot_path.unlink(missing_ok=True)
+            else:
+                result.sot_path.write_text(previous_text, encoding="utf-8")
+            logger.warning("Actualizar SoT de %s sin commit en Git: %s", host_id, exc)
+            raise PromoteError(
+                f"No se pudo guardar el cambio en Git ({exc}); la SoT no cambió"
+            ) from exc
+
     after = get_device(host_id, settings=settings)
     after_status = after.status if after else "unknown"
     head_after = sot_git_info(settings)
+    if git_commit:
+        head_after = {**head_after, "commit": git_commit, "branch": settings.sot_push_branch}
     return {
         "status": "applied" if result.wrote else "noop",
         "previous": {
