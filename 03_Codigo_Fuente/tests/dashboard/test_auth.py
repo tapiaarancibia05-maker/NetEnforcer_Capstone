@@ -194,6 +194,7 @@ def test_sin_proveedor_la_api_queda_como_antes(client: TestClient) -> None:
         ("POST", "/api/devices/r1/rollback"),
         ("POST", "/api/devices/r1/sot/refresh"),
         ("POST", "/api/pipeline"),
+        ("POST", "/api/devices/r1/review"),
     ],
 )
 def test_sin_sesion_responde_401(
@@ -238,6 +239,10 @@ def test_lector_usa_mfa_y_ve_pero_no_actua(store: FakeStore, client: TestClient)
     assert rollback.status_code == 403
     pipeline = client.post("/api/pipeline", json={}, headers=HEADERS)
     assert pipeline.status_code == 403
+    review = client.post("/api/devices/r1/review", json={"reviewed": True}, headers=HEADERS)
+    assert client.get("/api/devices/r1/evidence").status_code == 403
+    assert client.post("/api/devices/r1/sot-request", json={}, headers=HEADERS).status_code == 403
+    assert review.status_code == 403
     assert ("denegado", "lector1") in store.events
 
 
@@ -354,6 +359,8 @@ def test_operador_hace_rollback_con_su_sesion_pero_no_actualiza_sot(
     assert client.post("/api/devices/r1/rollback", json=body, headers=HEADERS).status_code == 200
     assert seen["operator"] == "op1"
     assert client.post("/api/devices/r1/sot/refresh", json=body, headers=HEADERS).status_code == 403
+    reject = client.post("/api/sot-requests/SO-1/reject", json=body, headers=HEADERS)
+    assert reject.status_code == 403
 
 
 def test_admin_actualiza_sot_con_su_sesion(
@@ -633,3 +640,36 @@ def test_store_sin_base_informa_no_disponible(monkeypatch: pytest.MonkeyPatch) -
     _fake_psycopg(monkeypatch, falla)
     with pytest.raises(StoreUnavailable):
         AuthStore("postgresql://x").get_user("u")
+
+
+def test_admin_del_sitio_actualiza_sot_solo_con_segundo_mfa(
+    store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DSH-01: el Admin PRD confirma Actualizar SoT con un código nuevo; el resto no."""
+    from netenforcer.dashboard import audit_log
+
+    monkeypatch.setattr(audit_log, "get_store", lambda settings=None: None)
+    seen: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        api_module, "apply_sot_refresh", lambda device_id, body: seen.append(body) or {}
+    )
+    _add(store, "admin", "admin")
+    store.users["admin"]["sot_step_up"] = True
+    _enter(client, store, "admin")
+    assert client.get("/api/auth/me").json()["sotStepUp"] is True
+    body = {"reason": "Incorporar el cambio aprobado en r1", "confirm": "r1"}
+    url = "/api/devices/r1/sot/refresh"
+    sin_codigo = client.post(url, json=body, headers=HEADERS)
+    assert sin_codigo.status_code == 403 and "MFA" in sin_codigo.json()["detail"]
+    assert not seen and ("mfa_erroneo", "admin") in store.events
+    con_codigo = {**body, "otp": _code(store, "admin", offset=1)}
+    assert client.post(url, json=con_codigo, headers=HEADERS).status_code == 200
+    assert len(seen) == 1 and "otp" not in seen[0] and seen[0]["operator"] == "admin"
+    # El mismo código no sirve dos veces.
+    assert client.post(url, json=con_codigo, headers=HEADERS).status_code == 403
+
+    client.cookies.clear()
+    _add(store, "equipo1", "admin")
+    _enter(client, store, "equipo1")
+    assert client.get("/api/auth/me").json()["sotStepUp"] is False
+    assert client.post(url, json=body, headers=HEADERS).status_code == 200

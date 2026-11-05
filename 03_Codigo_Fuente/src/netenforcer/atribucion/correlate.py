@@ -22,7 +22,8 @@ _SYSLOG_LINE = re.compile(
     r"(?P<tag>[\w-]+):\s+"
     r"(?P<msg>.+)$"
 )
-_KV = re.compile(r"(\w+)=([^\s]+)")
+# Valores simples (user=x) o entre comillas con espacios (line="ip prefix-list …").
+_KV = re.compile(r'(\w+)=(?:"([^"]*)"|(\S+))')
 
 # Diff LCS → contrato dashboard (README «Atribución por línea»).
 _OP_TO_API = {"insert": "added", "delete": "removed"}
@@ -80,7 +81,7 @@ def parse_syslog(text: str) -> list[SyslogEvent]:
         match = _SYSLOG_LINE.match(line)
         if not match:
             continue
-        fields = dict(_KV.findall(match.group("msg")))
+        fields = {k: q if q or v == "" else v for k, q, v in _KV.findall(match.group("msg"))}
         user = fields.get("user") or fields.get("by")
         events.append(
             SyslogEvent(
@@ -124,13 +125,36 @@ def _ts_display(ts: Optional[str]) -> Optional[str]:
     return cleaned or None
 
 
-def _source_ip_from_event(event: SyslogEvent) -> Optional[str]:
-    """IP de origen si el syslog la trae (campos opcionales)."""
+_IP_PENDING = {"pendiente", "pending", "-", ""}
+
+
+def _source_ip_from_event(
+    event: SyslogEvent, origins: Optional[dict[str, str]] = None
+) -> Optional[str]:
+    """IP de origen si el syslog la trae.
+
+    Si el evento dice ``from=pendiente`` (CloudTrail aún sin la sesión SSM), se toma la de la
+    línea ``device-auth: origin … session=<id> from=<IP>`` que llega después.
+    """
     for key in _IP_FIELD_KEYS:
         value = event.fields.get(key)
-        if value:
+        if value and value.lower() not in _IP_PENDING:
             return value
+    session = event.fields.get("session")
+    if origins and session:
+        return origins.get(session)
     return None
+
+
+def session_origins(events: list[SyslogEvent]) -> dict[str, str]:
+    """``session → IP`` desde las líneas ``device-auth: origin … session= from=``."""
+    out: dict[str, str] = {}
+    for ev in events:
+        ip = ev.fields.get("from")
+        session = ev.fields.get("session")
+        if session and ip and ip.lower() not in _IP_PENDING:
+            out.setdefault(session, ip)
+    return out
 
 
 def _event_mentions_line(event: SyslogEvent, line: str) -> bool:
@@ -147,6 +171,11 @@ def _event_mentions_line(event: SyslogEvent, line: str) -> bool:
     return any(needle in _norm_line(h) for h in haystacks if h)
 
 
+def _event_is_change(event: SyslogEvent, op: str, line: str) -> bool:
+    """Registro por línea (``op=… line="…"``): misma operación y misma línea exacta."""
+    return event.fields.get("op") == op and _norm_line(event.fields.get("line")) == _norm_line(line)
+
+
 def _line_attribution_ssh(
     diff: DiffResult,
     *,
@@ -156,29 +185,37 @@ def _line_attribution_ssh(
     host_ip: Optional[str],
     host_ts: Optional[str],
     host_evidence: Optional[str],
+    origins: Optional[dict[str, str]] = None,
 ) -> list[dict]:
     """Arma ``changes[]`` por línea (contrato dashboard, channel=ssh).
 
-    Si un ``device-config`` menciona el texto de la línea → confianza alta y
-    evidencia de ese evento. Si no, hereda la atribución del host (syslog
-    actual no registra cada comando vtysh) para que el NOC no muestre
-    «No identificado» cuando sí hay usuario a nivel equipo.
+    Con registros por línea (``ne-acceso``: ``op=… line="…"``) solo se atribuye la línea que
+    coincide exacta; las demás quedan «No identificado» (no se hereda el último usuario del
+    equipo: inventaría un responsable, Msg 49 de R1). Con registros antiguos sin ``line=``, si
+    un ``device-config`` menciona el texto → confianza alta; si no, hereda la del host.
     """
+    per_line = any(e.fields.get("line") for e in config_ev)
     rows: list[dict] = []
     for change in diff.changes:
         api_op = _OP_TO_API.get(change.operation)
         if api_op is None:
             continue
-        matched = next(
-            (e for e in reversed(config_ev) if _event_mentions_line(e, change.line)), None
-        )
+        if per_line:
+            matched = next(
+                (e for e in reversed(config_ev) if _event_is_change(e, api_op, change.line)),
+                None,
+            )
+        else:
+            matched = next(
+                (e for e in reversed(config_ev) if _event_mentions_line(e, change.line)), None
+            )
         if matched is not None:
             rows.append(
                 {
                     "operation": api_op,
                     "line": change.line,
                     "user": matched.user or matched.fields.get("by") or host_user,
-                    "sourceIp": _source_ip_from_event(matched) or host_ip,
+                    "sourceIp": _source_ip_from_event(matched, origins) or host_ip,
                     "ts": _ts_display(matched.ts_iso) or host_ts,
                     "channel": "ssh",
                     "confidence": "high",
@@ -186,8 +223,8 @@ def _line_attribution_ssh(
                 }
             )
             continue
-        if not host_user and host_confidence in ("none", "low"):
-            # Sin responsable de host: omitir → UI «No identificado».
+        if per_line or (not host_user and host_confidence in ("none", "low")):
+            # Sin evidencia de esta línea: omitir → UI «No identificado».
             continue
         rows.append(
             {
@@ -211,6 +248,8 @@ _SWITCH_PORT_LINE_RE = re.compile(
     re.IGNORECASE,
 )
 _MX_PORT_LINE_RE = re.compile(r"^mx-port\s+(?P<port>\S+)\s+", re.IGNORECASE)
+# Label del change log al editar un puerto de switch en el Dashboard: «Perimetral 1 / 2».
+_LABEL_SWITCH_PORT_RE = re.compile(r"^(?P<name>[^/]+?)\s*/\s*(?P<port>[\w.-]+)$")
 _VLAN_LINE_RE = re.compile(r"^vlan\s+(?P<id>\d+)\b", re.IGNORECASE)
 
 
@@ -298,6 +337,14 @@ def _meraki_event_mentions_port(event: dict, port: str) -> bool:
     return False
 
 
+def _meraki_label_switch_port(event: dict) -> Optional[tuple[str, str]]:
+    """``(switch, puerto)`` en minúsculas si el label es «<switch> / <puerto>»."""
+    match = _LABEL_SWITCH_PORT_RE.match(str(event.get("label") or "").strip())
+    if not match:
+        return None
+    return " ".join(match.group("name").lower().split()), match.group("port").lower()
+
+
 def _meraki_event_matches_line(event: dict, line: str) -> bool:
     """Empareja change log ↔ línea SoT sin cruzar MS/MX ni heredar por nº de puerto.
 
@@ -315,6 +362,11 @@ def _meraki_event_matches_line(event: dict, line: str) -> bool:
         return False
 
     if line_kind == "switch_port":
+        # «Perimetral 1 / 2» (UI o vía API) nombra switch y puerto: deben coincidir ambos.
+        labeled = _meraki_label_switch_port(event)
+        if labeled is not None:
+            name = " ".join(meta.get("name", "").lower().split())
+            return labeled == (name, meta.get("port", "").lower())
         if event_kind not in ("switch_port", "other"):
             return False
         if event_kind == "other" and "port" not in haystack:
@@ -421,10 +473,9 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
         api_op = _OP_TO_API.get(change.operation)
         if api_op is None:
             continue
-        matched = next(
-            (e for e in reversed(events) if _meraki_event_matches_line(e, change.line)),
-            None,
-        )
+        # El más reciente: el change log puede traer cambios viejos sobre el mismo recurso.
+        candidates = [e for e in events if _meraki_event_matches_line(e, change.line)]
+        matched = max(candidates, key=lambda e: str(e.get("ts") or ""), default=None)
         if matched is None:
             # Sin match: omitir fila con user → la UI muestra «No identificado».
             rows.append(
@@ -460,6 +511,7 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
 def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> AttributionReport:
     """Asocia drift de un host con login/config en syslog (por host y por línea)."""
     host_events = [e for e in events if e.host == host or e.fields.get("host") == host]
+    origins = session_origins(events)
     auth_ok = [e for e in host_events if "auth" in e.tag and "success" in e.message]
     auth_fail = [e for e in host_events if "auth" in e.tag and "failure" in e.message]
     config_ev = [e for e in host_events if "config" in e.tag]
@@ -475,7 +527,7 @@ def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> At
         latest_cfg = config_ev[-1]
         config_log = latest_cfg.raw
         user = latest_cfg.user or latest_cfg.fields.get("by")
-        source_ip = _source_ip_from_event(latest_cfg)
+        source_ip = _source_ip_from_event(latest_cfg, origins)
         host_ts = _ts_display(latest_cfg.ts_iso)
         cfg_ts = _parse_iso(latest_cfg.ts_iso)
         for ev in reversed(auth_ok):
@@ -486,12 +538,12 @@ def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> At
                 continue
             login_log = ev.raw
             user = user or ev.user
-            source_ip = source_ip or _source_ip_from_event(ev)
+            source_ip = source_ip or _source_ip_from_event(ev, origins)
             break
         if not login_log and auth_ok:
             login_log = auth_ok[-1].raw
             user = user or auth_ok[-1].user
-            source_ip = source_ip or _source_ip_from_event(auth_ok[-1])
+            source_ip = source_ip or _source_ip_from_event(auth_ok[-1], origins)
         if user and login_log and config_log:
             confidence = "high"
         elif user or config_log:
@@ -499,7 +551,7 @@ def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> At
     elif auth_ok and diff.has_drift:
         login_log = auth_ok[-1].raw
         user = auth_ok[-1].user
-        source_ip = _source_ip_from_event(auth_ok[-1])
+        source_ip = _source_ip_from_event(auth_ok[-1], origins)
         host_ts = _ts_display(auth_ok[-1].ts_iso)
         confidence = "medium" if user else "low"
 
@@ -519,7 +571,22 @@ def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> At
         host_ip=source_ip,
         host_ts=host_ts,
         host_evidence=config_log or login_log,
+        origins=origins,
     )
+    if any(e.fields.get("line") for e in config_ev):
+        # Con registros por línea, el responsable del equipo es el de las líneas que coinciden.
+        matched = [c for c in line_changes if c.get("user")]
+        if matched:
+            last = max(matched, key=lambda c: c.get("ts") or "")
+            user, source_ip, host_ts, confidence = (
+                last["user"],
+                last["sourceIp"],
+                last["ts"],
+                "high",
+            )
+            config_log = last.get("evidence") or config_log
+        else:
+            user, source_ip, confidence, config_log, login_log = None, None, "none", None, None
 
     return AttributionReport(
         generated_at=datetime.now(timezone.utc).isoformat(),
@@ -729,5 +796,7 @@ def write_json_report(
 
 
 def default_attribution_hosts() -> list[str]:
-    """Hosts con atribución automática (RADIUS/syslog + Meraki change log)."""
-    return ["r1", "r2", "meraki"]
+    """Todos los equipos con SoT (login RADIUS ``ne-acceso`` en cada uno) + Meraki change log."""
+    from netenforcer.config.sot_registry import iter_entries
+
+    return [entry.host_id for entry in iter_entries()]

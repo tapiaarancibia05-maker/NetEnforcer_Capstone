@@ -226,8 +226,27 @@
   .btn-purple{background:var(--purple); border-color:var(--purple); color:var(--on-accent);}
   .btn-ghost{background:transparent;}
   .btn-sm{padding:6px 10px; font-size:12px;}
+  .id-cell{display:inline-flex; align-items:center; gap:6px; white-space:nowrap;}
+  .copy-id{display:inline-flex; padding:3px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--text-faint); cursor:pointer;}
+  .copy-id:hover, .copy-id:focus-visible{color:var(--text); border-color:var(--border); background:var(--surface-2);}
   .btn-icon{padding:8px 9px;}
   .btn-danger{background:var(--sev-critico); border-color:var(--sev-critico); color:var(--on-accent);}
+  .btn-green{background:var(--sev-sync); border-color:var(--sev-sync); color:#062B14; font-weight:600;}
+  .st-sym{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;}
+  .blog{list-style:none; margin:0; padding:4px 0;}
+  .blog li{display:flex; align-items:baseline; gap:12px; padding:8px 16px; border-bottom:1px solid var(--border-soft); font-size:13px;}
+  .blog li:last-child{border-bottom:none;}
+  .blog .when{flex:none; color:var(--text-muted); font-size:12px;}
+  .blog .what{min-width:0; overflow-wrap:anywhere;}
+  .blog code{font-family:var(--font-mono); font-size:12px;}
+  .blog .plus{color:var(--add);}
+  .blog .minus{color:var(--rem);}
+  .type-cell{display:inline-flex; align-items:center; gap:8px; white-space:nowrap; font-size:13px; font-weight:400; color:var(--text);}
+  .sit-cell{display:inline-flex; align-items:center; gap:8px; font-size:13px; white-space:nowrap; color:var(--text-muted); font-weight:400;}
+  .sit-cell i{display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; background:var(--dot);}
+  .sit-cell.hot{color:var(--text); font-weight:600;}
+  .sit-cell.hot i{box-shadow:0 0 0 3px var(--halo);}
+  .st-ring{display:inline-block; width:11px; height:11px; border:2px solid var(--text-faint); border-radius:50%;}
   /* Botón de solo ícono: el nombre aparece al pasar el mouse o con el foco del teclado. */
   .tip{position:relative;}
   .tip::after{content:attr(data-tip); position:absolute; top:calc(100% + 7px); left:50%; transform:translateX(-50%); z-index:30;
@@ -486,6 +505,13 @@
   .search{flex:1; min-width:180px; max-width:320px; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:13px;}
   .search::placeholder{color:var(--text-faint);}
   .chipset{display:flex; gap:6px; flex-wrap:wrap;}
+  .hfilter{padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12px; color-scheme:inherit;}
+  .hfilter.on{border-color:var(--brand); color:var(--brand);}
+  .toolbar.compact{padding:8px 12px; gap:8px;}
+  .toolbar.compact .search{flex:0 1 220px; min-width:150px; padding:6px 10px; font-size:12px;}
+  table.grid.compact th{padding:7px 10px;}
+  table.grid.compact td{padding:6px 10px; font-size:12.5px;}
+  table.grid.compact .np-chg{padding:3px 8px;}
   .fchip{padding:6px 11px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-muted); font-size:12px; cursor:pointer;}
   .fchip:hover{color:var(--text);}
   .fchip.on{background:var(--brand-strong); border-color:var(--brand-strong); color:var(--on-accent);}
@@ -795,7 +821,7 @@
   const STATUS_LABEL = { sync:'Conforme', drift:'Drift', 'no-data':'Sin datos', unmonitored:'Sin SoT', online:'Online', offline:'Offline' };
   const STATUS_VAR = { sync:'--sev-sync', drift:'--sev-critico', 'no-data':'--text-faint', unmonitored:'--text-faint', online:'--sev-sync', offline:'--sev-critico' };
   const statusPill = st => pillVar(STATUS_VAR[st] || '--text-faint', STATUS_LABEL[st] || st || '—');
-  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', 'meraki-ap':'AP Meraki', meraki:'Meraki MX', 'meraki-net':'Red Meraki (par HA)' };
+  const KIND_LABEL = { switch:'Switch', router:'Router', firewall:'Firewall', host:'Host', service:'Servicio', 'meraki-switch':'Switch Meraki', 'meraki-ap':'AP Meraki', meraki:'Meraki MX', 'meraki-net':'Configuración de red Meraki' };
   // Inventario: una palabra para el tipo de equipo (sin dato, se deduce del rol o del modelo).
   const TIPO_EQUIPO = { switch:'Switch', 'meraki-switch':'Switch', router:'Router', firewall:'Firewall', meraki:'Firewall', 'meraki-ap':'AP', host:'Host', service:'Servidor', server:'Servidor', 'meraki-net':'Red' };
   const MODELO_MERAKI = /^(MX|MS|MR|CW)/i;
@@ -842,23 +868,30 @@
     topoView: { ...TVB },
     topoLayers: loadLayers(),
     slotSel: null,
-    evFilter: 'todos',
+    evTab: 'drift',   // Eventos de auditoría: drift | accion | enlace | historial
     evSearch: '',
+    hf: { id:'', tipo:'', fecha:'', sit:'' },   // filtros del Historial
+    blSearch: '', bl: { id:'', fecha:'' },        // búsqueda de la Bitácora del equipo
     invSearch: '',
     connSearch: '',
     evScope: null,   // { label, ids:Set|null } cuando se llega desde un gráfico del Inicio
   };
 
   // Datos que vienen del motor.
-  const live = { devices:[], topo:null, attrib:[], details:{}, cc:{}, sot:null, lastOk:null, error:null, loading:false, pipelineBusy:false, sig:'' };
-  const liveEvents = [];           // transiciones detectadas mientras la vista está abierta
-  let evSeq = 1;
+  // audit: eventos guardados en la base (GET /api/audit-events); sobreviven a recargar la página.
+  const live = { devices:[], topo:null, attrib:[], details:{}, devlog:{}, sot:null, audit:null, auditError:null, history:null, historyError:null, lastOk:null, error:null, loading:false, pipelineBusy:false, sig:'' };
   let topoDrag = false;
 
-  /* ---- Acuses de recibo de alertas (solo en este navegador) ---- */
-  const ACK_KEY = 'ne-ack';
-  const readAcks = () => { try { return JSON.parse(localStorage.getItem(ACK_KEY) || '{}'); } catch (e) { return {}; } };
-  const ackKey = d => `${d.id}|${d.lastCheck || ''}`;
+  /* ---- Alertas revisadas: guardadas en la base, todos los usuarios ven lo mismo ----
+     Un equipo queda revisado cuando todas sus líneas de drift vigentes están revisadas
+     (quién, cuándo y desde qué IP). Una línea nueva vuelve a dejarlo sin revisar. */
+  const openDriftOf = id => (live.audit || []).filter(e => e.category === 'drift' && e.hostId === id && !e.resolvedAt);
+  function reviewOf(id){
+    const rows = openDriftOf(id);
+    if (!rows.length || rows.some(e => !e.reviewedAt)) return null;
+    const last = rows.reduce((a, b) => (a.reviewedAt > b.reviewedAt ? a : b));
+    return { by:last.reviewedBy, at:last.reviewedAt, ip:last.reviewedIp };
+  }
 
   /* --------------------------- Modelo derivado --------------------------- */
   // Inventario = nodos de la topología ∪ equipos con SoT (/api/devices).
@@ -869,7 +902,7 @@
       const e = map.get(n.id) || { id:n.id, status:n.driftStatus || 'unmonitored', lastCheck:n.lastCheck, driftFingerprint:n.driftFingerprint || '', monitored:false };
       Object.assign(e, { label:n.label || n.id, kind:n.kind, zone:n.zone, health:n.health, container:n.container, ospf:n.ospf });
       // 'meraki' es la configuración de red del par HA, no un tercer MX.
-      if (n.id === 'meraki') Object.assign(e, { label:'Red Meraki · MX100 HA', kind:'meraki-net' });
+      if (n.id === 'meraki') Object.assign(e, { label:'Configuración de red Meraki', kind:'meraki-net' });
       // AP: el chip/estado visible es Online/Offline (nunca «sin SoT»).
       if (n.kind === 'meraki-ap' && e.status !== 'online' && e.status !== 'offline') {
         e.status = (n.driftStatus === 'online' || n.driftStatus === 'offline')
@@ -884,6 +917,10 @@
     return Array.from(map.values());
   }
   const invById = id => inventory().find(d => d.id === id);
+  // 'meraki' (Configuración de red Meraki) es la configuración de red del sitio, no un dispositivo: no va al inventario
+  // ni a las alertas de drift (su drift ya aparece en el equipo Meraki afectado).
+  const isNetState = d => d && d.id === 'meraki';
+  const devicesOnly = () => inventory().filter(d => !isNetState(d));
   // Nombre visible del equipo. En Meraki es el nombre del Dashboard (p. ej. MX100_PRIMARIO), nunca
   // el ID interno meraki-<serial>; el número de serie solo se muestra en "Detalle del equipo".
   const devName = id => { const d = invById(id); return d ? d.label : id; };
@@ -918,44 +955,29 @@
   // Atribución por línea: /api/attribution puede traer, por host, changes[] =
   // { operation:'added'|'removed', line, user, sourceIp, ts, channel:'ssh'|'meraki', confidence, evidence }.
   // Se empareja con la línea del diff por operación + texto (sin espacios de los bordes).
-  const CHANNEL_LABEL = { ssh:'Consola SSH', meraki:'API Meraki' };
+  const CHANNEL_LABEL = { ssh:'Consola SSH', meraki:'Dashboard Meraki', dashboard:'Dashboard NetEnforcer' };
   const normLine = x => String(x || '').trim().replace(/\s+/g, ' ');
   function lineAttrib(at, l){
     const op = l.t === 'a' ? 'added' : 'removed', key = normLine(l.x);
     return ((at && at.changes) || []).find(c => c.operation === op && normLine(c.line) === key) || null;
   }
 
-  // Eventos de auditoría = drift vigente de cada equipo + transiciones vistas en esta sesión.
+  // Drift vigente de cada equipo (alertas sin revisar, Inicio, detalle). El historial
+  // completo está en la base y se muestra en Eventos de auditoría.
   function buildEvents(){
-    const acks = readAcks(), out = [];
-    inventory().filter(d => d.status === 'drift').forEach(d => {
+    const out = [];
+    devicesOnly().filter(d => d.status === 'drift').forEach(d => {
       const at = attribOf(d.id), lines = diffLinesOf(d.id), c = lines ? diffCounts(lines) : null;
       out.push({ id:driftEventId(d), ts:parseTs(d.lastCheck) || new Date(0), raw:d.lastCheck, device:d.id, kind:'config', sev:(live.details[d.id] && live.details[d.id].sev) || 'critico',
         msg: c ? `Configuración distinta al Source of Truth (+${c.a} / −${c.r} líneas)` : 'Configuración distinta al Source of Truth',
         via: at ? `Syslog + RADIUS (confianza ${at.confidence})` : 'Extract vs Source of Truth',
         author: at && at.user ? at.user : null,
         lines: lines ? lines.filter(l => l.t !== 'u').map(l => ({ ...l, who:lineAttrib(at, l) })) : null,
-        status: acks[ackKey(d)] ? 'revisado' : 'nuevo', ackAt: acks[ackKey(d)] ? new Date(acks[ackKey(d)]) : null });
+        status: reviewOf(d.id) ? 'revisado' : 'nuevo', review: reviewOf(d.id) });
     });
-    liveEvents.forEach(e => out.push(e));
     return out;
   }
 
-  // Filas de la tabla de Eventos: una por cada línea en drift (quién, desde qué IP, a qué hora),
-  // y una por evento operacional. Revisar una fila revisa el drift completo de ese equipo.
-  function auditRows(){
-    const rows = [];
-    buildEvents().forEach(e => {
-      if (e.kind !== 'config' || !e.lines || !e.lines.length) { rows.push({ ...e, parent:e.id }); return; }
-      e.lines.forEach((l, i) => {
-        const w = l.who, ts = w && parseTs(w.ts);
-        rows.push({ ...e, id:`${e.id}-${String(i + 1).padStart(2, '0')}`, parent:e.id, line:l,
-          ts: ts || e.ts, raw: ts ? w.ts : e.raw, author: w ? w.user : null, ip: w ? w.sourceIp : null,
-          channel: w ? w.channel : null, confidence: w ? w.confidence : null, evidence: w ? w.evidence : null });
-      });
-    });
-    return rows;
-  }
   const pendingAlerts = () => buildEvents().filter(e => e.kind === 'config' && e.status === 'nuevo');
   const eventFor = id => buildEvents().find(e => e.kind === 'config' && e.device === id) || null;
 
@@ -1117,9 +1139,10 @@
 
   // Expediente de control de cambios (Postgres change_control_events) de un equipo.
   // Solo se pide con la Bitácora abierta; si la API es antigua (404) se avisa en la pestaña.
-  async function ensureChangeControl(id){
-    try { live.cc[id] = { rows: await getJSON('/api/devices/' + encodeURIComponent(id) + '/change-control'), error:null }; }
-    catch (e) { live.cc[id] = { rows:(live.cc[id] && live.cc[id].rows) || null, error:e.message }; }
+  // Bitácora del equipo: sus eventos de los últimos 30 días (la base los guarda sin límite).
+  async function ensureDeviceLog(id){
+    try { live.devlog[id] = { rows: await getJSON(`/api/audit-events?host_id=${encodeURIComponent(id)}&days=${HISTORY_DAYS}&limit=1000`), error:null }; }
+    catch (e) { live.devlog[id] = { rows:(live.devlog[id] && live.devlog[id].rows) || null, error:e.message }; }
     if (state.view === 'dispositivo' && state.selectedId === id && state.deviceTab === 'bitacora') render();
   }
 
@@ -1127,18 +1150,19 @@
     if (live.loading) return;
     live.loading = true;
     try {
-    const [dv, tp, at, sv] = await Promise.allSettled([getJSON('/api/devices'), getJSON('/api/topology'), getJSON('/api/attribution'), getJSON('/api/sot')]);
+    const [dv, tp, at, sv, ae] = await Promise.allSettled([getJSON('/api/devices'), getJSON('/api/topology'), getJSON('/api/attribution'), getJSON('/api/sot'), getJSON('/api/audit-events?limit=500')]);
     if (dv.status === 'fulfilled' || tp.status === 'fulfilled') {
-      const prev = live.topo;
       if (dv.status === 'fulfilled') live.devices = dv.value;
       live.sot = sv.status === 'fulfilled' ? sv.value : null;
-      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || [], tp.value.links || []); addLabNodes(tp.value.nodes || [], tp.value.links || []); topoDiffEvents(prev, tp.value); }
+      if (tp.status === 'fulfilled') { live.topo = tp.value; addMerakiNodes(tp.value.nodes || [], tp.value.links || []); addLabNodes(tp.value.nodes || [], tp.value.links || []); }
       live.attrib = at.status === 'fulfilled' ? at.value : [];
+      if (ae.status === 'fulfilled') { live.audit = ae.value; live.auditError = null; } else live.auditError = ae.reason && ae.reason.message;
+      if (state.view === 'eventos' && state.evTab === 'historial') await loadHistory();
       live.error = null; live.lastOk = Date.now();
       // Detalle (diff) de los equipos con drift y del equipo abierto.
       const ids = new Set(inventory().filter(d => d.status === 'drift').map(d => d.id));
       if (state.view === 'dispositivo' && state.selectedId) ids.add(state.selectedId);
-      if (state.view === 'dispositivo' && state.selectedId && state.deviceTab === 'bitacora') await ensureChangeControl(state.selectedId);
+      if (state.view === 'dispositivo' && state.selectedId && state.deviceTab === 'bitacora') await ensureDeviceLog(state.selectedId);
       await Promise.all(Array.from(ids).map(async id => { try { live.details[id] = await getJSON('/api/devices/' + encodeURIComponent(id)); } catch (e) {} }));
     } else {
       live.error = (dv.reason && dv.reason.message) || (tp.reason && tp.reason.message) || 'sin respuesta';
@@ -1149,7 +1173,7 @@
     } finally {
       live.loading = false;
     }
-    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.cc, live.sot, live.error, live.pipelineBusy]);
+    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.devlog, live.sot, live.audit, live.auditError, live.history, live.historyError, live.error, live.pipelineBusy]);
     if (sig !== live.sig) { live.sig = sig; if (!topoDrag) render(); }
   }
 
@@ -1176,11 +1200,6 @@
     }
   }
 
-  function pushLiveEvent(level, text, ref){
-    liveEvents.unshift({ id:'LIVE-' + String(evSeq++).padStart(4, '0'), ts:new Date(), device:ref, kind:'op', sev: level === 'bad' ? 'alto' : level === 'warn' ? 'medio' : 'sync', level, msg:text, via:'API /api/topology', status:'revisado' });
-    liveEvents.length = Math.min(liveEvents.length, 60);
-  }
-
   /* ------------------------------ Acciones ------------------------------ */
   function toggleTheme(){
     state.theme = state.theme === 'light' ? 'dark' : 'light';
@@ -1201,34 +1220,30 @@
     state.selectedId = id; state.view = 'dispositivo'; state.deviceTab = tab || 'comparacion';
     render(true);
     ensureDetail(id);
-    if (state.deviceTab === 'bitacora') ensureChangeControl(id);
+    if (state.deviceTab === 'bitacora') ensureDeviceLog(id);
   }
-  function acknowledge(eventId){
-    const ev = buildEvents().find(e => e.id === eventId); if (!ev || ev.kind !== 'config') return;
-    const d = invById(ev.device); if (!d) return;
-    const acks = readAcks(); acks[ackKey(d)] = new Date().toISOString();
-    try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
-    showToast(`Alerta ${ev.id} marcada como revisada (solo en este navegador). La configuración de ${d.label} no se modificó.`);
-    render();
+  // Evidencia .txt: la genera la API en PRD (igual para todos) y deja registrado quién la bajó.
+  async function downloadEvidence(path, fallbackName){
+    try {
+      const r = await fetch(API_BASE + path, { cache:'no-store', credentials:'same-origin' });
+      if (r.status === 401 && auth.enabled) { goLogin('expirada'); return; }
+      if (!r.ok) { let m = 'HTTP ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} throw new Error(m); }
+      const cd = r.headers.get('Content-Disposition') || '', m = /filename="([^"]+)"/.exec(cd);
+      const a = el('a', { href:URL.createObjectURL(await r.blob()), download:m ? m[1] : fallbackName });
+      document.body.appendChild(a); a.click(); a.remove();
+      showToast(`Evidencia descargada (${m ? m[1] : fallbackName}). La descarga quedó registrada.`);
+      refreshAll(); if (state.evTab === 'historial') loadHistory().then(() => render());
+    } catch (e) { showToast(`No se pudo generar la evidencia: ${e.message}`); }
   }
-  function unacknowledge(eventId){
-    const ev = buildEvents().find(e => e.id === eventId); if (!ev || ev.kind !== 'config') return;
-    const d = invById(ev.device); if (!d) return;
-    const acks = readAcks(); delete acks[ackKey(d)];
-    try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
-    showToast(`Alerta ${ev.id} vuelve a quedar sin revisar.`);
-    render();
-  }
-  function exportEvidence(id){
-    const d = invById(id); if (!d) return;
-    const payload = { exportedAt:new Date().toISOString(), device:{ id:d.id, ip:d.ip, type:d.type, role:d.role, status:d.status, lastCheck:d.lastCheck },
-      diff:(live.details[id] && live.details[id].diff) || null, attribution:attribOf(id) };
-    const a = el('a', { href:URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' })), download:`evidencia-${id}-${Date.now()}.json` });
-    document.body.appendChild(a); a.click(); a.remove();
-    showToast(`Evidencia de ${d.label} descargada`);
-  }
-  function copyText(txt){
-    try { navigator.clipboard.writeText(txt).then(() => showToast('Copiado al portapapeles'), () => showToast(txt)); }
+  const evidenceButton = (path, name, what) => can('exportar')
+    ? el('button', {class:'btn btn-icon btn-sm tip', 'data-tip':'Descargar evidencia (.txt)', 'aria-label':`Descargar evidencia de ${what}`,
+        onclick:ev => { ev.stopPropagation(); downloadEvidence(path, name); }}, [ICONS.download()])
+    : el('span', {class:'muted', title:'Tu rol no permite exportar evidencia'}, ['—']);
+  const exportedLine = e => e.exportedAt
+    ? el('div', {class:'cell-sub', style:'white-space:nowrap'}, [`Descargada por ${e.exportedBy || '—'}`, el('br'), fmtIso(e.exportedAt) + (e.exportCount > 1 ? ` · ${e.exportCount} veces` : '')])
+    : null;
+  function copyText(txt, ok){
+    try { navigator.clipboard.writeText(txt).then(() => showToast(ok || 'Copiado al portapapeles'), () => showToast(txt)); }
     catch (e) { showToast(txt); }
   }
   let toastTimer = null;
@@ -1291,13 +1306,20 @@
      Solo por acción del usuario y con las mismas validaciones: Usuario, Nota (≥ 10
      caracteres) y escribir el id del equipo. El motor vuelve a validar todo y deja
      cada intento (aplicado o rechazado) en el registro histórico de acciones.
-     La alerta queda revisada solo si la acción se aplicó; cancelar no la toca. En el
-     Rollback se marca al presionar OK en el resultado (cerrar con la X o Esc no la marca). */
+     Al terminar, el botón Resuelto marca la alerta como revisada: quien está en la consola vio
+     el drift y tomó acción. Cancelar, o cerrar con la X o Esc, no la marca. */
   const OPERATOR_KEY = 'ne-operador';
   const spinIcon = () => { const i = ICONS.refresh(); i.classList.add('spin'); return i; };
-  function ackDevice(d){
-    const acks = readAcks(); acks[ackKey(d)] = new Date().toISOString();
-    try { localStorage.setItem(ACK_KEY, JSON.stringify(acks)); } catch (e) {}
+  // Marca (o desmarca) el drift del equipo como revisado en la base, para todos los usuarios.
+  async function reviewDevice(id, reviewed){
+    const d = invById(id), name = d ? d.label : id;
+    try {
+      const r = await postJSON('/api/devices/' + encodeURIComponent(id) + '/review', { reviewed });
+      await refreshAll();
+      showToast(reviewed
+        ? `Drift de ${name} marcado como revisado por ${r.by || 'tu usuario'}. Todos los usuarios lo ven así.`
+        : `El drift de ${name} vuelve a quedar sin revisar.`);
+    } catch (e) { showToast(`No se pudo guardar la revisión: ${e.message}`); }
   }
   function actionBlock(d, kind){
     if (!d) return 'Equipo no encontrado.';
@@ -1326,8 +1348,13 @@
     const seen = d.lastCheck, seenFp = d.driftFingerprint || '', snap = cfg.snapshot(d);   // foto de lo que el usuario revisó
     const sessionUser = auth.enabled && auth.user ? auth.user.username : null;
     let operator = sessionUser || ''; if (!sessionUser) { try { operator = localStorage.getItem(OPERATOR_KEY) || ''; } catch (e) {} }
-    const f = { operator, reason:'', confirm:'', error:null, done:null };
-    const valid = () => f.operator.trim() && f.reason.trim().length >= 10 && f.confirm === d.label;
+    const f = { operator, reason:'', confirm:'', otp:'', error:null, done:null };
+    // Segundo MFA (DSH-01): solo al administrador del sitio y solo en Actualizar SoT.
+    const needOtp = !!(cfg.stepUp && auth.enabled && auth.user && auth.user.sotStepUp);
+    // Aprobación desde Solicitudes: la nota y la confirmación salen de la solicitud (las pone la API).
+    const approval = !!cfg.requestId;
+    const otpOk = () => !needOtp || /^\d{6}$/.test(f.otp.trim());
+    const valid = () => approval ? otpOk() : f.operator.trim() && f.reason.trim().length >= 10 && f.confirm === d.label && otpOk();
 
     async function run(paint){
       modal.busy = true; f.error = null; paint();
@@ -1335,11 +1362,8 @@
         if (!sessionUser) { try { localStorage.setItem(OPERATOR_KEY, f.operator.trim()); } catch (e) {} }
         f.done = await postJSON('/api/devices/' + encodeURIComponent(id) + cfg.path, {
           trigger:'manual', confirm:id, operator:f.operator.trim(), reason:f.reason.trim(),
-          expectedLastCheck:seen, expectedDriftFingerprint:seenFp, ...snap.payload });
-        if (!cfg.ackOnOk) ackDevice(d);
-        liveEvents.unshift({ id:'LIVE-' + String(evSeq++).padStart(4, '0'), ts:new Date(), device:id, kind:'op', sev:'medio', level:'warn',
-          msg:`${cfg.event(f.done)} (${f.done.auditId || 'sin id'}). Nota: ${f.reason.trim()}`,
-          via:'Dashboard (acción manual)', author:f.operator.trim(), status:'revisado' });
+          expectedLastCheck:seen, expectedDriftFingerprint:seenFp, ...snap.payload, ...(needOtp ? { otp:f.otp.trim() } : {}),
+          ...(cfg.requestId ? { requestId:cfg.requestId } : {}) });
         // Esperar al refresh (si hay uno en curso, no saltarlo: el extract post-rollback
         // debe leerse para que el equipo pase de drift → sync en pantalla).
         try {
@@ -1347,25 +1371,26 @@
           await refreshAll();
           while (live.loading) await new Promise(r => setTimeout(r, 80));
           if (state.selectedId) await ensureDetail(state.selectedId);
-          if (state.selectedId) await ensureChangeControl(state.selectedId);
+          if (state.selectedId) await ensureDeviceLog(state.selectedId);
         } catch (e) { console.error('refreshAll post-acción', e); }
         render();
-      } catch (e) { f.error = e.message; }
+      } catch (e) { f.error = e.message; f.otp = ''; }   // un código usado o erróneo no se reintenta
       modal.busy = false; paint();
     }
 
     openModal(paint => {
-      const title = [cfg.icon(), `${cfg.title} de ${d.label}`];
+      const title = [cfg.icon(), `${cfg.title} de ${d.label}` + (cfg.requestId ? ` · ${cfg.requestId}` : '')];
+      // Sin segundo MFA (administradores del equipo), Aceptar se aplica con un solo clic.
+      if (approval && !needOtp && !f.started) { f.started = true; setTimeout(() => run(paint)); }
+      if (f.done && cfg.noResolve) return { title, body:cfg.done(f.done, d),
+        foot:[el('button', {class:'btn btn-brand', 'data-autofocus':'', onclick:() => closeModal()}, ['Cerrar'])] };
       if (f.done) return { title, body:[...cfg.done(f.done, d),
           el('p', {class:'np-note'}, [`Registro ${f.done.auditId || '—'} · usuario ${f.done.operator || f.operator}`]),
-          cfg.ackOnOk ? el('p', {class:'np-note'}, ['Al presionar OK, la alerta queda marcada como revisada.']) : null],
-        foot:[el('button', {class:'btn btn-brand', onclick:() => {
+          el('p', {class:'np-note'}, ['Al presionar Resuelto, la alerta queda marcada como revisada.'])],
+        foot:[el('button', {class:'btn btn-brand', 'data-autofocus':'', onclick:() => {
           closeModal();
-          if (!cfg.ackOnOk) return;
-          // Tras el refresco el equipo puede traer un lastCheck nuevo: se marca lo visto y lo vigente.
-          ackDevice(d); const cur = invById(id); if (cur) ackDevice(cur);
-          showToast(`Alerta ${driftEventId(d)} marcada como revisada (solo en este navegador).`);
-        }}, [cfg.ackOnOk ? 'OK' : 'Cerrar'])] };
+          reviewDevice(id, true);
+        }}, [ICONS.check(), 'Resuelto'])] };
       const input = (key, attrs) => {
         const n = el(attrs.tag || 'input', { ...attrs, tag:null, disabled:modal.busy });
         n.value = f[key];
@@ -1377,15 +1402,17 @@
       return { title, body:[
         el('div', {class:'modal-warn', role:'alert'}, [ICONS.warning(), el('span', {}, [el('b', {}, ['Atención: ']), cfg.warn(d)])]),
         ...snap.sections,
-        sessionUser
+        approval ? null : sessionUser
           ? el('div', {class:'field'}, [el('label', {}, ['Usuario']), el('div', {class:'readonly'}, [ICONS.lock(), el('span', {class:'mono'}, [sessionUser])]),
               el('span', {class:'hint'}, ['La acción queda registrada a nombre de tu sesión.'])])
           : el('div', {class:'field'}, [el('label', {for:'ac-op'}, ['Usuario']), input('operator', {id:'ac-op', autocomplete:'username', 'data-autofocus':'', placeholder:'usuario'})]),
-        el('div', {class:'field'}, [el('label', {for:'ac-why'}, ['Nota']),
+        approval ? null : el('div', {class:'field'}, [el('label', {for:'ac-why'}, ['Nota']),
           input('reason', {tag:'textarea', id:'ac-why', 'data-autofocus':sessionUser ? '' : null, placeholder:'Ej.: CHG-051 · cambio no autorizado en la descripción de eth1'}),
           el('span', {class:'hint'}, ['Queda en el registro histórico de acciones. Mínimo 10 caracteres.'])]),
-        el('div', {class:'field'}, [el('label', {for:'ac-ok'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [d.label])]),
+        approval ? null : el('div', {class:'field'}, [el('label', {for:'ac-ok'}, ['Para confirmar, escribe ', el('span', {class:'mono'}, [d.label])]),
           input('confirm', {id:'ac-ok', class:'mono', autocomplete:'off', spellcheck:'false'})]),
+        needOtp ? el('div', {class:'field'}, [el('label', {for:'ac-otp'}, ['Código MFA (segundo factor)']),
+          input('otp', {id:'ac-otp', class:'mono', inputmode:'numeric', maxlength:'6', autocomplete:'one-time-code', placeholder:'000000', spellcheck:'false', 'data-autofocus':''})]) : null,
         f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, [`No se aplicó: `]), f.error]) : null,
       ], foot:[el('button', {class:'btn', disabled:modal.busy, onclick:() => closeModal()}, ['Cancelar']), go] };
     }, true);
@@ -1394,7 +1421,7 @@
   /* Rollback: vuelve el equipo a la configuración de su SoT. */
   function openRollback(id){
     openAction(id, { kind:'rollback', title:'Rollback', icon:ICONS.undo, btnClass:'btn-danger', path:'/rollback',
-      submit:'Ejecutar rollback', busy:'Aplicando…', ackOnOk:true,
+      submit:'Ejecutar rollback', busy:'Aplicando…',
       warn:d => `esta acción modifica la configuración de ${d.label}.`,
       snapshot:d => {
         const lines = diffLinesOf(d.id), at = attribOf(d.id);
@@ -1415,11 +1442,12 @@
   }
 
   /* Actualizar SoT: la SoT del equipo pasa a la última versión de Git y se vuelve a comparar. */
-  function openSotUpdate(id){
-    openAction(id, { kind:'sot', title:'Actualizar SoT', icon:ICONS.git, btnClass:'btn-purple', path:'/sot/refresh',
+  function openSotUpdate(id, requestId){
+    openAction(id, { kind:'sot', title:'Actualizar SoT', icon:ICONS.git, btnClass:'btn-purple', path:'/sot/refresh', stepUp:true, requestId:requestId || null,
       submit:'Actualizar SoT', busy:'Actualizando…',
-      warn:d => `esta acción cambia la fuente de verdad de ${d.label}.`,
+      warn:d => requestId ? `se actualizará la fuente de verdad de ${d.label} con el drift de la solicitud ${requestId}.` : `esta acción cambia la fuente de verdad de ${d.label}.`,
       snapshot:d => {
+        if (requestId) return { payload:{}, sections:[] };
         const cur = (live.details[d.id] || {}).sot || null, head = live.sot;
         return { payload:{ fromCommit:cur ? cur.commit : null, toCommit:head ? head.commit : null }, sections:[
           el('div', {}, [el('div', {class:'modal-sub'}, ['Versión del equipo']), sotVersion(cur, 'El motor no informa la versión de este equipo.')]),
@@ -1431,9 +1459,61 @@
           moved ? `${shortCommit(prev.commit)} → ${shortCommit(cur.commit)}: ${cur.message || ''}` : sotLabel(cur)])]),
         el('div', {}, [el('div', {class:'modal-sub'}, ['Resultado de la comparación']),
           el('ul', {class:'chg-list'}, [el('li', {}, [el('span', {class:'mono'}, [d.label]), statusPill(r.before), '→', statusPill(r.after)])])]),
+        r.requestId ? el('p', {class:'np-note'}, [`Solicitud ${r.requestId} aprobada.`]) : null,
       ]; },
       event:r => r.status === 'applied' ? `SoT actualizada ${shortCommit((r.previous || {}).commit)} → ${shortCommit((r.current || {}).commit)}` : 'SoT revisada: ya estaba en la última versión',
     });
+  }
+
+  /* Operador: pide a un administrador que incorpore el drift a la SoT (no la cambia él). */
+  function openSotRequest(id){
+    openAction(id, { kind:'sot', title:'Solicitar actualización de SoT', icon:ICONS.git, btnClass:'btn-purple', path:'/sot-request',
+      submit:'Enviar solicitud', busy:'Enviando…', noResolve:true,
+      warn:d => `un administrador revisará la solicitud y decidirá si incorpora este drift a la SoT de ${d.label}.`,
+      snapshot:d => ({ payload:{}, sections:[el('div', {}, [el('div', {class:'modal-sub'}, ['Drift que se solicita incorporar']),
+        el('div', {class:'diff'}, (diffLinesOf(d.id) || []).filter(l => l.t !== 'u').map(l =>
+          el('div', {class:'diff-line ' + (l.t === 'a' ? 'added' : 'removed')}, [el('span', {class:'gutter'}, [l.t === 'a' ? '+' : '-']), el('span', {class:'text'}, [l.x])])))])] }),
+      done:r => [el('div', {class:'modal-ok'}, [ICONS.checkCircle(), el('div', {}, [el('b', {}, [`Solicitud ${r.id} enviada. `]),
+        'Un administrador la revisará en Eventos de auditoría → Solicitudes. Si el drift cambia antes, la solicitud vence.'])])],
+      event:r => `Solicitud ${r.id}`,
+    });
+  }
+
+  /* Administrador: revisa una solicitud. Aceptar = Actualizar SoT (con 2.º MFA si su cuenta lo exige);
+     Rechazar = drift no legítimo, la alerta vuelve al operador para que haga Rollback. */
+  function openRequestReview(req){
+    openModal(() => {
+      const lines = openDriftOf(req.hostId);
+      return { title:[ICONS.git(), 'Solicitud Actualización'], body:[
+        el('div', {class:'kv'}, [kv('ID', idCell(req.id), true), kv('Solicitada por', `${req.user || '—'} · ${req.sourceIp || 'Sin dato'}`, true),
+          kv('Fecha', evWhen(req), true), kv('Nota', req.reason || '—')]),
+        el('div', {}, [el('div', {class:'modal-sub'}, [`DRIFT DETECTADO · ${evDevice(req.hostId)}`]), lines.length
+          ? el('div', {class:'diff'}, lines.map(l => el('div', {class:'diff-line ' + (l.operation === 'added' ? 'added' : 'removed')},
+              [el('span', {class:'gutter'}, [l.operation === 'added' ? '+' : '-']), el('span', {class:'text'}, [`${l.line}   (${l.id})`])])))
+          : el('p', {class:'np-note'}, ['El equipo ya no tiene drift vigente.'])]),
+      ], foot:[
+        el('button', {class:'btn', style:'margin-right:auto', onclick:() => closeModal()}, ['Cancelar']),
+        el('button', {class:'btn btn-danger', onclick:() => confirmReject(req)}, ['Rechazar']),
+        el('button', {class:'btn btn-green', disabled:!lines.length, onclick:() => { closeModal(); openSotUpdate(req.hostId, req.id); }}, [ICONS.check(), 'Aceptar']),
+      ] };
+    });
+  }
+  // Segunda comprobación antes de rechazar.
+  function confirmReject(req){
+    const f = { error:null };
+    openModal(paint => ({ title:[ICONS.warning(), `¿Rechazar Solicitud ID: ${req.id}?`],
+      body:[f.error ? el('div', {class:'modal-err', role:'alert'}, [el('b', {}, ['No se rechazó: ']), f.error]) : null],
+      foot:[
+        el('button', {class:'btn', disabled:modal.busy, onclick:() => openRequestReview(req)}, ['No']),
+        el('button', {class:'btn btn-danger', disabled:modal.busy, onclick:async () => {
+          modal.busy = true; f.error = null; paint();
+          try {
+            await postJSON(`/api/sot-requests/${encodeURIComponent(req.id)}/reject`, {});
+            modal.busy = false; closeModal(true); await refreshAll();
+            showToast(`Solicitud ${req.id} rechazada. El operador verá que debe hacer Rollback.`);
+          } catch (e) { modal.busy = false; f.error = e.message; paint(); }
+        }}, ['Sí']),
+      ] }), true);
   }
 
   /* ------------------------------ Render ------------------------------ */
@@ -1471,7 +1551,7 @@
   const liveChip = () => el('span', {class:'live-chip', title:'Estado de la conexión con el motor (API)'}, [el('span', {class:liveDotClass() + ' live-dot-el'}), el('span', {class:'live-clock'}, [liveText()])]);
 
   function renderTopbar(){
-    const all = inventory();
+    const all = devicesOnly();
     const c = opCounts(all), nSync = c.sync + c.online, nDrift = c.drift, nOther = c.down + c.nodata;
     const syncTip = `${c.sync} conformes con su SoT · ${c.online} en línea sin SoT (AP, hosts y servicios)`;
     const brand = el('button', {class:'brand-btn', title:'Ir al inicio', onclick:() => { state.view = 'home'; render(true); }}, [
@@ -1559,10 +1639,10 @@
     { id:'config', label:'Configuración', icon:'gear', perm:'usuarios' },
   ];
   function panelItems(){
-    const n = pendingAlerts().length;
+    const n = pendingAlerts().length + (can('sot') ? (live.audit || []).filter(e => e.category === 'solicitud' && e.status === 'pending').length : 0);
     return NAV_ITEMS.filter(item => !item.perm || (auth.enabled && can(item.perm))).map(item => ({ ...item, badge: item.count ? n : 0,
       active: item.id === 'inventario' ? (state.view === 'inventario' || state.view === 'dispositivo') : state.view === item.id,
-      go:() => { if (item.id === 'eventos') { state.evScope = null; state.evFilter = 'todos'; } state.view = item.id; render(true); } }));
+      go:() => { if (item.id === 'eventos') { state.evScope = null; state.evTab = 'drift'; } state.view = item.id; render(true); } }));
   }
   function renderPanel(title, cls){
     return el(cls === 'home-panel' ? 'nav' : 'aside', {class:cls}, [
@@ -1624,11 +1704,11 @@
 
   // Cada gráfico es un acceso directo a Eventos de auditoría (solo cambios de configuración).
   function openDriftEvents(label, ids){
-    state.evScope = { label, ids }; state.evFilter = 'config'; state.evSearch = '';
+    state.evScope = { label, ids }; state.evTab = 'drift'; state.evSearch = '';
     state.view = 'eventos'; render(true);
   }
   function siteChart(){
-    const inv = inventory();
+    const inv = devicesOnly();
     const segs = SITES.map(o => ({ label:o.label, color:o.color, value:inv.filter(o.match).length }));
     return el('button', {class:'panel chart-card', title:'Ver eventos de drift en Eventos de auditoría', onclick:() => openDriftEvents('Todos los sitios', null)}, [
       el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.building(), 'Equipos por sitio'])]),
@@ -1636,7 +1716,7 @@
     ]);
   }
   function typeChart(t){
-    const devs = inventory().filter(t.match), c = opCounts(devs);
+    const devs = devicesOnly().filter(t.match), c = opCounts(devs);
     // AP (sin SoT): solo presencia Online / Offline según la API de Meraki.
     // Resto: Sync (conformes, y en línea sin SoT, igual que el KPI "Sync") y Drift.
     // "Sin datos" aparece solo si hay equipos caídos o sin extract, para que la suma cuadre.
@@ -1656,15 +1736,15 @@
 
   /* ------------------------------- Home ------------------------------- */
   function renderHomeMain(){
-    const drifted = inventory().filter(d => d.status === 'drift');
+    // Solo drift sin revisar (Activo o Pendiente): lo revisado o resuelto ya está en Historial.
+    const drifted = pendingAlerts().map(e => invById(e.device)).filter(Boolean);
     const cards = drifted.map(d => {
-      const ev = eventFor(d.id), at = attribOf(d.id), lines = diffLinesOf(d.id), c = lines ? diffCounts(lines) : null;
+      const at = attribOf(d.id), lines = diffLinesOf(d.id), c = lines ? diffCounts(lines) : null;
       return el('button', {class:'alert-card', style:`--sev-color:var(--sev-critico)`, onclick:() => goDevice(d.id)}, [
         el('div', {class:'row'}, [el('span', {class:'name'}, [d.label]), statusPill('drift')]),
         el('div', {class:'desc'}, [c ? `Configuración distinta al Source of Truth: +${c.a} / −${c.r} líneas` : 'Configuración distinta al Source of Truth']),
         el('div', {class:'row'}, [
           el('span', {class:'when'}, [`${chileOf(d.lastCheck)}${at && at.user ? ' · ' + at.user : ''}`]),
-          ev && ev.status === 'nuevo' ? pillVar('--sev-critico', 'Sin revisar', true) : pillVar('--blue', 'Revisada'),
         ]),
       ]);
     });
@@ -1675,7 +1755,7 @@
       ]),
       el('div', {class:'drift-body'}, [
         cards.length ? el('div', {class:'alert-cards'}, cards)
-          : el('p', {class:'np-note', style:'padding:18px 6px; text-align:center'}, [!live.lastOk ? 'Esperando datos del motor…' : 'Ningún equipo con drift registrado.']),
+          : el('p', {class:'np-note', style:'padding:18px 6px; text-align:center'}, [!live.lastOk ? 'Esperando datos del motor…' : 'Ningún drift pendiente de revisión.']),
       ]),
     ]);
     return el('main', {class:'main'}, [el('div', {class:'main-inner' + (state.sidebarCollapsed ? ' full' : '')}, [el('div', {class:'home-wrap'}, [
@@ -2003,7 +2083,6 @@
     if (!d && !live.lastOk) return [el('p', {class:'np-note', style:'padding:24px'}, ['Esperando datos del motor…'])];
     if (!d) return [el('div', {class:'empty-scope'}, [ICONS.warning(), el('h2', {}, ['Equipo no encontrado']), el('p', {}, ['El equipo ya no aparece en los datos del motor.']),
       el('button', {class:'btn btn-sm', onclick:() => { state.view = 'inventario'; render(true); }}, ['Volver al inventario'])])];
-    const ev = eventFor(d.id);
     const dotVar = STATUS_VAR[d.status] || '--text-faint';
     const stateDot = el('span', {class:'dot', style:`--pc:var(${dotVar}); width:12px; height:12px`, role:'img', title:STATUS_LABEL[d.status] || d.status, 'aria-label':STATUS_LABEL[d.status] || d.status});
     const head = el('div', {class:'page-head'}, [
@@ -2012,22 +2091,18 @@
         el('h2', {class:'mono-title'}, [d.label, stateDot]),
         el('div', {class:'sub'}, [el('span', {class:'mono'}, [devAddr(d)])]),
       ]),
-      // 4 acciones: mismo tamaño (btn-icon 36×36 como Rollback); nombre en tooltip.
+      // Acciones: mismo tamaño (btn-icon 36×36 como Rollback); nombre en tooltip. Marcar como
+      // revisada vive en el botón Resuelto del resultado de Rollback / Actualizar SoT.
       el('div', {class:'head-actions', 'data-ne-actions':'device'}, [
         actionButton(d, 'sot', 'btn-purple', ICONS.git(), 'Actualizar SoT', openSotUpdate),
+        !can('sot') && can('acciones') && d.status === 'drift' ? (() => { const st = reqStateOf(d.id);
+          return iconButton('btn-purple', ICONS.git(), 'Solicitar actualización de SoT', () => openSotRequest(d.id),
+            st.state === 'revision' ? `Solicitud ${st.req.id} en revisión`
+            : st.state === 'respondido' ? `Solicitud ${st.req.id} rechazada: realiza Rollback` : actionBlock(d, 'sot')); })() : null,
         actionButton(d, 'rollback', 'btn-danger', ICONS.undo(), 'Rollback', openRollback),
-        d.status === 'drift' && can('revisar') ? iconButton(
-          'btn-brand', ICONS.check(),
-          (ev && ev.status === 'revisado') ? 'Quitar marca de revisada' : 'Marcar como revisada',
-          () => {
-            const e = eventFor(d.id) || { id:driftEventId(d) };
-            (ev && ev.status === 'revisado') ? unacknowledge(e.id) : acknowledge(e.id);
-          },
-        ) : null,
-        d.status === 'drift' && can('exportar') ? iconButton('btn-cyan', ICONS.download(), 'Exportar evidencia', () => exportEvidence(d.id)) : null,
       ]),
     ]);
-    const nEv = buildEvents().filter(e => e.device === d.id).length;
+    const nEv = ((live.devlog[d.id] || {}).rows || []).filter(e => e.category !== 'enlace').length;
     const tabs = [
       { id:'comparacion', label:'Comparación', icon:ICONS.arrows() },
       { id:'sot', label:'Source of Truth', icon:ICONS.git() },
@@ -2036,10 +2111,15 @@
     ];
     const strip = el('div', {class:'tabstrip', role:'tablist'}, tabs.map(t => el('button', {
       class:'tab-btn' + (state.deviceTab === t.id ? ' active' : ''), role:'tab',
-      onclick:() => { state.deviceTab = t.id; render(); if (t.id === 'bitacora') ensureChangeControl(d.id); },
+      onclick:() => { state.deviceTab = t.id; render(); if (t.id === 'bitacora') ensureDeviceLog(d.id); },
     }, [t.icon, t.label, t.badge ? el('span', {class:'badge'}, [String(t.badge)]) : null])));
     const body = state.deviceTab === 'sot' ? renderSot(d) : state.deviceTab === 'detalle' ? renderDetalle(d) : state.deviceTab === 'bitacora' ? renderBitacora(d) : renderComparacion(d);
-    return [head, strip, body];
+    // El aviso de rechazo es para quien solicita (operador); el administrador fue quien decidió.
+    const st = d.status === 'drift' && !can('sot') ? reqStateOf(d.id) : null;
+    const answered = st && st.state === 'respondido'
+      ? el('div', {class:'np-banner', role:'alert', style:'margin:0 0 14px'}, [`${st.req.id} rechazada por ${st.req.decidedBy || 'admin'} el ${fmtIso(st.req.resolvedAt)}: drift considerado no legítimo. Realiza Rollback.`])
+      : null;
+    return [head, answered, strip, body];
   }
 
   function diffLines(lines, cls){
@@ -2084,9 +2164,15 @@
     ]);
     if (d.status !== 'drift') return diffPanel;
 
-    const ev = eventFor(d.id), at = attribOf(d.id);
+    const ev = eventFor(d.id), at = attribOf(d.id), regs = openDriftOf(d.id);
+    const lastExport = regs.filter(e => e.exportedAt).sort((a, b) => (a.exportedAt < b.exportedAt ? 1 : -1))[0];
     const reg = el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), 'Evento registrado']), el('span', {class:'mono'}, [ev ? ev.id : ''])]),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), 'Evento registrado']),
+        el('div', {style:'display:flex; align-items:center; gap:8px'}, [
+          el('span', {class:'mono'}, [regs.length ? regs.map(e => e.id).join(' · ') : 'Registrando…']),
+          regs.length && can('exportar') ? el('button', {class:'btn btn-sm', onclick:() => downloadEvidence(`/api/devices/${encodeURIComponent(d.id)}/evidence`, `evidencia-${d.id}.txt`)},
+            [ICONS.download(), 'Exportar evidencia']) : null])]),
+      lastExport ? el('div', {class:'np-note', style:'padding:6px 16px 0'}, [`Evidencia descargada por ${lastExport.exportedBy || '—'} · ${fmtIso(lastExport.exportedAt)}`]) : null,
       el('div', {class:'kv'}, [
         kv('Hora detectado', chileOf(d.lastCheck), true),
         kv('Usuario', at && at.user ? at.user : el('span', {class:'muted'}, ['No identificado']), true),
@@ -2163,52 +2249,41 @@
   }
 
   // created_at de Postgres ("2026-10-28 22:10:00.123+00") → Date local del navegador.
-  const pgDate = t => { const x = new Date(String(t || '').replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')); return isNaN(x) ? null : x; };
-  const CC_ACTION = { promote:{ label:'Actualizar SoT', color:'var(--purple)' }, rollback:{ label:'Rollback', color:'var(--sev-alto)' } };
-
-  function renderExpediente(d){
-    const cc = live.cc[d.id];
-    let body;
-    if (!cc) body = el('p', {class:'np-note', style:'padding:18px 16px'}, ['Consultando el expediente en la base de datos…']);
-    else if (!cc.rows) body = el('p', {class:'np-note', style:'padding:18px 16px'}, [cc.error === 'HTTP 404'
-      ? 'La API de este ambiente aún no publica el expediente (/api/devices/{id}/change-control).'
-      : `No se pudo leer el expediente (${cc.error}).`]);
-    else if (!cc.rows.length) body = el('p', {class:'np-note', style:'padding:18px 16px'}, ['Sin acciones de Actualizar SoT ni Rollback registradas para este equipo.']);
-    else body = el('ul', {class:'tl'}, cc.rows.map(r => {
-      const a = CC_ACTION[r.action] || { label:r.action, color:'var(--cyan)' };
-      const when = pgDate(r.createdAt);
-      const meta = [`operador ${r.operator || '—'}`];
-      if (r.ticket) meta.push(`ticket ${r.ticket}`);
-      if (r.changeCount) meta.push(`${r.changeCount} ${r.changeCount === 1 ? 'línea' : 'líneas'}`);
-      if (r.sotCommit) meta.push(`SoT ${String(r.sotCommit).slice(0, 7)}`);
-      return el('li', {style:`--pc:${a.color}`}, [
-        el('span', {class:'mark'}),
-        el('div', {class:'t'}, [`${when ? fmtDT(when) : r.createdAt} · ${r.auditId || 'sin id'}`]),
-        el('div', {class:'m'}, [el('b', {}, [a.label]), ` (${r.status || '—'}): ${r.reason || 'sin nota'}`]),
-        el('div', {class:'s'}, [meta.join(' · '), r.verificationStatus ? ' · verificación ' : null, r.verificationStatus ? statusPill(r.verificationStatus) : null]),
-      ]);
-    }));
-    return el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.git(), 'Expediente de control de cambios']), el('span', {}, ['Registro durable en la BD (db-sot)'])]),
-      body,
-    ]);
+  // Bitácora del equipo: una línea por evento; el detalle está en Eventos de auditoría.
+  const REQ_TEXT = { pending:'en revisión', approved:'aprobada', rejected:'rechazada', expired:'vencida' };
+  const RES_TEXT = { applied:'aplicado', noop:'sin cambios', rejected:'rechazado' };
+  function devLogLine(e){
+    const what = e.category === 'drift'
+      ? [el('code', {class:e.operation === 'added' ? 'plus' : 'minus'}, [`${e.operation === 'added' ? '+' : '−'} ${String(e.line || '').trim()}`]),
+         ` · ${e.operation === 'added' ? 'Línea agregada' : 'Línea eliminada'}`]
+      : e.category === 'accion'
+        ? [`${ACTION_LABEL[e.action] || e.action || 'Acción'} por ${e.user || '—'} · ${RES_TEXT[e.status] || e.status || '—'}`]
+        : e.category === 'solicitud'
+          ? [`Solicitud de Actualizar SoT por ${e.user || '—'} · ${REQ_TEXT[e.status] || e.status || '—'}`]
+          : [e.description || '—'];
+    return el('li', {}, [el('span', {class:'when mono'}, [evWhen(e)]), el('span', {class:'mono'}, [idCell(e.id)]), el('span', {class:'what'}, what)]);
   }
-
   function renderBitacora(d){
-    return el('div', {class:'stack'}, [renderExpediente(d), renderSesion(d)]);
-  }
-
-  function renderSesion(d){
-    const evs = buildEvents().filter(e => e.device === d.id).sort((a,b) => b.ts - a.ts);
-    const items = evs.map(e => el('li', {style:`--pc:${e.kind === 'config' ? 'var(--sev-critico)' : 'var(--cyan)'}`}, [
-      el('span', {class:'mark'}),
-      el('div', {class:'t'}, [`${whenOf(e)} · ${e.id}`]),
-      el('div', {class:'m'}, [e.kind === 'config' ? 'Cambio de configuración: ' : 'Evento operacional: ', e.msg]),
-      el('div', {class:'s'}, [`${e.via}${e.author ? ' · usuario ' + e.author : ''} · ${e.status === 'nuevo' ? 'sin revisar' : 'revisado'}`]),
-    ]));
+    const log = live.devlog[d.id];
+    const all = log && log.rows ? log.rows.filter(e => e.category !== 'enlace') : null;
+    const q = sinTildes(state.blSearch.trim());
+    const rows = all && all.filter(e => (!state.bl.id || e.id.startsWith(state.bl.id + '-')) && (!state.bl.fecha || dayOf(e) === state.bl.fecha)
+      && (!q || sinTildes([e.id, e.line, e.user, e.description, e.reason, ACTION_LABEL[e.action]].join(' ')).includes(q)));
+    const filtered = !!(q || state.bl.id || state.bl.fecha);
+    const body = !log ? el('p', {class:'np-note', style:'padding:18px 16px'}, ['Cargando eventos guardados…'])
+      : !rows ? el('p', {class:'np-note', style:'padding:18px 16px'}, [`No se pudieron leer los eventos (${log.error}).`])
+      : !rows.length ? el('p', {class:'np-note', style:'padding:18px 16px'}, [filtered ? 'Ningún evento coincide con la búsqueda.' : `Sin eventos registrados para ${d.label} en los últimos ${HISTORY_DAYS} días.`])
+      : el('ul', {class:'blog'}, rows.map(devLogLine));
     return el('section', {class:'panel'}, [
-      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), `Eventos de ${d.label}`]), el('span', {}, ['Lo detectado por el motor y en esta sesión'])]),
-      items.length ? el('ul', {class:'tl'}, items) : el('p', {class:'np-note', style:'padding:18px 16px'}, ['Sin eventos registrados para este equipo.']),
+      el('div', {class:'panel-head'}, [el('span', {class:'title'}, [ICONS.clock(), `Bitácora de ${d.label}`]), el('span', {}, [`Últimos ${HISTORY_DAYS} días`])]),
+      all && all.length ? el('div', {class:'toolbar compact'}, [
+        cajaBusqueda('bl-search', 'Buscar por ID, comando o usuario', 'Buscar en la bitácora', 'blSearch'),
+        filterSelect('ID', state.bl.id, ID_CODES.filter(([c]) => c !== 'EN').map(([c, t]) => [c, `${c} · ${t}`]), v => { state.bl.id = v; render(); }),
+        filterDate('Fecha', state.bl.fecha, v => { state.bl.fecha = v; render(); }),
+        clearFiltersButton(filtered, () => { state.blSearch = ''; state.bl = { id:'', fecha:'' }; }),
+      ]) : null,
+      body,
+      rows && rows.length ? el('p', {class:'np-note', style:'padding:8px 16px 14px'}, ['Para ver usuario, IP, nota o evidencia, busca el ID en Eventos de auditoría.']) : null,
     ]);
   }
 
@@ -2234,7 +2309,7 @@
   }
   const estadoSotNombre = d => STATUS_LABEL[d.status === 'online' || d.status === 'offline' ? 'unmonitored' : d.status] || '';
   function renderInventario(){
-    const todos = inventory();
+    const todos = devicesOnly();
     const inv = todos.filter(d => coincide(state.invSearch, [d.label, d.id, d.role, d.ip, tipoEquipo(d), modeloEquipo(d), estadoSotNombre(d)]));
     const rows = inv.map(d => el('tr', {tabindex:'0', onclick:() => goDevice(d.id), onkeydown:e => { if (e.key === 'Enter') goDevice(d.id); }}, [
       el('td', {}, [el('div', {class:'cell-name'}, [d.label]), el('div', {class:'cell-sub'}, [d.role || ''])]),
@@ -2257,53 +2332,273 @@
   }
 
   /* ---------------------------- Eventos ---------------------------- */
-  function renderEventos(){
-    const q = state.evSearch.trim().toLowerCase();
-    const list = auditRows().sort((a,b) => b.ts - a.ts).filter(e => {
-      if (state.evFilter === 'nuevo' && e.status !== 'nuevo') return false;
-      if (state.evFilter === 'config' && e.kind !== 'config') return false;
-      if (state.evFilter === 'op' && e.kind !== 'op') return false;
-      if (state.evScope && state.evScope.ids && !state.evScope.ids.has(e.device)) return false;
-      if (q && !(e.device + ' ' + e.msg + ' ' + e.id + ' ' + (e.author || '') + ' ' + (e.ip || '') + ' ' + (e.line ? e.line.x : '')).toLowerCase().includes(q)) return false;
-      return true;
-    });
-    const chips = [['todos','Todos'],['nuevo','Sin revisar'],['config','Cambios de configuración'],['op','Operacionales']].map(([id,lbl]) =>
-      el('button', {class:'fchip' + (state.evFilter === id ? ' on' : ''), onclick:() => { state.evFilter = id; render(); }}, [lbl]));
-    if (state.evScope) chips.push(el('button', {class:'fchip on', title:'Quitar filtro', onclick:() => { state.evScope = null; render(); }}, [`Equipos: ${state.evScope.label}  ✕`]));
-    const search = el('input', {id:'ev-search', class:'search', type:'search', placeholder:'Buscar por equipo, IP, usuario o línea', value:state.evSearch, 'aria-label':'Buscar eventos'});
-    search.addEventListener('input', e => { state.evSearch = e.target.value; const pos = e.target.selectionStart; render(); const n = document.getElementById('ev-search'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } });
+  /* Eventos de auditoría guardados por la API en la base (tabla audit_events), así que no se
+     pierden al recargar y todos los usuarios ven lo mismo. ID corto por tipo y día (hora de
+     Chile): DR-MMDD-NNN drift · AC-MMDD-NNN acción ejecutada · EN-MMDD-NNN enlace. */
+  const EV_TABS = [
+    { id:'drift', icon:ICONS.shieldAlert, label:'Alertas Drift' },
+    { id:'solicitud', icon:ICONS.git, label:'Solicitudes', perm:'sot' },
+    { id:'accion', icon:ICONS.undo, label:'Cambios ejecutados' },
+    { id:'enlace', icon:ICONS.wifi, label:'Enlaces' },
+    { id:'historial', icon:ICONS.clock, label:'Historial' },
+  ];
+  // Historial: todos los eventos guardados en los últimos 30 días (drift, acciones y enlaces).
+  const HISTORY_DAYS = 30;
+  async function loadHistory(){
+    try { live.history = await getJSON(`/api/audit-events?days=${HISTORY_DAYS}&limit=5000`); live.historyError = null; }
+    catch (e) { live.historyError = e.message; }
+  }
+  const CAT_PILL = { drift:['--sev-critico', 'Drift'], solicitud:['--blue', 'Solicitud'], accion:['--purple', 'Cambio ejecutado'], enlace:['--sev-medio', 'Enlace'] };
+  const ACTION_LABEL = { rollback:'Rollback', promote:'Actualizar SoT' };
+  const RESULT_PILL = { applied:['--sev-sync', 'Aplicado'], noop:['--blue', 'Sin cambios'], rejected:['--sev-critico', 'Rechazado'] };
+  const LINK_STATE_PILL = { down:['--sev-critico', 'Caído'], degraded:['--sev-alto', 'Degradado'], drift:['--sev-medio', 'Drift'] };
+  const auditOf = cat => cat === 'historial' ? (live.history || []) : (live.audit || []).filter(e => e.category === cat);
+  const evWhen = e => fmtIso(e.changedAt || e.createdAt);
+  const evDevice = id => { const d = invById(id); return d ? d.label : id; };
+  // El change log de Meraki registra quién hizo el cambio, pero no la IP de origen.
+  const evIp = e => e.sourceIp ? e.sourceIp : el('span', {class:'muted'}, [e.channel === 'meraki' ? 'No informada por Meraki' : 'Sin dato']);
+  const evUser = e => e.user
+    ? [el('div', {style:'font-weight:600'}, [e.user]), el('div', {class:'cell-sub'}, [CHANNEL_LABEL[e.channel] || 'Dashboard NetEnforcer'])]
+    : [el('span', {class:'muted'}, ['No identificado']), el('div', {class:'cell-sub'}, ['Sin registro del cambio'])];
 
-    const rows = list.map(e => {
-      const d = invById(e.device);
-      const isCfg = e.kind === 'config', done = !isCfg || e.status !== 'nuevo';
-      const check = el('button', {class:'rev-check' + (done ? ' on' : ''), role:'checkbox', 'aria-checked':done ? 'true' : 'false', disabled:!isCfg,
-        title: !isCfg ? 'Evento operacional (no requiere revisión)' : done ? 'Revisada · clic para dejarla sin revisar' : 'Sin revisar · clic para marcar revisado el drift de este equipo',
-        'aria-label': done ? `Revisada: ${devName(e.device)}` : `Marcar revisada: ${devName(e.device)}`,
-        onclick:ev => { ev.stopPropagation(); if (!isCfg) return; done ? unacknowledge(e.parent) : acknowledge(e.parent); }}, [ICONS.check()]);
-      return el('tr', {tabindex:'0', onclick:() => goDevice(e.device, isCfg ? 'comparacion' : 'bitacora'), onkeydown:ev => { if (ev.key === 'Enter') goDevice(e.device); }}, [
-        el('td', {}, [el('span', {class:'cell-name'}, [d ? d.label : e.device])]),
-        el('td', {class:'mono'}, [!isCfg ? el('span', {class:'muted'}, ['—']) : e.ip ? e.ip : el('span', {class:'muted'}, ['Sin dato'])]),
-        el('td', {}, !isCfg
-          ? [el('span', {class:'muted'}, ['Sistema']), el('div', {class:'cell-sub'}, ['Evento operacional'])]
-          : e.author
-            ? [el('div', {style:'font-weight:600'}, [e.author]), el('div', {class:'cell-sub'}, [CHANNEL_LABEL[e.channel] || e.channel || ''])]
-            : [el('span', {class:'muted'}, ['No identificado']), el('div', {class:'cell-sub'}, ['Sin registro del cambio'])]),
-        el('td', {class:'mono'}, [whenOf(e)]),
-        el('td', {style:'min-width:260px'}, e.line
-          ? [el('div', {class:'np-chg ' + e.line.t, style:'margin-top:0'}, [el('span', {class:'sg'}, [e.line.t === 'a' ? '+' : '−']), el('code', {}, [e.line.x.trim()])]),
-             el('div', {class:'cell-sub'}, [(e.line.t === 'a' ? 'Línea agregada' : 'Línea eliminada') + ' respecto al Source of Truth' + (e.confidence ? ` · confianza ${e.confidence}` : '')]),
-             e.evidence ? el('div', {class:'cell-sub mono', style:'word-break:break-all'}, [e.evidence]) : null]
-          : [e.msg, el('div', {class:'cell-sub'}, [e.via + (e.author ? ' · ' + e.author : '')])]),
-        el('td', {style:'text-align:center'}, [check]),
-      ]);
+  // ID con botón para copiarlo; el clic se queda en el botón (no abre el equipo).
+  const idCell = id => el('span', {class:'id-cell'}, [id, el('button', {class:'copy-id', type:'button', title:'Copiar ID', 'aria-label':`Copiar ${id}`,
+    onclick:ev => { ev.stopPropagation(); copyText(id, `ID ${id} copiado`); }, onkeydown:ev => ev.stopPropagation()}, [ICONS.copy()])]);
+
+  // Una alerta aquí es, por definición, un drift vigente sin revisar: se revisa con el botón
+  // Resuelto del Rollback / Actualizar SoT y desde ese momento queda solo en Historial.
+  function driftRow(e){
+    const add = e.operation === 'added';
+    return { cells:[
+      el('td', {class:'mono'}, [idCell(e.id)]),
+      el('td', {}, [el('span', {class:'cell-name'}, [evDevice(e.hostId)])]),
+      el('td', {class:'mono'}, [evIp(e)]),
+      el('td', {}, evUser(e)),
+      el('td', {class:'mono'}, [evWhen(e)]),
+      el('td', {style:'min-width:260px'}, [
+        el('div', {class:'np-chg ' + (add ? 'a' : 'r'), style:'margin-top:0'}, [el('span', {class:'sg'}, [add ? '+' : '−']), el('code', {}, [String(e.line || '').trim()])]),
+        el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada'])]),
+      el('td', {style:'text-align:center'}, [reqSymbol(e.hostId)]),
+    ], go:() => goDevice(e.hostId, 'comparacion') };
+  }
+
+  function actionRow(e){
+    const [pv, pt] = RESULT_PILL[e.status] || ['--text-faint', e.status || '—'];
+    return { cells:[
+      el('td', {class:'mono'}, [idCell(e.id)]),
+      el('td', {}, [el('span', {class:'cell-name'}, [evDevice(e.hostId)])]),
+      el('td', {}, [el('div', {style:'font-weight:600'}, [ACTION_LABEL[e.action] || e.action || '—'])]),
+      el('td', {}, evUser(e)),
+      el('td', {class:'mono'}, [evIp(e)]),
+      el('td', {class:'mono'}, [evWhen(e)]),
+      el('td', {style:'min-width:220px'}, [e.reason || el('span', {class:'muted'}, ['Sin nota'])]),
+      el('td', {}, [pillVar(pv, pt), el('div', {class:'cell-sub'}, [e.description + (e.ref ? ` · ${e.ref}` : '')])]),
+    ], go:() => goDevice(e.hostId, 'bitacora') };
+  }
+
+  function linkRow(e){
+    const [pv, pt] = LINK_STATE_PILL[e.state] || ['--text-faint', e.state || '—'];
+    const cut = e.description.indexOf(': ');
+    const what = cut > 0 ? e.description.slice(0, cut) : e.description, why = cut > 0 ? e.description.slice(cut + 2) : '';
+    return { cells:[
+      el('td', {class:'mono'}, [idCell(e.id)]),
+      el('td', {}, [el('span', {class:'cell-name'}, [what])]),
+      el('td', {style:'text-align:center'}, [el('span', {class:'dot', role:'img', title:pt, 'aria-label':pt, style:`--pc:var(${pv}); display:inline-block; width:10px; height:10px`})]),
+      el('td', {class:'mono'}, [evWhen(e)]),
+      el('td', {style:'min-width:260px'}, [why ? why.charAt(0).toUpperCase() + why.slice(1) : '—']),
+      el('td', {}, [sitCell(e.resolvedAt ? 'Restablecido' : 'Vigente')]),
+    ], go:() => { state.view = 'topologia'; render(true); } };
+  }
+
+  // Una fila por evento; al hacer clic se abre su pestaña filtrada por el ID.
+  function historyRow(e){
+    const cut = e.description.indexOf(': ');
+    const linkName = cut > 0 ? e.description.slice(0, cut) : e.description;
+    const what = e.category === 'enlace' ? linkName : evDevice(e.hostId);
+    const add = e.operation === 'added';
+    const detail = e.category === 'drift'
+      ? [el('div', {class:'np-chg ' + (add ? 'a' : 'r'), style:'margin-top:0'}, [el('span', {class:'sg'}, [add ? '+' : '−']), el('code', {}, [String(e.line || '').trim()])]),
+         el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada'])]
+      : e.category === 'accion'
+        ? [el('div', {style:'font-weight:600'}, [ACTION_LABEL[e.action] || e.action || '—']), el('div', {class:'cell-sub'}, [e.reason || 'Sin nota'])]
+      : e.category === 'solicitud'
+        ? [el('div', {style:'font-weight:600'}, ['Actualizar SoT']), el('div', {class:'cell-sub'}, [e.reason || 'Sin nota'])]
+        : [cut > 0 ? e.description.charAt(cut + 2).toUpperCase() + e.description.slice(cut + 3) : '—'];
+    const rt = situationOf(e);
+    return { cells:[
+      el('td', {class:'mono'}, [idCell(e.id)]),
+      el('td', {}, [typeCell(e.category)]),
+      el('td', {}, [el('span', {class:'cell-name'}, [what])]),
+      el('td', {}, e.category === 'enlace' ? [el('span', {class:'muted'}, ['—'])] : evUser(e)),
+      el('td', {class:'mono'}, [e.category === 'enlace' ? el('span', {class:'muted'}, ['—']) : evIp(e)]),
+      el('td', {class:'mono'}, [evWhen(e)]),
+      el('td', {style:'min-width:240px'}, detail),
+      el('td', {}, [sitCell(rt)]),
+      el('td', {style:'text-align:center'}, [evidenceButton(`/api/audit-events/${encodeURIComponent(e.id)}/evidence`, `evidencia-${e.id}.txt`, e.id), exportedLine(e)]),
+    ], go:() => { if (e.category === 'solicitud' && !can('sot')) return goDevice(e.hostId, 'comparacion');
+      state.evTab = e.category; state.evSearch = e.id; state.evScope = null; render(true); } };
+  }
+
+  const REQ_PILL = { pending:['--sev-medio', 'Pendiente'], approved:['--sev-sync', 'Aprobada'], rejected:['--sev-critico', 'Rechazada'], expired:['--text-faint', 'Vencida'] };
+  const pendingReqOf = id => (live.audit || []).find(e => e.category === 'solicitud' && e.status === 'pending' && e.hostId === id) || null;
+  // Respondido = el administrador rechazó la solicitud de ESTE drift (misma huella): toca Rollback.
+  function reqStateOf(id){
+    const pend = pendingReqOf(id);
+    if (pend) return { state:'revision', req:pend };
+    const d = invById(id), fp = d && d.driftFingerprint;
+    const rej = (live.audit || []).filter(e => e.category === 'solicitud' && e.hostId === id && e.status === 'rejected' && fp && e.driftFingerprint === fp)
+      .sort((a, b) => String(b.resolvedAt).localeCompare(String(a.resolvedAt)))[0];
+    return rej ? { state:'respondido', req:rej } : { state:'pendiente', req:null };
+  }
+  const REQ_STATE = {
+    pendiente: ['Pendiente', () => el('span', {class:'st-ring'})],
+    revision: ['En revisión', () => { const i = ICONS.clock(); i.style.color = 'var(--sev-medio)'; return i; }],
+    respondido: ['Respondido: solicitud rechazada, realizar Rollback', () => { const i = ICONS.undo(); i.style.color = 'var(--blue)'; return i; }],
+  };
+  const reqSymbol = id => { const st = reqStateOf(id), [txt, ic] = REQ_STATE[st.state];
+    const label = st.req ? `${txt} (${st.req.id})` : txt;
+    return el('span', {class:'st-sym', role:'img', title:label, 'aria-label':label}, [ic()]); };
+  const reqDecision = e => e.status === 'approved' ? `por ${e.decidedBy || '—'}${e.ref ? ' · ' + e.ref : ''}`
+    : e.status === 'rejected' ? `por ${e.decidedBy || '—'}: ${e.decisionNote || ''}`
+    : e.status === 'expired' ? (e.decisionNote || 'Vencida') : '';
+  function requestRow(e){
+    const [pv, pt] = REQ_PILL[e.status] || ['--text-faint', e.status || '—'];
+    return { cells:[
+      el('td', {class:'mono'}, [idCell(e.id)]),
+      el('td', {}, [el('span', {class:'cell-name'}, [evDevice(e.hostId)])]),
+      el('td', {}, [el('div', {style:'font-weight:600'}, [e.user || '—']), el('div', {class:'cell-sub mono'}, [e.sourceIp || 'Sin dato'])]),
+      el('td', {class:'mono'}, [evWhen(e)]),
+      el('td', {style:'min-width:220px'}, [e.reason || el('span', {class:'muted'}, ['Sin nota'])]),
+      el('td', {}, [pillVar(pv, pt, e.status === 'pending'), e.status !== 'pending' ? el('div', {class:'cell-sub'}, [reqDecision(e)]) : null]),
+      el('td', {}, [e.status === 'pending' && can('sot')
+        ? el('button', {class:'btn btn-sm', onclick:ev => { ev.stopPropagation(); openRequestReview(e); }}, ['Revisar'])
+        : el('span', {class:'muted'}, ['—'])]),
+    ], go:() => goDevice(e.hostId, 'comparacion') };
+  }
+
+  // Situación de un evento: Activo (vigente, sin revisar ni solicitado), Pendiente (en revisión del
+  // administrador), Rollback (se volvió a la SoT) o Actualizado (se actualizó la SoT). Un enlace
+  // restablecido queda Resuelto.
+  const SIT_OPTIONS = ['Activo', 'Pendiente', 'Rollback', 'Actualizado', 'Resuelto'];
+  const eventById = id => (live.history || []).find(x => x.id === id) || (live.audit || []).find(x => x.id === id) || null;
+  function situationOf(e){
+    if (e.category === 'drift') {
+      if (!e.resolvedAt) return pendingReqOf(e.hostId) ? 'Pendiente' : 'Activo';
+      const a = e.resolvedBy ? eventById(e.resolvedBy) : null;
+      return a && a.action === 'promote' ? 'Actualizado' : 'Rollback';   // sin acción del NOC: volvió a su SoT
+    }
+    if (e.category === 'solicitud') return { pending:'Pendiente', approved:'Actualizado', rejected:'Rollback', expired:'Activo' }[e.status] || 'Activo';
+    if (e.category === 'accion') return e.status === 'rejected' ? 'Activo' : e.action === 'promote' ? 'Actualizado' : 'Rollback';
+    return e.resolvedAt ? 'Resuelto' : 'Activo';
+  }
+  // Códigos de ID: DR drift · SO solicitud · AC acción ejecutada · EN enlace.
+  const ID_CODES = [['DR', 'Drift'], ['SO', 'Solicitud'], ['AC', 'Acción ejecutada'], ['EN', 'Enlace']];
+  const dayOf = e => { const t = e.changedAt || e.createdAt, d = t ? new Date(t) : null; return d && !isNaN(d) ? fmtDT(d).slice(0, 10) : ''; };
+  const typeOf = e => { if (e.category === 'enlace') return null; const d = invById(e.hostId); const t = d && DEVICE_TYPES.find(x => x.match(d)); return t ? t.id : null; };
+  function filterSelect(label, value, options, onchange){
+    const n = el('select', {class:'hfilter' + (value ? ' on' : ''), 'aria-label':label, title:label},
+      [el('option', {value:''}, [label]), ...options.map(([v, t]) => el('option', {value:v, selected:v === value ? '' : null}, [t]))]);
+    n.addEventListener('change', () => onchange(n.value));
+    return n;
+  }
+  function filterDate(label, value, onchange){
+    const n = el('input', {type:'date', class:'hfilter' + (value ? ' on' : ''), 'aria-label':label, title:label, value});
+    n.addEventListener('change', () => onchange(n.value));
+    return n;
+  }
+  // Limpia búsqueda y filtros; deshabilitado si no hay nada que limpiar.
+  const clearFiltersButton = (active, clear) => el('button', {class:'btn btn-sm', type:'button', disabled:!active,
+    title:'Quitar la búsqueda y todos los filtros', onclick:() => { clear(); render(); }}, [ICONS.x(), 'Limpiar filtros']);
+  const historyFilters = () => [
+    filterSelect('ID', state.hf.id, ID_CODES.map(([c, t]) => [c, `${c} · ${t}`]), v => { state.hf.id = v; render(); }),
+    filterSelect('Equipo', state.hf.tipo, DEVICE_TYPES.map(t => [t.id, t.label]), v => { state.hf.tipo = v; render(); }),
+    filterDate('Fecha', state.hf.fecha, v => { state.hf.fecha = v; render(); }),
+    filterSelect('Situación', state.hf.sit, SIT_OPTIONS.map(x => [x, x]), v => { state.hf.sit = v; render(); }),
+    clearFiltersButton(!!state.evSearch.trim() || Object.values(state.hf).some(Boolean),
+      () => { state.evSearch = ''; state.hf = { id:'', tipo:'', fecha:'', sit:'' }; }),
+  ];
+
+  // Tipo: ícono de color + texto normal. Situación: punto de color + texto; lo que pide atención
+  // (Activo, Pendiente, Vigente) va destacado con halo, lo cerrado en texto tenue.
+  const TYPE_ICON = {
+    drift:['Drift', '#E57373', '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/>'],
+    solicitud:['Solicitud', '#6FA8DC', '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 12h4a4 4 0 0 0 4-4"/>'],
+    accion:['Cambio ejecutado', '#B39DDB', '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'],
+    enlace:['Enlace', '#D4A657', '<path d="M2 8.5a16 16 0 0 1 20 0M5.5 12.2a11 11 0 0 1 13 0M9 15.8a6 6 0 0 1 6 0M12 19h.01"/>'],
+  };
+  function typeCell(cat){
+    const [label, color, paths] = TYPE_ICON[cat] || [cat, '#8FA3AE', ''];
+    return el('span', {class:'type-cell'}, [
+      s('svg', {viewBox:'0 0 24 24', width:15, height:15, fill:'none', stroke:color, 'stroke-width':'1.9', 'stroke-linecap':'round', 'stroke-linejoin':'round', 'aria-hidden':'true', html:paths}),
+      label]);
+  }
+  const SIT_DOT = {
+    Activo:['#F0625E', true], Pendiente:['#E9B949', true], Vigente:['#F0625E', true],
+    Rollback:['#F08A4B', false], Actualizado:['#41C96E', false], Resuelto:['#41C96E', false], Restablecido:['#41C96E', false], Rechazado:['#6B7A78', false],
+  };
+  const hexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+  function sitCell(label){
+    const [color, hot] = SIT_DOT[label] || ['#6B7A78', false];
+    return el('span', {class:'sit-cell' + (hot ? ' hot' : ''), style:`--dot:${color}; --halo:${hexA(color, 0.15)}`}, [el('i', {'aria-hidden':'true'}), label]);
+  }
+
+  const EV_VIEW = {
+    drift: { heads:['ID','Equipo','IP origen','Usuario','Fecha','Descripción','Estado'], row:driftRow,
+      text:e => [e.hostId, evDevice(e.hostId), e.line, e.user, e.sourceIp, e.description] },
+    solicitud: { heads:['ID','Equipo','Solicitado por','Fecha','Motivo','Estado','Acción'], row:requestRow,
+      text:e => [e.hostId, evDevice(e.hostId), e.user, e.sourceIp, e.reason, (REQ_PILL[e.status] || [])[1], e.decidedBy, e.ref] },
+    accion: { heads:['ID','Equipo','Acción','Usuario','IP origen','Fecha','Nota','Resultado'], row:actionRow,
+      text:e => [e.hostId, evDevice(e.hostId), ACTION_LABEL[e.action], e.user, e.sourceIp, e.reason, e.ref, e.description] },
+    enlace: { heads:['ID','Enlace','Estado','Fecha','Descripción','Situación'], row:linkRow,
+      text:e => [e.hostId, e.description] },
+    historial: { heads:['ID','Tipo','Equipo / Enlace','Usuario','IP origen','Fecha','Detalle','Situación','Evidencia'], row:historyRow,
+      text:e => [e.hostId, evDevice(e.hostId), (CAT_PILL[e.category] || [])[1], e.line, e.user, e.sourceIp, e.reason, e.ref, ACTION_LABEL[e.action], e.description] },
+  };
+
+  function renderEventos(){
+    const tabs = EV_TABS.filter(t => !t.perm || can(t.perm));
+    const tab = EV_VIEW[state.evTab] && tabs.some(t => t.id === state.evTab) ? state.evTab : 'drift', view = EV_VIEW[tab];
+    const q = state.evSearch.trim().toLowerCase();
+    const list = auditOf(tab).filter(e => {
+      if (tab === 'drift' && (e.resolvedAt || e.reviewedAt)) return false;   // resuelto o revisado: va a Historial
+      if (tab === 'solicitud' && e.status !== 'pending') return false;        // aprobada / rechazada / vencida: Historial
+      if (tab === 'enlace' && e.resolvedAt) return false;                      // restablecido: Historial
+      if (tab === 'historial') {
+        const f = state.hf;
+        if (f.id && !e.id.startsWith(f.id + '-')) return false;
+        if (f.tipo && typeOf(e) !== f.tipo) return false;
+        if (f.fecha && dayOf(e) !== f.fecha) return false;
+        if (f.sit && situationOf(e) !== f.sit) return false;
+      }
+      if (tab === 'drift' && state.evScope && state.evScope.ids && !state.evScope.ids.has(e.hostId)) return false;
+      return !q || [e.id, ...view.text(e)].join(' ').toLowerCase().includes(q);
     });
+    // Solicitudes: primero las pendientes, después las más recientes.
+    if (tab === 'solicitud') list.sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || String(b.createdAt).localeCompare(String(a.createdAt)));
+    const open = cat => auditOf(cat).filter(e => !e.resolvedAt && !(cat === 'drift' && e.reviewedAt)).length;
+    const search = el('input', {id:'ev-search', class:'search', type:'search', placeholder:'Buscar por ID, equipo, IP, usuario o línea', value:state.evSearch, 'aria-label':'Buscar eventos'});
+    search.addEventListener('input', e => { state.evSearch = e.target.value; render(); });
+    const scope = tab === 'drift' && state.evScope
+      ? el('div', {class:'chipset'}, [el('button', {class:'fchip on', title:'Quitar filtro', onclick:() => { state.evScope = null; render(); }}, [`Equipos: ${state.evScope.label}  ✕`])])
+      : null;
+    const src = tab === 'historial' ? live.history : live.audit, srcErr = tab === 'historial' ? live.historyError : live.auditError;
+    const empty = src === null
+      ? (srcErr ? `No se pudieron leer los eventos guardados (${srcErr}).` : 'Cargando eventos guardados…')
+      : q || state.evScope || (tab === 'historial' && Object.values(state.hf).some(Boolean)) ? 'Ningún evento coincide con la búsqueda.' : '— Sin eventos registrados —';
+    const rows = list.map(e => { const r = view.row(e);
+      return el('tr', {tabindex:'0', onclick:() => { if (!String(window.getSelection() || '').trim()) r.go(); }, onkeydown:ev => { if (ev.key === 'Enter') r.go(); }}, r.cells); });
     return el('div', {}, [
-      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Eventos de auditoría']), el('div', {class:'sub'}, ['Drift vigente según el motor y cambios de estado vistos mientras esta página está abierta'])])]),
+      el('div', {class:'page-head'}, [el('div', {}, [el('h2', {}, ['Eventos de auditoría'])])]),
+      el('div', {class:'tabstrip', role:'tablist'}, tabs.map(t => el('button', {class:'tab-btn' + (tab === t.id ? ' active' : ''), role:'tab',
+        'aria-selected':tab === t.id ? 'true' : 'false', onclick:() => { state.evTab = t.id; state.evSearch = ''; render(true); if (t.id === 'historial') loadHistory().then(() => render()); }},
+        [t.icon(), t.label, t.id !== 'accion' && t.id !== 'historial' && open(t.id) ? el('span', {class:'badge', title:t.id === 'solicitud' ? 'Pendientes' : 'Vigentes'}, [String(open(t.id))]) : null]))),
       el('section', {class:'panel'}, [
-        el('div', {class:'toolbar'}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(list.length)])]), search, el('div', {class:'chipset'}, chips)]),
-        el('div', {class:'table-wrap'}, [el('table', {class:'grid'}, [
-          el('thead', {}, [el('tr', {}, ['Equipo','IP origen','Usuario','Fecha','Descripción','Estado'].map(h => el('th', h === 'Estado' ? {style:'text-align:center'} : {}, [h])))]),
-          el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:'6', style:'text-align:center; color:var(--text-faint); padding:28px'}, ['— Sin eventos para este filtro —'])])]),
+        el('div', {class:'toolbar' + (tab === 'historial' ? ' compact' : '')}, [el('span', {class:'results-tag'}, ['Resultados', el('b', {}, [String(list.length)])]), search,
+          ...(tab === 'historial' ? historyFilters() : []), scope,
+          tab === 'historial' ? el('span', {class:'muted', style:'margin-left:auto; font-size:12px'}, [`Últimos ${HISTORY_DAYS} días · guardados en la base de datos`]) : null]),
+        el('div', {class:'table-wrap'}, [el('table', {class:'grid' + (tab === 'historial' ? ' compact' : '')}, [
+          el('thead', {}, [el('tr', {}, view.heads.map(h => el('th', h === 'Estado' || h === 'Evidencia' ? {style:'text-align:center'} : {}, [h])))]),
+          el('tbody', {}, rows.length ? rows : [el('tr', {}, [el('td', {colspan:String(view.heads.length), style:'text-align:center; color:var(--text-faint); padding:28px'}, [empty])])]),
         ])]),
       ]),
     ]);
@@ -2368,7 +2663,7 @@
           kv(apiMode ? 'Lectura reciente' : 'Establecido', ok ? 'sí' : 'no'),
           ...(apiMode ? [] : [kv('VLAN 30 en el túnel', v.includesVlan30 ? 'sí' : 'no')]),
           kv('Enlace en la topología', link ? pillVar(T_STATE_VAR[tLinkState(link)], T_STATE_TXT[tLinkState(link)]) : el('span', {class:'muted'}, ['—'])),
-          kv('Red Meraki', mer ? (mer.ip || '—') : '—', true),
+          kv('Configuración de red Meraki', mer ? (mer.ip || '—') : '—', true),
         ]),
       ]),
     ]);
@@ -2403,7 +2698,7 @@
     'gw':       { x:1000, y:445, kind:'vpngw',     role:'Host EC2 · strongSwan IKEv2', shell:null, virtual:true, label:'ec2-gw', ipText:'172.20.20.1' },
     'isp':      { x:1310, y:330, kind:'router',    role:'Router del ISP · WAN del sitio (no gestionado por NetEnforcer)', shell:null, virtual:true, label:'Router ISP', ipText:'WAN · no gestionado', outside:true, portDown:68 },
     // 'meraki' no es un equipo: es la configuración de red del par HA (VLAN, VPN). Se muestra como el recuadro «Par HA».
-    'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del par MX100 HA · Dashboard API', shell:null, label:'Red Meraki · MX100 HA', outside:true, hidden:true },
+    'meraki':   { x:1310, y:500, kind:'appliance', role:'Configuración de red del sitio Meraki · Dashboard API', shell:null, label:'Configuración de red Meraki', outside:true, hidden:true },
   };
   // Posiciones que el usuario movió (se guardan en este navegador); las de fábrica sirven para restablecer.
   const TPOS_KEY = 'ne-topo-pos-v10';   // v7: tránsito AAA entre el núcleo y fw1   // v5: diseño por capas HA con zonas más grandes, LAN A–C y AAA tras el núcleo
@@ -2601,33 +2896,6 @@
   function tLinkEnds(l){ return [TNODES[l.a], l.id === 'meraki-lab' ? TNODES.gw : TNODES[l.b]]; }
   function tDeviceId(id){ return invById(id) ? id : null; }
 
-  function topoDiffEvents(prev, t){
-    if (!prev) return;
-    const old = Object.fromEntries((prev.nodes || []).map(n => [n.id, n]));
-    (t.nodes || []).forEach(n => {
-      const o = old[n.id]; if (!o) return;
-      if (o.health !== n.health) pushLiveEvent(n.health === 'up' ? 'ok' : 'bad', `${n.label || n.id}: contenedor ${o.health} → ${n.health}`, n.id);
-      if (o.driftStatus !== n.driftStatus) pushLiveEvent(n.driftStatus === 'drift' ? 'bad' : n.driftStatus === 'sync' ? 'ok' : 'warn', `${n.label || n.id}: SoT ${o.driftStatus} → ${n.driftStatus}`, n.id);
-    });
-    const oldL = Object.fromEntries((prev.links || []).map(l => [l.id, l]));
-    (t.links || []).forEach(l => {
-      const o = oldL[l.id]; if (!o) return;
-      const a = tLinkState(o), b = tLinkState(l);
-      if (a !== b) pushLiveEvent(b === 'up' ? 'ok' : b === 'degraded' ? 'warn' : 'bad', `Enlace ${tName(l.a)}↔${tName(l.b)}: ${T_STATE_TXT[a]} → ${T_STATE_TXT[b]}`, l.a);
-    });
-    {
-      const api = t.vpn && t.vpn.mode === 'api';
-      const before = api ? !!(prev.vpn && prev.vpn.apiOk) : !!(prev.vpn && prev.vpn.established);
-      const after = api ? !!(t.vpn && t.vpn.apiOk) : !!(t.vpn && t.vpn.established);
-      if (before !== after) {
-        const label = api
-          ? `API Meraki: ${after ? 'OK' : 'sin datos'}`
-          : `Túnel IPsec Meraki: ${after ? 'ESTABLISHED' : 'DOWN'}`;
-        pushLiveEvent(after ? 'ok' : 'bad', label, 'meraki');
-      }
-    }
-  }
-
   /* ---- Zoom / pan del lienzo ---- */
   function applyTopoView(svg){ const v = state.topoView; svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); }
   function svgPoint(svg, cx, cy){
@@ -2689,8 +2957,8 @@
       const cx = (x1 + x2) / 2, cy = mx.reduce((a, m) => a + m.y, 0) / mx.length;
       const cls = tStatusClass(tNode('meraki')), tg = tTag(cls);
       const tag = s('g', {class:'ttag ha-tag ' + tg[0], transform:`translate(${cx.toFixed(1)},${(y2 + 14).toFixed(1)})`, tabindex:'0', role:'button',
-        'aria-label':`Configuración de la red Meraki: ${tg[1]}`}, [
-        s('rect', {x:-58, y:-8, width:116, height:16, rx:8}), s('text', {y:3.5, text:`Red Meraki: ${tg[1]}`}),
+        'aria-label':`Configuración de red Meraki: ${tg[1]}`}, [
+        s('rect', {x:-98, y:-8, width:196, height:16, rx:8}), s('text', {y:3.5, text:`Configuración de red Meraki: ${tg[1]}`}),
       ]);
       const open = () => { state.topoSel = 'meraki'; render(); };
       tag.addEventListener('pointerdown', e => e.stopPropagation());
