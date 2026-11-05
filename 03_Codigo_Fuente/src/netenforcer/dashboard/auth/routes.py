@@ -48,6 +48,11 @@ _ACTION_ROUTES = (
     (re.compile(r"^/api/devices/[^/]+/rollback$"), "acciones"),
     (re.compile(r"^/api/devices/[^/]+/sot/refresh$"), "sot"),
     (re.compile(r"^/api/pipeline$"), "acciones"),
+    (re.compile(r"^/api/devices/[^/]+/review$"), "revisar"),
+    (re.compile(r"^/api/devices/[^/]+/sot-request$"), "acciones"),
+    (re.compile(r"^/api/sot-requests/[^/]+/reject$"), "sot"),
+    (re.compile(r"^/api/devices/[^/]+/evidence$"), "exportar"),
+    (re.compile(r"^/api/audit-events/[^/]+/evidence$"), "exportar"),
     (re.compile(r"^/api/auth/mfa-switch$"), "usuarios"),
 )
 _PUBLIC = {"/api/auth/login"}
@@ -130,6 +135,11 @@ def _ip(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
+def request_ip(request: Request) -> str:
+    """IP de origen de quien hace la solicitud (para los eventos de auditoría)."""
+    return _ip(request)
+
+
 def _audit(
     rt: Runtime, event: str, username: str, ip: str, actor: str = "", detail: str = ""
 ) -> None:
@@ -147,6 +157,7 @@ def _public(user: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
         "role": user["role"],
         "permissions": PERMISSIONS[user["role"]],
         "mfa": bool(user.get("mfa_enrolled")),
+        "sotStepUp": bool(user.get("sot_step_up")),
         "mustChangePassword": bool(user.get("must_change_password")),
         "idleMinutes": IDLE_MINUTES,
         "expiresAt": _iso(session["expires_at"]),
@@ -284,6 +295,33 @@ def session_operator(request: Request, body: dict[str, Any]) -> dict[str, Any]:
     """Con acceso activo, el operador es el de la sesión, nunca el que envía el navegador."""
     user = getattr(request.state, "user", None)
     return {**body, "operator": user["username"]} if user else body
+
+
+def verify_step_up(request: Request, otp: str, detail: str) -> str | None:
+    """Segundo MFA (step-up) antes de Actualizar SoT, para usuarios con ``sot_step_up``.
+
+    Pide un código TOTP nuevo aunque la sesión ya tenga MFA (control DSH-01). No se puede
+    reutilizar el código del ingreso y cada error cuenta para el bloqueo por intentos.
+
+    Returns:
+        None si pasa o no aplica a ese usuario; el motivo del rechazo si no.
+    """
+    rt = get_runtime()
+    user = getattr(request.state, "user", None)
+    if rt is None or not user or not user.get("sot_step_up"):
+        return None
+    ip = _ip(request)
+    encrypted = user.get("mfa_secret_enc")
+    if not user.get("mfa_enrolled") or not encrypted:
+        return "Debes tener tu MFA registrado para actualizar la SoT"
+    step = security.totp_step(rt.box.decrypt(encrypted), otp, user.get("mfa_last_step"))
+    if step is None:
+        _register_failure(rt, user)
+        _audit(rt, "mfa_erroneo", user["username"], ip, detail=detail)
+        return "Código MFA incorrecto o ya usado: la SoT no se actualizó"
+    rt.store.update_user(user["username"], mfa_last_step=step)
+    _audit(rt, "mfa_segundo_ok", user["username"], ip, detail=detail)
+    return None
 
 
 def mfa_off_state(rt: Runtime) -> dict[str, Any] | None:
