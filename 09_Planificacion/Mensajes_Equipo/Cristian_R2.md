@@ -2812,3 +2812,44 @@ Saludos,
 ---
 
 *Fin del mensaje 48.*
+
+---
+
+## Mensaje 49 — Clave de `Cursor` rotada (AWS-10), `operador1`/`operador2` y AdministratorAccess
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~00:20 del 05-11 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por la rotación; ¿siguen siendo necesarias operador1/2?; AWS-13 aceptado en el lab |
+
+### Hola Cristian
+
+Gracias por quitar la consola web de `Cursor` (Mensaje 60) y por rotar su clave de acceso. Lo
+verifiqué en IAM (Identity and Access Management, gestión de identidades de AWS): `Cursor` queda
+sin consola y con una sola clave activa, creada hoy a las 21:36. AWS-09 y AWS-10 cumplen.
+
+**Una consulta sobre RADIUS** (Remote Authentication Dial-In User Service, autenticación
+centralizada): ya existen los usuarios personales (PR #178 de Constanza). ¿Siguen siendo
+necesarias `operador1` y `operador2`? El control AAA-04 marca las cuentas genéricas, porque el NOC
+(Network Operations Center) atribuye el cambio a la cuenta y no a la persona.
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Decidir si `operador1` y `operador2` se desactivan o se mantienen, y contarlo por mensaje | Antes del 08/11 | AAA-04 en la auditoría: «cumple» si se desactivan; si se mantienen, renuevo la aceptación con tu justificación |
+
+Mientras decides, quedan como riesgo aceptado hasta el 08/11. Puedes desactivarlas cuando quieras
+sin esperarme.
+
+**AdministratorAccess (para tu información):** la auditoría tiene un control nuevo, AWS-13 (menor
+privilegio en IAM). Los cinco usuarios tienen AdministratorAccess; queda como riesgo aceptado del
+laboratorio hasta el 02/12 y el Informe recomienda roles por función para AFP UNO. No tienes que
+cambiar nada.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 49.*

@@ -1,6 +1,6 @@
 # Marco normativo verificado — NetEnforcer (R4)
 
-> Versión 1.1 · 01-11-2026 (v1.0: 24-10-2026) · verificado en los textos oficiales (BCN/LeyChile y
+> Versión 1.2 · 04-11-2026 (v1.1: 01-11-2026; v1.0: 24-10-2026) · verificado en los textos oficiales (BCN/LeyChile y
 > Compendio de la Superintendencia de Pensiones). Base legal del catálogo de controles
 > (`controles.yaml` v0.5) y anexo del Informe. Las conclusiones de aplicabilidad son del proyecto
 > académico, no una opinión legal.
@@ -24,10 +24,12 @@ columna queda «por medir».
 |---|---|---|---|---|
 | Autenticación multifactor | NCG 278 D.5 b) | Meraki: 2FA obligatorio (M1) | ✅ | ✅ (mismo sitio) |
 | | | AWS: MFA en los usuarios IAM con consola (A5) | ✅ con riesgo aceptado: `Cursor`, segundo usuario de Cristian (R2), sin MFA hasta el paso a PRD | ✅ (misma cuenta) |
-| | | NOC: inicio de sesión con MFA para todos los roles (A2, DSH-01) | ✅ | por medir |
+| | | NOC: inicio de sesión con MFA para todos los roles (A2, DSH-01); cuentas personales, con MFA, segundo MFA de los administradores y sin cuentas sin uso (DSH-02 a DSH-05, desde el 04-11) | ✅ | por medir (genéricas aceptadas hasta el 08-11, Mensaje 63) |
 | | | Equipos del lab: acceso administrativo por RADIUS sin texto claro ni secreto de fábrica (R1, R5) | ✅ | por medir |
 | Menor privilegio y control de accesos | NCG 278 D.5 a), c), e); Ley 21.459 art. 2 | Firewalls F1–F7 (fw1, fwa, fwb), AAA segmentado, SG propio por EC2, firewall de host (E3) | ✅ | por medir |
-| | | vtysh con contraseña local además de AAA (R7, FRR-03) | ❌ pendiente (R1 + R2) | por medir |
+| | | vtysh con contraseña local además de AAA (R7, FRR-03) | ❌ pendiente (R1 + R2) | riesgo aceptado: login RADIUS personal por `ne-acceso` |
+| | | Cuentas RADIUS personales, sin genéricas (AAA-04) | — | operador1/2 aceptadas hasta el 08-11 |
+| | | IAM sin administrador total en el trabajo diario (AWS-13, desde el 04-11) | — | riesgo aceptado del laboratorio (5 usuarios con AdministratorAccess) |
 | Barrera técnica y aviso legal | Ley 21.459 art. 2 | Aviso de acceso solo autorizado en los equipos (R8, FRR-04) | ❌ pendiente (R1 + R2) | por medir |
 | Bloqueo e inactividad de sesiones | NCG 278 D.5 c) | Meraki M2 (5 intentos, 30 min); NOC (15 min de inactividad) | ✅ | ✅ Meraki · NOC por medir |
 | Registro de eventos protegido | NCG 278 D.6 b); Ley 21.663 art. 8 b) | Syslog central de los equipos del lab (L1), retención 90 días | ⚠️ solo 3 orígenes en el registro reciente | por medir |

@@ -224,6 +224,7 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
         )
 
     out.extend(reglas_dashboard(ne.get("api_acciones_sin_sesion"), equipo))
+    out.extend(reglas_noc_cuentas(ne.get("noc_usuarios"), equipo))
     out.extend(reglas_acceso(h.get("acceso_lab"), equipo))
 
     # Un hallazgo por puerto (EC2-05-tcp22): así un riesgo aceptado cubre solo ese puerto y uno
@@ -241,6 +242,21 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
     for (proto, puerto), procesos in sorted(
         expuestos.items(), key=lambda x: (x[0][0], x[0][1] or 0)
     ):
+        # IKE/NAT-T del túnel con el MX (strongSwan): es el servicio, no un riesgo. Solo si lo
+        # atiende charon; cualquier otro proceso en esos puertos sigue siendo falla.
+        if proto == "udp" and puerto in (500, 4500) and procesos <= IPSEC_PROCESOS:
+            out.append(
+                _ok(
+                    f"EC2-05-{proto}{puerto}",
+                    "ec2",
+                    equipo,
+                    "Servicio expuesto esperado (IPsec)",
+                    f"{proto}/{puerto} ({', '.join(sorted(procesos))}): túnel IPsec con el MX; "
+                    "el origen lo limita el grupo de seguridad (AWS-01).",
+                    **ref_srv,
+                )
+            )
+            continue
         out.append(
             _falla(
                 f"EC2-05-{proto}{puerto}",
@@ -682,6 +698,88 @@ def reglas_dashboard(sondas: dict | None, equipo: str) -> list[Hallazgo]:
             **ref,
         )
     ]
+
+
+def reglas_noc_cuentas(noc: dict | None, equipo: str) -> list[Hallazgo]:
+    """DSH-02 a DSH-05: cuentas del NOC (tabla auth_users de db-sot, recolector v7).
+
+    Un hallazgo por cuenta (DSH-02-admin): así un riesgo aceptado cubre solo esa cuenta y una
+    nueva aparece como falla aparte. Las cuentas de la prueba de roles (gio.*) no cuentan.
+    """
+    titulos = {
+        "DSH-02": "Cuentas del NOC personales (sin cuentas genéricas)",
+        "DSH-03": "Cuentas del NOC con MFA",
+        "DSH-04": "Administradores del NOC con segundo MFA para Actualizar SoT",
+        "DSH-05": "Cuentas del NOC sin uso",
+    }
+    if not noc or not noc.get("ok"):
+        motivo = (noc or {}).get("error") or "sin datos de cuentas del NOC (recolector v<7)"
+        return [_nv(i, "dashboard", equipo, t, motivo) for i, t in titulos.items()]
+    activas = [
+        u
+        for u in noc.get("usuarios") or []
+        if u.get("activa") and not str(u.get("usuario", "")).startswith("gio.")
+    ]
+    out: list[Hallazgo] = []
+
+    def por_cuenta(id_: str, cuentas: list[dict], sev: str, texto: str, reco: str, ok: str):
+        for u in cuentas:
+            nombre = u["usuario"]
+            out.append(
+                _falla(
+                    f"{id_}-{nombre}",
+                    "dashboard",
+                    equipo,
+                    titulos[id_],
+                    sev,
+                    f"Cuenta «{nombre}» (rol {u.get('rol')}): {texto}",
+                    reco,
+                    **REF_ACCESO,
+                )
+            )
+        if not cuentas:
+            out.append(_ok(id_, "dashboard", equipo, titulos[id_], ok, **REF_ACCESO))
+
+    por_cuenta(
+        "DSH-02",
+        [u for u in activas if CUENTA_GENERICA.match(str(u["usuario"]))],
+        "Media",
+        "genérica y activa. El NOC atribuye la acción a la cuenta, no a la persona.",
+        "Desactivarla o asignarla a una persona; mientras exista, riesgo aceptado con plazo.",
+        f"{len(activas)} cuenta(s) activa(s), ninguna genérica.",
+    )
+    por_cuenta(
+        "DSH-03",
+        [u for u in activas if not u.get("mfa")],
+        "Media",
+        "activa sin MFA registrado (nunca completó el primer ingreso con MFA).",
+        "Registrar el MFA en el primer ingreso o desactivar la cuenta.",
+        "Todas las cuentas activas tienen MFA.",
+    )
+    admins = [u for u in activas if u.get("rol") == "admin"]
+    if any(u.get("segundo_mfa") is None for u in admins):
+        out.append(
+            _nv("DSH-04", "dashboard", equipo, titulos["DSH-04"], "base sin sot_step_up (PR #170)")
+        )
+    else:
+        por_cuenta(
+            "DSH-04",
+            [u for u in admins if not u.get("segundo_mfa")],
+            "Media",
+            "administrador sin segundo MFA al Actualizar SoT (sot_step_up = false).",
+            "Activar sot_step_up a todo administrador que pueda Actualizar SoT (lo asigna R3 "
+            "por SQL; acordarlo con R4).",
+            f"{len(admins)} administrador(es), todos con segundo MFA.",
+        )
+    por_cuenta(
+        "DSH-05",
+        [u for u in activas if not u.get("ultimo_ingreso")],
+        "Baja",
+        "activa y nunca ha entrado.",
+        "Desactivar las cuentas sin uso (CIS 5.3).",
+        "Todas las cuentas activas tienen uso.",
+    )
+    return out
 
 
 def reglas_contenedor(c: dict) -> list[Hallazgo]:
@@ -1692,6 +1790,7 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
                     legal=[L21459, NCG278],
                 )
             )
+        out.append(_aws_13(usuarios, eq))
 
     pres = c.get("presupuestos") or {}
     if pres.get("ok") and not pres["datos"].get("Budgets"):
@@ -1717,6 +1816,92 @@ def reglas_aws(c: dict) -> list[Hallazgo]:
             )
         )
     return out
+
+
+IPSEC_PROCESOS = frozenset({"charon", "charon-systemd"})
+
+
+def _redirige_a_https(http_80: Any) -> bool:
+    """True si todas las rutas sondeadas del puerto 80 responden 301/308 hacia https://."""
+    if not http_80:
+        return False
+    return all(
+        r and r[0] in (301, 308) and str(r[1] or "").startswith("https://")
+        for r in http_80.values()
+    )
+
+
+def _aws01_80_solo_redirige(hallazgos: list[Hallazgo], datos: dict) -> list[Hallazgo]:
+    """AWS-01 tcp/80 cumple si el 80 de la EC2 auditada solo redirige a HTTPS (verificado por el
+    recolector) y el SG pertenece a esa EC2. Abrir el 80 para redirigir es la práctica estándar
+    (y lo exige HTTP-01 para el certificado)."""
+    ec2 = datos.get("ec2") or {}
+    http_80 = ((ec2.get("host") or {}).get("netenforcer") or {}).get("http_80")
+    id_ec2 = ((ec2.get("meta") or {}).get("instancia") or {}).get("id")
+    if not _redirige_a_https(http_80) or not id_ec2:
+        return hallazgos
+    sgs = {
+        g["GroupId"]
+        for res in (((datos.get("aws") or {}).get("instancias") or {}).get("datos") or {}).get(
+            "Reservations", []
+        )
+        for i in res.get("Instances", [])
+        if i.get("InstanceId") == id_ec2
+        for g in i.get("SecurityGroups", [])
+    }
+    salida = []
+    for h in hallazgos:
+        if (
+            h.id.startswith("AWS-01-")
+            and h.estado == "falla"
+            and h.equipo in sgs
+            and "tcp 80-80 desde internet" in h.evidencia
+        ):
+            h = _ok(
+                h.id,
+                "aws",
+                h.equipo,
+                "Puerto 80 solo redirige a HTTPS",
+                h.evidencia
+                + ". Verificado en la EC2: "
+                + ", ".join(f"{ruta} → {r[0]}" for ruta, r in sorted(http_80.items()))
+                + " hacia https://.",
+                cis="4.4, 12.2",
+                nist="PR.IR-01",
+                iso="8.20",
+            )
+        salida.append(h)
+    return salida
+
+
+ADMIN_TOTAL = "AdministratorAccess"
+
+
+def _aws_13(usuarios: list[dict], eq: str) -> Hallazgo:
+    """AWS-13: menor privilegio en IAM (NCG 278 D.5 a)). La evidencia va ordenada para que un
+    riesgo aceptado con evidencia_igual deje de cubrir si cambia la lista de usuarios."""
+    titulo = "Usuarios IAM con acceso de administrador total"
+    if any(u.get("politicas") is None for u in usuarios):
+        return _nv("AWS-13", "aws", eq, titulo, "no se pudieron leer las políticas de IAM")
+    admins = sorted(
+        u["usuario"]
+        for u in usuarios
+        if any(p.split(" (grupo ")[0] == ADMIN_TOTAL for p in u.get("politicas") or [])
+    )
+    ref = dict(cis="5.4, 6.8", nist="PR.AA-05", iso="8.2, 5.15", legal=[NCG278])
+    if not admins:
+        return _ok("AWS-13", "aws", eq, titulo, f"Ningún usuario con {ADMIN_TOTAL}.", **ref)
+    return _falla(
+        "AWS-13",
+        "aws",
+        eq,
+        titulo,
+        "Media",
+        f"{ADMIN_TOTAL}: {', '.join(admins)}.",
+        "Menor privilegio: un rol de administrador dedicado (con MFA y uso registrado) y "
+        "permisos acotados por función para el trabajo diario.",
+        **ref,
+    )
 
 
 # ======================================================================= Meraki
@@ -2725,6 +2910,7 @@ def evaluar(datos: dict) -> list[Hallazgo]:
                     f"{type(exc).__name__}: {exc}. Revisar datos.json y ajustar la regla.",
                 )
             )
+    hallazgos = _aws01_80_solo_redirige(hallazgos, datos)
     return _mrk13_con_llegada(hallazgos, datos.get("ec2"))
 
 

@@ -4823,6 +4823,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** —
 
 
+### 2026-11-05 ~00:20 — R4: auditoría con cuentas del NOC (DSH-02 a DSH-05), AWS-13 y segunda revisión de riesgos aceptados
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Recolector v7: lee las cuentas del NOC (Network Operations Center) desde `auth_users`
+  con un SELECT sin secretos y verifica que el puerto 80 solo redirija a HTTPS. Controles nuevos
+  DSH-02 a DSH-05 (cuentas genéricas, sin MFA = Multi-Factor Authentication, administradores sin
+  segundo MFA y sin uso; un hallazgo por cuenta) y AWS-13 (AdministratorAccess en IAM = Identity
+  and Access Management). Falsos positivos resueltos en la regla: AWS-01 tcp/80 que solo redirige
+  y EC2-05 udp/500 y 4500 atendidos por charon (IPsec). Riesgos aceptados: DSH-02 (admin,
+  usuario1 a usuario3) y AAA-04 (operador1/2) hasta el 08/11; AWS-13 hasta el 02/12; EC2-05-tcp22
+  hasta el 08/11; FRR-05 y EC2-10 hasta el 17/11 (después de grabar el video); restricciones del
+  piloto hasta el 03/12. FRR-03 y MRK-01 reescritos. Marco normativo v1.2. Mensajes 42 a
+  Constanza y 49 a Cristian.
+- **Por qué:** segunda revisión con las normas declaradas (NCG 278 D.5, Ley 21.663 art. 8, ISO
+  27001 A.5.16 y A.8.2, CIS 5): un riesgo se acepta solo si la causa es real e inevitable para el
+  piloto; lo corregible se corrige y lo que cumple no se acepta.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/` (recolector, aws, reglas, riesgos aceptados y
+  pruebas), `07_Pruebas/Linea_Base_Seguridad/MARCO_NORMATIVO.md`, `Constanza_R1.md`,
+  `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** 107 pruebas de la auditoría OK (la de AWS-09 estaba rota desde la #177). Compensación
+  de MR42 verificada en Meraki (0 SSID habilitados). La auditoría del 05/11 puede mostrar fallas
+  nuevas en DSH-03 a DSH-05: es lo que antes no se medía.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

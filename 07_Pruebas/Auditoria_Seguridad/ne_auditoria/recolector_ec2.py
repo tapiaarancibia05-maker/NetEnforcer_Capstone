@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "6"
+VERSION = "7"
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -137,6 +137,65 @@ def sonda_accion_noc(accion, base=API_NOC):
         return None
 
 
+class _SinRedireccion(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: D401 — no seguir: interesa el 301
+        return None
+
+
+def sonda_http_80(rutas=("/", "/api/devices"), base="http://127.0.0.1"):
+    """Respuesta del puerto 80 sin seguir redirecciones (AWS-01 tcp/80).
+
+    Devuelve {ruta: [código, Location]}; None si no responde. Solo GET, sin cuerpo.
+    """
+    abridor = urllib.request.build_opener(_SinRedireccion)
+    salida = {}
+    for ruta in rutas:
+        try:
+            with abridor.open(base + ruta, timeout=10) as r:
+                salida[ruta] = [r.status, r.headers.get("Location")]
+        except urllib.error.HTTPError as exc:
+            salida[ruta] = [exc.code, exc.headers.get("Location") if exc.headers else None]
+        except Exception:  # noqa: BLE001 — nginx caído o sin red: no verificable
+            salida[ruta] = None
+    return salida
+
+
+# Cuentas del NOC (DSH-02 a DSH-05): solo columnas sin secretos (nunca el hash ni el secreto MFA).
+_NOC_COLUMNAS = (
+    "'usuario', username, 'rol', role, 'activa', active, 'mfa', mfa_enrolled, "
+    "'ultimo_ingreso', to_char(last_login_at, 'YYYY-MM-DD')"
+)
+
+
+def _consulta_noc(segundo_mfa):
+    extra = ", 'segundo_mfa', sot_step_up" if segundo_mfa else ""
+    return (
+        "SELECT coalesce(json_agg(json_build_object({}{}) ORDER BY username), '[]') "
+        "FROM auth_users".format(_NOC_COLUMNAS, extra)
+    )
+
+
+def noc_usuarios(contenedor=PREFIJO_CLAB + "db-sot"):
+    """Cuentas del NOC leídas de auth_users (PostgreSQL de db-sot), solo con SELECT.
+
+    Si la base es anterior a la PR #170 (sin sot_step_up), repite sin esa columna y lo marca
+    como None (no verificable). Devuelve {"ok", "usuarios" | "error"}.
+    """
+    base = ["docker", "exec", contenedor, "psql", "-U", "netenforcer", "-d", "sot_history", "-At"]
+    rc, salida = run(base + ["-c", _consulta_noc(True)])
+    if rc != 0 and "sot_step_up" in salida:
+        rc, salida = run(base + ["-c", _consulta_noc(False)])
+    if rc != 0:
+        return {"ok": False, "error": salida.splitlines()[-1][:200] if salida else "sin salida"}
+    try:
+        usuarios = json.loads(salida or "[]")
+    except ValueError:
+        return {"ok": False, "error": "respuesta no es JSON"}
+    for u in usuarios:
+        u.setdefault("segundo_mfa", None)
+    return {"ok": True, "usuarios": usuarios}
+
+
 def recolectar_host():
     datos = {"hostname": socket.gethostname()}
     datos["so"] = os_release(leer("/etc/os-release") or "")
@@ -208,6 +267,8 @@ def recolectar_host():
     ne["api_acciones_sin_sesion"] = {
         accion: sonda_accion_noc(accion) for accion in ("sot/refresh", "rollback")
     }
+    ne["noc_usuarios"] = noc_usuarios()
+    ne["http_80"] = sonda_http_80() if ne["nginx_escucha_80"] else {}
     datos["netenforcer"] = ne
     datos["inventario"] = inventario_host()
     datos["acceso_lab"] = recolectar_acceso()
