@@ -340,10 +340,18 @@ def nota_vigente(sesiones: Path, tablero: Path, maximo: int = 5) -> dict[str, An
         for p in re.findall(r"^- (.+)$", hecho.group(1) if hecho else "", re.M)
         if "(consola R4" not in p and p.strip()
     ]
+    # «Pendientes y bloqueos» es lo que toca ahora: va primero en Inicio, antes del tablero.
+    bloque = re.search(r"^## Pendientes y bloqueos\s*$(.*?)(?=^## |\Z)", texto, re.M | re.S)
+    pendientes = [
+        _limpiar(p, 300)
+        for p in re.findall(r"^- (.+)$", bloque.group(1) if bloque else "", re.M)
+        if p.strip()
+    ]
     inicio_nota = datetime.strptime(nota.stem, "%Y-%m-%d_%H%M")
     hora_tablero = datetime.fromtimestamp(tablero.stat().st_mtime) if tablero.exists() else None
     return {
         "archivo": nota.name,
+        "pendientes": pendientes,
         "puntos": puntos[-maximo:],
         "tablero_hora": hora_tablero.strftime("%d/%m %H:%M") if hora_tablero else "",
         "tablero_atrasado": bool(puntos) and (hora_tablero is None or inicio_nota > hora_tablero),

@@ -39,6 +39,7 @@ class NocFalso:
         self.sot_pide_mfa = sot_pide_mfa
         self.falla_al_crear = falla_al_crear
         self.rollbacks: list[dict[str, Any]] = []
+        self.sot_refresh: list[str] = []
         self.dispositivos = [{"id": "acc2", "status": "drift", "lastCheck": "t1"}]
 
     def sesion(self) -> SesionFalsa:
@@ -81,6 +82,9 @@ class SesionFalsa:
         if u["temp"]:
             return Resp(403)
         permisos = PERMISOS[u["rol"]]
+        if ruta == "/api/auth/me":
+            sot_step_up = u["rol"] == "admin" and srv.sot_pide_mfa
+            return Resp(200, {"username": self.usuario, "sotStepUp": sot_step_up})
         if ruta.startswith("/api/users"):
             if "usuarios" not in permisos:
                 return Resp(403)
@@ -112,7 +116,17 @@ class SesionFalsa:
         if ruta.endswith("/sot/refresh"):
             if "sot" not in permisos:
                 return Resp(403)
+            srv.sot_refresh.append(self.usuario)
             return Resp(400, {"detail": "pide otp"} if srv.sot_pide_mfa else {"detail": "x"})
+        # Permisos de la PR #170 (dashboard/auth/routes.py, _RULES).
+        if ruta.endswith("/review"):
+            return Resp(200, {"updated": 0}) if "revisar" in permisos else Resp(403)
+        if ruta.endswith("/evidence"):
+            return Resp(200, "") if "exportar" in permisos else Resp(403)
+        if ruta.endswith("/sot-request"):
+            return Resp(400) if "acciones" in permisos else Resp(403)
+        if ruta.startswith("/api/sot-requests/") and ruta.endswith("/reject"):
+            return Resp(404) if "sot" in permisos else Resp(403)
         if ruta == "/api/devices":
             return Resp(200, srv.dispositivos)
         if ruta.startswith("/api/devices/"):
@@ -137,7 +151,33 @@ def test_matriz_completa_y_cuentas_eliminadas() -> None:
     assert len(inf.filas) == len(roles.MATRIZ) * 4
     assert inf.creadas == ["gio.lector", "gio.auditor", "gio.operador"] and inf.limpio
     assert set(srv.usuarios) == {"giovanni"}  # ninguna cuenta de prueba queda viva
-    assert any("no pide un segundo MFA" in o for o in inf.observaciones)
+    assert any("no tiene activado el segundo MFA" in o for o in inf.observaciones)
+    # La revisión del segundo MFA lee /api/auth/me: solo la fila de la matriz toca sot/refresh.
+    assert srv.sot_refresh == ["giovanni"]
+
+
+def test_matriz_separa_lector_de_auditor() -> None:
+    inf = _prueba(NocFalso())
+    por = {(f["rol"], f["accion"]): f for f in inf.filas}
+    for accion in ("Marcar revisado", "Exportar evidencia"):
+        assert por[("lector", accion)]["esperado"] == "denegado (403)"
+        assert por[("auditor", accion)]["esperado"] == "permitido"
+    assert por[("auditor", "Solicitar Actualizar SoT")]["esperado"] == "denegado (403)"
+    assert por[("operador", "Solicitar Actualizar SoT")]["esperado"] == "permitido"
+    assert por[("operador", "Rechazar solicitud")]["esperado"] == "denegado (403)"
+    assert por[("admin", "Rechazar solicitud")]["ok"]
+    assert all(f["ok"] for f in inf.filas)
+
+
+def test_detecta_permiso_de_mas() -> None:
+    """Si el NOC dejara exportar al lector, la matriz lo marca como falla."""
+    srv = NocFalso()
+    PERMISOS["lector"].add("exportar")
+    try:
+        inf = _prueba(srv)
+    finally:
+        PERMISOS["lector"].discard("exportar")
+    assert [(f["rol"], f["accion"]) for f in inf.fallas] == [("lector", "Exportar evidencia")]
 
 
 def test_sin_observacion_si_actualizar_sot_pide_mfa() -> None:
@@ -147,7 +187,11 @@ def test_sin_observacion_si_actualizar_sot_pide_mfa() -> None:
 def test_un_permiso_de_mas_se_reporta_como_falla(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(PERMISOS, "lector", {"ver", "acciones"})
     fallas = _prueba(NocFalso()).fallas
-    assert [(f["rol"], f["accion"]) for f in fallas] == [("lector", "Rollback")]
+    # «acciones» cubre Rollback y, desde la PR #170, Solicitar Actualizar SoT.
+    assert [(f["rol"], f["accion"]) for f in fallas] == [
+        ("lector", "Rollback"),
+        ("lector", "Solicitar Actualizar SoT"),
+    ]
 
 
 def test_si_falla_a_mitad_se_eliminan_las_ya_creadas() -> None:
@@ -244,7 +288,9 @@ def test_plan_web_corre_y_usa_los_secretos_una_sola_vez(
     plan = acciones.plan_roles(_sesion_web(monkeypatch), "giovanni", "k", otp, False, False)
     t = Tarea("roles", plan.titulo)
     r = plan.ejecutar(t)
-    assert t.etiqueta == "verificada" and not r["error"] and len(r["filas"]) == 24
+    assert (
+        t.etiqueta == "verificada" and not r["error"] and len(r["filas"]) == len(roles.MATRIZ) * 4
+    )
     assert r["creadas"] == r["eliminadas"] and "203.0.113.10" not in str(r)
     with pytest.raises(KeyError):  # la clave y el código ya no existen en el plan
         plan.ejecutar(Tarea("roles", plan.titulo))

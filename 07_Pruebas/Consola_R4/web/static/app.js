@@ -812,7 +812,8 @@ function pintarInicio(d) {
   ${tabla(['Buzón', 'Mensaje', 'De', 'Asunto'], g.mensajes_en_commits_nuevos.map(m => `<tr><td>${esc(m.buzon)}</td><td>${esc(m.titulo)}</td><td>${esc(m.de)}</td><td>${siglas(m.asunto)}</td></tr>`))}
   <h3 class="panel-titulo">Tu buzón (estado nuevo)</h3>
   ${tabla(['Mensaje', 'Fecha', 'De', 'Asunto'], d.mensajes_nuevos.map(m => `<tr><td>${esc(m.titulo)}</td><td>${esc(m.Fecha)}</td><td>${esc(m.De)}</td><td>${siglas(m.Asunto)}</td></tr>`))}
-  <h3 class="panel-titulo">Tablero · qué toca hoy</h3>
+  ${(nv.pendientes || []).length ? `<h3 class="panel-titulo">Qué toca ahora · pendientes de la nota ${esc(nv.archivo)}</h3><ul class="hoy">${nv.pendientes.map(p => `<li>${enlaces(siglas(p))}</li>`).join('')}</ul>` : ''}
+  <h3 class="panel-titulo">Tablero · foto del último cierre</h3>
   ${nv.tablero_atrasado ? `<p>${ins(`Tablero de las ${nv.tablero_hora}: hay avances más nuevos en la nota ${nv.archivo}`, 'aviso')}</p>` : ''}
   <p class="sub">${siglas(d.tablero.hoy_titulo || '')}${d.tablero.hoy_titulo ? ' · ' : ''}Última actualización: ${siglas(d.tablero.ultima_actualizacion || '—')}</p>
   ${(d.tablero.hoy || []).length ? `<ul class="hoy">${d.tablero.hoy.map(p => `<li>${enlaces(siglas(p))}</li>`).join('')}</ul>` : '<p class="vacio">El tablero no tiene sección «0-hoy».</p>'}

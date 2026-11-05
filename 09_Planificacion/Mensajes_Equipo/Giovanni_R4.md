@@ -2486,7 +2486,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~23:06 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Registro en Git del acuerdo por WhatsApp: las cuentas genéricas aún no se eliminan |
 
 ### Hola Giovanni
