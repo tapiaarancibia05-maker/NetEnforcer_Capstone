@@ -3178,7 +3178,7 @@
       el('button', {title:'Acercar', 'aria-label':'Acercar', onclick:() => zoomTopo(svg, 1 / 1.25)}, [ICONS.plus()]),
       el('button', {title:'Alejar', 'aria-label':'Alejar', onclick:() => zoomTopo(svg, 1.25)}, [ICONS.minus()]),
       el('button', {title:'Ajustar a la vista', 'aria-label':'Ajustar a la vista', onclick:() => { state.topoView = { ...TVB }; applyTopoView(svg); }}, [ICONS.fit()]),
-      el('button', {title:'Restablecer posiciones de los equipos', 'aria-label':'Restablecer posiciones de los equipos', onclick:() => { resetTopoPos(); render(); }}, [ICONS.refresh()]),
+      el('button', {title:'Restablecer posiciones de los equipos y el zoom', 'aria-label':'Restablecer posiciones de los equipos y el zoom', onclick:() => { resetTopoPos(); state.topoView = { ...TVB }; render(); }}, [ICONS.refresh()]),
     ]);
     const layers = el('div', {class:'np-layers', role:'group', 'aria-label':'Capas'}, [
       layerBtn('if', 'Interfaces'), layerBtn('net', 'Subredes'), layerBtn('ip', 'IP'), layerBtn('anim', 'Tráfico'),

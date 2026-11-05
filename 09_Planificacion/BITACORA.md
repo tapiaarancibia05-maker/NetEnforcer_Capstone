@@ -4713,6 +4713,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
 - **Notas:** primera PR abierta antes de publicar en PRD, como pidió R4 (Msg 50).
 
+### 2026-11-04 — R3: Isidora hace que «Restablecer posiciones» también vuelva el zoom original
+- **Fase:** 7 — Testing y cierre
+- **Qué:** el botón ↻ de la topología, además de devolver los equipos a su posición original y borrar
+  las posiciones guardadas en el navegador (`ne-topo-pos-v10`), deja el zoom como al abrir la vista.
+- **Por qué:** la topología de Isidora quedó desordenada (posiciones guardadas mientras el puerto 2 de
+  Perimetral 1 estaba apagado y AP1-P1 sin LLDP); el botón debe dejar todo como al principio.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** causa de fondo pendiente: sin enlace LLDP el AP pierde su equipo padre y se reubica. Se
+  propone recordar el último padre conocido y dibujar el enlace caído.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
