@@ -195,6 +195,26 @@ def recolectar_cuenta(aws: Aws) -> dict:
     guardar("resumen_cuenta", "iam", "get-account-summary")
     usuarios = guardar("usuarios", "iam", "list-users")
     detalle = []
+    politicas_grupo: dict[str, list[str] | None] = {}
+
+    def politicas(nombre: str) -> list[str] | None:
+        """Políticas administradas del usuario, directas y por sus grupos (AWS-13)."""
+        ok, d = aws.ejecutar("iam", "list-attached-user-policies", "--user-name", nombre)
+        okg, g = aws.ejecutar("iam", "list-groups-for-user", "--user-name", nombre)
+        if not ok or not okg:
+            return None
+        nombres = [p["PolicyName"] for p in d.get("AttachedPolicies", [])]
+        for grupo in (x["GroupName"] for x in g.get("Groups", [])):
+            if grupo not in politicas_grupo:
+                okp, p = aws.ejecutar("iam", "list-attached-group-policies", "--group-name", grupo)
+                politicas_grupo[grupo] = (
+                    [x["PolicyName"] for x in p.get("AttachedPolicies", [])] if okp else None
+                )
+            if politicas_grupo[grupo] is None:
+                return None
+            nombres.extend(f"{x} (grupo {grupo})" for x in politicas_grupo[grupo] or [])
+        return nombres
+
     for u in (usuarios or {}).get("Users", []):
         nombre = u["UserName"]
         ok_mfa, mfa = aws.ejecutar("iam", "list-mfa-devices", "--user-name", nombre)
@@ -206,6 +226,7 @@ def recolectar_cuenta(aws: Aws) -> dict:
                 "usuario": nombre,
                 "consola": consola,
                 "mfa": len(mfa.get("MFADevices", [])) if ok_mfa else None,
+                "politicas": politicas(nombre),
                 "keys": [
                     {"estado": k["Status"], "creada": k["CreateDate"]}
                     for k in (keys.get("AccessKeyMetadata", []) if ok_k else [])

@@ -222,10 +222,9 @@ def test_aceptacion_sin_firma_del_auditor_sigue_en_falla():
     assert h.estado == "riesgo_aceptado"
 
 
-def test_aws09_solo_acepta_a_cursor():
-    """Decisión del 01-11-2026: Cursor sin MFA es riesgo aceptado; cualquier otro usuario, no."""
-    (aws09,) = [r for r in riesgos.cargar() if r["id"] == "AWS-09"]
-    assert aws09["evidencia_igual"] == "Sin MFA: Cursor" and aws09["revisar_antes"]
+def test_aws09_ya_no_se_acepta():
+    """Desde el 04-11-2026 «Cursor» no tiene consola web (PR #177): AWS-09 no se acepta."""
+    assert "AWS-09" not in _ids(riesgos.cargar())
     assert {"AWS-06", "AWS-11"} <= _ids(riesgos.cargar())
 
 
@@ -240,3 +239,46 @@ def test_mensaje_de_r3_va_a_su_buzon_con_el_numero_siguiente(tmp_path) -> None:
     assert list(mensajes) == ["Isidora_R3.md"]
     texto = mensajes["Isidora_R3.md"]
     assert "## Mensaje 3 —" in texto and "1 corrección de seguridad" in texto
+
+
+def test_aceptaciones_del_04_11_calzan_solo_con_lo_aceptado():
+    """DSH-02 (NOC), AAA-04 (RADIUS) y AWS-13 (IAM): cubren lo de hoy y nada nuevo."""
+    from ne_auditoria import reglas
+
+    hoy = date(2026, 11, 5)
+    acept = riesgos.cargar()
+
+    def estados(hs):
+        return {h.id: h.estado for h in riesgos.aplicar(hs, acept, hoy) if h.estado != "cumple"}
+
+    cuentas = [
+        {"usuario": n, "rol": "lector", "activa": True, "mfa": True, "ultimo_ingreso": "x"}
+        for n in ("admin", "usuario1", "usuario2", "usuario3", "operador7")
+    ]
+    noc = reglas.reglas_noc_cuentas({"ok": True, "usuarios": cuentas}, "lab")
+    assert estados([h for h in noc if h.id.startswith("DSH-02")]) == {
+        "DSH-02-admin": "riesgo_aceptado",
+        "DSH-02-usuario1": "riesgo_aceptado",
+        "DSH-02-usuario2": "riesgo_aceptado",
+        "DSH-02-usuario3": "riesgo_aceptado",
+        "DSH-02-operador7": "falla",  # una genérica nueva no queda tapada
+    }
+
+    def aaa04(usuarios):
+        det = {"clients_conf": "client x {}", "usuarios": usuarios}
+        return [h for h in reglas.reglas_radius("radius", det) if h.id.startswith("AAA-04")]
+
+    assert estados(aaa04(["operador1", "operador2", "giovanni"])) == {
+        "AAA-04-radius": "riesgo_aceptado"
+    }
+    assert estados(aaa04(["operador1", "operador2", "lab1"])) == {"AAA-04-radius": "falla"}
+
+    def aws13(nombres):
+        us = [{"usuario": n, "politicas": ["AdministratorAccess"]} for n in nombres]
+        return [reglas._aws_13(us, "cuenta")]
+
+    hoy_admins = ["Isidora", "Giovanni", "Cursor", "Cristian", "Constanza"]
+    assert estados(aws13(hoy_admins)) == {"AWS-13": "riesgo_aceptado"}
+    assert estados(aws13(hoy_admins + ["Nuevo"])) == {"AWS-13": "falla"}
+    vencido = riesgos.aplicar(aws13(hoy_admins), acept, date(2026, 12, 3))[0]
+    assert vencido.estado == "falla" and vencido.aceptacion.startswith("Aceptación VENCIDA")

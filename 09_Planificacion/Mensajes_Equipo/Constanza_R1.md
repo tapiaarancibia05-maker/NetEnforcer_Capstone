@@ -2010,3 +2010,46 @@ Saludos,
 ---
 
 *Fin del mensaje 41.*
+
+---
+
+## Mensaje 42 — Segunda revisión de riesgos aceptados: SSH antes del 08/11; FRR y privilegios después del video
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~00:10 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | SSH (EC2-05) antes del 08/11; FRR 10.0.0 (FRR-05) y contenedores privilegiados (EC2-10) después de grabar |
+
+### Hola Constanza
+
+Hice una segunda revisión de los riesgos aceptados de la auditoría con el criterio de la industria:
+un riesgo se acepta solo si su causa es real e inevitable para el piloto. Tres de los tuyos se
+pueden corregir. Se mantiene lo que acordamos en tus mensajes 48 y 56: FRR y los contenedores
+privilegiados se corrigen **después de grabar el video**, para no arriesgar las demos. Lo nuevo es
+el plazo (antes del **17/11**, previo a la entrega) y cerrar SSH, que no exige redesplegar.
+
+**Lo que te pido:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| **EC2-05-tcp22:** cerrar SSH (puerto 22) en la EC2 de PRD. El acceso queda por SSM (Systems Manager) con MFA, y AWS tiene la cuenta de emergencia `Cursor` | Antes del 08/11 | La auditoría ya no muestra `tcp/22` en EC2-05 |
+| **FRR-05:** subir FRR de 10.0.0 a la última 10.x estable en r1–r4, fwa y fwb, probando en PRD (producción, `netenforcer-lab`) que OSPF, BGP y el drift sigan funcionando | Después de grabar (09–12/11) y antes del 17/11 | FRR-05 en «cumple» y la consola de drift sin errores |
+| **EC2-10:** quitar `privileged` a host1–3, host-aaa, radius, syslog y db-sot, y en los demás reemplazarlo por las capacidades justas (`NET_ADMIN`, `SYS_ADMIN` o `sysctls`) | Antes del 17/11, en el mismo redespliegue de FRR | EC2-10 en «cumple» para cada contenedor |
+
+**Si algo no se puede:** por ejemplo, si un switch L2 sigue necesitando `privileged` para escribir
+en `/sys` durante el rollback, cuéntamelo por mensaje con el motivo y lo dejamos aceptado solo para
+ese contenedor. Puedes avanzar como prefieras sin esperarme; solo te pido el respaldo previo y la PR
+(Pull Request, solicitud de integración) antes del cambio en PRD o junto con él, como siempre.
+
+**Lo que ya no se acepta porque no es un riesgo:** el control ahora reconoce `udp/500` y `udp/4500`
+(charon) como el servicio IPsec esperado, y el puerto 80 como correcto si solo redirige a HTTPS
+(lo verifica el recolector). No tienes que hacer nada con eso.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 42.*

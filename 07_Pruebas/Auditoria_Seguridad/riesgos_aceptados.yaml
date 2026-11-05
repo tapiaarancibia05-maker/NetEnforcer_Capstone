@@ -14,8 +14,9 @@ riesgos:
       La organización Meraki del laboratorio no tiene licencia asignada; está en período de
       gracia hasta el 12-02-2027, después del cierre del proyecto (03-12-2026).
     compensacion: >-
-      Configuración respaldada en la SoT de QA; el video de la demostración se graba antes del
-      14-11; queda pendiente pedir a Cisco una licencia de prueba.
+      Configuración de Meraki versionada en la SoT de PRD y respaldada antes de cada cambio; el
+      video de la demostración se graba en PRD entre el 09 y el 12-11, antes del fin de la gracia;
+      queda pendiente pedir a Cisco una licencia de prueba.
     aprobado_por: Giovanni (R4)
     fecha: 2026-10-27
     revisar_antes: 2026-12-03
@@ -139,29 +140,31 @@ riesgos:
 
   - id: FRR-03
     justificacion: >-
-      vtysh sin contraseña local (R7): en el laboratorio el acceso administrativo a FRR es por
-      `docker exec` desde la EC2, que no pediría esa contraseña (hallazgo H3); agregarla sumaría un
-      secreto a la SoT y podría generar drift falso por el cifrado tipo 7.
+      vtysh sin contraseña local (R7): desde el 04-11-2026 el acceso a los equipos del lab es por
+      `ne-acceso` con login RADIUS personal (PR #171 y #178), que autentica antes de abrir vtysh;
+      una contraseña local adicional sumaría un secreto a la SoT y podría generar drift falso por
+      el cifrado tipo 7. `docker exec` queda solo para administrar la plataforma.
     compensacion: >-
-      Acceso a la EC2 solo por SSM con usuario IAM personal y MFA, registrado en CloudTrail y en el
-      registro AAA. En la implementación real en AFP UNO los routers usarían AAA (TACACS+ o
-      RADIUS).
+      Login RADIUS personal con registro de usuario, origen y línea cambiada (AAA-01 a AAA-03);
+      acceso a la EC2 solo por SSM con usuario IAM personal y MFA, registrado en CloudTrail. En la
+      implementación real en AFP UNO los routers usarían AAA (TACACS+ o RADIUS).
     aprobado_por: Giovanni (R4)
-    fecha: 2026-11-01
+    fecha: 2026-11-04
     revisar_antes: 2026-12-03
 
-  - id: [EC2-05-udp500, EC2-05-udp4500, EC2-05-tcp22]
+  - id: EC2-05-tcp22
     equipo: EC2 PRD (netenforcer-lab)
     justificacion: >-
-      udp/500 y udp/4500 (charon) son el túnel IPsec con el MX y deben escuchar hacia afuera.
-      tcp/22 (SSH) queda como acceso de respaldo a la EC2 de PRD (Mensaje 48 de Constanza, R1).
-      Cada puerto tiene su propio hallazgo: uno nuevo aparece como falla.
+      tcp/22 (SSH) quedó como acceso de respaldo a la EC2 de PRD (Mensaje 48 de Constanza, R1).
+      Con SSM operativo y la cuenta de emergencia de AWS-11, la industria no lo mantendría: se
+      cierra antes del congelamiento (decisión de R4, 04-11-2026). udp/500 y udp/4500 (charon) ya
+      no se aceptan aquí: el control los reconoce como el servicio IPsec esperado.
     compensacion: >-
       Firewall de host que bloquea el 22 desde afuera (EC2-09), SSH sin root ni contraseñas
-      (EC2-03), acceso administrativo por SSM con MFA e IKEv2 con algoritmos fuertes (AWS-01).
+      (EC2-03) y acceso administrativo por SSM con MFA.
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
-    fecha: 2026-11-02
-    revisar_antes: 2026-12-03
+    fecha: 2026-11-04
+    revisar_antes: 2026-11-08
 
   - id: [EC2-10-acc1, EC2-10-acc2, EC2-10-acc3, EC2-10-sw-transito-aaa, EC2-10-r1, EC2-10-r2,
          EC2-10-r3, EC2-10-r4, EC2-10-isp1, EC2-10-isp2, EC2-10-fwa, EC2-10-fwb, EC2-10-fw1]
@@ -171,11 +174,13 @@ riesgos:
       sw-transito-aaa) y FRR y fw1 necesitan /proc/sys con escritura (ip_forward); sin privilegios
       Docker los monta de solo lectura (Mensaje 48 de Constanza, R1). Los demás contenedores
       privilegiados siguen como falla hasta que se justifiquen o se les quite el privilegio.
+      Después de grabar el video (09 al 12-11) y antes del 17-11 se reemplaza privileged por las
+      capacidades justas (NET_ADMIN, SYS_ADMIN), decisión de R4 del 04-11-2026.
     compensacion: >-
       Laboratorio aislado de la red de AFP UNO; acceso a la EC2 solo por SSM con MFA.
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
     fecha: 2026-11-02
-    revisar_antes: 2026-12-03
+    revisar_antes: 2026-11-17
 
   - id: [EC2-10-host1, EC2-10-host2, EC2-10-host3, EC2-10-host-aaa, EC2-10-radius,
          EC2-10-syslog, EC2-10-db-sot]
@@ -183,8 +188,8 @@ riesgos:
     justificacion: >-
       Estos 7 nodos no necesitan privileged (el motor solo los lee), pero quitárselo en
       propuesta_ha/lab.clab.yml exige redesplegar el lab, lo que corta las demos y el video
-      (Mensaje 56 de Constanza, R1). Se corrige en el redespliegue posterior al video, el mismo
-      que aplica las versiones fijas del EC2-12.
+      (Mensaje 56 de Constanza, R1). Se corrige después de grabar el video y antes del 17-11
+      (decisión de R4 del 04-11-2026), en el mismo redespliegue de FRR-05.
     compensacion: >-
       Laboratorio aislado de la red de AFP UNO; acceso a la EC2 solo por SSM con MFA; ningún
       puerto de estos contenedores se publica fuera de la EC2.
@@ -198,25 +203,52 @@ riesgos:
       Revisión de CVE de FRR 10.0.0 hecha por Constanza (R1) en la bitácora (02-11-2026): los que
       aplican son de denegación de servicio y exigen ser vecino BGP u OSPF; todos los vecinos son
       contenedores del propio lab, sin sesiones de enrutamiento hacia Internet ni por el túnel.
-      No se actualiza antes del video ni del congelamiento (08-11) para no arriesgar las demos.
+      Se actualiza después de grabar el video y antes del 17-11 (decisión de R4 del 04-11-2026),
+      probando en PRD que OSPF, BGP y el drift sigan funcionando.
       Solo cubre la versión 10.0.0: si cambia la imagen, FRR-05 se vuelve a evaluar.
     compensacion: >-
       Autenticación OSPF en todos los enlaces (R2 de la línea base), vecinos solo dentro del lab y
-      plan de subir a la última 10.x estable después del cierre, probando antes en un lab aparte.
+      subida a la última 10.x estable antes del 17-11.
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
     fecha: 2026-11-02
-    revisar_antes: 2026-12-03
+    revisar_antes: 2026-11-17
 
-  - id: AWS-01
-    equipo: sg-075ba623ce876bced
-    evidencia_contiene: ["tcp 80-80 desde internet"]
+  # --- Segunda revisión del 04-11-2026 (R4): cuentas genéricas y menor privilegio ---
+  - id: [DSH-02-admin, DSH-02-usuario1, DSH-02-usuario2, DSH-02-usuario3]
     justificacion: >-
-      El puerto 80 del lab (PRD) solo responde una redirección 301 a HTTPS (verificado el
-      02-11-2026): no publica el dashboard sin cifrar. Además sirve para validar un certificado
-      real (HTTP-01). Solo cubre tcp/80 en ese SG.
+      Cuentas genéricas del NOC («Admin PRD» y usuario1 a usuario3). Por acuerdo con Isidora (R3),
+      registrado en su Mensaje 63 (04-11-2026), no se eliminan por ahora. Cada cuenta tiene su
+      propio hallazgo: una genérica nueva aparece como falla.
     compensacion: >-
-      Dashboard solo por HTTPS con inicio de sesión y MFA (A2, DSH-01); acciones del NOC
-      rechazadas sin sesión.
+      Las cuentas personales del NOC tienen MFA; las acciones quedan en Eventos de auditoría con
+      sesión e IP. Se revisan con R3 en el congelamiento del 08-11.
+    aprobado_por: Giovanni (R4), acordado con Isidora (R3)
+    fecha: 2026-11-04
+    revisar_antes: 2026-11-08
+
+  - id: AAA-04
+    evidencia_contiene: ["2 cuenta(s) genérica(s): operador1, operador2."]
+    justificacion: >-
+      Cuentas RADIUS genéricas operador1 y operador2 (claves rotadas por Cristian, R2, el
+      04-11-2026). Ya existen los usuarios personales (Constanza, R1, PR #178); se mantienen hasta
+      el congelamiento mientras R2 confirma si siguen siendo necesarias. Solo cubre esas dos.
+    compensacion: >-
+      Cada cambio hecho con ellas queda en el syslog con origen y línea (AAA-03); la consola R4 y
+      el modelo único de acceso usan usuarios personales.
     aprobado_por: Giovanni (R4)
-    fecha: 2026-11-02
-    revisar_antes: 2026-12-03
+    fecha: 2026-11-04
+    revisar_antes: 2026-11-08
+
+  - id: AWS-13
+    evidencia_igual: "AdministratorAccess: Constanza, Cristian, Cursor, Giovanni, Isidora."
+    justificacion: >-
+      En la cuenta AWS del laboratorio (créditos educativos) los cinco usuarios IAM tienen
+      AdministratorAccess: cada integrante administra los recursos que creó (EC2, SG, SSM, IAM).
+      Riesgo del laboratorio hasta su cierre; si cambia la lista, AWS-13 vuelve a ser falla.
+    compensacion: >-
+      MFA en todo usuario con consola (AWS-09), CloudTrail multirregión, SSM sin SSH público y
+      auditoría R4 periódica. En la implementación real en AFP UNO: roles por función y un rol
+      de administrador dedicado (NCG 278 D.5 a), D.5 e)).
+    aprobado_por: Giovanni (R4)
+    fecha: 2026-11-04
+    revisar_antes: 2026-12-02
