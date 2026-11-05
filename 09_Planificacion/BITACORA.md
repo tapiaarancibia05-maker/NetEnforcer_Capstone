@@ -4452,6 +4452,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
     texto; Activo y Pendiente destacados con halo, los cerrados en texto tenue. Mismo estilo en la
     Situación de Enlaces (Vigente / Restablecido), sin texto debajo del estado. Filtros y datos sin
     cambios.
+  - Atribución con el login RADIUS de R1 (Msg 49): con registros por línea (`op=… line="…"`), una línea
+    del drift solo se atribuye si coincide exacta; si no, queda «No identificado» (antes heredaba el
+    último usuario del equipo e inventaba responsables). La IP pendiente se une por `session=` con la
+    línea `origin`; `line="…"` se lee completo; se lee también la rotación diaria del syslog; y la
+    atribución cubre todos los equipos con SoT (14). En PRD, `DR-1104-004` (maximum-prefix) tenía a
+    operador1 como responsable falso: se limpió y queda «No identificado».
   - Pendiente con el equipo (opción a): en PRD el sync reemplaza la SoT desde `main` cada 5 min y
     `main` está protegida (checks obligatorios), así que una SoT aceptada se pierde. Se propone una
     rama `prd/sot` con deploy key de escritura (Cristian) que lea el sync de PRD.
@@ -4463,7 +4469,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** el registro de auditoría debe sobrevivir a recargas, ser el mismo para todos los
   usuarios e indicar quién, desde dónde y por qué.
 - **Archivos:** `dashboard/audit_log.py`, `dashboard/api.py`, `dashboard/auth/routes.py`,
-  `atribucion/correlate.py`, `tests/dashboard/test_audit_log.py`, `tests/atribucion/test_correlate.py`,
+  `atribucion/correlate.py`, `atribucion/syslog_lab.py`, `tests/dashboard/test_audit_log.py`,
+  `tests/atribucion/test_correlate.py`,
   `db-sot/init/05_audit_events.sql`, `06_audit_reviews.sql`, `07_audit_evidence.sql`, `08_auth_sot_step_up.sql`, `09_audit_requests.sql`, `tests/dashboard/test_auth.py`,
   `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
 - **Notas:** publicado directo en PRD por decisión de Isidora, sobre la rama de la PR #166.
