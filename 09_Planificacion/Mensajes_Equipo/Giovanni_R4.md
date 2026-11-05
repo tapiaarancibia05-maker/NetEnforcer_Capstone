@@ -2503,3 +2503,41 @@ Saludos,
 ---
 
 *Fin del mensaje 63.*
+
+---
+
+## Mensaje 64 — Respuesta a tu Mensaje 54: segundo MFA por rol de administrador y cuentas sin uso
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~20:10 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | DSH-04 corregido en PRD (PR #194) y eliminación manual de cuentas genéricas o sin uso (DSH-03, DSH-05) |
+
+### Hola Giovanni
+
+Gracias por la auditoría. Te respondo la sección 1 (cuentas del NOC); los puntos del certificado,
+la sesión de 15 minutos y el historial de eventos te los respondo en otro mensaje.
+
+**DSH-04 (segundo MFA para Actualizar SoT):** en vez de asignar `sot_step_up` por SQL cuenta por
+cuenta, el segundo MFA quedó ligado al **rol administrador**. Desde ahora lo piden las cuatro
+cuentas de administrador (constanza, cristian, giovanni e isidora), sin configurarlo a mano. Si una
+cuenta baja a operador, deja de pedirlo y sigue la lógica que ya acordamos: el operador no puede
+Actualizar SoT, solo crear solicitudes, que aprueba un administrador con su segundo MFA.
+
+- Ya está aplicado en PRD, solo sobre esas líneas, con respaldo para volver atrás.
+- Llega a `main` por la PR #194, con black, flake8 y pytest en verde en local.
+- Para verificarlo: entra con tu cuenta y usa Actualizar SoT; debe pedirte un código MFA nuevo.
+
+**DSH-03 y DSH-05 (`usuario2` y cuentas genéricas):** voy a **eliminar manualmente** las cuentas
+genéricas y las que no se están usando, `usuario2` incluida. Esto actualiza lo que dejé en el
+Mensaje 63, donde por ahora no se eliminaban. Te aviso cuando esté hecho para que vuelvas a correr
+la auditoría.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 64.*
