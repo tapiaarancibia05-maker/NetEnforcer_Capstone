@@ -2664,8 +2664,8 @@ def plan_roles(
         "Medir la matriz de permisos de cada rol (ver, usuarios, Rollback, Actualizar SoT, apagar "
         "el MFA, marcar revisado, exportar evidencia, solicitar y rechazar Actualizar SoT) con "
         "pedidos que la API rechaza antes de tocar nada.",
-        "Ojo: los intentos de Rollback y Actualizar SoT quedan en «Eventos de auditoría» del NOC "
-        f"con el equipo {roles.SONDA_ID} (correr después de grabar el video o avisar a R3).",
+        "Los intentos de Rollback y Actualizar SoT quedan en «Eventos de auditoría» del NOC con el "
+        f"equipo {roles.SONDA_ID} y el motivo «{roles.MOTIVO_SONDA}».",
         "Eliminar las 3 cuentas al terminar, aunque algo falle.",
     ]
     if a4:

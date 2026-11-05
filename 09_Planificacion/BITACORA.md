@@ -4846,6 +4846,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   de MR42 verificada en Meraki (0 SSID habilitados). La auditoría del 05/11 puede mostrar fallas
   nuevas en DSH-03 a DSH-05: es lo que antes no se medía.
 
+### 2026-11-05 ~00:45 — R4: prueba de roles del NOC con motivo «Prueba de auditoría R4» y recolector v7 verificado en PRD
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Las sondas de la prueba de roles del NOC (Network Operations Center) llevan el motivo
+  «Prueba de auditoría R4 (sonda sin efecto)», que queda en Eventos de auditoría. Los avisos de
+  cuentas citan DSH-02 y DSH-04. Verificado en PRD (producción), solo lectura por SSM (Systems
+  Manager): el recolector v7 lee las 8 cuentas del NOC y el puerto 80 responde 301 a HTTPS.
+- **Por qué:** que los eventos de la prueba se reconozcan en el historial del NOC.
+- **Archivos:** `07_Pruebas/Consola_R4/` (roles, acciones y pruebas), `BITACORA.md`.
+- **Notas:** el segundo MFA (Multi-Factor Authentication) de Actualizar SoT hoy solo lo tiene la
+  cuenta genérica `admin`; las cuatro cuentas personales de administrador no (DSH-04). 271 pruebas OK.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
