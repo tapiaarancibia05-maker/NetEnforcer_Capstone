@@ -372,7 +372,12 @@ def test_admin_actualiza_sot_con_su_sesion(
     monkeypatch.setattr(
         api_module, "apply_sot_refresh", lambda device_id, body: seen.update(body) or {"ok": True}
     )
-    body = {"operator": "otra-persona", "confirm": "r1", "reason": "motivo de prueba"}
+    body = {
+        "operator": "otra-persona",
+        "confirm": "r1",
+        "reason": "motivo de prueba",
+        "otp": _code(store, "ana", offset=1),
+    }
     assert client.post("/api/devices/r1/sot/refresh", json=body, headers=HEADERS).status_code == 200
     assert seen["operator"] == "ana"
 
@@ -645,7 +650,7 @@ def test_store_sin_base_informa_no_disponible(monkeypatch: pytest.MonkeyPatch) -
 def test_admin_del_sitio_actualiza_sot_solo_con_segundo_mfa(
     store: FakeStore, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """DSH-01: el Admin PRD confirma Actualizar SoT con un código nuevo; el resto no."""
+    """DSH-01/DSH-04: todo administrador confirma Actualizar SoT con un código MFA nuevo."""
     from netenforcer.dashboard import audit_log
 
     monkeypatch.setattr(audit_log, "get_store", lambda settings=None: None)
@@ -668,8 +673,19 @@ def test_admin_del_sitio_actualiza_sot_solo_con_segundo_mfa(
     # El mismo código no sirve dos veces.
     assert client.post(url, json=con_codigo, headers=HEADERS).status_code == 403
 
+    # DSH-04: todo administrador lo pide por su rol, aunque no tenga la marca sot_step_up.
     client.cookies.clear()
     _add(store, "equipo1", "admin")
     _enter(client, store, "equipo1")
+    assert client.get("/api/auth/me").json()["sotStepUp"] is True
+    assert client.post(url, json=body, headers=HEADERS).status_code == 403
+    con_codigo = {**body, "otp": _code(store, "equipo1", offset=1)}
+    assert client.post(url, json=con_codigo, headers=HEADERS).status_code == 200
+
+    # Bajado a operador: no pide segundo MFA porque no puede Actualizar SoT (solo solicitudes).
+    client.cookies.clear()
+    _add(store, "equipo2", "operador")
+    _enter(client, store, "equipo2")
     assert client.get("/api/auth/me").json()["sotStepUp"] is False
-    assert client.post(url, json=body, headers=HEADERS).status_code == 200
+    assert client.post(url, json=body, headers=HEADERS).status_code == 403
+    assert len(seen) == 2
