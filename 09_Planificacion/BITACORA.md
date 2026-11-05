@@ -4725,6 +4725,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 - **Notas:** pendiente saber a qué rol va `iam/netenforcer-ec2-radius-clave.json` (#175).
 
+### 2026-11-04 — R1: Constanza marca como leído el Mensaje 39 de Isidora
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Mensaje 39 (atribución corregida en PRD: `DR-1104-004` queda «No identificado» y la
+  atribución cubre los 14 equipos con SoT) marcado como leído.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
