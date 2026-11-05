@@ -73,7 +73,38 @@ MATRIZ: list[tuple[str, str, str, dict[str, Any] | None, frozenset[str]]] = [
         {"enabled": False, "reason": "", "otp": ""},  # sin motivo ni código: 400 si se permite
         frozenset({"admin"}),
     ),
+    # Permisos nuevos de la PR #170 (eventos de auditoría y solicitudes de SoT). Separan al
+    # auditor (revisar, exportar) del lector (solo ver). La sonda no existe: no cambia nada.
+    (
+        "Marcar revisado",
+        "POST",
+        f"/api/devices/{SONDA_ID}/review",
+        {"reviewed": False},  # desmarcar un equipo que no existe: 0 filas
+        frozenset({"auditor", "operador", "admin"}),
+    ),
+    (
+        "Exportar evidencia",
+        "GET",
+        f"/api/devices/{SONDA_ID}/evidence",
+        None,  # sin eventos: no marca nada como exportado
+        frozenset({"auditor", "operador", "admin"}),
+    ),
+    (
+        "Solicitar Actualizar SoT",
+        "POST",
+        f"/api/devices/{SONDA_ID}/sot-request",
+        SONDA,  # sin nota: 400 si se permite
+        frozenset({"operador", "admin"}),
+    ),
+    (
+        "Rechazar solicitud",
+        "POST",
+        f"/api/sot-requests/{SONDA_ID}/reject",
+        {},  # solicitud inexistente: 404 si se permite
+        frozenset({"admin"}),
+    ),
 ]
+# «Correr pipeline» (POST /api/pipeline, permiso acciones) queda fuera: sí ejecuta el pipeline.
 
 
 def totp(secreto: str, momento: float | None = None, digitos: int = 6, paso: int = 30) -> str:
@@ -206,15 +237,19 @@ def revisar_cuentas(usuarios: list[dict[str, Any]]) -> list[str]:
 
 
 def observar_doble_mfa(admin: Noc) -> str:
-    """Actualizar SoT debería pedir un segundo MFA (flujo acordado con R3); la API lo informa."""
-    r = admin.pedir("POST", f"/api/devices/{SONDA_ID}/sot/refresh", SONDA)
-    texto = r.text.lower()
-    if r.status_code in (401, 403) or "otp" in texto or "mfa" in texto:
+    """Segundo MFA de Actualizar SoT (PR #170): el NOC lo exige solo a las cuentas con
+    ``sotStepUp``. Se lee de /api/auth/me, sin intentar la acción (no deja eventos)."""
+    r = admin.pedir("GET", "/api/auth/me")
+    if r.status_code != 200:
+        return (
+            f"No se pudo leer /api/auth/me (HTTP {r.status_code}): no se verificó el segundo "
+            "MFA de Actualizar SoT."
+        )
+    if r.json().get("sotStepUp"):
         return ""
     return (
-        "Actualizar SoT no pide un segundo MFA: la API valida la acción sin código (HTTP "
-        f"{r.status_code}). Falta el flujo acordado: solicitud desde el NOC, bitácora y segundo "
-        "MFA del administrador antes de aplicar (DSH-01)."
+        "Tu cuenta de administrador no tiene activado el segundo MFA para Actualizar SoT "
+        "(sotStepUp): el NOC solo lo exige a las cuentas que lo tienen. Acordarlo con R3 (DSH-01)."
     )
 
 
