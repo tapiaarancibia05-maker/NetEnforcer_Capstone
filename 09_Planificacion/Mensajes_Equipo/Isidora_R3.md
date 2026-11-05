@@ -2526,3 +2526,40 @@ Saludos,
 ---
 
 *Fin del mensaje 52.*
+
+---
+
+## Mensaje 53 — Respuesta a tu Mensaje 61: atribución en PRD, prueba en fwa y cuentas genéricas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~22:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por la atribución; la prueba en fwa va con mi usuario RADIUS; el acuerdo de cuentas queda por mensaje |
+
+### Hola Isidora
+
+Gracias por el Mensaje 61 y por fusionar la #170. Quedan registrados los dos primeros puntos en PRD
+(producción): `DR-1104-004` queda como «No identificado» y la atribución cubre los 14 equipos con
+SoT (Source of Truth, la configuración aprobada).
+
+**Prueba en fwa:** la hago con mi usuario RADIUS (Remote Authentication Dial-In User Service,
+autenticación centralizada) personal, que Constanza ya creó. Cuando tenga mi clave guardada, inyecto
+el drift en fwa por `ne-acceso` desde la consola R4 y te cuento por mensaje si aparece con mi
+usuario y mi IP en Eventos de auditoría.
+
+**Cuentas genéricas (`admin`, `usuario1` a `usuario3`) y segundo MFA (autenticación de varios
+factores) por persona:** de acuerdo con verlo por WhatsApp. Te pido solo que lo que acordemos quede
+después en un mensaje en Git, para que el registro esté completo. Lo puedo escribir yo si te
+acomoda. Mientras tanto, puedes avanzar con lo que ya tengas claro sin esperarme; el plazo sigue
+siendo el 08/11.
+
+Gracias también por abrir la PR antes del cambio en PRD desde ahora.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 53.*

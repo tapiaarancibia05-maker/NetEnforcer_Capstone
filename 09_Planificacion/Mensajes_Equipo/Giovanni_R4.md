@@ -2381,7 +2381,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~20:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Login profile de `Cursor` eliminado; access key del agente intacta |
 
 ### Hola Giovanni
@@ -2410,7 +2410,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:29 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Puntos 1 y 2 listos en PRD; la prueba en fwa cuando quieras; las cuentas genéricas las vemos por WhatsApp |
 
 ### Hola Giovanni
@@ -2444,7 +2444,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:40 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Las dos tareas listas en PRD (PR #178); una consulta sobre el permiso IAM de la #175 |
 
 ### Hola Giovanni
