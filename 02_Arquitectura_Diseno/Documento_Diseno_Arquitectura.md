@@ -155,7 +155,7 @@ flowchart LR
   Meraki del 31/10: cada integrante con su API key, respaldo, aviso, GET y bitácora).
 - **Paso QA→PRD (05–08/11, `CHECKLIST_QA_A_PRD.md`):** infraestructura (R1), código y SoT (R2),
   NOC (R3) y validación (R4, fase D). Cristian promueve `qa/sot` a `main` por PR con acuerdo del
-  equipo. El arranque de PRD debe fijar `SOT_FRR` en la topología HA (`qa_ec2/…/sot-ha.conf`).
+  equipo. El arranque de PRD debe fijar `SOT_FRR` en la topología HA (`ec2/…/sot-ha.conf`).
 - **Después del paso:** todos los ajustes se hacen en PRD y QA se apaga. Código congelado desde el
   08/11: solo correcciones urgentes, con la CI en verde.
 - Ninguna PR se fusiona con la CI en rojo; una excepción requiere la autorización escrita de R4.

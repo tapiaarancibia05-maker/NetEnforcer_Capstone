@@ -1,4 +1,6 @@
-# Catálogo ejecutable de pruebas de drift — QA (topología HA) y sitio Meraki · v1.0 · 26-10-2026 · R4
+# Catálogo ejecutable de pruebas de drift — lab (topología HA, QA y PRD) y sitio Meraki · v1.1 · 05-11-2026 · R4
+# v1.1 (05/11): ID neutros con el equipo, DRIFT-<EQUIPO>-<TIPO>-NN (y NEG-<EQUIPO>-NN); «antes:» guarda
+# el ID anterior (QA-…) para leer corridas y pendientes antiguos. Archivo antes llamado drift_qa.yaml.
 # Lo ejecuta la consola R4 (opción 9). Cada escenario: respaldo → inyección → pipeline → espera
 # del estado en la API del NOC (/api/devices) → [pausa para verlo en el NOC] → reversión →
 # pipeline → verificación de "sync". Mide el tiempo de detección y el de restauración.
@@ -17,10 +19,16 @@
 # justo antes; l2 y meraki usan la reversión declarada. "esperado": drift o sync, u offline
 # para un AP (se vigila su estado, no su configuración), con "vuelve: online" y su "limite" (s).
 # dispositivo: id del equipo en /api/devices ("meraki*" = el primero que empiece así).
+# lote: true = entra en «Drift en lote (video)» de la consola: todos se inyectan juntos con una
+# sola corrida del pipeline y quedan abiertos para el Rollback del NOC. Regla: uno por equipo del
+# NOC, solo drift que el Rollback restaura y de bajo riesgo (sin cortar BGP ni la puerta de
+# enlace, y en Meraki sin tocar el puerto del AP). Lo revisa y aprueba R4 (05/11).
 
 escenarios:
   # --- Borde BGP (r1 ↔ ISP1) ---
-  - id: QA-BGP-01
+  - id: DRIFT-R1-BGP-01
+    antes: QA-BGP-01
+    lote: true
     equipo: r1
     tipo: frr
     titulo: "Quitar el filtro de prefijos de entrada desde ISP1"
@@ -28,7 +36,8 @@ escenarios:
     inyectar: "vtysh -c 'conf t' -c 'router bgp 65001' -c 'address-family ipv4 unicast' -c 'no neighbor 203.0.113.1 route-map RM-ISP-IN in'"
     esperado: drift
     linea: "route-map RM-ISP-IN in"
-  - id: QA-BGP-02
+  - id: DRIFT-R1-BGP-02
+    antes: QA-BGP-02
     equipo: r1
     tipo: frr
     titulo: "Quitar el límite de prefijos (maximum-prefix) del vecino ISP1"
@@ -36,7 +45,8 @@ escenarios:
     inyectar: "vtysh -c 'conf t' -c 'router bgp 65001' -c 'address-family ipv4 unicast' -c 'no neighbor 203.0.113.1 maximum-prefix 100'"
     esperado: drift
     linea: "maximum-prefix"
-  - id: QA-BGP-03
+  - id: DRIFT-R1-BGP-03
+    antes: QA-BGP-03
     equipo: r1
     tipo: frr
     titulo: "Apagar administrativamente la sesión BGP con ISP1 (failover a r2)"
@@ -45,7 +55,9 @@ escenarios:
     esperado: drift
     linea: "neighbor 203.0.113.1 shutdown"
   # --- Núcleo OSPF y redundancia VRRP ---
-  - id: QA-OSPF-01
+  - id: DRIFT-R2-OSPF-01
+    antes: QA-OSPF-01
+    lote: true
     equipo: r2
     tipo: frr
     titulo: "Cambiar el costo OSPF de un enlace (desvío de tráfico)"
@@ -53,7 +65,8 @@ escenarios:
     inyectar: "vtysh -c 'conf t' -c 'interface eth1' -c 'ip ospf cost 500'"
     esperado: drift
     linea: "ip ospf cost 500"
-  - id: QA-OSPF-02
+  - id: DRIFT-R3-OSPF-02
+    antes: QA-OSPF-02
     equipo: r3
     tipo: frr
     titulo: "Activar OSPF hacia la LAN de usuarios (quitar interfaz pasiva)"
@@ -61,7 +74,8 @@ escenarios:
     inyectar: "vtysh -c 'conf t' -c 'interface eth5' -c 'no ip ospf passive'"
     esperado: drift
     linea: "ip ospf passive"
-  - id: QA-VRRP-01
+  - id: DRIFT-R3-VRRP-01
+    antes: QA-VRRP-01
     equipo: r3
     tipo: frr
     titulo: "Bajar la prioridad VRRP 13 (r4 toma la puerta de enlace de la LAN A)"
@@ -69,7 +83,9 @@ escenarios:
     inyectar: "vtysh -c 'conf t' -c 'interface eth5' -c 'vrrp 13 priority 50'"
     esperado: drift
     linea: "vrrp 13 priority"
-  - id: QA-RUTA-01
+  - id: DRIFT-R3-RUTA-01
+    antes: QA-RUTA-01
+    lote: true
     equipo: r3
     tipo: frr
     titulo: "Ruta estática a Null0 (agujero negro de un prefijo)"
@@ -78,7 +94,9 @@ escenarios:
     esperado: drift
     linea: "ip route 192.0.2.128/25 Null0"
   # --- Firewalls ---
-  - id: QA-FW-01
+  - id: DRIFT-FWA-FW-01
+    antes: QA-FW-01
+    lote: true
     equipo: fwa
     tipo: iptables
     titulo: "Regla ACCEPT total al inicio de FORWARD (any-any)"
@@ -86,7 +104,8 @@ escenarios:
     inyectar: "iptables -I FORWARD 1 -j ACCEPT"
     esperado: drift
     linea: "-A FORWARD -j ACCEPT"
-  - id: QA-FW-02
+  - id: DRIFT-FWA-FW-02
+    antes: QA-FW-02
     equipo: fwa
     tipo: iptables
     titulo: "Política por defecto de FORWARD a ACCEPT"
@@ -94,7 +113,9 @@ escenarios:
     inyectar: "iptables -P FORWARD ACCEPT"
     esperado: drift
     linea: ":FORWARD ACCEPT"
-  - id: QA-FW-03
+  - id: DRIFT-FWB-FW-03
+    antes: QA-FW-03
+    lote: true
     equipo: fwb
     tipo: iptables
     titulo: "Abrir SSH desde cualquier origen en INPUT (firewall en espera)"
@@ -102,7 +123,9 @@ escenarios:
     inyectar: "iptables -I INPUT 1 -p tcp --dport 22 -j ACCEPT"
     esperado: drift
     linea: "--dport 22 -j ACCEPT"
-  - id: QA-FW-04
+  - id: DRIFT-FW1-FW-04
+    antes: QA-FW-04
+    lote: true
     equipo: fw1
     tipo: iptables
     titulo: "Quitar el registro de lo descartado al final de FORWARD (anti forense)"
@@ -111,7 +134,9 @@ escenarios:
     esperado: drift
     linea: "-A FORWARD -j LOG_DROP"
   # --- Capa 2 (switches de acceso y de tránsito AAA) ---
-  - id: QA-L2-01
+  - id: DRIFT-ACC2-L2-01
+    antes: QA-L2-01
+    lote: true
     equipo: acc2
     tipo: l2
     titulo: "Apagar el puerto de un host (eth3)"
@@ -120,7 +145,9 @@ escenarios:
     revertir: "ip link set eth3 up"
     esperado: drift
     linea: "eth3"
-  - id: QA-L2-02
+  - id: DRIFT-ACC3-L2-02
+    antes: QA-L2-02
+    lote: true
     equipo: acc3
     tipo: l2
     titulo: "Sacar un puerto del bridge (desconecta un segmento)"
@@ -129,7 +156,9 @@ escenarios:
     revertir: "ip link set eth2 master br0"
     esperado: drift
     linea: "member eth2"
-  - id: QA-L2-03
+  - id: DRIFT-SWAAA-L2-03
+    antes: QA-L2-03
+    lote: true
     equipo: sw-transito-aaa
     tipo: l2
     titulo: "MTU distinta en un enlace hacia el núcleo"
@@ -141,7 +170,8 @@ escenarios:
     esperado: drift
     linea: "mtu"
   # --- Meraki (sitio real; requiere la línea base Meraki etapas A y B) ---
-  - id: QA-MRK-01
+  - id: DRIFT-MX-MRK-01
+    antes: QA-MRK-01
     equipo: meraki
     tipo: meraki
     titulo: "Regla L3 'permitir todo' antes de la segmentación"
@@ -149,7 +179,9 @@ escenarios:
     mutacion: l3_permitir_todo
     esperado: drift
     linea: "firewall allow any Any:Any -> Any:Any"
-  - id: QA-MRK-02
+  - id: DRIFT-MS-MRK-02
+    antes: QA-MRK-02
+    lote: true
     equipo: meraki
     tipo: meraki
     titulo: "Habilitar un puerto sin uso del switch en la VLAN de usuarios (puerto pirata)"
@@ -157,7 +189,8 @@ escenarios:
     mutacion: puerto_habilitar
     esperado: drift
     linea: "switch-port"
-  - id: QA-MRK-03
+  - id: DRIFT-MX-MRK-03
+    antes: QA-MRK-03
     equipo: meraki
     tipo: meraki
     titulo: "Quitar el bloqueo L7 de P2P (fuga de datos)"
@@ -165,7 +198,9 @@ escenarios:
     mutacion: l7_quitar_primera
     esperado: drift
     linea: "firewall-l7"
-  - id: QA-MRK-04
+  - id: DRIFT-MX-MRK-04
+    antes: QA-MRK-04
+    lote: true
     equipo: meraki
     tipo: meraki
     titulo: "Renombrar una VLAN"
@@ -174,8 +209,9 @@ escenarios:
     esperado: drift
     linea: "name"
   # Drift rápido del switch (≈ 15 s) para el catálogo y el video. Si el AP1 está en ese puerto,
-  # queda fuera de línea hasta revertir (la caída del AP se mide aparte en QA-MRK-05).
-  - id: QA-MRK-06
+  # queda fuera de línea hasta revertir (la caída del AP se mide aparte en DRIFT-AP1-MRK-05).
+  - id: DRIFT-MS-MRK-06
+    antes: QA-MRK-06
     equipo: meraki
     tipo: meraki
     titulo: "Apagar el puerto 2 de Perimetral 1 (drift de configuración del switch)"
@@ -183,7 +219,8 @@ escenarios:
     mutacion: puerto_apagar
     esperado: drift
     linea: "switch-port"
-  - id: QA-MRK-05
+  - id: DRIFT-AP1-MRK-05
+    antes: QA-MRK-05
     equipo: meraki-q2kd-cz6x-s4bd
     tipo: meraki
     titulo: "Caída y recuperación del AP1 (apagar su puerto en el switch)"
@@ -193,21 +230,24 @@ escenarios:
     vuelve: online
     limite: 900
   # --- Controles negativos (no deben dar drift) ---
-  - id: NEG-01
+  - id: NEG-R1-01
+    antes: NEG-01
     equipo: r1
     tipo: frr
     titulo: "write memory (guardar sin cambiar la configuración)"
     referencia: "Control negativo: falsos positivos"
     inyectar: "vtysh -c 'write memory'"
     esperado: sync
-  - id: NEG-02
+  - id: NEG-FW1-02
+    antes: NEG-02
     equipo: fw1
     tipo: iptables
     titulo: "Reiniciar contadores de iptables"
     referencia: "Control negativo: el motor ignora contadores"
     inyectar: "iptables -Z"
     esperado: sync
-  - id: NEG-03
+  - id: NEG-ACC1-03
+    antes: NEG-03
     equipo: acc1
     tipo: l2
     titulo: "Consultar estadísticas del bridge (solo lectura)"

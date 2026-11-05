@@ -336,7 +336,7 @@ def test_correlate_meraki_matches_change_log_to_line() -> None:
 
 
 def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
-    """Msg 27 / QA-MRK-05: switch-port no hereda un PUT appliance/ports/{n} anterior."""
+    """Msg 27 / DRIFT-AP1-MRK-05: switch-port no hereda un PUT appliance/ports/{n} anterior."""
     from netenforcer.atribucion.correlate import _line_attribution_meraki
     from netenforcer.diff_engine.compare import DiffResult, LineChange
 

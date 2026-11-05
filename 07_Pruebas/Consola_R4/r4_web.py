@@ -41,7 +41,8 @@ def main(puerto: int, no_abrir: bool) -> None:
 
     logging.getLogger("asyncio").addFilter(_SinResetDeWindows())
     try:
-        sesion = acciones.Sesion()
+        # Desde el 04/11 se trabaja en PRD; igual se confirma PRD o QA al abrir la página.
+        sesion = acciones.Sesion(entorno="PRD", confirmado=False)
     except GuardaError as exc:
         raise click.ClickException(str(exc)) from exc
     llave = seguridad.nueva_llave()

@@ -85,7 +85,7 @@ def sesion(monkeypatch, tmp_path: Path):
     s.entorno = "PRD"
     monkeypatch.setattr(acciones.preauditoria, "estado_ec2", lambda ctx: "running")
     monkeypatch.setattr(acciones, "registrar", lambda *a, **k: None)
-    monkeypatch.setattr(acciones.drift, "guardar", lambda rs, modo, entorno: tmp_path)
+    monkeypatch.setattr(acciones.drift, "guardar", lambda rs, modo, entorno, eventos=None: tmp_path)
     monkeypatch.setattr(acciones.drift, "listar_pendientes", lambda: [])
     return s
 
@@ -100,26 +100,34 @@ def _resultado(e, ok: bool) -> drift.Resultado:
 
 def test_se_detiene_al_primer_error(sesion, monkeypatch):
     catalogo = {e["id"]: e for e in drift.cargar()}
-    elegidos = [catalogo["QA-BGP-01"], catalogo["QA-FW-01"], catalogo["QA-BGP-02"]]
+    elegidos = [
+        catalogo["DRIFT-R1-BGP-01"],
+        catalogo["DRIFT-FWA-FW-01"],
+        catalogo["DRIFT-R1-BGP-02"],
+    ]
     corridos: list[str] = []
 
     def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None):
         corridos.append(e["id"])
-        return _resultado(e, e["id"] != "QA-FW-01")
+        return _resultado(e, e["id"] != "DRIFT-FWA-FW-01")
 
     monkeypatch.setattr(acciones.drift, "correr_lab", correr_lab)
     t = tareas.Tarea("drift", "Drift")
     r = acciones._correr_escenarios(t, sesion, elegidos, True, False, False, True, None)
-    assert corridos == ["QA-BGP-01", "QA-FW-01"]
-    assert r["no_corridos"] == ["QA-BGP-02"]
-    paso = next(p for p in t.pasos if p["clave"] == "QA-BGP-02")
+    assert corridos == ["DRIFT-R1-BGP-01", "DRIFT-FWA-FW-01"]
+    assert r["no_corridos"] == ["DRIFT-R1-BGP-02"]
+    paso = next(p for p in t.pasos if p["clave"] == "DRIFT-R1-BGP-02")
     assert paso["estado"] == "aviso" and "primer error" in paso["detalle"]
 
 
 def test_acumular_no_espera_al_noc_y_no_se_detiene(sesion, monkeypatch):
     """Pedido de Isidora (04/11): varios drift abiertos a la vez para resolverlos desde el NOC."""
     catalogo = {e["id"]: e for e in drift.cargar()}
-    elegidos = [catalogo["QA-BGP-01"], catalogo["QA-FW-01"], catalogo["QA-OSPF-01"]]
+    elegidos = [
+        catalogo["DRIFT-R1-BGP-01"],
+        catalogo["DRIFT-FWA-FW-01"],
+        catalogo["DRIFT-R2-OSPF-01"],
+    ]
     vistos: list[tuple[str, bool]] = []
 
     def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None):
@@ -134,16 +142,20 @@ def test_acumular_no_espera_al_noc_y_no_se_detiene(sesion, monkeypatch):
     r = acciones._correr_escenarios(
         t, sesion, elegidos, True, False, True, True, None, esperar=False
     )
-    assert vistos == [("QA-BGP-01", False), ("QA-FW-01", False), ("QA-OSPF-01", False)]
+    assert vistos == [
+        ("DRIFT-R1-BGP-01", False),
+        ("DRIFT-FWA-FW-01", False),
+        ("DRIFT-R2-OSPF-01", False),
+    ]
     assert r["no_corridos"] == [] and r["sin_restaurar"] == []
-    assert r["pendientes"] == ["QA-BGP-01", "QA-FW-01", "QA-OSPF-01"]
+    assert r["pendientes"] == ["DRIFT-R1-BGP-01", "DRIFT-FWA-FW-01", "DRIFT-R2-OSPF-01"]
     assert all(p["estado"] == "aviso" for p in t.pasos if p["clave"].startswith("QA-"))
 
 
 def test_noc_esperando_un_pendiente_si_detiene(sesion, monkeypatch):
     """Sin acumular, un drift que no volvió a sync sigue contando como fallo con «parar»."""
     catalogo = {e["id"]: e for e in drift.cargar()}
-    elegidos = [catalogo["QA-BGP-01"], catalogo["QA-FW-01"]]
+    elegidos = [catalogo["DRIFT-R1-BGP-01"], catalogo["DRIFT-FWA-FW-01"]]
 
     def correr_lab(e, *a, **k):
         r = _resultado(e, True)
@@ -153,14 +165,14 @@ def test_noc_esperando_un_pendiente_si_detiene(sesion, monkeypatch):
     monkeypatch.setattr(acciones.drift, "correr_lab", correr_lab)
     t = tareas.Tarea("drift", "Drift")
     r = acciones._correr_escenarios(t, sesion, elegidos, True, False, True, True, None)
-    assert r["no_corridos"] == ["QA-FW-01"]
+    assert r["no_corridos"] == ["DRIFT-FWA-FW-01"]
 
 
 def test_verificar_todos_cierra_solo_los_que_estan_en_sync(sesion, monkeypatch):
     abiertos = [
-        {"archivo": "a.json", "id": "QA-BGP-01", "equipo": "r1", "entorno": "PRD"},
-        {"archivo": "b.json", "id": "QA-FW-01", "equipo": "fwa", "entorno": "PRD"},
-        {"archivo": "c.json", "id": "QA-FW-03", "equipo": "fwb", "entorno": "QA"},
+        {"archivo": "a.json", "id": "DRIFT-R1-BGP-01", "equipo": "r1", "entorno": "PRD"},
+        {"archivo": "b.json", "id": "DRIFT-FWA-FW-01", "equipo": "fwa", "entorno": "PRD"},
+        {"archivo": "c.json", "id": "DRIFT-FWB-FW-03", "equipo": "fwb", "entorno": "QA"},
     ]
     monkeypatch.setattr(acciones.drift, "listar_pendientes", lambda: abiertos)
     monkeypatch.setattr(acciones, "_exigir_ec2_encendida", lambda s: None)
@@ -177,15 +189,15 @@ def test_verificar_todos_cierra_solo_los_que_estan_en_sync(sesion, monkeypatch):
     cerrados: list[str] = []
     monkeypatch.setattr(acciones.drift, "cerrar_pendiente", lambda a, como: cerrados.append(a))
     r = acciones.tarea_drift_verificar_todos(tareas.Tarea("x", "x"), sesion)
-    assert r == {"cerrados": ["QA-BGP-01"], "abiertos": ["QA-FW-01"]}
+    assert r == {"cerrados": ["DRIFT-R1-BGP-01"], "abiertos": ["DRIFT-FWA-FW-01"]}
     assert cerrados == ["a.json"]  # el de QA no se toca desde PRD
 
 
 def test_sin_parar_corre_todos(sesion, monkeypatch):
     catalogo = {e["id"]: e for e in drift.cargar()}
-    elegidos = [catalogo["QA-FW-01"], catalogo["QA-BGP-01"]]
+    elegidos = [catalogo["DRIFT-FWA-FW-01"], catalogo["DRIFT-R1-BGP-01"]]
     monkeypatch.setattr(
-        acciones.drift, "correr_lab", lambda e, *a, **k: _resultado(e, e["id"] != "QA-FW-01")
+        acciones.drift, "correr_lab", lambda e, *a, **k: _resultado(e, e["id"] != "DRIFT-FWA-FW-01")
     )
     t = tareas.Tarea("drift", "Drift")
     r = acciones._correr_escenarios(t, sesion, elegidos, True, False, False, False, None)
@@ -194,7 +206,7 @@ def test_sin_parar_corre_todos(sesion, monkeypatch):
 
 def test_detener_no_corre_los_siguientes(sesion, monkeypatch):
     catalogo = {e["id"]: e for e in drift.cargar()}
-    elegidos = [catalogo["QA-BGP-01"], catalogo["QA-FW-01"]]
+    elegidos = [catalogo["DRIFT-R1-BGP-01"], catalogo["DRIFT-FWA-FW-01"]]
     t = tareas.Tarea("drift", "Drift")
 
     def correr_lab(e, *a, **k):
@@ -203,8 +215,8 @@ def test_detener_no_corre_los_siguientes(sesion, monkeypatch):
 
     monkeypatch.setattr(acciones.drift, "correr_lab", correr_lab)
     r = acciones._correr_escenarios(t, sesion, elegidos, True, False, False, True, None)
-    assert r["no_corridos"] == ["QA-FW-01"]
-    assert "detenida" in next(p for p in t.pasos if p["clave"] == "QA-FW-01")["detalle"]
+    assert r["no_corridos"] == ["DRIFT-FWA-FW-01"]
+    assert "detenida" in next(p for p in t.pasos if p["clave"] == "DRIFT-FWA-FW-01")["detalle"]
 
 
 # ------------------------------------------------------------------ restos y modo video
@@ -291,9 +303,9 @@ def test_no_inyectado_no_cuenta_como_sin_restaurar(sesion, monkeypatch):
     monkeypatch.setattr(acciones.drift, "correr_lab", correr_lab)
     t = tareas.Tarea("drift", "Drift")
     r = acciones._correr_escenarios(
-        t, sesion, [catalogo["QA-BGP-01"]], True, False, False, True, None
+        t, sesion, [catalogo["DRIFT-R1-BGP-01"]], True, False, False, True, None
     )
-    assert r["sin_restaurar"] == [] and r["no_inyectados"] == ["QA-BGP-01"]
+    assert r["sin_restaurar"] == [] and r["no_inyectados"] == ["DRIFT-R1-BGP-01"]
 
 
 def test_las_escenas_del_video_las_restaura_el_noc():
@@ -307,7 +319,7 @@ def test_plan_video_pide_prd_y_rechaza_pendientes(sesion, monkeypatch):
     plan = acciones.plan_video(sesion)
     assert plan.palabra == "PRD" and plan.accion == "video"
     monkeypatch.setattr(
-        acciones.drift, "listar_pendientes", lambda: [{"id": "QA-FW-01", "entorno": "PRD"}]
+        acciones.drift, "listar_pendientes", lambda: [{"id": "DRIFT-FWA-FW-01", "entorno": "PRD"}]
     )
     with pytest.raises(GuardaError, match="Pendientes"):
         acciones.plan_video(sesion)

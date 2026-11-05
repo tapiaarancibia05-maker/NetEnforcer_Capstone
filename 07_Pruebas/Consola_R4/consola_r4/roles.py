@@ -40,7 +40,10 @@ MOTIVO_SONDA = "Prueba de auditoría R4 (sonda sin efecto)"
 SONDA = {"confirm": "no-coincide", "operator": "", "reason": MOTIVO_SONDA}
 CABECERA = {"X-Requested-With": "NetEnforcer"}  # la API la exige en toda escritura (CSRF)
 SALIDA = RAIZ / "Local_NoGit" / "auditoria_resultados"
-A4_ESCENARIOS = ("QA-L2-01", "QA-MRK-03")  # Rollback L2 y L7 desde el NOC como operador
+A4_ESCENARIOS = (
+    "DRIFT-ACC2-L2-01",
+    "DRIFT-MX-MRK-03",
+)  # Rollback L2 y L7 desde el NOC como operador
 Ssm = Callable[[str, int], tuple[str, str, str]]
 
 # (acción, método, ruta, cuerpo, roles que la tienen permitida). Lo permitido debe responder
@@ -351,6 +354,29 @@ def prueba(
     return inf
 
 
+def revisar_certificado(base: str, http: Callable[..., Any] | None = None) -> str:
+    """ "" si el NOC presenta un certificado de una CA reconocida para ``base``; si no, el motivo.
+
+    Solo lee la página de inicio. Un fallo de TLS no corta la prueba de roles: se informa como
+    falla de este control y el resto sigue sin verificar el certificado.
+    """
+    get = http or requests.get
+    try:
+        get(base + "/", timeout=15, verify=True)
+        return ""
+    except requests.exceptions.SSLError as exc:
+        texto = str(exc)
+        if "self-signed" in texto or "self signed" in texto:
+            return "certificado autofirmado (no lo emitió una CA reconocida)"
+        if "IP address mismatch" in texto or "doesn't match" in texto or "mismatch" in texto:
+            return "el certificado no corresponde al nombre o IP con que se entra"
+        if "expired" in texto:
+            return "certificado vencido"
+        return "el certificado no se pudo verificar: " + texto[-160:]
+    except requests.RequestException as exc:
+        return f"no se pudo conectar para revisar el certificado: {type(exc).__name__}"
+
+
 def ip_publica(ctx: Contexto) -> str:
     """IP pública de la EC2 del entorno (el NOC se publica por HTTPS en ella); "" si no tiene."""
     cfg = ctx.config
@@ -371,9 +397,14 @@ def correr_a4(
     cliente: Any,
     red: str,
     aviso: Callable[[str], None] = lambda texto: None,
+    acceso: drift.Acceso | None = None,
 ) -> list[dict[str, Any]]:
     """A4: inyecta el drift L2 y el L7 del catálogo; cuando el NOC lo muestra, el operador de
-    prueba aplica el Rollback por la API (como el botón). Al final la consola revierte igual."""
+    prueba aplica el Rollback por la API (como el botón). Al final la consola revierte igual.
+
+    Con ``acceso``, el drift del lab entra con el login RADIUS personal: el NOC lo atribuye a la
+    persona (sin él quedaba «sin usuario», visto el 05/11 en acc2).
+    """
     catalogo = {e["id"]: e for e in drift.cargar()}
     salida: list[dict[str, Any]] = []
     for eid in A4_ESCENARIOS:
@@ -401,12 +432,17 @@ def correr_a4(
                 continue
             r = drift.correr_meraki(e, cliente, red, ssm, pausa)
         else:
-            r = drift.correr_lab(e, ssm, pausa)
+            r = drift.correr_lab(e, ssm, pausa, acceso=acceso)
         aviso(f"{eid}: {r.veredicto} · restaurado: {'sí' if r.restaurado else 'NO'}")
     return salida
 
 
-def guardar(inf: Informe, entorno: str, ahora: datetime | None = None) -> Path:
+def guardar(
+    inf: Informe,
+    entorno: str,
+    ahora: datetime | None = None,
+    eventos: list[dict[str, str]] | None = None,
+) -> Path:
     """Informe en Markdown fuera de Git (sin claves, códigos ni IP)."""
     ahora = ahora or datetime.now()
     SALIDA.mkdir(parents=True, exist_ok=True)
@@ -439,5 +475,7 @@ def guardar(inf: Informe, entorno: str, ahora: datetime | None = None) -> Path:
     ]
     if inf.error:
         lineas.append(f"\n**Error:** {inf.error}")
+    if eventos is not None:
+        lineas += ["", *drift.tabla_eventos_noc(eventos)]
     ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     return ruta

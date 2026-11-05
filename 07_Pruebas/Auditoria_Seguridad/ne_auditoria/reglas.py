@@ -223,6 +223,8 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
             )
         )
 
+    if ne.get("nginx_tls"):
+        out.append(regla_certificado_noc(ne.get("nginx_cert"), equipo))
     out.extend(reglas_dashboard(ne.get("api_acciones_sin_sesion"), equipo))
     out.extend(reglas_noc_cuentas(ne.get("noc_usuarios"), equipo))
     out.extend(reglas_acceso(h.get("acceso_lab"), equipo))
@@ -638,6 +640,46 @@ def reglas_acceso(acc: dict | None, equipo: str) -> list[Hallazgo]:
             )
         )
     return out
+
+
+def regla_certificado_noc(cert: dict | None, equipo: str) -> Hallazgo:
+    """DSH-06: el NOC presenta un certificado de una CA reconocida, no uno autofirmado.
+
+    Con uno autofirmado el navegador marca «No es seguro» y el operador no puede comprobar que
+    habla con el NOC verdadero (suplantación o intermediario). Hasta el 05/11 la auditoría solo
+    revisaba que hubiera TLS (EC2-04), y el autofirmado pasaba como cumplido.
+    """
+    titulo = "Certificado del NOC emitido por una CA reconocida"
+    ref = dict(cis="3.10", nist="PR.DS-02", iso="8.24", legal=[L21719, NCG278])
+    if cert is None:
+        return _nv(
+            "DSH-06", "dashboard", equipo, titulo, "sin datos del certificado (recolector v<8)"
+        )
+    if not cert or cert.get("error"):
+        return _nv("DSH-06", "dashboard", equipo, titulo, "no se pudo leer el certificado de nginx")
+    if cert.get("autofirmado"):
+        return _falla(
+            "DSH-06",
+            "dashboard",
+            equipo,
+            "Certificado del NOC autofirmado",
+            "Media",
+            "El certificado que publica nginx lo firma el propio servidor (emisor = sujeto): el "
+            "navegador muestra «No es seguro» y no se puede verificar que el NOC sea el verdadero.",
+            "Certificado de una CA reconocida para un nombre del NOC: por ejemplo, un subdominio "
+            "gratuito (DuckDNS) que apunte a la IP elástica y Let's Encrypt con certbot "
+            "(validación HTTP-01 por el puerto 80 y renovación automática). https-noc.sh lo usa "
+            "si existe.",
+            **ref,
+        )
+    return _ok(
+        "DSH-06",
+        "dashboard",
+        equipo,
+        titulo,
+        f"Emitido por {cert.get('emisor') or '—'} · vence {cert.get('vence') or '—'}.",
+        **ref,
+    )
 
 
 def reglas_dashboard(sondas: dict | None, equipo: str) -> list[Hallazgo]:

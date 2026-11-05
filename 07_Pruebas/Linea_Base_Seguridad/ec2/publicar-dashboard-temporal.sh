@@ -3,7 +3,7 @@
 # del equipo y demo. Uso (como root en la EC2 de QA):
 #   publicar-dashboard-temporal.sh <archivo-con-linea-htpasswd> <fecha-cierre-UTC "AAAA-MM-DD HH:MM:SS">
 # Medidas: usuario de demo propio (solo su hash llega a la EC2), fail2ban (5 intentos fallidos en
-# 10 min = IP bloqueada 1 h), límite de solicitudes por IP en nginx (https-qa.sh) y cierre automático:
+# 10 min = IP bloqueada 1 h), límite de solicitudes por IP en nginx (https-noc.sh) y cierre automático:
 # un timer de systemd quita el usuario de demo y deja el dashboard solo por túnel SSM.
 # El puerto 443 del SG de QA se abre y se cierra desde AWS (no desde la EC2).
 # Reversión: /root/rollback-dashboard-publico.sh
@@ -36,7 +36,7 @@ systemctl enable --now fail2ban >/dev/null 2>&1; systemctl restart fail2ban
 
 # 3. Acceso público (vacío) y nginx con el límite por IP
 echo "# acceso público temporal hasta ${CIERRE} UTC (R4)" > /etc/nginx/ne-acceso.conf
-/opt/netenforcer/dashboard/https-qa.sh >/dev/null
+/opt/netenforcer/dashboard/https-noc.sh >/dev/null
 
 # 4. Cierre automático (Persistent: si la EC2 estaba apagada, corre al encenderla)
 cat > /usr/local/sbin/ne-cierre-demo.sh <<EOF

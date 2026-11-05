@@ -11,17 +11,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from rich.table import Table
 
-from consola_r4.nucleo import RAIZ, Contexto, consola
+from consola_r4.nucleo import consola
 
-PAQUETES = RAIZ / "Local_NoGit" / "R4" / "paquetes_prd"
 X = "clab-netenforcer-dev"
-SOT = "/opt/netenforcer/lab/propuesta_ha"  # la de QA; solo como referencia en el paquete PRD
 SOT_FRR_POR_DEFECTO = "/opt/netenforcer/lab/sot/frr"  # la que usa el despliegue sin SOT_FRR
 # Lee en la EC2 la SoT que usa el arranque del lab; si la carpeta no existe, no aplica nada.
 _SOT_EC2 = (
@@ -39,7 +35,7 @@ class Remediacion:
 
     grupo: str  # firewalls · frr · syslog · secretos · dashboard · meraki_m4 · manual
     responsable: str
-    como: str  # qué hacer, en palabras simples (va al paquete PRD)
+    como: str  # qué hacer, en palabras simples
 
     @property
     def automatica(self) -> bool:
@@ -87,7 +83,7 @@ REMEDIACIONES: dict[str, Remediacion] = {
     "dashboard_https": Remediacion(
         "dashboard",
         "R3 (Isidora)",
-        "Reaplicar HTTPS + inicio de sesión (https-qa.sh) y el override de systemd que lo "
+        "Reaplicar HTTPS + inicio de sesión (https-noc.sh) y el override de systemd que lo "
         "reaplica en cada arranque. En PRD: certificado de una CA real, no autofirmado.",
     ),
     "meraki_eventos": Remediacion(
@@ -187,7 +183,7 @@ REMEDIACIONES: dict[str, Remediacion] = {
     "sot_topologia": Remediacion(
         "manual",
         "R1 (Constanza)",
-        "Instalar qa_ec2/netenforcer-lab-boot.service.d/sot-ha.conf (SOT_FRR de la topología HA), "
+        "Instalar ec2/netenforcer-lab-boot.service.d/sot-ha.conf (SOT_FRR de la topología HA), "
         "confirmar ${SOT_FW}/fw1.rules y reiniciar una vez (fw1/PERSISTENCIA.md).",
     ),
 }
@@ -335,12 +331,14 @@ def script_secretos() -> str:
 
 def script_dashboard() -> str:
     return (
-        _encabezado("dashboard") + "H=/opt/netenforcer/dashboard/https-qa.sh\n"
+        _encabezado("dashboard") + "H=/opt/netenforcer/dashboard/https-noc.sh\n"
+        # Mientras la EC2 no se migre con ensure-https-noc-ec2.sh, se usa el nombre anterior.
+        "[ -x $H ] || H=/opt/netenforcer/dashboard/https-qa.sh\n"
         "D=/etc/systemd/system/netenforcer-dashboard.service.d\n"
-        '[ -x $H ] || { echo "FALTA=$H (ver /root/rollback-https-boot.sh)"; exit 3; }\n'
+        '[ -x $H ] || { echo "FALTA=$H (ver ensure-https-noc-ec2.sh)"; exit 3; }\n'
         "cp -a /etc/nginx/sites-available/ne-dashboard $R/\n"
         "mkdir -p $D\n"
-        "printf '[Service]\\nExecStartPost=%s\\n' $H > $D/https-qa.conf\n"
+        "printf '[Service]\\nExecStartPost=%s\\n' $H > $D/$(basename $H .sh).conf\n"
         "systemctl daemon-reload\n"
         "$H\n"
         "cat > $RB <<EOF\n"
@@ -422,197 +420,7 @@ def mostrar_plan(items: list[dict[str, Any]]) -> None:
         tipo = (
             f"🟢 automática en QA ({TITULOS[r.grupo]})"
             if r.automatica
-            else "✋ manual (ver paquete PRD)"
+            else "✋ manual (lo hace su responsable)"
         )
         t.add_row(i["id"], i["control"], ", ".join(i["equipos_fallan"]), tipo, r.responsable)
     consola.print(t)
-
-
-BORRADORES = RAIZ / "Local_NoGit" / "R4" / "borradores"
-BUZON = {
-    "R1 (Constanza)": "Constanza_R1",
-    "R2 (Cristian)": "Cristian_R2",
-    "R3 (Isidora)": "Isidora_R3",
-    "R4 (Giovanni)": "Giovanni_R4",
-}
-
-
-# Regla del equipo: cada sigla se desarrolla en su primera aparición (el glosario va al Informe).
-SIGLAS = {
-    "AWS": "Amazon Web Services",
-    "CA": "Certificate Authority, autoridad certificadora",
-    "EBS": "Elastic Block Store, discos de AWS",
-    "FRR": "Free Range Routing, software de enrutamiento del lab",
-    "HTTPS": "HTTP seguro, con cifrado TLS",
-    "IAM": "Identity and Access Management, usuarios y permisos de AWS",
-    "IKE": "Internet Key Exchange, negociación del túnel VPN",
-    "MFA": "Multi-Factor Authentication, verificación en dos pasos",
-    "OSPF": "Open Shortest Path First, enrutamiento interno",
-    "BGP": "Border Gateway Protocol, enrutamiento con los proveedores",
-    "RADIUS": "Remote Authentication Dial-In User Service, autenticación centralizada",
-    "SG": "Security Group, firewall de la instancia en AWS",
-    "SHA": "Secure Hash Algorithm",
-    "SoT": "Source of Truth, fuente única de verdad",
-    "SSH": "Secure Shell",
-    "SSM": "Systems Manager, acceso remoto de AWS sin SSH",
-    "GTSM": "Generalized TTL Security Mechanism, protección de sesiones BGP",
-    "2FA": "autenticación de dos factores",
-    "L3": "capa 3, firewall por direcciones IP",
-    "MX": "equipo de seguridad Meraki del DC de AFP UNO",
-    "VPN": "Virtual Private Network, red privada virtual",
-}
-
-
-def _siglas_en(texto: str) -> list[str]:
-    return [s for s in SIGLAS if re.search(rf"(?<![\w-]){re.escape(s)}(?!\w)", texto)]
-
-
-def borradores_por_rol(filas: list[dict[str, Any]], ahora: datetime | None = None) -> list[Path]:
-    """Un borrador de mensaje por responsable con sus filas del paquete PRD (no se publica).
-
-    El número del mensaje queda como N: se fija al revisarlo con Giovanni (/mensaje).
-    """
-    ahora = ahora or datetime.now()
-    por_rol: dict[str, list[tuple[dict[str, Any], Remediacion]]] = {}
-    for f in filas:
-        r = REMEDIACIONES.get(f["verificacion"])
-        if r and r.responsable in BUZON:
-            por_rol.setdefault(r.responsable, []).append((f, r))
-    BORRADORES.mkdir(parents=True, exist_ok=True)
-    rutas = []
-    for rol, items in por_rol.items():
-        nombre = rol.split("(")[-1].rstrip(")")
-        lineas = [
-            "## Mensaje N — Línea base de seguridad: opciones para llevar a PRD",
-            "",
-            "| Campo | Valor |",
-            "|-------|-------|",
-            f"| **Fecha** | {ahora:%Y-%m-%d} |",
-            "| **De** | Giovanni (R4) |",
-            "| **Estado** | `nuevo` |",
-            f"| **Asunto** | {len(items)} "
-            f"{'control' if len(items) == 1 else 'controles'} de la línea base a tu cargo, "
-            "ya probados en QA |",
-            "",
-            f"### Hola {nombre}",
-            "",
-            "En la sandbox (QA = Quality Assurance, ambiente de pruebas) apliqué y verifiqué la "
-            "línea base de seguridad (normativa chilena para una AFP, Administradora de Fondos de "
-            "Pensiones, y buenas prácticas internacionales). **En el lab (PRD = producción) no "
-            "toqué nada.** Te dejo las opciones para tus equipos, para que las lleves al lab "
-            "**cuando lo acordemos como equipo**.",
-            "",
-            "Antes de PRD hay una decisión común: si adoptamos la topología de QA (par de "
-            "firewalls, núcleo con VRRP = Virtual Router Redundancy Protocol, respaldo entre "
-            "routers, y el módulo AAA = Authentication, Authorization and Accounting detrás del "
-            "núcleo) o adaptamos los cambios a la topología actual del lab.",
-            "",
-            "| ID | Control | Estado en QA | Qué hacer en PRD |",
-            "|----|---------|--------------|------------------|",
-        ]
-        icono = {True: "✅", False: "❌", None: "⚪"}
-        lineas += [
-            f"| {f['id']} | {f['control']} | {icono[f['cumple']]} | {r.como.replace('|', '/')} |"
-            for f, r in items
-        ]
-        lineas += [
-            "",
-            "### Cómo verificar y cómo revertir",
-            "",
-            "1. Antes y después del cambio: pre-auditoría en PRD (la corro con la consola R4 "
-            "o la corremos juntos).",
-            "2. Cada cambio deja un respaldo y un script de reversión; te ayudo a prepararlo.",
-            "3. Si algo no te calza, lo conversamos antes de aplicar.",
-            "",
-        ]
-        siglas = _siglas_en("\n".join(lineas))
-        if siglas:
-            lineas += ["**Siglas:** " + " · ".join(f"{s} = {SIGLAS[s]}" for s in siglas), ""]
-        lineas += [
-            "---",
-            "",
-            "*Fin del mensaje N.*",
-            "",
-        ]
-        ruta = BORRADORES / f"{BUZON[rol]}_linea_base_PRD_{ahora:%Y-%m-%d}.md"
-        ruta.write_text("\n".join(lineas), encoding="utf-8")
-        rutas.append(ruta)
-    return rutas
-
-
-def paquete_prd(
-    filas: list[dict[str, Any]],
-    ctx: Contexto,
-    aplicado: dict[str, dict[str, str]] | None = None,
-    ahora: datetime | None = None,
-) -> Path:
-    """Paquete de cambio para PRD: todos los controles, con qué hacer, verificación y reversión."""
-    ahora = ahora or datetime.now()
-    aplicado = aplicado or {}
-    PAQUETES.mkdir(parents=True, exist_ok=True)
-    ruta = PAQUETES / f"PAQUETE_LINEA_BASE_{ahora:%Y-%m-%d_%H%M}.md"
-    icono = {True: "✅", False: "❌", None: "⚪"}
-    lineas = [
-        f"# Paquete de cambio para PRD — línea base de seguridad ({ahora:%Y-%m-%d %H:%M})",
-        "",
-        f"Preparado por R4 (Giovanni) desde la consola R4. Estado medido en **{ctx.entorno}**. "
-        "Documento interno (fuera de Git): sin secretos ni IP reales.",
-        "",
-        "**Cómo se usa:** cada responsable toma sus filas y las aplica en PRD durante el paso "
-        "QA→PRD (`09_Planificacion/CHECKLIST_QA_A_PRD.md`), verifica con la pre-auditoría (consola "
-        "R4, opción 4, entorno PRD) y deja la reversión a mano. En QA ya está aplicado y "
-        "verificado lo marcado ✅. Las cargas automáticas de la consola también corren en PRD, "
-        "solo con la palabra PRD.",
-        "",
-        "**Requisito previo (fase B del checklist):** PRD adopta la topología HA de QA (par "
-        "fwa/fwb, núcleo r3/r4 con VRRP, BGP de borde y AAA detrás del núcleo). La línea base vive "
-        "en la SoT de esa topología, que el arranque del lab toma de `SOT_FRR`:",
-        "",
-        "1. Llevar al lab el override `netenforcer-lab-boot.service.d/sot-ha.conf` "
-        "(`Environment=SOT_FRR=/opt/netenforcer/lab/propuesta_ha/frr`). **Sin él, el despliegue "
-        f"usa `{SOT_FRR_POR_DEFECTO}`** y fw1 arranca con la política de respaldo, sin la línea "
-        "base (ver `07_Pruebas/Linea_Base_Seguridad/fw1/PERSISTENCIA.md`).",
-        "2. Confirmar que existe `${SOT_FW}/fw1.rules` y reiniciar una vez: FW-01 a FW-07 en "
-        "`cumple`.",
-        "3. Llevar también `pipeline-candado.conf` y `pipeline-con-candado.sh` (candado del "
-        "pipeline), `https-qa.sh` con su override del dashboard, y el firewall de host de la EC2 "
-        "(`netenforcer-host-fw`, EC2-09).",
-        "",
-        "| ID | Control | Nivel | Estado en QA | Responsable en PRD | Qué hacer en PRD |",
-        "|---|---|---|---|---|---|",
-    ]
-    for f in filas:
-        r = REMEDIACIONES.get(f["verificacion"], Remediacion("manual", "—", "Sin guía aún."))
-        lineas.append(
-            f"| {f['id']} | {f['control']} | {f['nivel']} | {icono[f['cumple']]} | "
-            f"{r.responsable} | {r.como} |"
-        )
-    lineas += [
-        "",
-        "## Cómo se aplicó en QA (para repetirlo en PRD)",
-        "",
-        f"- Fuente de la línea base: `{SOT}` en la EC2 de QA (SoT de QA, rama `qa/sot`); la "
-        "consola la lee en cada EC2 desde `SOT_FRR` del servicio `netenforcer-lab-boot`.",
-        "- Firewalls: `docker cp <equipo>.rules` → `iptables-restore`; `sysctl -p` con "
-        "`sysctl-<equipo>.conf`.",
-        "- FRR: la clave OSPF se inyecta desde `/etc/netenforcer/secretos.env` (nunca en Git) y "
-        "se recarga con `frr-reload.py --reload`, sin reiniciar el router.",
-        "- Dashboard: `https-qa.sh` + override `netenforcer-dashboard.service.d/https-qa.conf` "
-        "(sin él, `bind-dashboard.sh` deja nginx solo en HTTP en cada arranque).",
-        "- Cada carga dejó un respaldo `/root/respaldo-lb-<grupo>-<fecha>` y su reversión "
-        "`/root/rollback-lb-<grupo>-<fecha>.sh`.",
-        "",
-        "## Verificación",
-        "",
-        "Antes y después del cambio en PRD: consola R4, opción 4 (pre-auditoría) en entorno PRD. "
-        "El resultado esperado es el mismo de QA.",
-    ]
-    if aplicado:
-        lineas += ["", "## Cargas hechas en QA en esta corrida", ""]
-        for g, res in aplicado.items():
-            lineas.append(
-                f"- {TITULOS.get(g, g)}: respaldo `{res.get('RESPALDO', '—')}` · "
-                f"reversión `{res.get('REVERSION', '—')}`"
-            )
-    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
-    return ruta

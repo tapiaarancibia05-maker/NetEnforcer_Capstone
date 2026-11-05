@@ -106,18 +106,6 @@ def test_leer_resultado() -> None:
     }
 
 
-def test_paquete_prd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(linea_base, "PAQUETES", tmp_path)
-    ctx = nucleo.Contexto("QA", CFG)
-    ruta = linea_base.paquete_prd(
-        FILAS, ctx, {"firewalls": {"REVERSION": "/root/rb.sh"}}, datetime(2026, 10, 24, 18, 0)
-    )
-    texto = ruta.read_text(encoding="utf-8")
-    assert ruta.name == "PAQUETE_LINEA_BASE_2026-10-24_1800.md"
-    assert "| F1 | control F1 | N | ❌ | R4 (Giovanni) |" in texto
-    assert "| M4 | control M4 | N | ⚪ |" in texto and "/root/rb.sh" in texto
-
-
 # --- Opción 6 -------------------------------------------------------------------------------
 
 
@@ -260,23 +248,6 @@ def test_arranque_no_confunde_desviacion_con_lab_arrancando() -> None:
     assert preauditoria.estado_arranque({"uptime": 60, "ospf_r3": 0, "fw_drop": 0}) == "arrancando"
     # 81 min encendida con fw1 en ACCEPT: es desviación real, no arranque (no se espera)
     assert preauditoria.estado_arranque({"uptime": 4860, "ospf_r3": 2, "fw_drop": 8}) == "arrancado"
-
-
-def test_borradores_por_rol(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(linea_base, "BORRADORES", tmp_path)
-    rutas = linea_base.borradores_por_rol(FILAS, datetime(2026, 10, 24, 18, 0))
-    nombres = sorted(r.name for r in rutas)
-    assert nombres == [
-        "Constanza_R1_linea_base_PRD_2026-10-24.md",
-        "Giovanni_R4_linea_base_PRD_2026-10-24.md",
-    ]
-    texto = (tmp_path / nombres[0]).read_text(encoding="utf-8")
-    assert "### Hola Constanza" in texto and "| R2 |" in texto and "| S1 |" in texto
-    assert (
-        "no toqué nada" in texto
-        and "OSPF = Open Shortest Path First" in texto
-        and "| **Estado** | `nuevo` |" in texto
-    )
 
 
 def test_comparacion_solo_componentes_comunes() -> None:

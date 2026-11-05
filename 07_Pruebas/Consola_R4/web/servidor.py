@@ -26,7 +26,6 @@ ESTATICOS = Path(__file__).resolve().parent / "static"
 CARPETAS_LECTURA = {
     "auditoria": RAIZ / "Local_NoGit" / "auditoria_resultados",
     "preauditoria": RAIZ / "Local_NoGit" / "R4" / "auditoria",
-    "paquetes": RAIZ / "Local_NoGit" / "R4" / "paquetes_prd",
     "drift": RAIZ / "Local_NoGit" / "R4" / "drift_resultados",
     "borradores": RAIZ / "Local_NoGit" / "R4" / "borradores",
 }
@@ -60,6 +59,11 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
     app = FastAPI(title="Consola R4", docs_url=None, redoc_url=None, openapi_url=None)
     confirmaciones = Confirmaciones()
 
+    def _entorno_confirmado() -> None:
+        """Nada corre hasta que Giovanni escriba PRD o QA al arrancar la consola."""
+        if not sesion.entorno_confirmado:
+            raise PermissionError("Primero confirma el entorno de trabajo: escribe PRD o QA.")
+
     @app.middleware("http")
     async def guardas(request: Request, siguiente: Callable) -> Response:
         if not seguridad.host_permitido(request.headers.get("host"), puerto):
@@ -72,8 +76,18 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
         if ruta.startswith("/api/") and not seguridad.llave_valida(
             request.cookies.get(seguridad.COOKIE), llave
         ):
+            # Con una cookie de otra llave, esta pestaña es de un arranque anterior de la consola.
+            reiniciada = bool(request.cookies.get(seguridad.COOKIE))
             return JSONResponse(
-                {"error": "Sin llave de sesión: abre la consola con r4_web.py."}, status_code=401
+                {
+                    "error": (
+                        "La consola se reinició: cierra esta pestaña y usa la nueva."
+                        if reiniciada
+                        else "Sin llave de sesión: abre la consola con r4_web.py."
+                    ),
+                    "reiniciada": reiniciada,
+                },
+                status_code=401,
             )
         respuesta: Response = await siguiente(request)
         respuesta.headers["Cache-Control"] = "no-store"
@@ -131,10 +145,16 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
         entorno = _cuerpo(datos, "entorno", str)
         if entorno not in ("QA", "PRD"):
             raise GuardaError("Entorno inválido.")
-        if entorno == "PRD" and str(datos.get("palabra", "")).strip() != "PRD":
+        palabra = str(datos.get("palabra", "")).strip()
+        if entorno == "PRD" and palabra != "PRD":
             raise PermissionError("PRD es el lab canónico: escribe PRD para confirmar.")
+        if not sesion.entorno_confirmado and palabra != entorno:
+            raise PermissionError(f"Escribe {entorno} para confirmar el entorno de trabajo.")
+        primera = not sesion.entorno_confirmado
         sesion.entorno = entorno
-        registrar(f"entorno {entorno} (web)", sesion.ctx, "ok")
+        sesion.entorno_confirmado = True
+        accion = "confirmado al arrancar" if primera else "(web)"
+        registrar(f"entorno {entorno} {accion}", sesion.ctx, "ok")
         return acciones.estado_sesion(sesion)
 
     @app.post("/api/sesion/aws")
@@ -221,10 +241,6 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             "Línea base del lab: medición",
             lambda t, d: acciones.tarea_lb_lab_medir(t, sesion, bool(d.get("con_ec2"))),
         ),
-        "lb_paquete": (
-            "Paquete de cambio para PRD",
-            lambda t, d: acciones.tarea_lb_paquete(t, sesion),
-        ),
         "auditoria": (
             "Auditoría formal",
             lambda t, d: acciones.tarea_auditoria(t, sesion, bool(d.get("con_ec2"))),
@@ -261,6 +277,7 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
     async def api_tarea(nombre: str, request: Request) -> dict[str, Any]:
         if nombre not in lecturas:
             raise GuardaError(f"Tarea desconocida: {nombre}")
+        _entorno_confirmado()
         datos = await _json_o_vacio(request)
         _no_duplicar(nombre)
         titulo, funcion = lecturas[nombre]
@@ -331,6 +348,8 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             _cuerpo(d, "acceso", str, "radius"),
         ),
         "video": lambda d: acciones.plan_video(sesion, _cuerpo(d, "acceso", str, "radius")),
+        "drift_lote": lambda d: acciones.plan_drift_lote(sesion),
+        "drift_lote_revertir": lambda d: acciones.plan_drift_lote_revertir(sesion),
         "d3": lambda d: acciones.plan_d3(sesion, bool(d.get("isidora"))),
         "drift_revertir": lambda d: acciones.plan_drift_revertir(
             sesion, _cuerpo(d, "archivo", str)
@@ -353,6 +372,7 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
 
     @app.post("/api/planes/ejecutar")
     async def api_ejecutar(request: Request) -> dict[str, Any]:
+        _entorno_confirmado()
         datos = await request.json()
         plan = confirmaciones.consumir(_cuerpo(datos, "codigo", str), str(datos.get("palabra", "")))
         _no_duplicar(plan.accion)
@@ -363,6 +383,7 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
     async def api_plan(nombre: str, request: Request) -> dict[str, Any]:
         if nombre not in constructores:
             raise GuardaError(f"Acción desconocida: {nombre}")
+        _entorno_confirmado()
         plan = constructores[nombre](await _json_o_vacio(request))
         _no_duplicar(plan.accion)
         return confirmaciones.registrar(plan).vista()

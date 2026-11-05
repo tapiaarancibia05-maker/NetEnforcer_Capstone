@@ -28,7 +28,7 @@ MTTR = Mean Time To Repair).
 
 ### 2.1 Detección y restauración (catálogo completo, 29/10)
 
-Catálogo `07_Pruebas/Casos_Prueba/drift_qa.yaml` v1.0: 21 escenarios (18 con drift y 3 controles
+Catálogo `07_Pruebas/Casos_Prueba/drift.yaml` (v1.0, antes `drift_qa.yaml`): 21 escenarios (18 con drift y 3 controles
 negativos) en routers, switches, firewalls y el sitio Meraki.
 
 | Indicador | Ciclo normal (cron cada 5 min) | Ciclo forzado (pipeline al inyectar) | Meta | Cumple |
@@ -48,9 +48,9 @@ restauración toman segundos.
 
 | Prueba | Resultado |
 |---|---|
-| QA-FW-01 en fwa («aceptar todo» al inicio de `FORWARD`), resuelto con Rollback desde el NOC | Detectado en 11 s, con la línea exacta; restaurado y registrado en el expediente |
+| DRIFT-FWA-FW-01 en fwa («aceptar todo» al inicio de `FORWARD`), resuelto con Rollback desde el NOC | Detectado en 11 s, con la línea exacta; restaurado y registrado en el expediente |
 
-### 2.3 Caída de un punto de acceso Meraki (QA-MRK-05, 30/10)
+### 2.3 Caída de un punto de acceso Meraki (DRIFT-AP1-MRK-05, 30/10)
 
 | Medición | Resultado | Comentario |
 |---|---|---|
@@ -82,7 +82,7 @@ restauración toman segundos.
 | 25/10 | 4 drift inyectados (QA) | 4/4 detectados, corregidos y revertidos |
 | 26/10 | 17 escenarios del laboratorio, ciclo forzado | 14/14 detectados, 0 falsos positivos; detección 6,4 s y restauración 6,9 s en promedio |
 | 29/10 | Catálogo completo con Meraki (21 escenarios) | 18/18, 0/3 falsos positivos, 21/21 restaurados; 270 s (normal) y 10,3 s (forzado) |
-| 30/10 | Resolución desde el NOC y QA-MRK-05 | 11 s; enlace caído visible en 2 s |
+| 30/10 | Resolución desde el NOC y DRIFT-AP1-MRK-05 | 11 s; enlace caído visible en 2 s |
 
 ## 4. Tiempo de reparación (MTTR) estimado
 
@@ -126,7 +126,41 @@ que detuvo la facturación de AFP UNO) tardó horas en encontrarse.
 
 - `07_Pruebas/Resultados/2026-10-29_drift_QA_catalogo_completo.md` (sección 2.1; evidencia JSON fuera
   de Git).
-- `09_Planificacion/BITACORA.md`: entradas del 22/10 (fw1), 26/10 (14/14), 30/10 (NOC y QA-MRK-05)
+- `09_Planificacion/BITACORA.md`: entradas del 22/10 (fw1), 26/10 (14/14), 30/10 (NOC y DRIFT-AP1-MRK-05)
   y 31/10 (CI).
 - Informe Final v4, Tabla 13 (conmutación por falla del 24/10).
 - CI de GitHub Actions y `pytest` local (cobertura del 31/10).
+
+## Anexo · Equivalencia de los ID de drift (desde el 05/11/2026)
+
+Desde la versión 1.1 del catálogo (`07_Pruebas/Casos_Prueba/drift.yaml`), los escenarios usan ID
+neutros que nombran el equipo que tocan: `DRIFT-<EQUIPO>-<TIPO>-NN` (y `NEG-<EQUIPO>-NN` para los
+controles negativos). Los registros con fecha anteriores (bitácora, mensajes, resultados) conservan
+el ID de entonces; esta tabla los relaciona. El catálogo guarda el ID anterior en `antes:` y la
+consola R4 lo traduce al leer corridas y pendientes antiguos.
+
+| ID vigente | ID anterior |
+|---|---|
+| DRIFT-R1-BGP-01 | QA-BGP-01 |
+| DRIFT-R1-BGP-02 | QA-BGP-02 |
+| DRIFT-R1-BGP-03 | QA-BGP-03 |
+| DRIFT-R2-OSPF-01 | QA-OSPF-01 |
+| DRIFT-R3-OSPF-02 | QA-OSPF-02 |
+| DRIFT-R3-VRRP-01 | QA-VRRP-01 |
+| DRIFT-R3-RUTA-01 | QA-RUTA-01 |
+| DRIFT-FWA-FW-01 | QA-FW-01 |
+| DRIFT-FWA-FW-02 | QA-FW-02 |
+| DRIFT-FWB-FW-03 | QA-FW-03 |
+| DRIFT-FW1-FW-04 | QA-FW-04 |
+| DRIFT-ACC2-L2-01 | QA-L2-01 |
+| DRIFT-ACC3-L2-02 | QA-L2-02 |
+| DRIFT-SWAAA-L2-03 | QA-L2-03 |
+| DRIFT-MX-MRK-01 | QA-MRK-01 |
+| DRIFT-MS-MRK-02 | QA-MRK-02 |
+| DRIFT-MX-MRK-03 | QA-MRK-03 |
+| DRIFT-MX-MRK-04 | QA-MRK-04 |
+| DRIFT-AP1-MRK-05 | QA-MRK-05 |
+| DRIFT-MS-MRK-06 | QA-MRK-06 |
+| NEG-R1-01 | NEG-01 |
+| NEG-FW1-02 | NEG-02 |
+| NEG-ACC1-03 | NEG-03 |

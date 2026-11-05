@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "7"
+VERSION = "8"  # v8 (05/11): emisor del certificado del NOC (DSH-06)
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -53,6 +53,30 @@ def run(cmd, timeout=25):
         return p.returncode, p.stdout.strip()
     except Exception as exc:  # noqa: BLE001 - el recolector no debe caerse
         return 127, "error: {}".format(exc)
+
+
+def certificado_nginx(nginx):
+    """Emisor, sujeto y vencimiento del certificado que publica nginx (DSH-06, recolector v8).
+
+    Autofirmado = el emisor es el mismo sujeto: nadie de confianza lo respalda. No se guarda el
+    certificado ni la clave; solo esos tres datos.
+    """
+    m = re.search(r"^\s*ssl_certificate\s+([^;\s]+);", nginx, re.MULTILINE)
+    if not m:
+        return {}
+    ruta = m.group(1)
+    rc, out = run(["openssl", "x509", "-noout", "-issuer", "-subject", "-enddate", "-in", ruta])
+    if rc != 0:
+        return {"ruta": ruta, "error": out[-160:]}
+    campos = dict(linea.split("=", 1) for linea in out.splitlines() if "=" in linea)
+    emisor = campos.get("issuer", "").strip()
+    sujeto = campos.get("subject", "").strip()
+    return {
+        "ruta": ruta,
+        "emisor": emisor,
+        "vence": campos.get("notAfter", "").strip(),
+        "autofirmado": bool(emisor) and emisor == sujeto,
+    }
 
 
 def sh(comando, timeout=25):
@@ -264,6 +288,7 @@ def recolectar_host():
     ne["nginx_instalado"] = rc == 0
     ne["nginx_escucha_80"] = bool(re.search(r"listen\s+(\[::\]:)?80\b", nginx))
     ne["nginx_tls"] = "ssl_certificate" in nginx and bool(re.search(r"listen\s+\S*443", nginx))
+    ne["nginx_cert"] = certificado_nginx(nginx) if ne["nginx_tls"] else {}
     ne["api_acciones_sin_sesion"] = {
         accion: sonda_accion_noc(accion) for accion in ("sot/refresh", "rollback")
     }

@@ -218,7 +218,7 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   `.kiro/steering/ci-verde-antes-de-fusionar.md`.
 - **Cambios de prueba en Meraki desde QA (31/10, autorizado por R4):** cualquier
   integrante puede escribir en Meraki con **su propia API key** para probar su trabajo,
-  cumpliendo: (1) solo escenarios de prueba en QA (catálogo `drift_qa.yaml` o los de su PR),
+  cumpliendo: (1) solo escenarios de prueba en QA (catálogo `07_Pruebas/Casos_Prueba/drift.yaml`, antes `drift_qa.yaml` o los de su PR),
   nada en PRD ni configuración permanente sin acuerdo del equipo; (2) aviso por WhatsApp
   antes y después (qué cambia y en qué equipo); (3) respaldo automático antes de cada cambio
   (consola R4, `07_Pruebas/Consola_R4`) y la reversión anotada antes de empezar; (4) probar

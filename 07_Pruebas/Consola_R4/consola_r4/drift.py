@@ -1,6 +1,6 @@
 """Opción 6: pruebas controladas de drift con reversión, visibles en el NOC de QA.
 
-Catálogo: `07_Pruebas/Casos_Prueba/drift_qa.yaml`. Cada escenario sigue la Parte E de la guía:
+Catálogo: `07_Pruebas/Casos_Prueba/drift.yaml`. Cada escenario sigue la Parte E de la guía:
 respaldo → inyección → pipeline → espera del estado en la API del NOC (`/api/devices`) → pausa
 opcional para verlo en pantalla → reversión → pipeline → verificación de `sync`. Mide el tiempo de
 detección (desde la inyección hasta que el NOC lo muestra) y el de restauración.
@@ -41,7 +41,7 @@ import yaml
 from consola_r4.meraki_lb import CAMPOS_L3, Cliente
 from consola_r4.nucleo import RAIZ
 
-CATALOGO = RAIZ / "07_Pruebas" / "Casos_Prueba" / "drift_qa.yaml"
+CATALOGO = RAIZ / "07_Pruebas" / "Casos_Prueba" / "drift.yaml"
 RESULTADOS = RAIZ / "Local_NoGit" / "R4" / "drift_resultados"
 PENDIENTES = RESULTADOS / "pendientes"
 MERAKI_ANTES = RESULTADOS / "meraki_antes"
@@ -169,9 +169,9 @@ class Resultado:
 def cargar(ruta: Path = CATALOGO) -> list[dict[str, Any]]:
     """Lee el catálogo y valida lo mínimo para no inyectar algo que no se sabe revertir."""
     escenarios = yaml.safe_load(ruta.read_text(encoding="utf-8"))["escenarios"]
-    ids = [e["id"] for e in escenarios]
+    ids = [e["id"] for e in escenarios] + [e["antes"] for e in escenarios if e.get("antes")]
     if len(ids) != len(set(ids)):
-        raise ValueError("IDs repetidos en el catálogo de drift")
+        raise ValueError("IDs repetidos en el catálogo de drift (contando los «antes:»)")
     for e in escenarios:
         if e["tipo"] not in TIPOS:
             raise ValueError(f"{e['id']}: tipo desconocido {e['tipo']}")
@@ -186,6 +186,20 @@ def cargar(ruta: Path = CATALOGO) -> list[dict[str, Any]]:
         if e["tipo"] != "meraki" and not e.get("inyectar"):
             raise ValueError(f"{e['id']}: falta el comando de inyección")
     return escenarios
+
+
+def alias_ids(ruta: Path = CATALOGO) -> dict[str, str]:
+    """{ID anterior: ID vigente} desde los «antes:» del catálogo (QA-BGP-01 → DRIFT-R1-BGP-01).
+
+    Sirve para leer corridas, pendientes y carpetas /root/drift/QA-… anteriores al 05/11. Son
+    23 entradas en un diccionario: la búsqueda es directa y no pesa en la consola.
+    """
+    return {e["antes"]: e["id"] for e in cargar(ruta) if e.get("antes")}
+
+
+def normalizar_id(eid: str, alias: dict[str, str] | None = None) -> str:
+    """El ID vigente de un escenario, aunque llegue con el nombre anterior."""
+    return (alias if alias is not None else alias_ids()).get(eid, eid)
 
 
 def puede_noc(e: dict[str, Any]) -> bool:
@@ -482,10 +496,15 @@ def guardar_pendiente(
     reversion: dict[str, Any],
     base: Path = PENDIENTES,
     ahora: datetime | None = None,
+    extra: dict[str, Any] | None = None,
 ) -> Path:
-    """Deja el drift abierto registrado con todo lo necesario para revertirlo después."""
+    """Deja el drift abierto registrado con todo lo necesario para revertirlo después.
+
+    ``extra`` agrega campos (el lote guarda su sello y los ids del NOC que tocó).
+    """
     ahora = ahora or datetime.now()
     datos = {
+        **(extra or {}),
         "id": e["id"],
         "equipo": e["equipo"],
         "titulo": e["titulo"],
@@ -503,8 +522,16 @@ def listar_pendientes(base: Path = PENDIENTES) -> list[dict[str, Any]]:
     if not base.is_dir():
         return []
     filas = []
+    alias: dict[str, str] | None = None
     for ruta in sorted(base.glob("*.json")):
         datos = json.loads(ruta.read_text(encoding="utf-8"))
+        if str(datos.get("id", "")).startswith("QA-") or str(datos.get("id", "")) in (
+            "NEG-01",
+            "NEG-02",
+            "NEG-03",
+        ):  # pendiente anterior al 05/11: se muestra con su ID vigente
+            alias = alias if alias is not None else alias_ids()
+            datos = {**datos, "id_antes": datos["id"], "id": normalizar_id(datos["id"], alias)}
         filas.append({**datos, "archivo": ruta.name})
     return filas
 
@@ -574,7 +601,7 @@ def l3_permitir_todo(cliente: Cliente, red: str) -> tuple[str, Any, Any]:
     ruta = f"/networks/{red}/appliance/firewall/l3FirewallRules"
     antes = _reglas_l3(cliente.get(ruta))
     regla = {
-        "comment": "DRIFT QA-MRK-01 permitir todo",
+        "comment": "DRIFT-MX-MRK-01 permitir todo",
         "policy": "allow",
         "protocol": "any",
         "srcPort": "Any",
@@ -601,7 +628,7 @@ def puerto_apagar(
 ) -> tuple[str, Any, Any]:
     """Apaga un puerto de un switch MS: drift de configuración del switch (≈ 15 s en el NOC).
 
-    Es el drift rápido para el catálogo y el video; la caída del AP (QA-MRK-05) va aparte.
+    Es el drift rápido para el catálogo y el video; la caída del AP (DRIFT-AP1-MRK-05) va aparte.
     Si el AP está en ese puerto, queda fuera de línea hasta revertir.
     """
     equipos = cliente.get(f"/networks/{red}/devices")
@@ -850,18 +877,23 @@ def guardar(
     base: Path = RESULTADOS,
     ahora: datetime | None = None,
     entorno: str = "QA",
+    eventos: list[dict[str, str]] | None = None,
 ) -> Path:
-    """Deja resultados.json y resumen.md (tabla para el informe y la bitácora) fuera de Git."""
+    """Deja resultados.json y resumen.md (tabla para el informe y la bitácora) fuera de Git.
+
+    ``eventos``: lo que la prueba dejó en el historial del NOC (``leer_eventos_noc``), para
+    cruzar uno a uno el registro de la consola con la base del NOC.
+    """
     ahora = ahora or datetime.now()
     carpeta = base / f"{ahora:%Y-%m-%d_%H%M%S}_{entorno}"
     carpeta.mkdir(parents=True, exist_ok=True)
     m = metricas(resultados)
     filas = [{**asdict(r), "veredicto": r.veredicto} for r in resultados]
+    datos: dict[str, Any] = {"modo": modo, "metricas": m, "escenarios": filas}
+    if eventos is not None:
+        datos["eventos_noc"] = eventos
     (carpeta / "resultados.json").write_text(
-        json.dumps(
-            {"modo": modo, "metricas": m, "escenarios": filas}, indent=2, ensure_ascii=False
-        ),
-        encoding="utf-8",
+        json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     tabla = [
         f"# Pruebas de drift en {entorno} — {ahora:%Y-%m-%d %H:%M}",
@@ -881,5 +913,381 @@ def guardar(
             f"{r.restauracion_s if r.restauracion_s is not None else '—'} | "
             f"{r.resuelto_por or '—'} | {r.veredicto} |"
         )
+    if eventos is not None:
+        tabla += ["", *tabla_eventos_noc(eventos)]
     (carpeta / "resumen.md").write_text("\n".join(tabla) + "\n", encoding="utf-8")
     return carpeta
+
+
+# --- Lo que una prueba deja en el historial del NOC (base de datos, «Eventos de auditoría»)
+
+API_EVENTOS_TODOS = "http://127.0.0.1:8000/api/audit-events?days=1&limit=2000"
+
+
+def script_eventos_noc(desde: float) -> str:
+    """Solo lectura: los eventos del NOC creados desde ``desde`` (epoch), uno por línea."""
+    sondeo = (
+        _api_py("")
+        + f"""
+from datetime import datetime
+def ts(s):
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return 0.0
+try:
+    ev = leer("{API_EVENTOS_TODOS}")
+except Exception as exc:
+    ev = []
+    print("LOTE|ERROR|" + str(exc)[:200])
+for e in sorted(ev, key=lambda x: ts(x.get("createdAt"))):
+    t = ts(e.get("createdAt"))
+    if t < {float(desde)}:
+        continue
+    campos = [str(e.get(k) or "") for k in ("id", "category", "hostId", "action", "status",
+              "user", "resolvedBy", "reason", "line")]
+    hora = datetime.fromtimestamp(t).strftime("%H:%M:%S")
+    print("LOTE|EV|" + hora + "|" + "|".join(c.replace("|", "/")[:80] for c in campos))
+"""
+    )
+    return f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def leer_eventos_noc(salida: str) -> list[dict[str, str]]:
+    claves = ("hora_utc", "id", "categoria", "equipo", "accion", "estado", "usuario",
+              "resuelto_por", "motivo", "linea")  # fmt: skip
+    return [dict(zip(claves, f[1:])) for f in leer_lote(salida) if f[0] == "EV" and len(f) >= 11]
+
+
+def tabla_eventos_noc(eventos: list[dict[str, str]]) -> list[str]:
+    """Markdown: cada evento que la prueba dejó en el NOC, con los «sin usuario» marcados."""
+    sin = [e for e in eventos if e["categoria"] in ("drift", "accion") and not e["usuario"]]
+    lineas = [
+        "## Eventos que la prueba dejó en el historial del NOC",
+        "",
+        f"{len(eventos)} eventos leídos de la base del NOC al terminar"
+        + (f" · ⚠️ {len(sin)} sin usuario" if sin else " · todos con usuario")
+        + ". Hora UTC de la EC2.",
+        "",
+        "| Hora (UTC) | ID | Tipo | Equipo | Acción | Usuario | Resuelto por | Motivo o línea |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for e in eventos:
+        usuario = e["usuario"] or (
+            "⚠️ SIN USUARIO" if e["categoria"] in ("drift", "accion") else "—"
+        )
+        lineas.append(
+            f"| {e['hora_utc']} | {e['id']} | {e['categoria']} | {e['equipo']} | "
+            f"{e['accion'] or e['estado'] or '—'} | {usuario} | {e['resuelto_por'] or '—'} | "
+            f"{e['motivo'] or e['linea'] or '—'} |"
+        )
+    return lineas
+
+
+# --- Lote para el video: todos los drift de una vez y una sola corrida del pipeline
+#
+# Los escenarios del lote se marcan con «lote: true» en el catálogo (revisados y aprobados por
+# R4). Reglas que hacen seguro el lote, verificadas antes de tocar nada:
+#   - solo drift que el botón Rollback del NOC sabe restaurar (nada de negativos ni del AP);
+#   - un escenario por equipo del NOC (en Meraki: uno de red en el MX y uno de puerto en el MS);
+#   - todo el NOC en sync antes de empezar (ningún drift abierto, de nadie);
+#   - cada escenario del lab deja respaldo y revertir.sh ANTES de inyectar; si una inyección
+#     falla, se revierten en el acto las anteriores y el lote se cancela entero.
+# Tras inyectar, una sola corrida del pipeline; luego se lee en el NOC que cada equipo esté en
+# drift y que el evento guardado en la base del NOC tenga el usuario de quien prueba.
+
+LIMITE_ATRIBUCION_S = 120
+API_EVENTOS = "http://127.0.0.1:8000/api/audit-events?category=drift&days=1&limit=1000"
+MERAKI_PUERTOS = ("puerto_habilitar", "puerto_apagar")
+
+
+def objetivo_lote(e: dict[str, Any]) -> str:
+    """Equipo del NOC que toca el escenario: el del lab, o «meraki-mx» / «meraki-ms»."""
+    if e["tipo"] != "meraki":
+        return str(e["equipo"])
+    return "meraki-ms" if e.get("mutacion") in MERAKI_PUERTOS else "meraki-mx"
+
+
+_MERAKI_VISIBLE = {
+    "meraki-mx": "Meraki MX (los 2, warm spare)",
+    "meraki-ms": "Meraki MS (switch)",
+}
+
+
+def equipo_visible(e: dict[str, Any]) -> str:
+    """A qué equipo de la topología le pega el escenario, tal como se busca en el NOC."""
+    if e["tipo"] != "meraki":
+        return str(e["equipo"])
+    if e.get("mutacion") == "ap_puerto_apagar":
+        return "Meraki AP1 (por su puerto del switch)"
+    if e.get("mutacion") == "puerto_apagar":
+        return "Meraki MS Perimetral 1 (puerto 2)"
+    return _MERAKI_VISIBLE[objetivo_lote(e)]
+
+
+def texto_escenario(e: dict[str, Any]) -> str:
+    """«DRIFT-R1-BGP-01 → r1 · Quitar el filtro…»: lo que se ve en la lista de la tarea."""
+    return f"{e['id']} → {equipo_visible(e)} · {e['titulo']}"
+
+
+def del_lote(catalogo: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Escenarios marcados ``lote: true`` en el catálogo, en el orden del catálogo."""
+    return [e for e in catalogo if e.get("lote")]
+
+
+def validar_lote(escenarios: list[dict[str, Any]]) -> None:
+    """Rechaza el lote entero si algún escenario no cumple las reglas (no inyecta nada)."""
+    if not escenarios:
+        raise ValueError("el catálogo no marca ningún escenario con «lote: true»")
+    vistos: dict[str, str] = {}
+    for e in escenarios:
+        if e["esperado"] != "drift" or not puede_noc(e):
+            raise ValueError(
+                f"{e['id']}: el lote solo admite drift que el Rollback del NOC sabe restaurar"
+            )
+        objetivo = objetivo_lote(e)
+        if objetivo in vistos:
+            raise ValueError(
+                f"{vistos[objetivo]} y {e['id']} tocan el mismo equipo ({objetivo}): "
+                "el lote admite uno por equipo"
+            )
+        vistos[objetivo] = e["id"]
+
+
+def ids_noc_meraki(ruta: str, equipos_red: list[dict[str, Any]]) -> list[str]:
+    """IDs del NOC que cambian con un PUT: el del switch (ruta de puerto) o los MX de la red."""
+    if ruta.startswith("/devices/"):
+        return ["meraki-" + ruta.split("/")[2].lower()]
+    return sorted(
+        "meraki-" + str(d["serial"]).lower()
+        for d in equipos_red
+        if str(d.get("model", "")).startswith("MX")
+    )
+
+
+def script_estado_noc() -> str:
+    """Solo lectura: una línea ``LOTE|EQUIPO|<id>|<estado>`` por equipo del NOC."""
+    sondeo = (
+        _api_py("")
+        + """
+try:
+    for d in leer(API):
+        print("LOTE|EQUIPO|" + str(d["id"]) + "|" + str(d.get("status")))
+except Exception as exc:
+    print("LOTE|ERROR|" + str(exc)[:200])
+"""
+    )
+    return f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def leer_lote(salida: str) -> list[list[str]]:
+    """Líneas ``LOTE|...`` de la salida remota, ya separadas por «|»."""
+    return [ln.split("|")[1:] for ln in salida.splitlines() if ln.startswith("LOTE|")]
+
+
+def estados_noc(salida: str) -> dict[str, str]:
+    return {f[1]: f[2] for f in leer_lote(salida) if f[0] == "EQUIPO" and len(f) >= 3}
+
+
+def revisar_previo_lote(estados: dict[str, str], objetivos: list[str]) -> list[str]:
+    """Motivos para NO inyectar: NOC sin respuesta, algún drift abierto u objetivo fuera de sync."""
+    if not estados:
+        return ["el NOC no respondió con la lista de equipos"]
+    motivos = [f"{i} ya tiene drift abierto" for i, s in sorted(estados.items()) if s == "drift"]
+    for i in objetivos:
+        if i not in estados:
+            motivos.append(f"{i} no aparece en el NOC")
+        elif estados[i] not in ("sync", "drift"):
+            motivos.append(f"{i} está en «{estados[i]}» (debe estar en sync)")
+    return motivos
+
+
+def _sondeo_lote(ids: list[str], limite: int) -> str:
+    """Espera que todos los ids estén en drift (tras la corrida) y lee la atribución guardada."""
+    return (
+        _api_py("")
+        + f"""
+from datetime import datetime
+T0 = float(os.environ["T0"])
+IDS = {ids!r}
+fin, ds, corrio = {{}}, {{}}, False
+while True:
+    corrio = os.path.exists("{ULTIMA_CORRIDA}") and os.path.getmtime("{ULTIMA_CORRIDA}") > T0
+    if corrio:
+        try:
+            ds = {{d["id"]: d for d in leer(API)}}
+        except Exception:
+            ds = {{}}
+        for i in IDS:
+            if i not in fin and ds.get(i, {{}}).get("status") == "drift":
+                fin[i] = int(time.time() - T0)
+        if len(fin) == len(IDS):
+            break
+    if time.time() - T0 > {limite}:
+        break
+    time.sleep(3)
+for i in IDS:
+    estado = "drift" if i in fin else (ds.get(i, {{}}).get("status") or "sin-corrida")
+    print("LOTE|NOC|%s|%s|%s" % (i, estado, fin.get(i, "")))
+    if i in fin:
+        try:
+            for l in leer(API + "/" + i).get("diff", []):
+                if l.get("type") in ("added", "removed"):
+                    signo = "+ " if l["type"] == "added" else "- "
+                    print("LOTE|DIFF|%s|%s" % (i, signo + l["text"].replace("|", "/")))
+        except Exception:
+            pass
+def ts(s):
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return 0.0
+t1 = time.time()
+n, quien = {{}}, {{}}
+while True:
+    try:
+        ev = leer("{API_EVENTOS}")
+    except Exception:
+        ev = []
+    n, quien = {{}}, {{}}
+    for e in ev:
+        h = e.get("hostId")
+        if h in IDS and ts(e.get("createdAt")) >= T0 - 5:
+            n[h] = n.get(h, 0) + 1
+            if e.get("user"):
+                quien.setdefault(h, set()).add(str(e["user"]))
+    if all(quien.get(i) for i in fin) or time.time() - t1 > {LIMITE_ATRIBUCION_S}:
+        break
+    time.sleep(5)
+for i in IDS:
+    print("LOTE|ATRIB|%s|%d|%s" % (i, n.get(i, 0), ",".join(sorted(quien.get(i, [])))))
+print("LOTE|FIN|%d" % (time.time() - T0))
+"""
+    )
+
+
+def script_lote(
+    lab: list[dict[str, Any]],
+    carpetas: dict[str, str],
+    acceso: Acceso,
+    ids_noc: list[str],
+    carpeta_lote: str,
+    limite: int = LIMITE_FORZADO_S,
+) -> str:
+    """Un solo comando SSM: login de prueba, respaldos, inyecciones, una corrida y la lectura.
+
+    Si una inyección falla, revierte las ya hechas (en orden inverso) y termina con código 4:
+    el lote no queda a medias. El T0 se fija antes de la primera inyección.
+    """
+    previa = (
+        "set -u\n"
+        f"D_LOTE={shlex.quote(carpeta_lote)}; mkdir -p $D_LOTE; chmod 700 $D_LOTE\n"
+        f"grep -q -e '--sh' {NE_ACCESO} 2>/dev/null || "
+        '{ echo "NO_INYECTADO=ne-acceso no está instalado o no tiene --sh"; exit 3; }\n'
+        + _clave_radius(acceso)
+    )
+    for e in lab:
+        if e["equipo"] not in EQUIPOS_ACCESO:
+            raise ValueError(f"{e['id']}: ne-acceso no conoce el equipo {e['equipo']}")
+        previa += (
+            _ne_acceso(e["equipo"], acceso, "--check") + " > /dev/null 2>&1 || "
+            f'{{ echo "NO_INYECTADO=login RADIUS rechazado en {e["equipo"]}"; exit 3; }}\n'
+        )
+    preparar = ""
+    for e in lab:
+        reversion = _cuerpo_reversion_radius(e, acceso).replace("$", "\\$")
+        preparar += (
+            f"X={X}; C=$X-{e['equipo']}; D={shlex.quote(carpetas[e['id']])}\n"
+            "mkdir -p $D; chmod 700 $D\n"
+            + _respaldo(e)
+            + "cat > $D/revertir.sh <<EOR\n#!/bin/bash\n"
+            f"# Revierte {e['id']} ({e['titulo']}) — lote\n"
+            "set -eu\nC=$C; D=$D\n" + reversion + "EOR\n"
+            "chmod 700 $D/revertir.sh\n"
+        )
+    inyectar = (
+        'HECHOS=""\n'
+        "revertir_hechos() {\n"
+        "  for d in $HECHOS; do\n"
+        '    if bash $d/revertir.sh > /dev/null 2>&1; then echo "LOTE|REVERTIDO|$d"; '
+        'else echo "LOTE|NO_REVERTIDO|$d"; fi\n'
+        "  done\n"
+        "}\n"
+        "export T0=$(date +%s)\n"
+    )
+    for e in lab:
+        inyectar += (
+            f"SALIDA=$({_ne_acceso(e['equipo'], acceso, '--sh', e['inyectar'])} 2>&1) || "
+            f'{{ echo "LOTE|FALLO|{e["id"]}|$(echo "$SALIDA" | tail -1)"; revertir_hechos; '
+            "exit 4; }\n"
+            f'HECHOS="{carpetas[e["id"]]} $HECHOS"\n'
+            f'echo "LOTE|INYECTADO|{e["id"]}|$(echo "$SALIDA" | sed -n '
+            "'s/^Cambios registrados en syslog: \\([0-9]*\\).*/\\1/p')\"\n"
+        )
+    inyectar += "unset NE_PASS\n"
+    pipeline = (
+        f"flock -w {limite} /run/netenforcer-pipeline.lock "
+        "/opt/netenforcer/netenforcer-pipeline-ec2.sh > $D_LOTE/pipeline.log 2>&1 || true\n"
+    )
+    sondeo = _sondeo_lote(ids_noc, limite)
+    return previa + preparar + inyectar + pipeline + f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def script_lote_revertir(
+    lab: dict[str, str], ids_noc: list[str], carpeta_lote: str, limite: int = LIMITE_FORZADO_S
+) -> str:
+    """Revierte solo lo que siga abierto (lo que el NOC ya resolvió no se toca) y espera sync.
+
+    ``lab`` es {id del NOC: carpeta con revertir.sh}. Meraki se revierte antes, desde el PC.
+    """
+    pares = " ".join(shlex.quote(f"{i}|{c}") for i, c in lab.items())
+    abiertos = (
+        _api_py("")
+        + """
+try:
+    for d in leer(API):
+        if d.get("status") != "sync":
+            print(d["id"])
+except Exception:
+    pass
+"""
+    )
+    esperar = (
+        _api_py("")
+        + f"""
+T0 = float(os.environ["T0"])
+IDS = {ids_noc!r}
+ds = {{}}
+while True:
+    corrio = os.path.exists("{ULTIMA_CORRIDA}") and os.path.getmtime("{ULTIMA_CORRIDA}") > T0
+    if corrio:
+        try:
+            ds = {{d["id"]: d.get("status") for d in leer(API)}}
+        except Exception:
+            ds = {{}}
+        if all(ds.get(i) == "sync" for i in IDS):
+            break
+    if time.time() - T0 > {limite}:
+        break
+    time.sleep(3)
+for i in IDS:
+    print("LOTE|NOC|%s|%s|%d" % (i, ds.get(i) or "sin-corrida", time.time() - T0))
+"""
+    )
+    return (
+        "set -u\n"
+        f"D_LOTE={shlex.quote(carpeta_lote)}; mkdir -p $D_LOTE; chmod 700 $D_LOTE\n"
+        "export T0=$(date +%s)\n"
+        f"python3 - <<'EOP' > $D_LOTE/abiertos.txt\n{abiertos.strip()}\nEOP\n"
+        f"for par in {pares}; do\n"
+        "  i=${par%%|*}; d=${par#*|}\n"
+        '  if grep -qx "$i" $D_LOTE/abiertos.txt; then\n'
+        "    if [ -f $d/revertir.sh ] && bash $d/revertir.sh > /dev/null 2>&1; then "
+        'echo "LOTE|REVERTIDO|$i"; else echo "LOTE|NO_REVERTIDO|$i"; fi\n'
+        '  else echo "LOTE|YA_EN_SYNC|$i"; fi\n'
+        "done\n"
+        f"flock -w {limite} /run/netenforcer-pipeline.lock "
+        "/opt/netenforcer/netenforcer-pipeline-ec2.sh > $D_LOTE/pipeline-revertir.log 2>&1 "
+        "|| true\n"
+        f"python3 - <<'EOP'\n{esperar.strip()}\nEOP\n"
+    )
