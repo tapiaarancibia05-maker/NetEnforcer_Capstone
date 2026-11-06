@@ -5070,6 +5070,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** verificado: hashes iguales a `main`, API `active`, `/api/auth/me` sin sesión = 401,
   sin errores en el journal y pipeline con 0 cambios en los 13 equipos y Meraki. Sin cambios en
   `dashboard/auth/routes.py` ni en la página del NOC. Pendiente: prueba del Mensaje 55, punto 2.
+### 2026-11-06 — R1: manual de operación del laboratorio v2.0 para el docente y la comisión
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `Manual_Operacion_Laboratorio` (Word y Markdown, 7 páginas) en lenguaje no
+  técnico: qué es el laboratorio, los dos ambientes, cómo está armado (con la topología de PRD),
+  reglas, encender y apagar desde la consola de AWS, cómo saber si funciona, qué pasa al detectar
+  un cambio (resultados de las pruebas), problemas frecuentes, seguridad y responsables. Los
+  comandos van en el Anexo A y el glosario en el Anexo B. El manual anterior pasa a
+  `Manual_Operacion_Laboratorio_Tecnico.md` (con su historial).
+- **Por qué:** el manual anterior era muy técnico para el docente y la comisión.
+- **Archivos:** `01_Documentacion/Manuales/Manual_Operacion_Laboratorio.{docx,md}`,
+  `01_Documentacion/Manuales/Manual_Operacion_Laboratorio_Tecnico.md`, `BITACORA.md`.
+- **Notas:** sin claves, contraseñas ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
