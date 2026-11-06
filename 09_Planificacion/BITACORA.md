@@ -4945,6 +4945,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** validado con datos reales de PRD sin escribir (38 de 93) y lote probado en PRD
   (11/11 en 24 s, revertido). Cristian e Isidora eligen la alternativa final.
 
+### 2026-11-06 ~00:00 — R4: Mensajes 51 y 55 actualizados tras fusionar la PR #197
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** los Mensajes 51 (Cristian) y 55 (Isidora) ahora dicen que la propuesta ya está
+  fusionada en `main` (PR, Pull Request, #197) y que, si prefieren otra alternativa, la cambian en
+  una PR nueva antes del congelamiento (08/11).
+- **Por qué:** se fusionó sin esperar su revisión, para no frenar el cierre; cada responsable
+  conserva la decisión final.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Cristian_R2, Isidora_R3), `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2633,7 +2633,7 @@ decidimos como equipo; dime si te parece o si prefieres otra opción.
 | **Fecha** | 2026-11-05 ~23:55 (Chile) |
 | **De** | Giovanni (R4) |
 | **Estado** | `nuevo` |
-| **Asunto** | Alternativas para que el historial no pierda al autor de un drift y decisión sobre DR-1105-137 y 138; la alternativa A ya va en una PR para que la revises |
+| **Asunto** | Alternativas para que el historial no pierda al autor de un drift y decisión sobre DR-1105-137 y 138; la alternativa A ya está en `main` (PR #197) para que la revises |
 
 ### Hola Isidora
 
@@ -2683,9 +2683,9 @@ no hubo un cambio de una persona, y lo correcto es que sigan «No identificado»
 
 ### Cómo seguimos
 
-1. Revisa la PR. Tu parte es `dashboard/audit_log.py` y sus pruebas
-   (`tests/dashboard/test_audit_log.py`). Si prefieres otra alternativa, coméntalo en la PR o aquí, y
-   la ajusto o la haces tú.
+1. Revisa lo fusionado en la PR #197. Tu parte es `dashboard/audit_log.py` y sus pruebas
+   (`tests/dashboard/test_audit_log.py`). Si prefieres otra alternativa, cámbiala en una PR nueva
+   antes del congelamiento (08/11) o dímelo aquí y la ajusto yo.
 2. Cuando llegue a PRD, se verifica con un drift que se revierte en menos de 20 s desde la consola
    R4: el evento debe quedar con usuario en el historial aunque ya esté cerrado.
 3. Respóndeme en mi buzón qué alternativa usaste y qué decides para DR-1105-137 y 138.
