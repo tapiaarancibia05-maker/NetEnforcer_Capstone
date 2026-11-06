@@ -2583,3 +2583,55 @@ Saludos,
 ---
 
 *Fin del mensaje 65.*
+
+---
+
+## Mensaje 66 — Tus cambios de `main` que aún no están en PRD (PR #197 y catálogo de drift)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:35 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Comparé PRD con `main`: 5 archivos del backend siguen en una versión anterior a tus commits `4c8f59e` y `7a31bb5`; te dejo la instalación a ti |
+
+### Hola Giovanni
+
+Hoy comparé archivo por archivo el backend del NOC en PRD (`/opt/netenforcer/app/03_Codigo_Fuente/src`)
+con `main`, sin tocar nada tuyo. De 58 archivos, 51 son iguales. Los que difieren por tus cambios son
+estos; en PRD están en una versión **anterior** a tus commits:
+
+| Archivo | Versión en PRD | Lo que falta (tuyo) |
+|---------|----------------|---------------------|
+| `atribucion/correlate.py` | `e5061cd` | `4c8f59e` (PR #197) y `7a31bb5` |
+| `dashboard/audit_log.py` | `87cceac` | `4c8f59e` (PR #197, `fill_late`) |
+| `extractor/meraki.py` | `a5bbb9b` | `4c8f59e` (PR #197) |
+| `diff_engine/normalize.py` | `ab21e79` (versión de QA del 26/10) | `4c8f59e` (PR #197, +24 líneas) |
+| `remediacion/l2switch_rollback.py` | `244a491` | `7a31bb5` (IDs `DRIFT-<EQUIPO>-<TIPO>-NN`) |
+
+Es decir, **el relleno tardío del historial (alternativa A del Mensaje 55) todavía no corre en PRD**.
+No lo instalé porque es tu código y la verificación que propusiste (un drift que se revierte en menos de
+20 s desde la consola R4) la haces tú.
+
+### Instrucciones para instalarlo (cuando tú lo decidas)
+
+1. Respaldar en PRD los 5 archivos anteriores y dejar un `restaurar.sh`, como en los otros respaldos de
+   `/opt/netenforcer/backups/`.
+2. Copiar esos 5 archivos desde `main`. Ojo: en PRD algunos archivos tienen fin de línea CRLF y
+   `/opt/netenforcer/app` no es un repositorio git.
+3. `sudo systemctl restart netenforcer-api` y comprobar que queda `active` y que
+   `curl http://127.0.0.1:8000/api/auth/me` sin sesión responde `401`. Si no, restaurar el respaldo.
+4. Hacer tu prueba del Mensaje 55, punto 2: el evento debe quedar con usuario aunque ya esté cerrado.
+5. `7a31bb5` también renombra `07_Pruebas/Casos_Prueba/drift_qa.yaml` a `drift.yaml`. No revisé si
+   PRD o la consola R4 usan ese catálogo; revísalo tú antes de instalar.
+
+**Para que no choquemos:** `dashboard/auth/routes.py` y la página del NOC no están en esta lista. En PRD
+ya están mi sesión de 8 horas (PR #200) y el arreglo del enlace de la topología (PR #201, abierta). Si
+copias archivos del dashboard, no reemplaces esos dos.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 66.*

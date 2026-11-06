@@ -3030,3 +3030,35 @@ aparte a Isidora.
 ---
 
 *Fin del mensaje 51.*
+
+---
+
+## Mensaje 52 — `API.md` del dashboard en PRD quedó en una versión anterior a tu commit `57c695b`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:35 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Solo documentación: en PRD falta la sección de tu commit «Actualizar corre pipeline» en `dashboard/API.md`; el código ya está |
+
+### Hola Cristian
+
+Hoy comparé archivo por archivo el backend del NOC en PRD con `main`. Tu código de la PR de
+«Actualizar corre pipeline y rollback FRR limpia knobs residuales» (`57c695b`) **ya está en PRD**:
+`api.py` y `remediacion/rollback.py` son iguales a `main`.
+
+Lo único distinto es la documentación: `03_Codigo_Fuente/src/netenforcer/dashboard/API.md` en PRD
+está en la versión de `5bbe2de` (02/11) y le faltan las 16 líneas que agregaste en `57c695b`. No
+afecta el funcionamiento.
+
+**Qué hacer (si te parece):** copiar `dashboard/API.md` desde `main` a
+`/opt/netenforcer/app/03_Codigo_Fuente/src/netenforcer/dashboard/API.md`. No hace falta reiniciar el
+servicio. No lo hice yo porque es tu archivo.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 52.*
