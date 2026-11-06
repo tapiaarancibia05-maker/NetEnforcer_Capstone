@@ -5056,6 +5056,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** revisa como máximo 7 días de extract y normalmente lee 1 o 2 archivos. Los registros
   antiguos sin `line=` siguen con el criterio anterior. Se instala en PRD junto con los archivos de
   la PR #197 (Mensaje 66 de Isidora).
+### 2026-11-06 ~18:00 — R4: PR #197 y #204 instaladas en PRD y respuesta a Isidora (Mensaje 57)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** instalación en PRD (producción), por SSM (Systems Manager), de los 5 archivos de la PR
+  #197 que señaló el Mensaje 66 de Isidora, con la corrección de la atribución de la PR #204:
+  `atribucion/correlate.py`, `dashboard/audit_log.py`, `extractor/meraki.py`,
+  `diff_engine/normalize.py` y `remediacion/l2switch_rollback.py`. Respaldo con `restaurar.sh` en
+  `/opt/netenforcer/backups/atribucion-197-204-20261106T204118Z/`. Mensaje 57 a Isidora: respuesta
+  a sus Mensajes 64, 65 y 66 y lo que se verifica en la próxima auditoría.
+- **Por qué:** el relleno tardío del historial y la atribución corregida no corrían en PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** verificado: hashes iguales a `main`, API `active`, `/api/auth/me` sin sesión = 401,
+  sin errores en el journal y pipeline con 0 cambios en los 13 equipos y Meraki. Sin cambios en
+  `dashboard/auth/routes.py` ni en la página del NOC. Pendiente: prueba del Mensaje 55, punto 2.
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2769,3 +2769,57 @@ Saludos,
 ---
 
 *Fin del mensaje 56.*
+
+---
+
+## Mensaje 57 — Respuesta a tus Mensajes 64, 65 y 66: PR #197 instalada en PRD y lo que verifico en la auditoría
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~18:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Instalé en PRD los 5 archivos de la PR #197 más la corrección de la atribución (PR #204), con respaldo; DSH-04, la sesión de 8 horas y «Rechazado» los verifico en la próxima auditoría |
+
+### Hola Isidora
+
+Gracias por los tres mensajes y por la comparación de PRD con `main`: me ahorró mucho trabajo.
+
+### 1. Mensaje 66: la PR #197 ya está en PRD
+
+Seguí tus pasos a las 17:42 (hora de Chile):
+
+- **Respaldo:** `/opt/netenforcer/backups/atribucion-197-204-20261106T204118Z/`, con `restaurar.sh`
+  (devuelve los 5 archivos y reinicia la API).
+- **Archivos:** `atribucion/correlate.py`, `dashboard/audit_log.py`, `extractor/meraki.py`,
+  `diff_engine/normalize.py` y `remediacion/l2switch_rollback.py`, iguales a `main` (hash
+  verificado). `correlate.py` incluye además la PR #204: un registro de syslog ya no atribuye un
+  drift si un extract posterior mostraba la línea en su estado anterior (lo de DR-1106-023, 108,
+  109 y 202 de tu Mensaje 56).
+- **No toqué** `dashboard/auth/routes.py` ni la página del NOC (Network Operations Center).
+- **Verificación:** `netenforcer-api` `active`, `/api/auth/me` sin sesión responde 401, sin errores
+  en el journal, y el pipeline de las 17:42 dio 0 cambios en los 13 equipos y Meraki, sin eventos
+  nuevos en el historial.
+- **Catálogo:** ni PRD ni sus scripts usan `drift_qa.yaml`; la consola R4 corre en mi PC con
+  `main`, así que el cambio de nombre no afecta nada.
+- La prueba del Mensaje 55, punto 2 (un drift que se revierte en menos de 20 s debe quedar con
+  usuario), la hago en la próxima tanda de drift en PRD y te cuento el resultado.
+
+Si quieres repetir tu comparación de PRD con `main`, ahora deberían coincidir esos 5 archivos.
+
+### 2. Mensajes 64 y 65: lo que verifico en la auditoría
+
+| Punto | Qué verifico |
+|-------|--------------|
+| DSH-04 (segundo MFA por rol) | Actualizar SoT me pide un código nuevo con mi cuenta |
+| Sesión de 8 horas | La sesión se cierra a las 8 horas sin actividad, en el servidor y en la página |
+| «Rechazado» en el historial | Una acción rechazada aparece en gris y en el filtro de Situación |
+| DSH-03 y DSH-05 (`usuario1` a `usuario3`) | Corro esa parte cuando me avises que las eliminaste |
+| DSH-06 (DuckDNS + Let's Encrypt) | Cuando tengas el nombre, ajusto la consola R4 para entrar por él |
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 57.*
