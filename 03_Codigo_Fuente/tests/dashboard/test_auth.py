@@ -421,7 +421,10 @@ def test_logout_cierra_la_sesion_y_vence_por_inactividad(
     _add(store, "lector1", "lector")
     _enter(client, store, "lector1")
     assert client.post("/api/auth/ping", headers=HEADERS).status_code == 204
-    next(iter(store.sessions.values()))["last_activity_at"] = _now() - timedelta(hours=1)
+    session = next(iter(store.sessions.values()))
+    session["last_activity_at"] = _now() - timedelta(hours=7)
+    assert client.get("/api/auth/me").status_code == 200
+    session["last_activity_at"] = _now() - timedelta(hours=8, minutes=1)
     assert client.get("/api/auth/me").status_code == 401
     assert _login(client, "lector1", otp=_code(store, "lector1", 1)).status_code == 200
     assert client.post("/api/auth/logout", headers=HEADERS).status_code == 204

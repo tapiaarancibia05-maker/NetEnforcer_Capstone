@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 COOKIE = "ne_sesion"
 COOKIE_DEVICE = "ne_dispositivo_"  # una por usuario: un PC compartido no mezcla cuentas
-IDLE_MINUTES = 15
+IDLE_MINUTES = 8 * 60  # 8 h para todos los roles (Mensaje 54, acordado el 06/11)
 SESSION_HOURS = 8
 MAX_FAILURES = 5
 LOCK_MINUTES = 5
