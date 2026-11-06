@@ -281,7 +281,7 @@ def api_sot_request_reject(
 def api_sot_refresh(request: Request, device_id: str, body: dict[str, Any] = Body(...)) -> dict:
     """Botón Actualizar SoT: incorpora el running actual a la SoT del equipo.
 
-    Al administrador del sitio (``sot_step_up``) le pide antes un segundo código MFA.
+    A todo administrador le pide antes un segundo código MFA (control DSH-04).
     """
     body = session_operator(request, body)
     otp = str(body.pop("otp", "") or "")

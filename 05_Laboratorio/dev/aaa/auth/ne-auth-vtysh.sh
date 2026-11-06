@@ -1,8 +1,9 @@
 #!/bin/bash
 # Acceso autenticado a los equipos del lab (CLI web y consola de la EC2).
 # Flujo: usuario/clave → FreeRADIUS → syslog (quién, desde dónde, cuándo) → consola del equipo.
-# Al cerrar la sesión compara la configuración de antes y después y deja una línea
-# device-config por cada línea agregada o quitada, con el usuario que la cambió.
+# Durante la sesión compara la configuración cada NE_INTERVALO segundos (10 por omisión) y deja
+# una línea device-config por cada línea agregada o quitada, con el usuario que la cambió, sin
+# esperar a que cierre la consola. Al cerrar registra lo que quede pendiente.
 #
 # Uso en la EC2 (también como `ne-acceso`):
 #   sudo ne-acceso r1                         # consola del equipo (vtysh o sh según el equipo)
@@ -234,8 +235,10 @@ campos_origen() {
 registrar_cambios() {
   local antes="$1" despues="$2" ts n=0 total op linea
   ts="$(ts_iso)"
-  [[ -z "$IP" && -n "$SID" ]] && IP="$(ip_de_sesion "$SID")"
   total="$( { LC_ALL=C comm -13 "$antes" "$despues"; LC_ALL=C comm -23 "$antes" "$despues"; } | wc -l)"
+  CAMBIOS="$total"
+  ((total > 0)) || return 0
+  [[ -z "$IP" && -n "$SID" ]] && IP="$(ip_de_sesion "$SID")"
   while IFS='|' read -r op linea; do
     n=$((n + 1))
     if ((n > MAX_LINEAS)); then
@@ -246,7 +249,6 @@ registrar_cambios() {
     log_syslog "device-config" "config change by=${USERNAME} host=${NODE} at=${ts} $(campos_origen) op=${op} line=\"${linea}\" source=ne-acceso"
   done < <(LC_ALL=C comm -13 "$antes" "$despues" | sed 's/^/added|/'
     LC_ALL=C comm -23 "$antes" "$despues" | sed 's/^/removed|/')
-  CAMBIOS="$total"
 }
 
 NS="$(date -u +%H%M%S)-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
@@ -281,18 +283,49 @@ if [[ "$MODE" == "check" ]]; then
 fi
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-snapshot > "$TMP/antes"
+VIGIA=""
+trap '[[ -n "$VIGIA" ]] && kill "$VIGIA" 2>/dev/null; rm -rf "$TMP"' EXIT
+snapshot > "$TMP/ultimo"
 CAMBIOS=0
 CERRADA=0
+INTERVALO="${NE_INTERVALO:-10}"
+
+# Compara la configuración actual con la última registrada y deja en syslog lo nuevo. La usan el
+# vigilante (durante la sesión) y el cierre, bajo candado para no registrar dos veces lo mismo.
+registrar_pendiente() {
+  [[ "$KIND" != "ninguno" ]] || return 0
+  (
+    flock 9
+    snapshot > "$TMP/ahora"
+    # Una lectura fallida llega vacía: no es que se borró toda la configuración.
+    [[ -s "$TMP/ahora" || ! -s "$TMP/ultimo" ]] || exit 0
+    registrar_cambios "$TMP/ultimo" "$TMP/ahora"
+    if ((CAMBIOS > 0)); then
+      mv "$TMP/ahora" "$TMP/ultimo"
+      echo "$CAMBIOS" >> "$TMP/conteo"
+    fi
+  ) 9> "$TMP/candado"
+}
+
+# Durante la consola interactiva: registra los cambios a medida que ocurren, sin esperar el exit.
+vigilar() {
+  set +e
+  while sleep "$INTERVALO"; do
+    kill -0 "$PRINCIPAL" 2>/dev/null || exit 0
+    registrar_pendiente
+  done
+}
 
 cerrar_sesion() {
   ((CERRADA)) && return 0
   CERRADA=1
-  if [[ "$KIND" != "ninguno" ]]; then
-    snapshot > "$TMP/despues"
-    registrar_cambios "$TMP/antes" "$TMP/despues"
+  if [[ -n "$VIGIA" ]]; then
+    kill "$VIGIA" 2>/dev/null || true
+    wait "$VIGIA" 2>/dev/null || true
+    VIGIA=""
   fi
+  registrar_pendiente
+  CAMBIOS="$(awk '{s += $1} END {print s + 0}' "$TMP/conteo" 2>/dev/null || echo 0)"
   log_syslog "device-auth" "logout user=${USERNAME} host=${NODE} at=$(ts_iso) $(campos_origen) changes=${CAMBIOS} source=ne-acceso"
 }
 
@@ -330,7 +363,10 @@ fi
 # Si se cierra la pestaña de la CLI web llega SIGHUP: igual se registran los cambios.
 trap 'cerrar_sesion; exit 0' HUP TERM
 echo "Abriendo ${SHELL_NODO} en ${NODE}. Salir con 'exit'."
-echo "(Al salir se registran en syslog las líneas de configuración que cambiaste.)"
+echo "(Cada línea de configuración que cambies queda en syslog con tu usuario en ~${INTERVALO} s.)"
+PRINCIPAL=$$
+vigilar < /dev/null &
+VIGIA=$!
 set +e
 docker exec -it "$CTR" "$SHELL_NODO"
 RC=$?

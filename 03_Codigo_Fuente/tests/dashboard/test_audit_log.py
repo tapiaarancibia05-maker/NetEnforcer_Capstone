@@ -92,6 +92,9 @@ class FakeStore:
             if r["category"] == "drift" and r["host_id"] == host_id and not r.get("resolved_at")
         ]
 
+    def recent_drift(self, since: datetime) -> list[dict[str, Any]]:
+        return [r for r in self.rows if r["category"] == "drift" and r["created_at"] >= since]
+
     def resolved_by(self, event_id: str) -> list[dict[str, Any]]:
         return [r for r in self.rows if r.get("resolved_by") == event_id]
 
@@ -527,3 +530,87 @@ def test_api_actualizar_sot_directo_sin_nota_ni_confirmacion(
     assert seen[0]["reason"] == "Actualizar SoT directo desde Inventario"
     accion = [x for x in store.rows if x["category"] == "accion"][0]
     assert accion["reason"] == "Actualizar SoT directo desde Inventario"
+
+
+# --- Atribución tardía (05/11: drift guardado sin usuario y resuelto antes de la evidencia) ----
+
+
+def _drift_row(store: FakeStore, host: str, op: str, line: str, seen: datetime) -> dict[str, Any]:
+    store.insert(
+        {
+            "category": "drift",
+            "host_id": host,
+            "dedupe_key": f"drift|{host}|{op}|{line}",
+            "operation": op,
+            "line": line,
+            "username": None,
+        }
+    )
+    row = store.rows[-1]
+    row["created_at"] = seen
+    return row
+
+
+def _syslog(*lines: str) -> list[Any]:
+    from netenforcer.atribucion.correlate import parse_syslog
+
+    return parse_syslog("\n".join(lines))
+
+
+_SEEN = datetime(2026, 11, 5, 23, 47, 16, tzinfo=timezone.utc)
+_CRISTIAN = (
+    "Nov  5 23:49:05 r2 device-config: config change by=cristian host=r2 "
+    "at=2026-11-05T23:49:03Z session=S1 canal=cli-web from=198.51.100.9 op=added "
+    'line="description test actualizacion SoT" source=ne-acceso'
+)
+
+
+def test_fill_late_completa_drift_ya_resuelto_con_el_syslog() -> None:
+    """La sesión interactiva se registró al salir, con el drift ya resuelto: igual se completa."""
+    store = FakeStore()
+    row = _drift_row(store, "r2", "added", "description test actualizacion SoT", _SEEN)
+    row["resolved_at"] = _SEEN + timedelta(minutes=2)
+    n = audit_log.fill_late(
+        store, store.recent_drift(_SEEN - timedelta(hours=1)), _syslog(_CRISTIAN), []
+    )
+    assert n == 1
+    assert row["username"] == "cristian" and row["source_ip"] == "198.51.100.9"
+
+
+def test_fill_late_sin_evidencia_no_inventa_usuario() -> None:
+    store = FakeStore()
+    row = _drift_row(store, "r1", "removed", "router bgp 65001", _SEEN)
+    other = _drift_row(store, "r2", "added", "shutdown", _SEEN)
+    n = audit_log.fill_late(store, list(store.rows), _syslog(_CRISTIAN), [])
+    assert n == 0 and row["username"] is None and other["username"] is None
+
+
+def test_fill_late_exit_hereda_del_mismo_barrido() -> None:
+    store = FakeStore()
+    linea = _drift_row(store, "r2", "added", "description test actualizacion SoT", _SEEN)
+    salida = _drift_row(store, "r2", "added", "exit", _SEEN + timedelta(seconds=1))
+    aislada = _drift_row(store, "r1", "added", "exit", _SEEN)
+    audit_log.fill_late(store, list(store.rows), _syslog(_CRISTIAN), [])
+    assert linea["username"] == "cristian" and salida["username"] == "cristian"
+    assert aislada["username"] is None
+
+
+def test_fill_late_meraki_con_change_log() -> None:
+    store = FakeStore()
+    seen = datetime(2026, 11, 5, 4, 4, 59, tzinfo=timezone.utc)
+    line = "firewall-l7 deny applicationCategory meraki:layer7/category/8"
+    row = _drift_row(store, "meraki-q2jn-stxx-jb35", "removed", line, seen)
+    old = (
+        '{"l7FirewallRules":[{"policy":"deny","type":"applicationCategory",'
+        '"value":{"id":"meraki:layer7/category/8"}}]}'
+    )
+    change = {
+        "ts": "2026-11-05T04:04:39.000Z",
+        "adminEmail": "giovanni@example.org",
+        "page": "via API",
+        "label": "PUT /api/v1/networks/N_1/appliance/firewall/l7FirewallRules",
+        "oldValue": old,
+        "newValue": old.replace("category/8", "category/17"),
+    }
+    assert audit_log.fill_late(store, [row], [], [change]) == 1
+    assert row["username"] == "giovanni@example.org"

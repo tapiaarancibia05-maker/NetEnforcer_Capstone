@@ -4899,6 +4899,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
   queda a decisión del equipo.
 
+### 2026-11-05 ~20:10 — R3: segundo MFA para Actualizar SoT por rol de administrador (DSH-04) y respuesta al Mensaje 54
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** el segundo MFA para Actualizar SoT lo pide todo usuario con rol administrador (función
+  `needs_step_up` en `dashboard/auth/routes.py`); el operador no lo pide porque solo crea
+  solicitudes. Aplicado en PRD solo sobre esas líneas, con respaldo, y llevado a `main` por la
+  PR #194. Respuesta a Giovanni (Mensaje 64): DSH-04 corregido y aviso de que las cuentas genéricas
+  o sin uso (`usuario2` incluida) se eliminarán manualmente.
+- **Por qué:** hallazgo DSH-04 de la auditoría PRD del 05/11; ligarlo al rol evita olvidar la marca
+  `sot_step_up` en cuentas nuevas.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/auth/routes.py`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `03_Codigo_Fuente/tests/dashboard/test_auth.py`
+  (PR #194), `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Giovanni_R4), `BITACORA.md`.
+- **Notas:** sin cambios en el front. Quedan por responder el certificado (DSH-06), la sesión de
+  15 minutos y el historial de eventos del Mensaje 54.
+
 ### 2026-11-05 ~20:25 — R3: topología, el enlace ya no queda cortado al arrastrar un equipo Meraki
 
 - **Fase:** 7 — Testing y cierre
@@ -4912,6 +4928,87 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** aplicado en PRD con respaldo `topo-enlace-arrastre-20261105T232154Z`. Probado en Node
   (con `main` falla y con el parche pasa) y con `node --check`. La posición arrastrada ahora sí se
   guarda.
+
+### 2026-11-05 — R1: ne-acceso registra los cambios en vivo, sin esperar a cerrar la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** en la consola interactiva, `ne-auth-vtysh.sh` compara la configuración del equipo cada
+  10 s (`NE_INTERVALO`) y deja en syslog una línea `device-config` por cada línea agregada o
+  quitada apenas ocurre; al cerrar solo registra lo pendiente. Un candado evita registrar dos veces
+  lo mismo, y una lectura vacía no se toma como borrado.
+- **Por qué:** Cristian cambió r2 por la CLI web y el NOC mostró el drift sin responsable hasta que
+  salió de la consola. Giovanni y el equipo trabajan con la consola abierta.
+- **Prueba:** simulación local con sesión de 19 s: la línea agregada quedó en syslog 5 s después del
+  cambio y 16 s antes del logout; `changes=2` sin duplicados.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
+### 2026-11-05 ~23:50 — R4: Mensaje 51 a Cristian con alternativas para la atribución sin usuario y la caída de `bgpd`
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensaje 51 a Cristian (R2), complemento del Mensaje 50. Diagnóstico en PRD (producción),
+  en solo lectura, de 93 de 201 eventos de drift sin usuario en el NOC (Network Operations
+  Center): formato de iptables, firewall Meraki L3/L7, líneas `exit`, evidencia ya revertida,
+  error de `vtysh` leído como configuración y caída de `bgpd` (`signal 11`) al arrancar el lab.
+  Cada punto lleva alternativas para que el responsable elija; la alternativa A de los puntos 1
+  a 4 va implementada en la PR (Pull Request) de `r4/giovanni`.
+- **Por qué:** el historial del NOC no puede dejar sin responsable un cambio con evidencia, ni
+  asignarle uno a una falla. Validado con datos reales de PRD sin escribir en la base: 38 de los
+  93 eventos quedan con el usuario correcto.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. El relleno del historial (eventos ya cerrados) va en un
+  mensaje aparte a Isidora (R3).
+
+### 2026-11-05 ~23:55 — R4: Mensaje 55 a Isidora con alternativas para el historial de eventos sin usuario
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensaje 55 a Isidora (R3), complemento de la sección 4 del Mensaje 54. El historial del
+  NOC (Network Operations Center) solo completaba el usuario de eventos abiertos, y lo perdía en
+  la carrera entre el extract y el informe de atribución y en las sesiones interactivas que
+  `ne-acceso` registra al salir. Alternativas para elegir; la A (relleno tardío de 2 h, solo con
+  evidencia exacta) va implementada en la PR (Pull Request) de `r4/giovanni`. Además, la decisión
+  sobre DR-1105-137 y 138, guardados con un usuario que no corresponde.
+- **Por qué:** un cambio con evidencia no puede quedar sin responsable en el historial, y una falla
+  no puede quedar a nombre de una persona.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. La corrección de DR-1105-137 y 138 en la base de PRD la
+  decide Isidora.
+
+### 2026-11-06 ~00:00 — R4: atribución e historial del NOC sin usuarios perdidos y consola con avance visible
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** propuesta (alternativa A) para la atribución: forma comparable de iptables, firewall
+  Meraki regla a regla, herencia de `exit` y evidencia revertida descartada; relleno tardío del
+  historial (2 h). Consola R4: lote de drift en tres fases SSM (Systems Manager) visibles,
+  «Detener» conectado y prueba de roles que ya no envía Actualizar SoT sin el segundo MFA
+  (Multi-Factor Authentication).
+- **Por qué:** 93 de 201 eventos sin usuario; la consola se veía detenida 2 min; la prueba de
+  roles gastaba un intento de MFA.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/{atribucion,dashboard,diff_engine,extractor}`,
+  `07_Pruebas/Consola_R4/`.
+- **Notas:** validado con datos reales de PRD sin escribir (38 de 93) y lote probado en PRD
+  (11/11 en 24 s, revertido). Cristian e Isidora eligen la alternativa final.
+
+### 2026-11-06 ~00:00 — R4: Mensajes 51 y 55 actualizados tras fusionar la PR #197
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** los Mensajes 51 (Cristian) y 55 (Isidora) ahora dicen que la propuesta ya está
+  fusionada en `main` (PR, Pull Request, #197) y que, si prefieren otra alternativa, la cambian en
+  una PR nueva antes del congelamiento (08/11).
+- **Por qué:** se fusionó sin esperar su revisión, para no frenar el cierre; cada responsable
+  conserva la decisión final.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Cristian_R2, Isidora_R3), `BITACORA.md`.
+
+### 2026-11-06 ~15:03 — R3: Isidora responde los puntos 2 a 4 del Mensaje 54 de Giovanni (Mensaje 65)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora responde la auditoría PRD del 05/11: los administradores quedaron con el
+  segundo MFA para Actualizar SoT; se eliminarán `usuario1` a `usuario3`; acepta DuckDNS + Let's
+  Encrypt para el certificado (DSH-06); la sesión del NOC quedó en 8 horas para todos los roles,
+  administradores incluidos, y se corrigió la situación «Activo» de las acciones rechazadas en el
+  historial.
+- **Por qué:** cerrar los hallazgos DSH-03 a DSH-06 y las mejoras del NOC antes del congelamiento
+  (08/11).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Isidora_R3), `BITACORA.md`.
 
 ## Historial de fases (marcar al completar)
 

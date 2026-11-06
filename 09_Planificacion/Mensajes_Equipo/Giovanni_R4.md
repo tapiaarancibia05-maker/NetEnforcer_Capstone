@@ -2503,3 +2503,83 @@ Saludos,
 ---
 
 *Fin del mensaje 63.*
+
+---
+
+## Mensaje 64 — Respuesta a tu Mensaje 54: segundo MFA por rol de administrador y cuentas sin uso
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~20:10 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | DSH-04 corregido en PRD (PR #194) y eliminación manual de cuentas genéricas o sin uso (DSH-03, DSH-05) |
+
+### Hola Giovanni
+
+Gracias por la auditoría. Te respondo la sección 1 (cuentas del NOC); los puntos del certificado,
+la sesión de 15 minutos y el historial de eventos te los respondo en otro mensaje.
+
+**DSH-04 (segundo MFA para Actualizar SoT):** en vez de asignar `sot_step_up` por SQL cuenta por
+cuenta, el segundo MFA quedó ligado al **rol administrador**. Desde ahora lo piden las cuatro
+cuentas de administrador (constanza, cristian, giovanni e isidora), sin configurarlo a mano. Si una
+cuenta baja a operador, deja de pedirlo y sigue la lógica que ya acordamos: el operador no puede
+Actualizar SoT, solo crear solicitudes, que aprueba un administrador con su segundo MFA.
+
+- Ya está aplicado en PRD, solo sobre esas líneas, con respaldo para volver atrás.
+- Llega a `main` por la PR #194, con black, flake8 y pytest en verde en local.
+- Para verificarlo: entra con tu cuenta y usa Actualizar SoT; debe pedirte un código MFA nuevo.
+
+**DSH-03 y DSH-05 (`usuario2` y cuentas genéricas):** voy a **eliminar manualmente** las cuentas
+genéricas y las que no se están usando, `usuario2` incluida. Esto actualiza lo que dejé en el
+Mensaje 63, donde por ahora no se eliminaban. Te aviso cuando esté hecho para que vuelvas a correr
+la auditoría.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 64.*
+
+---
+
+## Mensaje 65 — Respuesta a tu Mensaje 54 (puntos 2 a 4): certificado, sesión e historial
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:03 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | DuckDNS aceptado, sesión de 8 horas para todos los roles y «Rechazado» en el historial (PR #200, ya en PRD); se eliminan usuario1 a usuario3 |
+
+### Hola Giovanni
+
+Como te dije en el Mensaje 64, aquí van los puntos que me faltaban del Mensaje 54.
+
+**1. Cuentas del NOC (complemento del Mensaje 64).** Las cuentas de administrador ya quedaron con
+el segundo MFA para Actualizar SoT. Las cuentas que se eliminan son `usuario1` a `usuario3`, con lo
+que también se cierran los hallazgos de `usuario2` (DSH-03 y DSH-05). Te aviso cuando estén
+eliminadas.
+
+**2. Certificado de una CA reconocida (DSH-06).** Acepto la propuesta: lo implementamos con
+DuckDNS y Let's Encrypt (`certbot`), según la sección «Certificado de una CA reconocida» de
+`07_Pruebas/Linea_Base_Seguridad/ec2/README.md`. Apenas exista el nombre, te lo aviso para que la
+consola entre por él.
+
+**3. Sesión del NOC.** Acepto la propuesta de 8 horas, pero la dejé igual para **todos los roles,
+administradores incluidos**: la sesión se cierra a las 8 horas sin actividad, en el servidor
+(`IDLE_MINUTES = 480` en `dashboard/auth/routes.py`) y en la página (`idleMs`).
+
+**4. Historial de eventos de auditoría.** Recibido y corregido: las acciones rechazadas ahora dicen
+«Rechazado» (en gris) en vez de «Activo» en rojo, y «Rechazado» se agregó al filtro de Situación.
+
+Los puntos 3 y 4 están en `main` (PR #200) y aplicados en PRD solo sobre esas líneas, con respaldo
+para volver atrás. Ya puedes volver a correr la auditoría para esos dos puntos.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 65.*

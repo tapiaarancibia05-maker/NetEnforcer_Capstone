@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 COOKIE = "ne_sesion"
 COOKIE_DEVICE = "ne_dispositivo_"  # una por usuario: un PC compartido no mezcla cuentas
-IDLE_MINUTES = 15
+IDLE_MINUTES = 8 * 60  # 8 h para todos los roles (Mensaje 54, acordado el 06/11)
 SESSION_HOURS = 8
 MAX_FAILURES = 5
 LOCK_MINUTES = 5
@@ -150,6 +150,18 @@ def _iso(value: Any) -> str | None:
     return value.isoformat() if value else None
 
 
+def needs_step_up(user: dict[str, Any] | None) -> bool:
+    """Indica si el usuario debe dar un segundo MFA para Actualizar SoT (control DSH-04).
+
+    Todo administrador lo pide por su rol. Si lo bajan a operador, deja de pedirlo: ese rol no
+    tiene el permiso ``sot`` y solo puede crear solicitudes. ``sot_step_up`` queda como
+    marca manual para casos puntuales.
+    """
+    if not user:
+        return False
+    return user.get("role") == "admin" or bool(user.get("sot_step_up"))
+
+
 def _public(user: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
     return {
         "username": user["username"],
@@ -157,7 +169,7 @@ def _public(user: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
         "role": user["role"],
         "permissions": PERMISSIONS[user["role"]],
         "mfa": bool(user.get("mfa_enrolled")),
-        "sotStepUp": bool(user.get("sot_step_up")),
+        "sotStepUp": needs_step_up(user),
         "mustChangePassword": bool(user.get("must_change_password")),
         "idleMinutes": IDLE_MINUTES,
         "expiresAt": _iso(session["expires_at"]),
@@ -298,7 +310,7 @@ def session_operator(request: Request, body: dict[str, Any]) -> dict[str, Any]:
 
 
 def verify_step_up(request: Request, otp: str, detail: str) -> str | None:
-    """Segundo MFA (step-up) antes de Actualizar SoT, para usuarios con ``sot_step_up``.
+    """Segundo MFA (step-up) antes de Actualizar SoT, para todo administrador (``needs_step_up``).
 
     Pide un código TOTP nuevo aunque la sesión ya tenga MFA (control DSH-01). No se puede
     reutilizar el código del ingreso y cada error cuenta para el bloqueo por intentos.
@@ -308,7 +320,7 @@ def verify_step_up(request: Request, otp: str, detail: str) -> str | None:
     """
     rt = get_runtime()
     user = getattr(request.state, "user", None)
-    if rt is None or not user or not user.get("sot_step_up"):
+    if rt is None or not needs_step_up(user):
         return None
     ip = _ip(request)
     encrypted = user.get("mfa_secret_enc")
