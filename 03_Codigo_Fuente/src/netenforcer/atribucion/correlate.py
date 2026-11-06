@@ -8,12 +8,12 @@ import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.config.sot_registry import get_entry
 from netenforcer.diff_engine.compare import DiffResult, compare_configs
-from netenforcer.diff_engine.normalize import comparable_line
+from netenforcer.diff_engine.normalize import comparable_line, normalize_config
 from netenforcer.extractor.meraki import firewall_lines_from_change
 
 logger = logging.getLogger(__name__)
@@ -27,6 +27,13 @@ _STRUCTURAL_REACH = 4
 _CLOCK_SLACK = timedelta(seconds=60)
 # Margen entre el extract que ve un drift y el momento en que el historial lo guarda.
 _UNDO_MARGIN = timedelta(seconds=120)
+# Hora del extract en su nombre (r4_20261106T190529Z.txt o r4_…Z_aws.txt).
+_EXTRACT_TS = re.compile(r"_(\d{8}T\d{6}Z)(?:_aws)?\.txt$")
+# Cuántos extract anteriores se revisan como máximo (~7 días con el cron de 5 min).
+_MAX_LOOKBACK = 2016
+
+#: Dado (operación, línea), cuándo se vio por última vez esa línea en su estado anterior.
+PreviousSeen = Callable[[str, str], Optional[datetime]]
 
 _SYSLOG_LINE = re.compile(
     r"^(?P<ts_syslog>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+"
@@ -80,6 +87,54 @@ def latest_extract(extract_dir: Path, host: str) -> Optional[Path]:
         return aws[-1]
     matches = sorted(extract_dir.glob(f"{host}_*.txt"))
     return matches[-1] if matches else None
+
+
+def _extract_time(path: Path) -> Optional[datetime]:
+    match = _EXTRACT_TS.search(path.name)
+    if match is None:
+        return None
+    return datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+
+
+def previous_state_finder(
+    extract_dir: Path, host: str, current: Path, *, kind: str = "frr"
+) -> PreviousSeen:
+    """Cuándo se vio por última vez una línea en su estado anterior, según los extract guardados.
+
+    Para una línea ``removed`` es el último extract anterior al actual que **todavía la tenía**;
+    para una ``added``, el último que **no la tenía**. Un registro de syslog anterior a ese momento
+    no explica el drift de hoy: después de él, el equipo volvió a su estado anterior (06/11: una
+    extracción incompleta del arranque quedaba a nombre de las pruebas del día anterior). Lee los
+    extract de a uno, del más nuevo al más viejo, y solo cuando se le pregunta por una línea.
+    """
+    now = _extract_time(current)
+    previous = [
+        (ts, p)
+        for p in extract_dir.glob(f"{host}_*.txt")
+        if p != current and (ts := _extract_time(p)) is not None and (now is None or ts < now)
+    ]
+    previous.sort(key=lambda item: item[0], reverse=True)
+    previous = previous[:_MAX_LOOKBACK]
+    cache: dict[Path, frozenset[str]] = {}
+
+    def lines_of(path: Path) -> frozenset[str]:
+        if path not in cache:
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            cache[path] = frozenset(comparable_line(x) for x in normalize_config(text, kind=kind))
+        return cache[path]
+
+    def seen(op: str, line: str) -> Optional[datetime]:
+        target = comparable_line(line)
+        for ts, path in previous:
+            present = target in lines_of(path)
+            if (op == "removed" and present) or (op == "added" and not present):
+                return ts
+        return None
+
+    return seen
 
 
 def parse_syslog(text: str) -> list[SyslogEvent]:
@@ -233,6 +288,7 @@ def _line_attribution_ssh(
     host_ts: Optional[str],
     host_evidence: Optional[str],
     origins: Optional[dict[str, str]] = None,
+    previous_seen: Optional[PreviousSeen] = None,
 ) -> list[dict]:
     """Arma ``changes[]`` por línea (contrato dashboard, channel=ssh).
 
@@ -243,7 +299,9 @@ def _line_attribution_ssh(
     alta; si no, hereda la del host.
     """
     if any(e.fields.get("line") for e in config_ev):
-        return _per_line_rows(diff, config_ev, origins, host_user, host_ip, host_ts)
+        return _per_line_rows(
+            diff, config_ev, origins, host_user, host_ip, host_ts, previous_seen=previous_seen
+        )
     rows: list[dict] = []
     for change in diff.changes:
         api_op = _OP_TO_API.get(change.operation)
@@ -304,12 +362,16 @@ def _per_line_rows(
     host_user: Optional[str],
     host_ip: Optional[str],
     host_ts: Optional[str],
+    *,
+    previous_seen: Optional[PreviousSeen] = None,
 ) -> list[dict]:
     """Registros por línea: solo lo que calza (más las líneas estructurales de ese bloque).
 
     Vale el registro más reciente de esa línea, y solo si nadie lo revirtió después: si la
     línea se quitó y luego se repuso, esa quita no explica que hoy vuelva a faltar (05/11: la
-    caída de BGP en r1 quedaba a nombre de la prueba DRIFT-R1-BGP-01 de la mañana).
+    caída de BGP en r1 quedaba a nombre de la prueba DRIFT-R1-BGP-01 de la mañana). Tampoco
+    vale si un extract posterior al registro ya mostraba la línea en su estado anterior: la
+    reversión pudo no dejar registro (consola, redespliegue), pero el extract sí la vio (06/11).
     """
     changes = [(_OP_TO_API[c.operation], c.line) for c in diff.changes if c.operation in _OP_TO_API]
     found: dict[int, dict] = {}
@@ -323,8 +385,13 @@ def _per_line_rows(
             ),
             None,
         )
-        if last is not None and _event_is_change(last, op, line):
-            found[i] = _ssh_row(last, op, line, origins, host_user, host_ip, host_ts)
+        if last is None or not _event_is_change(last, op, line):
+            continue
+        since = previous_seen(op, line) if previous_seen else None
+        ts = _parse_iso(last.ts_iso)
+        if since is not None and ts is not None and ts < since - _CLOCK_SLACK:
+            continue
+        found[i] = _ssh_row(last, op, line, origins, host_user, host_ip, host_ts)
     found.update(_inherit_structural(changes, found))
     return [found[i] for i in sorted(found)]
 
@@ -687,8 +754,17 @@ def _meraki_row(op: str, line: str, matched: dict) -> dict:
     }
 
 
-def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> AttributionReport:
-    """Asocia drift de un host con login/config en syslog (por host y por línea)."""
+def correlate_host(
+    host: str,
+    diff: DiffResult,
+    events: list[SyslogEvent],
+    previous_seen: Optional[PreviousSeen] = None,
+) -> AttributionReport:
+    """Asocia drift de un host con login/config en syslog (por host y por línea).
+
+    ``previous_seen`` (de :func:`previous_state_finder`) descarta registros que un extract
+    posterior ya mostraba revertidos.
+    """
     host_events = [e for e in events if e.host == host or e.fields.get("host") == host]
     origins = session_origins(events)
     auth_ok = [e for e in host_events if "auth" in e.tag and "success" in e.message]
@@ -751,6 +827,7 @@ def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> At
         host_ts=host_ts,
         host_evidence=config_log or login_log,
         origins=origins,
+        previous_seen=previous_seen,
     )
     if any(e.fields.get("line") for e in config_ev):
         # Con registros por línea, el responsable del equipo es el de las líneas que coinciden.
@@ -905,8 +982,16 @@ def build_reports(
         if host == "meraki":
             reports.append(correlate_meraki_host(diff, change_events=meraki_events))
         else:
-            reports.append(correlate_host(host, diff, events))
+            reports.append(correlate_host(host, diff, events, _previous_seen(host, settings)))
     return reports
+
+
+def _previous_seen(host: str, settings: Settings) -> Optional[PreviousSeen]:
+    entry = get_entry(host)
+    current = latest_extract(settings.extracted_configs_dir, host)
+    if entry is None or current is None:
+        return None
+    return previous_state_finder(settings.extracted_configs_dir, host, current, kind=entry.kind)
 
 
 def render_text(reports: list[AttributionReport]) -> str:
