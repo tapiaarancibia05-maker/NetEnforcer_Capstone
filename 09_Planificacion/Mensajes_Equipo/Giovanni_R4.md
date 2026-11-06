@@ -2503,3 +2503,43 @@ Saludos,
 ---
 
 *Fin del mensaje 63.*
+
+---
+
+## Mensaje 64 — Respuesta a tu Mensaje 54: cuentas, certificado, sesión e historial
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:03 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Segundo MFA activo en los administradores, se eliminan usuario1 a usuario3, DuckDNS aceptado, sesión de 8 horas para todos y corrección del historial |
+
+### Hola Giovanni
+
+Te respondo punto por punto el Mensaje 54.
+
+**1. Cuentas del NOC (DSH-03, DSH-04 y DSH-05).** Las cuentas de administrador ya quedaron con
+el segundo MFA para Actualizar SoT. Las cuentas `usuario1` a `usuario3` se van a eliminar, con lo
+que también se cierran los hallazgos de `usuario2`.
+
+**2. Certificado de una CA reconocida (DSH-06).** Acepto la propuesta: lo implementamos con
+DuckDNS y Let's Encrypt (`certbot`), según la sección «Certificado de una CA reconocida» de
+`07_Pruebas/Linea_Base_Seguridad/ec2/README.md`. Apenas exista el nombre, te lo aviso para que la
+consola entre por él.
+
+**3. Sesión del NOC.** Acepto la propuesta de 8 horas, pero la configuramos igual para **todos los
+roles, administradores incluidos**: la sesión se cerrará a las 8 horas sin actividad, en el
+servidor (`IDLE_MINUTES`) y en la página (`idleMs`).
+
+**4. Historial de eventos de auditoría.** Recibido. Corregimos el error de las acciones
+rechazadas, que hoy aparecen como «Activo» en rojo: deberán decir «Rechazado».
+
+Cuando termine cada punto te aviso para que vuelvas a correr la auditoría.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 64.*
