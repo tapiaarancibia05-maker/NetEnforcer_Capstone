@@ -4915,6 +4915,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin cambios en el front. Quedan por responder el certificado (DSH-06), la sesión de
   15 minutos y el historial de eventos del Mensaje 54.
 
+### 2026-11-05 — R1: ne-acceso registra los cambios en vivo, sin esperar a cerrar la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** en la consola interactiva, `ne-auth-vtysh.sh` compara la configuración del equipo cada
+  10 s (`NE_INTERVALO`) y deja en syslog una línea `device-config` por cada línea agregada o
+  quitada apenas ocurre; al cerrar solo registra lo pendiente. Un candado evita registrar dos veces
+  lo mismo, y una lectura vacía no se toma como borrado.
+- **Por qué:** Cristian cambió r2 por la CLI web y el NOC mostró el drift sin responsable hasta que
+  salió de la consola. Giovanni y el equipo trabajan con la consola abierta.
+- **Prueba:** simulación local con sesión de 19 s: la línea agregada quedó en syslog 5 s después del
+  cambio y 16 s antes del logout; `changes=2` sin duplicados.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
 ### 2026-11-05 ~23:50 — R4: Mensaje 51 a Cristian con alternativas para la atribución sin usuario y la caída de `bgpd`
 
 - **Fase:** 7 — Testing y cierre / auditoría de seguridad
