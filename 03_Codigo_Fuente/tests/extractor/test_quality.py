@@ -4,9 +4,7 @@ from netenforcer.extractor.quality import is_extract_incomplete, is_vtysh_error_
 
 
 def test_vtysh_error_no_es_config() -> None:
-    assert is_vtysh_error_output(
-        "vtysh: error reading from zebra: Connection reset by peer\n"
-    )
+    assert is_vtysh_error_output("vtysh: error reading from zebra: Connection reset by peer\n")
     assert is_vtysh_error_output("!\nhostname r1\n") is False
 
 
