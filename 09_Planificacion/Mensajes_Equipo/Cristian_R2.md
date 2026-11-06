@@ -3062,3 +3062,68 @@ Saludos,
 ---
 
 *Fin del mensaje 52.*
+
+---
+
+## Mensaje 53 — El botón Actualizar corre el pipeline mientras el lab arranca
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~17:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Ráfaga de 263 drift falsos al encender PRD (06/11 16:02): el botón Actualizar no revisa el candado de arranque y una extracción incompleta queda como la configuración real; alternativas |
+
+### Hola Cristian
+
+Hoy a las 16:01 encendí PRD (producción, el lab) y pulsé **Actualizar** en el NOC (Network
+Operations Center) dos veces (16:02:58 y 16:03:37), mientras el lab todavía arrancaba (quedó listo a
+las 16:05:26). El historial guardó **263 eventos de drift** (DR-1106-001 a 263) que no existían; se
+cerraron solos en 3 minutos. Lo revisé en solo lectura; no cambié nada en PRD. El historial y la
+página se los escribí a Isidora (Mensaje 56) y el arranque a Constanza (Mensaje 44). Aquí va lo de
+tu commit `a45fbb0` («Actualizar corre pipeline») y lo del motor. Para cada punto te dejo
+alternativas: tú eliges, la ajustas o investigas otra.
+
+### 1. El botón Actualizar no revisa el candado de arranque
+
+`netenforcer-pipeline-ec2.sh` se salta la corrida si existe `/var/run/netenforcer-lab-boot.lock`
+(hoy lo hizo a las 16:05), pero `POST /api/pipeline` (`dashboard/api.py`) llama a `run_pipeline`
+directo.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | `api_run_pipeline` responde 409 «El lab está arrancando; espera unos minutos» si existe el candado o si `lab-boot.ready` es anterior al arranque de la EC2; el NOC muestra ese texto | La misma regla que ya usa el cron | El NOC solo se entera al pulsar |
+| **B** | Además, la API informa `labReady` (p. ej., en `/api/devices` o en un endpoint propio) para que el NOC muestre «Lab arrancando» y desactive el botón (lo coordino con Isidora, Mensaje 56) | Quien mira lo sabe antes de pulsar | Toca la API y la página |
+| C | Que el candado lo revise `run_pipeline` (un solo lugar para el cron, la API y la consola) | Una sola regla | Cambia el comportamiento del pipeline forzado del arranque (`NETENFORCER_PIPELINE_FORCE`) |
+
+### 2. Una extracción incompleta queda como la configuración real
+
+Durante el arranque, el extract guardó r4 con **116 bytes** (lo normal es 1.372) y luego con 1.224;
+fwa y fwb fallaron. El NOC compara la SoT (Source of Truth) con el último extract, así que cada línea
+que faltaba se vio como «eliminada».
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | No guardar como último un extract vacío o con mucho menos líneas que la SoT (p. ej., < 50 %); el equipo queda «sin datos» con aviso en el log | Protege en cualquier momento, no solo en el arranque | Un borrado masivo real se vería como «sin datos» (poco probable, pero hay que avisarlo) |
+| B | Reintentar la extracción con espera antes de guardarla | Absorbe lecturas pasajeras | Hace más lento el pipeline |
+
+### 3. Para tu información: atribución con evidencia de otro día
+
+4 de esos eventos quedaron a mi nombre (DR-1106-023, 108, 109 y 202) con registros de mis pruebas
+del 05/11: la atribución por línea toma el registro más reciente de esa línea en el syslog sin
+límite de tiempo. La versión de `main` (`_per_line_rows`, de mi PR #197) tiene el mismo hueco, así
+que **la corrijo yo** con una ventana de tiempo, como ya hace `find_line_event`. Si prefieres otro
+criterio, me dices.
+
+### Cómo verificarlo
+
+Encender el lab y pulsar Actualizar antes de que esté listo: debe responder «El lab está
+arrancando» y el historial no debe sumar eventos. Una prueba unitaria con un extract vacío no debe
+generar drift. Idealmente antes del congelamiento (08/11).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 53.*

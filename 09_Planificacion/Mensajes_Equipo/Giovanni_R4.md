@@ -2512,7 +2512,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-05 ~20:10 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | DSH-04 corregido en PRD (PR #194) y eliminación manual de cuentas genéricas o sin uso (DSH-03, DSH-05) |
 
 ### Hola Giovanni
@@ -2550,7 +2550,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~15:03 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | DuckDNS aceptado, sesión de 8 horas para todos los roles y «Rechazado» en el historial (PR #200, ya en PRD); se eliminan usuario1 a usuario3 |
 
 ### Hola Giovanni
@@ -2592,7 +2592,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~15:35 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Comparé PRD con `main`: 5 archivos del backend siguen en una versión anterior a tus commits `4c8f59e` y `7a31bb5`; te dejo la instalación a ti |
 
 ### Hola Giovanni

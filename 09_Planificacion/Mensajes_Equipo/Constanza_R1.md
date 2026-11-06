@@ -2092,3 +2092,61 @@ fwupd`, `disabled` o `masked`). La próxima auditoría lo confirma.
 ---
 
 *Fin del mensaje 43.*
+
+---
+
+## Mensaje 44 — Arranque del lab: la API del NOC parte antes de que el lab esté listo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~17:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Señal de «lab listo» para la API y espera de la configuración completa antes de READY; alternativas |
+
+### Hola Constanza
+
+Hoy a las 16:01 encendí PRD (producción, el lab) y pulsé Actualizar en el NOC (Network Operations
+Center) mientras el lab todavía arrancaba. El historial guardó 263 eventos de drift que no
+existían; se cerraron solos en 3 minutos. Lo revisé en solo lectura; no cambié nada en PRD. La
+corrección principal es del NOC (Isidora, Mensaje 56) y del botón y el motor (Cristian, Mensaje 53); a ti te
+toca el arranque, que es donde nace la señal de «lab listo». Para cada punto te dejo alternativas:
+tú eliges, la ajustas o investigas otra.
+
+### 1. La API necesita saber si el lab está listo
+
+`netenforcer-api.service` parte en paralelo con `netenforcer-lab-boot.service` (hoy a las 16:02:02;
+el lab quedó listo a las 16:05:26). `lab-boot.ready` está en `/var/lib/netenforcer/` (disco
+persistente), así que entre el encendido y el inicio del script todavía existe el del arranque
+anterior.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Dejar `lab-boot.ready` en `/run/` (se borra solo al apagar) | La API y el NOC lo leen sin riesgo de un «listo» viejo | Hay que revisar quién más lee la ruta actual |
+| B | Que la API parta después del arranque (`After=netenforcer-lab-boot.service`) | Nadie puede pulsar nada antes de tiempo | El NOC no responde durante ~3,5 min tras encender |
+| C | Dejarlo como está y que la API compare la hora de `lab-boot.ready` con la del arranque de la EC2 | No toca el arranque | La lógica queda repartida en dos lugares |
+
+### 2. READY solo espera OSPF
+
+`lab-boot-redeploy-ec2.sh` marca el lab como listo cuando OSPF suma 10 vecinos Full, pero no
+comprueba que cada equipo haya cargado su configuración completa (VRRP, BGP). Hoy el primer pipeline
+salió bien, pero el 05/11 `bgpd` se cayó al arrancar y el lab quedó «listo» igual.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Antes de READY, esperar a que cada router tenga al menos el 95 % de las líneas de su SoT | Asegura que el primer pipeline vea el estado real | Alarga un poco el arranque |
+| B | Revisar que `bgpd` y `vrrpd` estén vivos en cada router | Detecta la caída del 05/11 | No asegura que la configuración esté completa |
+| C | Dejarlo como está | Sin cambios | El primer pipeline puede ver un estado a medias |
+
+### Cómo verificarlo
+
+En `/var/log/netenforcer/lab-boot.log`, READY debe aparecer después de que todos los equipos tengan
+su configuración, y tras encender la API debe ver «no listo» hasta ese momento. Idealmente antes
+del congelamiento (08/11).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 44.*

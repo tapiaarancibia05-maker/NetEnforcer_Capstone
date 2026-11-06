@@ -5023,6 +5023,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   verifica lo suyo.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Cristian_R2), `BITACORA.md`.
 
+### 2026-11-06 ~17:00 — R4: ráfaga de 263 drift falsos al encender PRD y mensajes a Isidora, Cristian y Constanza
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** diagnóstico en PRD (producción), en solo lectura por SSM (Systems Manager), de 263
+  eventos de drift (DR-1106-001 a 263, 259 sin usuario) que el NOC (Network Operations Center)
+  guardó a las 16:02:58 al encender el lab. El botón Actualizar corrió extract + Diff Engine durante
+  el arranque (sin revisar el candado que el cron sí respeta), la extracción salió incompleta y el
+  barrido la guardó como drift; se cerraron solos al terminar el arranque (16:05:59). 4 quedaron a
+  nombre de Giovanni con evidencia del 05/11 (atribución por línea sin límite de tiempo). Mensajes
+  con alternativas: 56 a Isidora (barrido, aviso «Lab arrancando» y limpieza del historial), 53 a
+  Cristian (botón y extracción incompleta) y 44 a Constanza (señal de «lab listo» y READY con la
+  configuración completa). Mensajes 64, 65 y 66 de Isidora marcados como leídos.
+- **Por qué:** se repite en cada encendido si alguien pulsa Actualizar antes de que el lab esté
+  listo; el historial no puede guardar fallas de lectura ni asignarlas a una persona.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Cristian_R2, Constanza_R1,
+  Giovanni_R4), `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. La corrección de la atribución por línea (`_per_line_rows`,
+  PR #197) la hace R4; la limpieza de DR-1106-001 a 263 la decide Isidora.
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
