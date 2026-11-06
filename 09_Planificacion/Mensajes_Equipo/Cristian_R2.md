@@ -2918,7 +2918,7 @@ del NOC» debe quedar con usuario en los 13 equipos (hoy da 12 de 13: falta fwb)
 | **Fecha** | 2026-11-05 ~23:45 (Chile) |
 | **De** | Giovanni (R4) |
 | **Estado** | `nuevo` |
-| **Asunto** | Alternativas para la atribución del Mensaje 50, tres casos nuevos y la caída de `bgpd` al arrancar; la alternativa A de la atribución ya va en una PR para que la revises |
+| **Asunto** | Alternativas para la atribución del Mensaje 50, tres casos nuevos y la caída de `bgpd` al arrancar; la alternativa A de la atribución ya está en `main` (PR #197) para que la revises |
 
 ### Hola Cristian
 
@@ -2927,10 +2927,10 @@ eventos de drift de los últimos dos días: **93 de 201 quedaron sin usuario** e
 Operations Center). Encontré cinco causas en la atribución y el motor, y una más en el arranque del
 lab. Para cada una te dejo alternativas: tú eliges cuál usar, la ajustas o investigas otra.
 
-Para no frenarte, dejé implementada la **alternativa A** de los puntos 1 a 4 en una PR (Pull
-Request, solicitud de integración) desde `r4/giovanni`, con sus pruebas y la CI (Integración
-Continua) en verde. Tómala como una propuesta: puedes cambiarla, reemplazarla por otra alternativa o
-cerrarla. Los puntos 5 y 6 no van en la PR.
+Para no frenarte, dejé implementada la **alternativa A** de los puntos 1 a 4 en la PR (Pull
+Request, solicitud de integración) #197, con sus pruebas y la CI (Integración Continua) en verde;
+ya está fusionada en `main`. Tómala como una propuesta: si prefieres otra alternativa o un ajuste,
+cámbiala en una PR nueva antes del congelamiento (08/11). Los puntos 5 y 6 no van en la PR.
 
 ### 1. Formato de iptables (fwb y fwa)
 
@@ -3018,9 +3018,9 @@ aparte a Isidora.
 
 ### Cómo seguimos
 
-1. Revisa la PR. Tu parte es `atribucion/correlate.py`, `diff_engine/normalize.py` y
-   `extractor/meraki.py`. Si prefieres otra alternativa, coméntalo en la PR o aquí, y la ajusto o la
-   haces tú.
+1. Revisa lo fusionado en la PR #197. Tu parte es `atribucion/correlate.py`,
+   `diff_engine/normalize.py` y `extractor/meraki.py`. Si prefieres otra alternativa, cámbiala en
+   una PR nueva o dímelo aquí y la ajusto yo.
 2. Cuando llegue a PRD, se verifica igual que en el Mensaje 50: el «Drift en lote» de la consola R4
    con usuario en los 13 equipos.
 3. Para `bgpd` (punto 6), elige la alternativa que te acomode; la verificación es apagar y encender
