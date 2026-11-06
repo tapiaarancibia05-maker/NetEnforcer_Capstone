@@ -4899,6 +4899,52 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
   queda a decisión del equipo.
 
+### 2026-11-05 ~23:50 — R4: Mensaje 51 a Cristian con alternativas para la atribución sin usuario y la caída de `bgpd`
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensaje 51 a Cristian (R2), complemento del Mensaje 50. Diagnóstico en PRD (producción),
+  en solo lectura, de 93 de 201 eventos de drift sin usuario en el NOC (Network Operations
+  Center): formato de iptables, firewall Meraki L3/L7, líneas `exit`, evidencia ya revertida,
+  error de `vtysh` leído como configuración y caída de `bgpd` (`signal 11`) al arrancar el lab.
+  Cada punto lleva alternativas para que el responsable elija; la alternativa A de los puntos 1
+  a 4 va implementada en la PR (Pull Request) de `r4/giovanni`.
+- **Por qué:** el historial del NOC no puede dejar sin responsable un cambio con evidencia, ni
+  asignarle uno a una falla. Validado con datos reales de PRD sin escribir en la base: 38 de los
+  93 eventos quedan con el usuario correcto.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. El relleno del historial (eventos ya cerrados) va en un
+  mensaje aparte a Isidora (R3).
+
+### 2026-11-05 ~23:55 — R4: Mensaje 55 a Isidora con alternativas para el historial de eventos sin usuario
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensaje 55 a Isidora (R3), complemento de la sección 4 del Mensaje 54. El historial del
+  NOC (Network Operations Center) solo completaba el usuario de eventos abiertos, y lo perdía en
+  la carrera entre el extract y el informe de atribución y en las sesiones interactivas que
+  `ne-acceso` registra al salir. Alternativas para elegir; la A (relleno tardío de 2 h, solo con
+  evidencia exacta) va implementada en la PR (Pull Request) de `r4/giovanni`. Además, la decisión
+  sobre DR-1105-137 y 138, guardados con un usuario que no corresponde.
+- **Por qué:** un cambio con evidencia no puede quedar sin responsable en el historial, y una falla
+  no puede quedar a nombre de una persona.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. La corrección de DR-1105-137 y 138 en la base de PRD la
+  decide Isidora.
+
+### 2026-11-06 ~00:00 — R4: atribución e historial del NOC sin usuarios perdidos y consola con avance visible
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** propuesta (alternativa A) para la atribución: forma comparable de iptables, firewall
+  Meraki regla a regla, herencia de `exit` y evidencia revertida descartada; relleno tardío del
+  historial (2 h). Consola R4: lote de drift en tres fases SSM (Systems Manager) visibles,
+  «Detener» conectado y prueba de roles que ya no envía Actualizar SoT sin el segundo MFA
+  (Multi-Factor Authentication).
+- **Por qué:** 93 de 201 eventos sin usuario; la consola se veía detenida 2 min; la prueba de
+  roles gastaba un intento de MFA.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/{atribucion,dashboard,diff_engine,extractor}`,
+  `07_Pruebas/Consola_R4/`.
+- **Notas:** validado con datos reales de PRD sin escribir (38 de 93) y lote probado en PRD
+  (11/11 en 24 s, revertido). Cristian e Isidora eligen la alternativa final.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

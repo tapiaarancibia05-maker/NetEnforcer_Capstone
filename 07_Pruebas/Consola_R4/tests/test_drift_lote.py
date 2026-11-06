@@ -68,9 +68,16 @@ def test_previo_exige_todo_el_noc_en_sync():
 def test_script_lote_respalda_antes_revierte_si_falla_y_corre_una_vez():
     lab = [e for e in _lote() if e["tipo"] != "meraki"]
     carpetas = {e["id"]: f"/root/drift/{e['id']}-x" for e in lab}
-    s = drift.script_lote(lab, carpetas, ACCESO, [e["equipo"] for e in lab], "/root/drift/lote-x")
-    # Una sola corrida del pipeline para todo el lote.
-    assert s.count("netenforcer-pipeline-ec2.sh") == 1
+    ids = [e["equipo"] for e in lab]
+    s = drift.script_lote_inyectar(lab, carpetas, ACCESO, "/root/drift/lote-x")
+    detectar = drift.script_lote_detectar(ids, "/root/drift/lote-x", 1762392644)
+    atrib = drift.script_lote_atribucion(ids, 1762392644)
+    # Fase 1 inyecta y deja el T0; no corre el pipeline ni espera al NOC.
+    assert "netenforcer-pipeline-ec2.sh" not in s and 'echo "LOTE|T0|$T0"' in s
+    # Fase 2: una sola corrida del pipeline para todo el lote, con el T0 de la fase 1.
+    assert detectar.count("netenforcer-pipeline-ec2.sh") == 1
+    assert "export T0=1762392644" in detectar and "LOTE|NOC|" in detectar
+    assert "/api/audit-events" not in detectar
     # Cada equipo: login comprobado y revertir.sh escrito ANTES de la primera inyección.
     primera = s.index("export T0=")
     assert s.count("--check") == len(lab) and s.rindex("--check") < primera
@@ -79,8 +86,14 @@ def test_script_lote_respalda_antes_revierte_si_falla_y_corre_una_vez():
     assert s.count("revertir_hechos; exit 4") == len(lab)
     # La clave RADIUS no viaja en el comando: la lee la EC2 del parámetro SecureString.
     assert "WithDecryption=True" in s and "NE_PASS=$(python3" in s
-    # Lee la atribución guardada en la base del NOC.
-    assert "/api/audit-events" in s and "LOTE|ATRIB|" in s
+    # Fase 3: lee la atribución guardada en la base del NOC, con tope propio.
+    assert "/api/audit-events" in atrib and "LOTE|ATRIB|" in atrib
+    assert f"> {drift.LIMITE_ATRIBUCION_S}:" in atrib
+
+
+def test_leer_t0():
+    assert drift.leer_t0("x\nLOTE|INYECTADO|A|2\nLOTE|T0|1762392644\n") == 1762392644
+    assert drift.leer_t0("LOTE|FALLO|A|error\n") is None
 
 
 def test_script_lote_revertir_solo_toca_lo_abierto():
