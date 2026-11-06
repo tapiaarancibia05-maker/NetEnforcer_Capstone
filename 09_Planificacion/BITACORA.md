@@ -4899,6 +4899,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
   queda a decisión del equipo.
 
+### 2026-11-05 ~20:10 — R3: segundo MFA para Actualizar SoT por rol de administrador (DSH-04) y respuesta al Mensaje 54
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** el segundo MFA para Actualizar SoT lo pide todo usuario con rol administrador (función
+  `needs_step_up` en `dashboard/auth/routes.py`); el operador no lo pide porque solo crea
+  solicitudes. Aplicado en PRD solo sobre esas líneas, con respaldo, y llevado a `main` por la
+  PR #194. Respuesta a Giovanni (Mensaje 64): DSH-04 corregido y aviso de que las cuentas genéricas
+  o sin uso (`usuario2` incluida) se eliminarán manualmente.
+- **Por qué:** hallazgo DSH-04 de la auditoría PRD del 05/11; ligarlo al rol evita olvidar la marca
+  `sot_step_up` en cuentas nuevas.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/auth/routes.py`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `03_Codigo_Fuente/tests/dashboard/test_auth.py`
+  (PR #194), `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Giovanni_R4), `BITACORA.md`.
+- **Notas:** sin cambios en el front. Quedan por responder el certificado (DSH-06), la sesión de
+  15 minutos y el historial de eventos del Mensaje 54.
+
 ### 2026-11-05 ~23:50 — R4: Mensaje 51 a Cristian con alternativas para la atribución sin usuario y la caída de `bgpd`
 
 - **Fase:** 7 — Testing y cierre / auditoría de seguridad

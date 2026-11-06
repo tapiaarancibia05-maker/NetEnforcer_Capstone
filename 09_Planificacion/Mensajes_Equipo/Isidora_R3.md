@@ -2570,7 +2570,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-05 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 6 correcciones de la auditoría (5 media, 1 baja) y 4 mejoras del NOC |
 
 ### Hola Isidora
