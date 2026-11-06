@@ -5041,6 +5041,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   Giovanni_R4), `BITACORA.md`.
 - **Notas:** sin IP reales ni secretos. La corrección de la atribución por línea (`_per_line_rows`,
   PR #197) la hace R4; la limpieza de DR-1106-001 a 263 la decide Isidora.
+### 2026-11-06 ~17:45 — R4: la atribución por línea no usa registros que un extract posterior ya mostraba revertidos
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `previous_state_finder` (`atribucion/correlate.py`) busca en los extract guardados la
+  última vez que la línea estaba en su estado anterior (la tenía, si hoy falta; no la tenía, si hoy
+  sobra). `_per_line_rows` descarta el registro de syslog anterior a ese momento. Un drift vigente
+  conserva su autor. 4 pruebas nuevas con el caso del 06/11.
+- **Por qué:** al encender PRD el 06/11, DR-1106-023, 108, 109 y 202 quedaron a nombre de
+  Giovanni con registros de sus pruebas del 05/11: la reversión no dejó registro por línea y la
+  atribución tomaba el registro más reciente sin mirar el tiempo (avisado en el Mensaje 53).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/atribucion/correlate.py`,
+  `03_Codigo_Fuente/tests/atribucion/test_correlate.py`, `BITACORA.md`.
+- **Notas:** revisa como máximo 7 días de extract y normalmente lee 1 o 2 archivos. Los registros
+  antiguos sin `line=` siguen con el criterio anterior. Se instala en PRD junto con los archivos de
+  la PR #197 (Mensaje 66 de Isidora).
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

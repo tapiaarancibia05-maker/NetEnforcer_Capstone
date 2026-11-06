@@ -752,3 +752,78 @@ def test_find_line_event_descarta_evidencia_revertida_antes_de_verse() -> None:
     # La reversión DESPUÉS de verse es la resolución normal: la quita sí explica el evento.
     antes = datetime(2026, 11, 5, 22, 5, 30, tzinfo=timezone.utc)
     assert find_line_event("r1", "removed", line, ev, antes)["user"] == "giovanni"
+
+
+# --- 06/11: extracción incompleta al arrancar PRD quedaba a nombre de pruebas del 05/11 ------
+
+_SOT_R4 = "hostname r4\ninterface eth2\n vrrp 23 priority 150\n vrrp 23 ip 10.1.23.1\nexit\n"
+_ARRANQUE_R4 = "hostname r4\n"  # lo que entregó r4 a medio cargar (116 bytes en PRD)
+
+
+def _r4(extracts: Path, stamp: str, text: str) -> Path:
+    path = extracts / f"r4_{stamp}.txt"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _lineas_vrrp(running: str) -> tuple[DiffResult, str]:
+    diff = compare_configs("r4", _SOT_R4, running, kind="frr")
+    line = next(c.line for c in diff.changes if "priority" in c.line)
+    return diff, line
+
+
+def test_extract_posterior_con_la_linea_descarta_el_registro_viejo(tmp_path: Path) -> None:
+    """La quita del 05/11 no explica que falte hoy: el extract de las 15:40 todavía la tenía."""
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    _r4(tmp_path, "20261106T184003Z", _SOT_R4)
+    actual = _r4(tmp_path, "20261106T190236Z", _ARRANQUE_R4)
+    diff, line = _lineas_vrrp(_ARRANQUE_R4)
+    ev = parse_syslog(_ne("r4", "removed", line, at="2026-11-05T17:15:30Z"))
+    seen = previous_state_finder(tmp_path, "r4", actual)
+
+    assert correlate_host("r4", diff, ev, seen).attribution["changes"] == []
+    # Sin historial de extract se mantiene el comportamiento anterior.
+    assert correlate_host("r4", diff, ev).attribution["changes"][0]["user"] == "giovanni"
+
+
+def test_drift_vigente_conserva_su_autor(tmp_path: Path) -> None:
+    """Quitada a las 10:02 y vista faltar desde entonces: el registro sí explica el drift."""
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    _r4(tmp_path, "20261106T100000Z", _SOT_R4)
+    sin_linea = _SOT_R4.replace(" vrrp 23 priority 150\n", "")
+    _r4(tmp_path, "20261106T100500Z", sin_linea)
+    actual = _r4(tmp_path, "20261106T120000Z", sin_linea)
+    diff, line = _lineas_vrrp(sin_linea)
+    ev = parse_syslog(_ne("r4", "removed", line, at="2026-11-06T10:02:00Z"))
+
+    changes = correlate_host("r4", diff, ev, previous_state_finder(tmp_path, "r4", actual))
+    assert [c["user"] for c in changes.attribution["changes"]] == ["giovanni"]
+
+
+def test_linea_agregada_que_un_extract_posterior_no_tenia(tmp_path: Path) -> None:
+    """Agregada el 05/11, pero el extract de las 15:40 ya no la tenía: no explica la de hoy."""
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    extra = " vrrp 23 preempt\n"
+    con_extra = _SOT_R4.replace("exit\n", extra + "exit\n")
+    _r4(tmp_path, "20261106T184003Z", _SOT_R4)
+    actual = _r4(tmp_path, "20261106T190318Z", con_extra)
+    diff = compare_configs("r4", _SOT_R4, con_extra, kind="frr")
+    line = diff.changes[0].line
+    seen = previous_state_finder(tmp_path, "r4", actual)
+
+    viejo = parse_syslog(_ne("r4", "added", line, at="2026-11-05T17:15:30Z"))
+    assert correlate_host("r4", diff, viejo, seen).attribution["changes"] == []
+    nuevo = parse_syslog(_ne("r4", "added", line, at="2026-11-06T19:00:00Z"))
+    assert correlate_host("r4", diff, nuevo, seen).attribution["changes"][0]["user"] == "giovanni"
+
+
+def test_previous_state_finder_sin_extract_anteriores(tmp_path: Path) -> None:
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    actual = _r4(tmp_path, "20261106T190236Z", _ARRANQUE_R4)
+    (tmp_path / "r4_sin-fecha.txt").write_text(_SOT_R4, encoding="utf-8")
+    _r4(tmp_path, "20261106T191000Z", _SOT_R4)  # posterior al actual: no cuenta
+    assert previous_state_finder(tmp_path, "r4", actual)("removed", "vrrp 23 priority 150") is None
