@@ -15,7 +15,7 @@ from netenforcer.extractor.frr import FrrExtractor
 from netenforcer.extractor.iptables import IptablesExtractor
 from netenforcer.extractor.l2switch import L2SwitchExtractor
 from netenforcer.extractor.srlinux import SrlinuxExtractor
-from netenforcer.extractor.quality import is_extract_incomplete
+from netenforcer.extractor.quality import is_extract_incomplete, is_vtysh_error_output
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +99,10 @@ def extract_hosts(host_names: list[str], settings: Settings) -> list[str]:
             logger.error("Extract fallo en %s", hostname)
             continue
         raw = ocultar_secretos(str(first.result))
+        # Msg 51 §5: error de vtysh no es configuración.
+        if is_vtysh_error_output(raw):
+            logger.error("Extract fallido en %s (salida vtysh: error); no se guarda", hostname)
+            continue
         # Msg 53: no pisar el último extract bueno con una lectura incompleta
         # (p. ej. durante el arranque del lab → cientos de drift falsos).
         entry = get_entry(hostname, settings)

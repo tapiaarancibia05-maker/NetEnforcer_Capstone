@@ -94,9 +94,19 @@ riesgos:
     fecha: 2026-11-04
     revisar_antes: 2026-12-02
 
-  # AWS-09: aceptación temporal retirada el 2026-11-04 ~20:50 (R2). Login profile de
-  # «Cursor» eliminado → sin consola web → el control pasa a «cumple» (reglas.py:
-  # solo falla si consola y mfa==0). Ver Msg 60 a Giovanni.
+  - id: AWS-09
+    evidencia_igual: "Sin MFA: Cursor"
+    justificacion: >-
+      El usuario IAM «Cursor» (cuenta de emergencia / agente de Cristian, R2; ver AWS-11)
+      vuelve a tener contraseña de consola web sin MFA (recreada 04-11-2026 tras rotar la
+      access key). Cristian propuso mantenerla para el agente y emergencias (Msg 67,
+      06-11-2026); el día a día va con «Cristian» + MFA. Solo cubre a «Cursor».
+    compensacion: >-
+      CloudTrail atribuye cada acción; access key del agente rotada; comentarios SSM
+      «R2…»; R4 revisa en cada auditoría. En AFP UNO la cuenta de emergencia iría sellada.
+    aprobado_por: Giovanni (R4), propuesto por Cristian (R2)
+    fecha: 2026-11-06
+    revisar_antes: 2026-12-02
 
   - id: AWS-01
     equipo: sg-075ba623ce876bced
@@ -226,18 +236,8 @@ riesgos:
     fecha: 2026-11-04
     revisar_antes: 2026-11-08
 
-  - id: AAA-04
-    evidencia_contiene: ["2 cuenta(s) genérica(s): operador1, operador2."]
-    justificacion: >-
-      Cuentas RADIUS genéricas operador1 y operador2 (claves rotadas por Cristian, R2, el
-      04-11-2026). Ya existen los usuarios personales (Constanza, R1, PR #178); se mantienen hasta
-      el congelamiento mientras R2 confirma si siguen siendo necesarias. Solo cubre esas dos.
-    compensacion: >-
-      Cada cambio hecho con ellas queda en el syslog con origen y línea (AAA-03); la consola R4 y
-      el modelo único de acceso usan usuarios personales.
-    aprobado_por: Giovanni (R4)
-    fecha: 2026-11-04
-    revisar_antes: 2026-11-08
+  # AAA-04 operador1/operador2: R2 decidió desactivarlas (Msg 67 / Msg 45 a Constanza,
+  # 06-11-2026). Tras retirarlas de authorize.lab en PRD el control debe pasar a «cumple».
 
   - id: AWS-13
     evidencia_igual: "AdministratorAccess: Constanza, Cristian, Cursor, Giovanni, Isidora."

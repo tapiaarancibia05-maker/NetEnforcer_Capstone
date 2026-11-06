@@ -2181,3 +2181,34 @@ Saludos,
 ---
 
 *Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — Hecho: operador1/2 desactivadas en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | AAA-04: ya no hace falta que retires operador1/2 — lo hice por SSM |
+
+### Hola Constanza
+
+Sobre el Mensaje 45: **ya desactivé** `operador1` y `operador2` en PRD
+(comentado en `authorize.lab`, FreeRADIUS reiniciado, respaldo en
+`/opt/netenforcer/backups/`). Quedan solo los usuarios personales.
+
+El script queda en el repo:
+`05_Laboratorio/Scripts_Setup/radius-desactivar-operadores-ec2.sh`
+(por si hay que repetirlo tras un redeploy que restaure la plantilla).
+
+No hace falta que toques RADIUS por esto. Si el lab-boot vuelve a copiar
+`authorize.lab.example` viejo, avísame.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 46.*

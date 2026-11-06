@@ -2696,3 +2696,40 @@ Saludos,
 ---
 
 *Fin del mensaje 67.*
+
+---
+
+## Mensaje 68 — Hecho: vtysh/bgpd, operador1/2 off, AWS-09 y GH-08
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Follow-up Msg 67: AAA-04 cumple; AWS-09 aceptado; PR cierre pre-freeze |
+
+### Hola Giovanni
+
+Cierre de lo que quedó pendiente del Msg 67:
+
+1. **operador1 / operador2:** desactivadas en PRD (`authorize.lab` comentado +
+   FreeRADIUS reiniciado). Script reproducible:
+   `05_Laboratorio/Scripts_Setup/radius-desactivar-operadores-ec2.sh`.
+   AAA-04 debería pasar a **cumple** en la próxima auditoría.
+2. **AWS-09:** riesgo aceptado escrito en `riesgos_aceptados.yaml` (Cursor con
+   consola, hasta 02/12). Día a día sigue en IAM `Cristian` + MFA.
+3. **vtysh (Msg 51 §5 alt. A):** extract con `vtysh: error…` no se guarda ni se
+   compara.
+4. **bgpd (Msg 51 §6 alt. A):** `deploy-lab-merged-ec2.sh` reintenta y **falla el
+   deploy** si bgpd no queda arriba (ya no solo AVISO).
+5. **GH-08:** `.secrets.baseline` refrescado con `detect-secrets scan`.
+
+Todo va en la PR `r2/cierre-pre-freeze-vtysh-bgpd-ops`. Cuando esté en `main`,
+puedes re-auditar AAA-04 / AWS-09 / candado.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 68.*

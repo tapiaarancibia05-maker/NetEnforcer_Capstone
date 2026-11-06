@@ -11,87 +11,41 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Sesión 06/11 noche** — arrancar P0 (Msg 53) + higiene docs |
-| **Estado** | `en_curso` (06/11 ~19:30 Chile) |
-| **Repo** | `main` = `d7fcb4d` (+ WIP local: TAREAS, bitácora plan, `.cursor/commands/`) |
+| **Tarea** | **Cierre pre-freeze** — PR `r2/cierre-pre-freeze-vtysh-bgpd-ops` (vtysh/bgpd/ops/AWS-09/GH-08) → CI → merge → sync PRD |
+| **Estado** | `en_curso` (06/11 ~19:55 Chile) |
+| **Repo** | rama `r2/cierre-pre-freeze-vtysh-bgpd-ops` (sobre `main` con #209/#210) |
 | **EC2** | `netenforcer-lab` **running** · sandbox no usar |
-| **Freeze** | **08/11** (domingo) — quedan ~1,5 días |
-| **Buzón** | msgs **48–53** aún `nuevo` |
+| **Freeze** | **08/11** (domingo) |
+| **Buzón** | 48–53 `leído`; follow-ups Gio/Conny por desactivación ops |
 | **No hacer** | Sandbox · force `main` · secretos en buzón · apagar lab sin avisar si Isi/Gio prueban |
 
 ---
 
-## Pauta de hoy (viernes 06/11 noche) — empezar aquí
+## Hecho esta noche (06/11)
 
-### Bloque 0 — Higiene (10–15 min) antes de código
-
-| # | Qué | Detalle |
-|---|-----|---------|
-| 0.1 | PR docs del plan | Rama `r2/plan-pre-freeze-0611`: `TAREAS_R2_Cristian.md` + entrada bitácora + opcional `.cursor/commands/` (`/revisar`, `/guarda`). CI verde → merge |
-| 0.2 | WhatsApp corto a Isi | «¿Cuándo probamos #188 `prd/sot`? Lab encendido. Yo voy por candado Actualizar (Msg 53).» |
-
-### Bloque A — P0 código (prioridad absoluta, ~60–90 min)
-
-**Msg 53 — alternativas A (recomendadas)**
-
-| Paso | Archivo / acción | Criterio de listo |
-|------|------------------|-------------------|
-| A1 | `dashboard/api.py` → `api_run_pipeline`: si existe `/var/run/netenforcer-lab-boot.lock` (o `lab-boot.ready` anterior al boot de la EC2) → **HTTP 409** con mensaje claro | Test pytest; NOC muestra el texto |
-| A2 | Extractor / pipeline: no guardar como último un extract vacío o &lt; ~50 % líneas vs SoT → equipo «sin datos» + log | Test con extract vacío; sin drift masivo |
-| A3 | PR `r2/pipeline-boot-lock` → CI verde → merge → sync/deploy API en PRD | En lab arrancando, Actualizar no genera 200+ drift |
-
-*Opcional hoy (si sobra):* exponer `labReady` para que Isi desactive el botón (alt. B); si no, mañana con ella.
-
-### Bloque B — wins rápidos en PRD (~15 min)
-
-| # | Qué | Msg |
-|---|-----|-----|
-| B1 | Copiar `dashboard/API.md` de `main` → `/opt/netenforcer/app/.../API.md` (SSM; sin reinicio) | **52** |
-
-### Bloque C — decisiones + mensajes (~30 min, puede ser fin de sesión)
-
-| # | Decisión sugerida | Destinatario |
-|---|-------------------|--------------|
-| C1 | Aceptar #197 alt. A (iptables/Meraki/exit/revert); pts 5–6: vtysh=A o B; bgpd=A (+C si cabe) | Gio (buzón) |
-| C2 | **Desactivar** `operador1`/`operador2` (o pedir a Conny el script) antes del 08/11 | Gio Msg **49** + Conny |
-| C3 | AWS-09: o quitar consola `Cursor` otra vez, o MFA en usuarios con consola, o riesgo aceptado escrito | Gio Msg **50**/auditoría 06/11 |
-| C4 | Marcar 48–53 `leído` + respuestas Isi (48/52) y Gio (49–51/53) | PR docs |
-
-### Qué NO entra hoy (dejar para sábado 07/11)
-
-- Smoke completo «Drift en lote» 13/13 (necesita A1–A2 en PRD + tiempo).
-- Promote `prd/sot` → `main` (después de prueba #188).
-- GH-08 baseline completo (P2; si sobran 20 min, un pase `detect-secrets`).
-- Investigación profunda `bgpd` signal 11 (alt. B Msg 51) — solo si A no basta.
-
-### Orden de ejecución esta noche
-
-```
-0.1 PR plan  →  0.2 WA Isi  →  A1–A3 candado  →  B1 API.md  →  C decisiones/msgs  →  /guarda + apagar lab si nadie prueba
-```
-
-### Criterio de éxito al cerrar hoy
-
-- [ ] Candado pipeline en `main` (o PR abierta con CI verde).
-- [ ] `API.md` alineado en PRD.
-- [ ] Isi tiene hora (o ack) para #188.
-- [ ] Al menos borrador de respuestas a Gio (53 + 49 + 51).
-- [ ] Lab apagado si no hay prueba conjunta en curso.
+| # | Qué | Estado |
+|---|-----|--------|
+| A | Candado Actualizar + extract incompleto (Msg 53) | **hecho** #209 + PRD |
+| B | Respuestas msgs 48–53 (Isi/Gio/Conny) | **hecho** #210 |
+| C | vtysh error → no guardar extract (Msg 51 §5 alt. A) | en PR cierre |
+| D | bgpd fail-hard en deploy (Msg 51 §6 alt. A) | en PR cierre |
+| E | Desactivar operador1/2 en PRD (AAA-04) | SSM + script repo |
+| F | AWS-09 riesgo aceptado + GH-08 baseline | en PR cierre |
 
 ---
 
-## Backlog hasta freeze (07–08/11) — referencia
+## Backlog hasta freeze (07–08/11) — lo que queda
 
 | # | Pri | Qué | Origen |
 |---|-----|-----|--------|
-| 1 | P0 | Candado Actualizar + extract incompleto | Msg **53** |
-| 2 | P1 | Validar #197 en PRD (lote 13 equipos) | Msg **51** |
-| 3 | P1 | vtysh / bgpd boot (elegir + implementar A) | Msg **51** |
-| 4 | P1 | Prueba #188 `prd/sot` con Isi | Msg **48** |
-| 5 | P1 | Desactivar operador1/2 | Msg **49** |
-| 6 | P2 | AWS-09 + GH-08 | Msg **50** / auditoría 06/11 |
+| 1 | P0 | ~~Candado Actualizar + extract incompleto~~ | Msg **53** — **hecho** |
+| 2 | P1 | Validar #197 en PRD (lote 13 equipos) — **Gio** re-audita | Msg **51** |
+| 3 | P1 | ~~vtysh / bgpd boot alt. A~~ | Msg **51** — en PR |
+| 4 | P1 | Prueba #188 `prd/sot` con **Isi** | Msg **48** |
+| 5 | P1 | ~~Desactivar operador1/2~~ | Msg **49** — hecho/PR |
+| 6 | P2 | ~~AWS-09 + GH-08~~ | en PR |
 
-**Dependencias ajenas:** historial NOC viejo (Isi); UI labReady (Isi); atribución “otro día” (**Gio**); boot lab (Conny).
+**Dependencias ajenas:** historial NOC (Isi); UI labReady (Isi); atribución “otro día” (**Gio**); boot lab (Conny); smoke lote 13 (**Gio**).
 
 ---
 
