@@ -2632,7 +2632,7 @@ decidimos como equipo; dime si te parece o si prefieres otra opción.
 |-------|-------|
 | **Fecha** | 2026-11-05 ~23:55 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alternativas para que el historial no pierda al autor de un drift y decisión sobre DR-1105-137 y 138; la alternativa A ya está en `main` (PR #197) para que la revises |
 
 ### Hola Isidora

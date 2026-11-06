@@ -4984,6 +4984,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   conserva la decisión final.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Cristian_R2, Isidora_R3), `BITACORA.md`.
 
+### 2026-11-06 ~15:03 — R3: Isidora responde los puntos 2 a 4 del Mensaje 54 de Giovanni (Mensaje 65)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora responde la auditoría PRD del 05/11: los administradores quedaron con el
+  segundo MFA para Actualizar SoT; se eliminarán `usuario1` a `usuario3`; acepta DuckDNS + Let's
+  Encrypt para el certificado (DSH-06); la sesión del NOC quedó en 8 horas para todos los roles,
+  administradores incluidos, y se corrigió la situación «Activo» de las acciones rechazadas en el
+  historial.
+- **Por qué:** cerrar los hallazgos DSH-03 a DSH-06 y las mejoras del NOC antes del congelamiento
+  (08/11).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Isidora_R3), `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
