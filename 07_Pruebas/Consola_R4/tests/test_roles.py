@@ -117,7 +117,10 @@ class SesionFalsa:
             if "sot" not in permisos:
                 return Resp(403)
             srv.sot_refresh.append(self.usuario)
-            return Resp(400, {"detail": "pide otp"} if srv.sot_pide_mfa else {"detail": "x"})
+            if srv.sot_pide_mfa and not cuerpo.get("otp"):
+                # Como verify_step_up: 403 y un intento fallido más para el bloqueo.
+                return Resp(403, {"detail": "Código MFA incorrecto o ya usado"})
+            return Resp(400, {"detail": "x"})
         # Permisos de la PR #170 (dashboard/auth/routes.py, _RULES).
         if ruta.endswith("/review"):
             return Resp(200, {"updated": 0}) if "revisar" in permisos else Resp(403)
@@ -333,3 +336,16 @@ def test_revisar_certificado_no_corta_y_explica_el_motivo():
     assert roles.revisar_certificado("https://x", autofirmado).startswith("certificado autofirmado")
     assert "no corresponde" in roles.revisar_certificado("https://x", nombre_distinto)
     assert roles.revisar_certificado("https://x", lambda *a, **k: None) == ""
+
+
+def test_actualizar_sot_con_segundo_mfa_no_gasta_un_intento() -> None:
+    """05/11 PRD: el admin con segundo MFA recibía 403 y cada corrida sumaba un MFA erróneo."""
+    srv = NocFalso(sot_pide_mfa=True)
+    inf = _prueba(srv)
+    fila = next(f for f in inf.filas if (f["rol"], f["accion"]) == ("admin", "Actualizar SoT"))
+    assert fila["ok"] and fila["esperado"] == "permitido (con segundo MFA)"
+    assert srv.sot_refresh == []  # no se envió la acción sin código
+    assert not inf.fallas
+    # Los demás roles siguen probándose de verdad (403 por rol, no por MFA).
+    otros = [f for f in inf.filas if f["accion"] == "Actualizar SoT" and f["rol"] != "admin"]
+    assert otros and all(f["codigo"] == 403 and f["ok"] for f in otros)

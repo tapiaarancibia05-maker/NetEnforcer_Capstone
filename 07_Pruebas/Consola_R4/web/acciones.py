@@ -2567,9 +2567,10 @@ def plan_drift_lote(sesion: Sesion) -> Plan:
         _texto_acceso(acceso),
         "Meraki: PUT por la API con tu API key (el change log lo registra a tu nombre); el estado "
         "previo queda en disco antes de cada PUT.",
-        f"Lab: un solo comando SSM deja respaldo y revertir.sh de los {len(lab)} equipos, los "
-        "inyecta con tu login RADIUS y corre el pipeline UNA vez. Si una inyección falla, revierte "
-        "las anteriores y el lote se cancela entero (también Meraki).",
+        f"Lab, en tres pasos que se ven avanzar: (1) respaldo, revertir.sh e inyección de los "
+        f"{len(lab)} equipos con tu login RADIUS; (2) el pipeline UNA vez y la detección en el "
+        "NOC; (3) el usuario en el historial. Si una inyección falla, revierte las anteriores y "
+        "el lote se cancela entero (también Meraki).",
         "Luego lee en el NOC que cada equipo esté en drift y que el evento guardado en la base del "
         f"NOC tenga tu usuario (hasta {drift.LIMITE_ATRIBUCION_S} s).",
         "Al terminar, cada drift queda abierto en el NOC y en Pendientes con su reversión: "
@@ -2606,6 +2607,12 @@ def plan_drift_lote(sesion: Sesion) -> Plan:
                     t.paso(e["id"], "", "falla", f"NO se pudo revertir: {exc}")
 
         t0 = time.time()
+        # Tres fases, cada una en su comando SSM, para que la lista avance a la vista: antes era
+        # un solo comando y la consola no mostraba nada hasta el final (05/11: 2 min «pegada»
+        # con el NOC ya en drift, esperando el usuario de fwb).
+        t.paso("lab", f"Lab: {len(lab)} inyecciones con login RADIUS", "pendiente")
+        t.paso("deteccion", "Una corrida del pipeline y detección en el NOC", "pendiente")
+        t.paso("atribucion", "Usuario de cada cambio en el historial del NOC", "pendiente")
         try:
             for e, ruta, nuevo, antes, _ids in filas_mk:
                 assert cliente is not None
@@ -2616,12 +2623,13 @@ def plan_drift_lote(sesion: Sesion) -> Plan:
                 cliente.put(ruta, nuevo)
                 hechos_mk.append((e, rev, _ids))
                 t.paso(e["id"], "", "corriendo", "PUT hecho por la API; esperando el NOC")
-            t.paso("lab", f"Lab: {len(lab)} inyecciones y una corrida del pipeline", "corriendo")
+            t.paso("lab", "", "corriendo", "respaldos, revertir.sh e inyecciones")
             estado, salida, errores = preauditoria.ssm_ejecutar(
                 ctx,
-                drift.script_lote(lab, carpetas, acceso, ids_lab + ids_mk_ya, carpeta_lote),
-                drift.intentos_para(drift.LIMITE_FORZADO_S + drift.LIMITE_ATRIBUCION_S),
-                f"R4 lote drift {entorno}",
+                drift.script_lote_inyectar(lab, carpetas, acceso, carpeta_lote),
+                drift.intentos_para(drift.LIMITE_FORZADO_S),
+                f"R4 lote drift {entorno}: inyectar",
+                detener=t.cancelada,
             )
         except Exception:
             revertir_meraki()
@@ -2638,7 +2646,8 @@ def plan_drift_lote(sesion: Sesion) -> Plan:
             t.paso("lab", "", "falla", f"{motivo} · lab revertido: {len(revertidos)}")
             registrar("drift en lote CANCELADO (web)", ctx, motivo)
             raise RuntimeError(f"El lote se canceló y se revirtió: {motivo}")
-        if len(inyectados) != len(lab):
+        t_remoto = drift.leer_t0(salida)
+        if len(inyectados) != len(lab) or t_remoto is None:
             # El comando se cortó sin informar (SSM): todo queda en Pendientes con su reversión.
             t.paso(
                 "lab",
@@ -2646,20 +2655,102 @@ def plan_drift_lote(sesion: Sesion) -> Plan:
                 "falla",
                 f"SSM {estado}: solo {len(inyectados)}/{len(lab)} confirmados; todo queda en "
                 "Pendientes para revertir",
+                cancelable=False,
             )
         else:
-            t.paso("lab", "", "ok", f"{len(lab)} inyectados con login RADIUS {acceso.usuario}")
-        noc = {f[1]: (f[2], f[3] if len(f) > 3 else "") for f in filas if f[0] == "NOC"}
-        diffs: dict[str, list[str]] = {}
-        for f in filas:
-            if f[0] == "DIFF" and len(f) > 2:
-                diffs.setdefault(f[1], []).append(f[2])
-        atrib = {f[1]: (f[2], f[3] if len(f) > 3 else "") for f in filas if f[0] == "ATRIB"}
-        resultados: list[drift.Resultado] = []
-        atribucion: list[dict[str, Any]] = []
+            t.paso(
+                "lab",
+                "",
+                "ok",
+                f"{len(lab)} inyectados con login RADIUS {acceso.usuario}",
+                cancelable=False,
+            )
+        for e in lab:
+            if e["id"] in inyectados:
+                lineas = inyectados[e["id"]] or "?"
+                t.paso(
+                    e["id"],
+                    "",
+                    "corriendo",
+                    f"inyectado ({lineas} línea(s) en syslog); esperando el NOC",
+                    cancelable=False,
+                )
         objetivos = [(e, [e["equipo"]], {"carpeta": carpetas[e["id"]]}) for e in lab] + [
             (e, ids, rev) for e, rev, ids in hechos_mk
         ]
+        ids_todos = ids_lab + ids_mk_ya
+        t_lote = t_remoto or int(t0)
+        # Desde aquí lo inyectado ya está en los equipos: un corte (Detener o SSM) no impide
+        # guardar cada drift en Pendientes con su reversión; se informa y se relanza al final.
+        cortado: Exception | None = None
+        filas_det: list[list[str]] = []
+        t.paso("deteccion", "", "corriendo", "esperando que cada equipo quede en drift", False)
+        try:
+            _, salida_det, _ = preauditoria.ssm_ejecutar(
+                ctx,
+                drift.script_lote_detectar(ids_todos, carpeta_lote, t_lote),
+                drift.intentos_para(2 * drift.LIMITE_FORZADO_S),
+                f"R4 lote drift {entorno}: detectar",
+                detener=t.cancelada,
+            )
+            filas_det = drift.leer_lote(salida_det)
+        except Exception as exc:  # noqa: BLE001 — se guarda igual en Pendientes
+            cortado = exc
+            t.paso("deteccion", "", "falla", f"{exc}; todo queda en Pendientes", False)
+        noc = {f[1]: (f[2], f[3] if len(f) > 3 else "") for f in filas_det if f[0] == "NOC"}
+        diffs: dict[str, list[str]] = {}
+        for f in filas_det:
+            if f[0] == "DIFF" and len(f) > 2:
+                diffs.setdefault(f[1], []).append(f[2])
+        en_drift = [i for i in ids_todos if noc.get(i, ("", ""))[0] == "drift"]
+        if cortado is None:
+            seg = [int(noc[i][1]) for i in en_drift if noc[i][1].isdigit()]
+            t.paso(
+                "deteccion",
+                "",
+                "ok" if len(en_drift) == len(ids_todos) else "aviso",
+                f"{len(en_drift)}/{len(ids_todos)} equipos en drift"
+                + (f" en {max(seg)} s" if seg else ""),
+                False,
+            )
+        for e, ids, _ in objetivos:
+            visto = [noc.get(i, ("sin-respuesta", ""))[0] for i in ids]
+            texto = (
+                "NOC: drift; leyendo el usuario en el historial"
+                if all(s == "drift" for s in visto)
+                else f"NOC: {visto[0]}"
+            )
+            t.paso(e["id"], "", "corriendo", texto, cancelable=False)
+        atrib: dict[str, tuple[str, str]] = {}
+        if cortado is None and en_drift:
+            t.paso("atribucion", "", "corriendo", f"hasta {drift.LIMITE_ATRIBUCION_S} s", False)
+            try:
+                _, salida_at, _ = preauditoria.ssm_ejecutar(
+                    ctx,
+                    drift.script_lote_atribucion(en_drift, t_lote),
+                    drift.intentos_para(drift.LIMITE_ATRIBUCION_S),
+                    f"R4 lote drift {entorno}: atribucion",
+                    detener=t.cancelada,
+                )
+                for f in drift.leer_lote(salida_at):
+                    if f[0] == "ATRIB":
+                        atrib[f[1]] = (f[2], f[3] if len(f) > 3 else "")
+                sin = [i for i in en_drift if not atrib.get(i, ("0", ""))[1]]
+                t.paso(
+                    "atribucion",
+                    "",
+                    "aviso" if sin else "ok",
+                    f"SIN usuario: {', '.join(sin)}" if sin else "todos con usuario",
+                    False,
+                )
+            except Exception as exc:  # noqa: BLE001 — se guarda igual en Pendientes
+                cortado = exc
+                t.paso("atribucion", "", "falla", str(exc), False)
+        else:
+            motivo = "corte anterior" if cortado else "ningún equipo quedó en drift"
+            t.paso("atribucion", "", "aviso", f"no se leyó ({motivo})", False)
+        resultados: list[drift.Resultado] = []
+        atribucion: list[dict[str, Any]] = []
         for e, ids, reversion in objetivos:
             r = drift.Resultado(e["id"], ids[0], e["titulo"], "drift")
             r.acceso = acceso.etiqueta if e["tipo"] != "meraki" else "API Meraki (tu API key)"
@@ -2722,6 +2813,11 @@ def plan_drift_lote(sesion: Sesion) -> Plan:
             ctx,
             carpeta.name,
         )
+        if cortado is not None:
+            # Ya quedó todo en Pendientes con su reversión: ahora sí se informa el corte.
+            raise RuntimeError(
+                f"Lote inyectado y guardado en Pendientes, pero la lectura se cortó: {cortado}"
+            ) from cortado
         return {
             "metricas": drift.metricas(resultados),
             "escenarios": [{**asdict(r), "veredicto": r.veredicto} for r in resultados],

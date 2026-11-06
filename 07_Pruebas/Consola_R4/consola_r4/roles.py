@@ -196,8 +196,22 @@ def matriz(sesiones: dict[str, Noc]) -> list[dict[str, Any]]:
     filas = []
     for rol, noc in sesiones.items():
         for accion, metodo, ruta, cuerpo, permitidos in MATRIZ:
-            codigo = noc.pedir(metodo, ruta, cuerpo).status_code
             permitido = rol in permitidos
+            if permitido and ruta.endswith("/sot/refresh") and _pide_segundo_mfa(noc):
+                # Sin código, el NOC responde 403 y lo cuenta como intento fallido de MFA (puede
+                # bloquear la cuenta; 05/11 quedó en rojo). El permiso se da por el rol y el
+                # segundo MFA se confirma en /api/auth/me, sin enviar la acción.
+                filas.append(
+                    {
+                        "rol": rol,
+                        "accion": accion,
+                        "esperado": "permitido (con segundo MFA)",
+                        "codigo": "no enviado",
+                        "ok": True,
+                    }
+                )
+                continue
+            codigo = noc.pedir(metodo, ruta, cuerpo).status_code
             ok = codigo not in (401, 403) if permitido else codigo == 403
             filas.append(
                 {
@@ -209,6 +223,12 @@ def matriz(sesiones: dict[str, Noc]) -> list[dict[str, Any]]:
                 }
             )
     return filas
+
+
+def _pide_segundo_mfa(noc: Noc) -> bool:
+    """True si la cuenta de la sesión tiene el segundo MFA de Actualizar SoT (``sotStepUp``)."""
+    r = noc.pedir("GET", "/api/auth/me")
+    return r.status_code == 200 and bool(r.json().get("sotStepUp"))
 
 
 # Cuentas que no identifican a una persona: en el NOC, la acción se atribuye a la cuenta.

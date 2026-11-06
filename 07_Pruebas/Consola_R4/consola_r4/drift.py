@@ -996,7 +996,8 @@ def tabla_eventos_noc(eventos: list[dict[str, str]]) -> list[str]:
 # Tras inyectar, una sola corrida del pipeline; luego se lee en el NOC que cada equipo esté en
 # drift y que el evento guardado en la base del NOC tenga el usuario de quien prueba.
 
-LIMITE_ATRIBUCION_S = 120
+# Espera del usuario en la base del NOC, ya con cada equipo en drift (fase propia, visible).
+LIMITE_ATRIBUCION_S = 60
 API_EVENTOS = "http://127.0.0.1:8000/api/audit-events?category=drift&days=1&limit=1000"
 MERAKI_PUERTOS = ("puerto_habilitar", "puerto_apagar")
 
@@ -1102,12 +1103,11 @@ def revisar_previo_lote(estados: dict[str, str], objetivos: list[str]) -> list[s
     return motivos
 
 
-def _sondeo_lote(ids: list[str], limite: int) -> str:
-    """Espera que todos los ids estén en drift (tras la corrida) y lee la atribución guardada."""
+def _sondeo_deteccion(ids: list[str], limite: int) -> str:
+    """Espera que todos los ids estén en drift tras la corrida e imprime estado y diff."""
     return (
         _api_py("")
         + f"""
-from datetime import datetime
 T0 = float(os.environ["T0"])
 IDS = {ids!r}
 fin, ds, corrio = {{}}, {{}}, False
@@ -1137,6 +1137,21 @@ for i in IDS:
                     print("LOTE|DIFF|%s|%s" % (i, signo + l["text"].replace("|", "/")))
         except Exception:
             pass
+"""
+    )
+
+
+def _sondeo_atribucion(ids: list[str], limite: int) -> str:
+    """Lee en la base del NOC el usuario de cada evento nuevo de esos equipos (hasta ``limite``).
+
+    Espera solo a los ``ids`` que quedaron en drift; los que no, no tienen evento que leer.
+    """
+    return (
+        _api_py("")
+        + f"""
+from datetime import datetime
+T0 = float(os.environ["T0"])
+IDS = {ids!r}
 def ts(s):
     try:
         return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
@@ -1156,7 +1171,7 @@ while True:
             n[h] = n.get(h, 0) + 1
             if e.get("user"):
                 quien.setdefault(h, set()).add(str(e["user"]))
-    if all(quien.get(i) for i in fin) or time.time() - t1 > {LIMITE_ATRIBUCION_S}:
+    if all(quien.get(i) for i in IDS) or time.time() - t1 > {limite}:
         break
     time.sleep(5)
 for i in IDS:
@@ -1166,18 +1181,18 @@ print("LOTE|FIN|%d" % (time.time() - T0))
     )
 
 
-def script_lote(
+def script_lote_inyectar(
     lab: list[dict[str, Any]],
     carpetas: dict[str, str],
     acceso: Acceso,
-    ids_noc: list[str],
     carpeta_lote: str,
-    limite: int = LIMITE_FORZADO_S,
 ) -> str:
-    """Un solo comando SSM: login de prueba, respaldos, inyecciones, una corrida y la lectura.
+    """Fase 1 del lote: login de prueba, respaldos e inyecciones; imprime ``LOTE|T0|<epoch>``.
 
     Si una inyección falla, revierte las ya hechas (en orden inverso) y termina con código 4:
-    el lote no queda a medias. El T0 se fija antes de la primera inyección.
+    el lote no queda a medias. El T0 se fija antes de la primera inyección y lo usan las fases
+    siguientes (detección y atribución), cada una en su propio comando SSM para que la consola
+    muestre el avance en vez de esperar todo junto (05/11: 2 min sin avance con el NOC al día).
     """
     previa = (
         "set -u\n"
@@ -1224,13 +1239,37 @@ def script_lote(
             f'echo "LOTE|INYECTADO|{e["id"]}|$(echo "$SALIDA" | sed -n '
             "'s/^Cambios registrados en syslog: \\([0-9]*\\).*/\\1/p')\"\n"
         )
-    inyectar += "unset NE_PASS\n"
-    pipeline = (
+    inyectar += 'unset NE_PASS\necho "LOTE|T0|$T0"\n'
+    return previa + preparar + inyectar
+
+
+def script_lote_detectar(
+    ids_noc: list[str], carpeta_lote: str, t0: int, limite: int = LIMITE_FORZADO_S
+) -> str:
+    """Fase 2 del lote: una corrida del pipeline y la espera a que cada id esté en drift."""
+    sondeo = _sondeo_deteccion(ids_noc, limite)
+    return (
+        "set -u\n"
+        f"export T0={int(t0)}\n"
+        f"D_LOTE={shlex.quote(carpeta_lote)}; mkdir -p $D_LOTE; chmod 700 $D_LOTE\n"
         f"flock -w {limite} /run/netenforcer-pipeline.lock "
         "/opt/netenforcer/netenforcer-pipeline-ec2.sh > $D_LOTE/pipeline.log 2>&1 || true\n"
+        f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
     )
-    sondeo = _sondeo_lote(ids_noc, limite)
-    return previa + preparar + inyectar + pipeline + f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def script_lote_atribucion(ids_noc: list[str], t0: int, limite: int = LIMITE_ATRIBUCION_S) -> str:
+    """Fase 3 del lote: el usuario guardado en la base del NOC para cada equipo en drift."""
+    sondeo = _sondeo_atribucion(ids_noc, limite)
+    return f"export T0={int(t0)}\npython3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def leer_t0(salida: str) -> int | None:
+    """El T0 que dejó la fase de inyección (None si el comando no llegó a fijarlo)."""
+    for f in leer_lote(salida):
+        if f[0] == "T0" and len(f) > 1 and f[1].isdigit():
+            return int(f[1])
+    return None
 
 
 def script_lote_revertir(
