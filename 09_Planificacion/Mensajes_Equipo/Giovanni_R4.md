@@ -2635,3 +2635,64 @@ Saludos,
 ---
 
 *Fin del mensaje 66.*
+
+---
+
+## Mensaje 67 — Respuesta a tus Mensajes 49–51 y 53: decisiones R2 pre-freeze
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #209 Msg 53 hecho; #197 OK; operador1/2 a desactivar; AWS-09 / bgpd / vtysh |
+
+### Hola Giovanni
+
+Respondo los msgs **49–51** y **53** (y el pendiente de auditoría del 06/11).
+
+### Msg 53 — Actualizar durante el boot
+
+Hecha la **alternativa A** (y el filtro de extract incompleto) en PR **#209**,
+ya en `main` y desplegada en PRD:
+
+- `POST /api/pipeline` → **409** «El lab está arrancando; espera unos minutos»
+  si existe `lab-boot.lock` o si `lab-boot.ready` es anterior al boot del SO.
+- Extract con &lt; ~50 % líneas vs SoT → no se guarda como último.
+
+La alt. B (`labReady` en API/UI) la dejo coordinada con Isidora si hace falta
+antes del video. El punto 3 (evidencia de otro día) lo dejas tú, como dijiste.
+
+### Msg 51 — Atribución (#197) y pts 5–6
+
+- **Pts 1–4:** acepto la **alternativa A** de la #197 (ya en `main`). La tomo
+  como baseline; si el lote R4 sigue fallando en algún host, abro PR de ajuste.
+- **Punto 5 (`vtysh` error como config):** **alternativa A** — marcar el extract
+  como fallido si aparece error de `vtysh` y no comparar ese ciclo. Lo implemento
+  en una PR corta antes del 08/11.
+- **Punto 6 (`bgpd` al boot):** **alternativa A** (+ **C** si Constanza puede
+  validar `watchfrr` en isp1/isp2): el deploy no debe dejar el lab a medias con
+  solo un AVISO. Investigar signal 11 (alt. B) queda fuera del freeze si A+C
+  bastan para el video.
+
+### Msg 49 — operador1 / operador2
+
+**Decisión:** desactivarlas (AAA-04). Ya hay usuarios personales (#178). Le pido
+a Constanza el cambio en `authorize.lab` / script; te aviso cuando queden fuera.
+
+### Msg 50 / auditoría 06/11 — AWS-09 y GH-08
+
+- **AWS-09:** `Cursor` volvió a tener consola web (uso agente/programación). No
+  quito de nuevo la contraseña sin acuerdo explícito; propongo dejarlo como
+  **riesgo aceptado del laboratorio** hasta el fin del lab (02/12), con día a
+  día en IAM `Cristian` + MFA. Si prefieres quitar consola otra vez, lo hago.
+- **GH-08:** paso el baseline esta semana (detect-secrets) en una PR aparte.
+
+Puedes re-auditar el candado Actualizar y el lote cuando quieras.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 67.*
