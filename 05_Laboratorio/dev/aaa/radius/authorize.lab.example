@@ -12,9 +12,18 @@
 # leer ("Permission denied" al incluir) y FreeRADIUS no arranca.
 #
 # No commitear authorize.lab con valores reales.
+#
+# AAA-04 (06/11/2026): operador1/operador2 desactivados — usar solo usuarios personales
+# (constanza, giovanni, isidora, cristian). Script: radius-desactivar-operadores-ec2.sh
 
-operador1 Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH_OP1"
-	Reply-Message := "NetEnforcer lab - operador1"
+# constanza Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH"
+# 	Reply-Message := "NetEnforcer lab - constanza"
 
-operador2 Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH_OP2"
-	Reply-Message := "NetEnforcer lab - operador2"
+# giovanni Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH"
+# 	Reply-Message := "NetEnforcer lab - giovanni"
+
+# isidora Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH"
+# 	Reply-Message := "NetEnforcer lab - isidora"
+
+# cristian Crypt-Password := "$6$rounds=5000$CHANGE_SALT$CHANGE_HASH"
+# 	Reply-Message := "NetEnforcer lab - cristian"

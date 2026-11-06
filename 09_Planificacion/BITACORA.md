@@ -5155,6 +5155,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Constanza_R1.md`, `BITACORA.md`.
 - **Notas:** sin secretos. Implementación vtysh/bgpd queda como PR siguiente.
 
+### 2026-11-06 ~19:55 — R2: cierre pre-freeze vtysh/bgpd/ops/AWS-09/GH-08
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Rama `r2/cierre-pre-freeze-vtysh-bgpd-ops`: filtro `is_vtysh_error_output`
+  (Msg 51 §5); deploy FRR falla si `bgpd` no arranca tras reintento (Msg 51 §6);
+  script `radius-desactivar-operadores-ec2.sh` + desactivación en PRD; plantilla
+  `authorize.lab.example` sin operadores; AWS-09 riesgo aceptado hasta 02/12;
+  AAA-04 retirada de aceptados; refresh `.secrets.baseline` (GH-08).
+- **Por qué:** dejar backlog R2 al día antes del freeze 08/11.
+- **Archivos:** `extractor/quality.py`, `extractor/runner.py`,
+  `tests/extractor/test_quality.py`, `deploy-lab-merged-ec2.sh`,
+  `radius-desactivar-operadores-ec2.sh`, `authorize.lab.example`,
+  `aaa/README.md`, `riesgos_aceptados.yaml`, `.secrets.baseline`,
+  `TAREAS_R2_Cristian.md`, msgs Gio/Conny, `BITACORA.md`.
+- **Notas:** sin secretos ni claves; operadores comentados en `authorize.lab` PRD.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
