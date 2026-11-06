@@ -4,11 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from netenforcer.pipeline.boot_guard import (
-    BOOT_BLOCK_MSG,
-    is_extract_incomplete,
-    lab_boot_block_reason,
-)
+from netenforcer.extractor.quality import is_extract_incomplete
+from netenforcer.pipeline.boot_guard import BOOT_BLOCK_MSG, lab_boot_block_reason
 
 
 def test_lab_boot_block_si_existe_lock(tmp_path: Path, monkeypatch) -> None:

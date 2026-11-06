@@ -15,7 +15,7 @@ from netenforcer.extractor.frr import FrrExtractor
 from netenforcer.extractor.iptables import IptablesExtractor
 from netenforcer.extractor.l2switch import L2SwitchExtractor
 from netenforcer.extractor.srlinux import SrlinuxExtractor
-from netenforcer.pipeline.boot_guard import is_extract_incomplete
+from netenforcer.extractor.quality import is_extract_incomplete
 
 logger = logging.getLogger(__name__)
 
