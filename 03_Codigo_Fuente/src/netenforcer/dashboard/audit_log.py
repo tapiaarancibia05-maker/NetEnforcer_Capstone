@@ -93,6 +93,8 @@ class AuditStore(Protocol):
 
     def open_drift(self, host_id: str) -> list[dict[str, Any]]: ...
 
+    def recent_drift(self, since: datetime) -> list[dict[str, Any]]: ...
+
     def resolved_by(self, event_id: str) -> list[dict[str, Any]]: ...
 
     def mark_exported(self, event_ids: list[str], username: str | None, source_ip: str) -> None: ...
@@ -234,6 +236,15 @@ class PgAuditStore:
             "SELECT * FROM audit_events WHERE category = 'drift' AND host_id = %s"
             " AND resolved_at IS NULL ORDER BY id",
             (host_id,),
+        )
+
+    def recent_drift(self, since: datetime) -> list[dict[str, Any]]:
+        """Drift creado desde ``since``, abierto o resuelto (para la atribución tardía)."""
+        return self._run(
+            "SELECT event_id, dedupe_key, host_id, operation, line, username, source_ip,"
+            " channel, changed_at, created_at FROM audit_events"
+            " WHERE category = 'drift' AND created_at >= %s ORDER BY id",
+            (since,),
         )
 
     def resolved_by(self, event_id: str) -> list[dict[str, Any]]:
@@ -552,6 +563,122 @@ def sync(store: AuditStore, snap: Snapshot, now: datetime | None = None) -> dict
     return stats
 
 
+#: Cuánto tiempo se sigue buscando el autor de un drift guardado sin usuario.
+LATE_WINDOW = timedelta(hours=2)
+#: Una línea estructural hereda del cambio del mismo equipo registrado a lo más este tiempo antes
+#: o después (el mismo barrido del NOC).
+_STRUCTURAL_SAME_SCAN = timedelta(seconds=60)
+
+
+def _aware(value: Any) -> datetime | None:
+    value = value if isinstance(value, datetime) else _parse_ts(value)
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _finding_from_change(row: Mapping[str, Any], change: Mapping[str, Any]) -> Finding:
+    return Finding(
+        key=str(row.get("dedupe_key") or row["event_id"]),
+        category="drift",
+        host_id=row["host_id"],
+        description="",
+        operation=row.get("operation"),
+        line=row.get("line"),
+        username=change.get("user") or None,
+        source_ip=change.get("sourceIp") or None,
+        channel=change.get("channel") or None,
+        changed_at=_parse_ts(change.get("ts")),
+    )
+
+
+def fill_late(
+    store: AuditStore,
+    rows: list[dict[str, Any]],
+    syslog_events: list[Any],
+    meraki_events: list[dict[str, Any]],
+) -> int:
+    """Completa el usuario de drift ya guardado sin él, abierto o resuelto. Devuelve cuántos.
+
+    ``sync`` solo completa lo abierto, con el informe de atribución del último pipeline. Se
+    perdía el autor cuando el evento se guardaba entre el extract y ese informe y se resolvía
+    antes del barrido siguiente, o cuando ``ne-acceso`` registraba la sesión interactiva al
+    salir, con el drift ya resuelto (05/11: 92 de 198 eventos sin usuario). Aquí se busca la
+    evidencia directa (syslog o change log Meraki) de esa misma línea cerca de cuando se vio.
+    Sin evidencia, el evento sigue «No identificado»: nunca se asigna por cercanía.
+    """
+    from netenforcer.atribucion.correlate import (
+        find_line_event,
+        find_meraki_change,
+        is_structural,
+    )
+
+    filled = 0
+    pending = [r for r in rows if not r.get("username") and r.get("operation") and r.get("line")]
+    for row in pending:
+        seen = _aware(row.get("created_at"))
+        if seen is None or is_structural(row.get("line")):
+            continue
+        op, line = str(row["operation"]), str(row["line"])
+        if str(row["host_id"]).startswith("meraki-"):
+            change = find_meraki_change(op, line, meraki_events, seen)
+        else:
+            change = find_line_event(str(row["host_id"]), op, line, syslog_events, seen)
+        if change and change.get("user"):
+            finding = _finding_from_change(row, change)
+            store.fill_attribution(row["event_id"], finding)
+            row.update(username=finding.username, source_ip=finding.source_ip)
+            row.update(channel=finding.channel, changed_at=finding.changed_at)
+            filled += 1
+    # «exit» y similares: el autor del cambio que el NOC vio con ellos (mismo equipo y barrido).
+    for row in pending:
+        seen = _aware(row.get("created_at"))
+        if row.get("username") or seen is None or not is_structural(row.get("line")):
+            continue
+        peers: list[tuple[timedelta, dict[str, Any]]] = []
+        for r in rows:
+            t = _aware(r.get("created_at"))
+            if (
+                r is not row
+                and t is not None
+                and r.get("username")
+                and r["host_id"] == row["host_id"]
+                and r.get("operation") == row.get("operation")
+                and not is_structural(r.get("line"))
+                and abs(t - seen) <= _STRUCTURAL_SAME_SCAN
+            ):
+                peers.append((abs(t - seen), r))
+        if peers:
+            src = min(peers, key=lambda p: p[0])[1]
+            change = {
+                "user": src["username"],
+                "sourceIp": src.get("source_ip"),
+                "channel": src.get("channel"),
+                "ts": _iso(src.get("changed_at")),
+            }
+            store.fill_attribution(row["event_id"], _finding_from_change(row, change))
+            row.update(username=src["username"])
+            filled += 1
+    return filled
+
+
+def _late_attribution(store: AuditStore, settings: Settings | None) -> int:
+    """Lee la evidencia solo si hay drift reciente sin usuario (barato el resto del tiempo)."""
+    rows = store.recent_drift(datetime.now(timezone.utc) - LATE_WINDOW)
+    if not any(not r.get("username") for r in rows):
+        return 0
+    from netenforcer.atribucion.correlate import load_meraki_change_events, parse_syslog
+    from netenforcer.atribucion.syslog_lab import fetch_lab_syslog
+
+    settings = settings or get_settings()
+    try:
+        syslog_events = parse_syslog(fetch_lab_syslog(settings))
+    except (RuntimeError, FileNotFoundError, OSError):
+        syslog_events = []
+    meraki_events = load_meraki_change_events(settings.extracted_configs_dir)
+    return fill_late(store, rows, syslog_events, meraki_events)
+
+
 _scan_lock = threading.Lock()
 
 
@@ -569,7 +696,12 @@ def scan(
         if snap is None:
             return None
         stats = sync(store, snap)
-        if stats["nuevos"] or stats["cerrados"] or stats["vencidas"]:
+        try:
+            stats["tardios"] = _late_attribution(store, settings)
+        except Exception:  # noqa: BLE001 — la atribución tardía no debe cortar el barrido
+            logger.warning("Auditoría: atribución tardía no disponible", exc_info=True)
+            stats["tardios"] = 0
+        if stats["nuevos"] or stats["cerrados"] or stats["vencidas"] or stats["tardios"]:
             logger.info("Auditoría: %s", stats)
         return stats
     except Exception:  # noqa: BLE001 — el NOC no debe caerse por la auditoría
