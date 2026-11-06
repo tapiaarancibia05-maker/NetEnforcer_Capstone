@@ -5098,6 +5098,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/Resultados/2026-11-06_drift_PRD_usuario_revertido.md`, `.gitignore`, `BITACORA.md`.
 - **Notas:** la carrera exacta del Mensaje 55 no se reprodujo; queda cubierta por las pruebas
   automáticas de la PR #197.
+### 2026-11-06 ~19:20 — R4: solo el borrador v5 del Informe queda en el repositorio
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se retira del repositorio el borrador v4 del Informe Final; queda solo el v5, la
+  versión vigente. El v4 sigue en el historial de Git y respaldado fuera del repositorio.
+- **Por qué:** que el equipo trabaje sobre una sola versión del Informe y no edite la anterior.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`
+  (eliminado), `BITACORA.md`.
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
