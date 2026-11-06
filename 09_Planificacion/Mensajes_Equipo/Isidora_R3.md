@@ -2857,3 +2857,41 @@ Saludos,
 ---
 
 *Fin del mensaje 58.*
+
+---
+
+## Mensaje 59 — Tu turno: resolver conflictos de #188 y probar `prd/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | R2 listo; #188 con conflictos; lab PRD encendido para tu prueba |
+
+### Hola Isidora
+
+Cerré el backlog de código R2 pre-freeze (#209 candado, #211 vtysh/bgpd/ops).
+Queda de tu lado lo del SoT desde el NOC.
+
+### Qué necesito de ti (antes del 08/11)
+
+1. **PR [#188](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/188):**
+   CI está en verde, pero GitHub la marca **CONFLICTING / DIRTY** contra `main`.
+   Haz rebase o merge de `main` en `r3/isidora-sot-commit-prd`, resuelve y push.
+2. **Prueba en vivo `prd/sot`:** con el lab **encendido** ahora
+   (`netenforcer-lab`). Confirma `.env` (`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`),
+   un Actualizar SoT de prueba y el commit en `prd/sot`. Cuando esté OK, avisame
+   y armo el promote a `main` por PR.
+3. **Opcional:** si quieres `labReady` en la API para desactivar el botón
+   Actualizar durante el boot (alt. B Msg 53), dímelo y lo priorizo.
+
+Si vas a probar esta noche o mañana temprano, avísame para **no apagar** el lab.
+Si no, lo apago yo para no gastar créditos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 59.*

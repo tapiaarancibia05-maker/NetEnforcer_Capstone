@@ -2733,3 +2733,44 @@ Saludos,
 ---
 
 *Fin del mensaje 68.*
+
+---
+
+## Mensaje 69 — Listo para tu re-auditoría (AAA-04 / AWS-09 / candado / lote)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #211 y #212 en `main` + sync PRD; puedes auditar |
+
+### Hola Giovanni
+
+Seguimiento del Msg 68: ya no es “cuando esté en main” — **ya está**.
+
+| Ítem | Estado |
+|------|--------|
+| PR **#211** (vtysh / bgpd / ops / AWS-09 / GH-08) | mergeada + archivos en PRD |
+| PR **#212** (TAREAS) | mergeada |
+| `operador1`/`operador2` | off en PRD (solo usuarios personales) |
+| Candado Actualizar (#209) | en PRD desde anoche |
+| Lab | `netenforcer-lab` **running** ahora (por si auditas hoy) |
+
+### Qué puedes hacer tú
+
+1. Re-auditar **AAA-04** (debe cumplir) y **AWS-09** (aceptado en
+   `riesgos_aceptados.yaml` hasta 02/12).
+2. Smoke **lote / #197** y candado Actualizar si te alcanza antes del freeze.
+3. La PR **#188** de Isidora sigue abierta con **conflictos**; no es bloqueo tuyo
+   — ella la resuelve; yo no la fusiono así.
+
+Cuando termines la pasada, deja nota en bitácora o mensaje; si el lab ya no
+hace falta esta noche, lo apago.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 69.*

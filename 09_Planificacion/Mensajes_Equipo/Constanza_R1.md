@@ -2212,3 +2212,39 @@ Saludos,
 ---
 
 *Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — R2 cerrado; cuidado con `authorize.lab` al redeploy
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Freeze: operadores off; plantilla actualizada; lab encendido |
+
+### Hola Constanza
+
+R2 dejó el código pre-freeze al día (#209/#211 en `main` + PRD). De tu lado,
+solo un aviso operativo:
+
+1. **`operador1`/`operador2`:** siguen desactivadas en PRD (Msg 46). La plantilla
+   `authorize.lab.example` en `main` ya no las trae. Si un **lab-boot / redeploy**
+   regenera `authorize.lab` desde una copia vieja, vuelve a correr:
+   `sudo bash .../radius-desactivar-operadores-ec2.sh`
+   (o avísame y lo hago yo).
+2. **bgpd (Msg 51 Gio):** el deploy ahora **falla** si bgpd no arranca (ya no
+   AVISO). Si ves el lab a medias en isp*, mira ese error en el log de deploy.
+   Validar `watchfrr` en isp1/isp2 (alt. C) queda opcional si te sobra tiempo.
+3. **Lab:** `netenforcer-lab` está **running** para pruebas de Isi/Gio. Si no
+   vas a tocar infra esta noche, no hace falta que lo enciendas tú.
+
+Freeze **08/11**. Cualquier corte de boot/RADIUS que veas, escríbeme.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 47.*
