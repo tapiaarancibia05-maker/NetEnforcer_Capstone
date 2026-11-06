@@ -5070,6 +5070,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** verificado: hashes iguales a `main`, API `active`, `/api/auth/me` sin sesión = 401,
   sin errores en el journal y pipeline con 0 cambios en los 13 equipos y Meraki. Sin cambios en
   `dashboard/auth/routes.py` ni en la página del NOC. Pendiente: prueba del Mensaje 55, punto 2.
+### 2026-11-06 ~18:30 — R4: auditoría PRD del 06/11 y DSH-04 por rol en la auditoría
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** re-auditoría de PRD (producción) antes del congelamiento: **5 fallas (3 medias y 2
+  bajas), sin críticas ni altas** (el 05/11 eran 9). Corregidas: DSH-04 en los 4 administradores
+  (R3, PR #194) y EC2-14 `fwupd` (R1). Siguen: AWS-09 y GH-08 (R2, Mensaje 50) y DSH-03/DSH-05 de
+  `usuario2` (R3, la elimina). Nueva: DSH-06, certificado autofirmado del NOC (R3, DuckDNS + Let's
+  Encrypt en curso). La auditoría (recolector v9) ahora reconoce el segundo MFA por rol: lee
+  `needs_step_up` en el código instalado del NOC en vez de exigir `sot_step_up` cuenta por cuenta.
+- **Por qué:** desde la PR #194 la marca por cuenta ya no se usa; sin este cambio, DSH-04 seguía
+  como falla aunque estaba corregido (falso positivo).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{recolector_ec2,reglas}.py`,
+  `07_Pruebas/Auditoria_Seguridad/tests/{test_colectores,test_reglas}.py`, `BITACORA.md`.
+- **Notas:** informe completo fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-06_1826_PRD/`),
+  se comparte por WhatsApp. Org Meraki `1799265` verificada en `datos.json`.
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
