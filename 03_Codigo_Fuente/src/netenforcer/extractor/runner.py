@@ -9,11 +9,13 @@ from nornir import InitNornir
 from nornir.core.task import Result, Task
 
 from netenforcer.config.settings import Settings
+from netenforcer.config.sot_registry import get_entry
 from netenforcer.diff_engine.normalize import ocultar_secretos
 from netenforcer.extractor.frr import FrrExtractor
 from netenforcer.extractor.iptables import IptablesExtractor
 from netenforcer.extractor.l2switch import L2SwitchExtractor
 from netenforcer.extractor.srlinux import SrlinuxExtractor
+from netenforcer.extractor.quality import is_extract_incomplete
 
 logger = logging.getLogger(__name__)
 
@@ -96,9 +98,24 @@ def extract_hosts(host_names: list[str], settings: Settings) -> list[str]:
         if multi.failed or not first.result:
             logger.error("Extract fallo en %s", hostname)
             continue
+        raw = ocultar_secretos(str(first.result))
+        # Msg 53: no pisar el último extract bueno con una lectura incompleta
+        # (p. ej. durante el arranque del lab → cientos de drift falsos).
+        entry = get_entry(hostname, settings)
+        if entry is not None:
+            sot_path = entry.resolve(settings)
+            if sot_path.is_file():
+                sot_text = sot_path.read_text(encoding="utf-8")
+                if is_extract_incomplete(raw, sot_text):
+                    logger.warning(
+                        "Extract incompleto en %s (%s líneas vs SoT); no se guarda",
+                        hostname,
+                        sum(1 for ln in raw.splitlines() if ln.strip()),
+                    )
+                    continue
         path = output_dir / f"{hostname}_{stamp}.txt"
         # Nunca se guardan claves en disco: se reemplazan por su marcador.
-        path.write_text(ocultar_secretos(str(first.result)), encoding="utf-8")
+        path.write_text(raw, encoding="utf-8")
         logger.info("Config guardada: %s", path)
         saved.append(hostname)
     return saved

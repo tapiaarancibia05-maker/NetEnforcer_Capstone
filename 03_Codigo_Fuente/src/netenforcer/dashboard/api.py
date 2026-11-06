@@ -424,10 +424,15 @@ def api_run_pipeline(request: Request) -> dict:
     """Botón Actualizar del NOC: corre extract + Diff Engine (+ atribución).
 
     Requiere permiso ``acciones`` (operador/admin). Si ya hay un pipeline en curso
-    responde **409**.
+    o el lab está arrancando (candado ``lab-boot``) responde **409**.
     """
     # session_operator valida sesión cuando AUTH está activo (body vacío OK).
     session_operator(request, {})
+    from netenforcer.pipeline.boot_guard import lab_boot_block_reason
+
+    boot_block = lab_boot_block_reason()
+    if boot_block:
+        raise HTTPException(status_code=409, detail=boot_block)
     if not _pipeline_lock.acquire(blocking=False):
         raise HTTPException(
             status_code=409,

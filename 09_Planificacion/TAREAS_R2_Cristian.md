@@ -11,25 +11,100 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Cierre fino** — GH-01/02/03 + C1 durable (token + `pip -e`) |
-| **Estado** | `en_curso` (03/11) |
-| **Prioridad** | P1 GH-01 (~04/11) · P1 C1 script en repo · P2 UI Isi |
-| **Hecho cuando** | branch protection · C1 con `-e` + token en `main` · Msg 40–43 leídos |
-| **Cómo arrancar** | Solo PRD; lab puede estar `stopped` (Isi 03/11) |
-| **En paralelo** | D3 **09/11 18:00** · freeze **08/11** · no sandbox |
-| **No hacer aún** | Reabrir QA · D4 · force a `main` · video sin OK Gio · **AWS-09 MFA en `Cursor`** |
-
-### Plan de trabajo ahora (03/11)
-
-| # | Pri | Qué | Origen | Notas |
-|---|-----|-----|--------|-------|
-| 1 | — | ~~**AWS-09** MFA / quitar consola `Cursor`~~ | Msg **40** | **cancelado 03/11** — `Cursor` = usuario de **programación** (CLI/SSM/Cursor IDE); debe conservar acceso directo sin MFA de consola. Fuera del paso a paso R2; riesgo aceptado / documentar con Gio si la auditoría lo pide |
-| 2 | — | ~~**GH-01** + **GH-03**~~ | Msg **40** | **hecho** 03/11 — main protegida; Dependabot alerts/updates + `#157` `dependabot.yml` (pip mensual). **GH-02** N/A (Pro privado) |
-| 3 | P1 | C1 durable: `c1-post-sync-ec2.sh` (`pip -e`, token, `img/`) | Msg **41/42/43** | **código local** — falta PR |
-| 4 | — | ~~Deploy LF + tag ceb0bba~~ | Msg 40 #3 | **hecho** 02/11 |
-| 5 | P2 | Huella Rollback NOC / Meraki pending / 2.º MFA SoT | Isi | Paralelo |
+| **Tarea** | **Sesión 06/11 noche** — arrancar P0 (Msg 53) + higiene docs |
+| **Estado** | `en_curso` (06/11 ~19:30 Chile) |
+| **Repo** | `main` = `d7fcb4d` (+ WIP local: TAREAS, bitácora plan, `.cursor/commands/`) |
+| **EC2** | `netenforcer-lab` **running** · sandbox no usar |
+| **Freeze** | **08/11** (domingo) — quedan ~1,5 días |
+| **Buzón** | msgs **48–53** aún `nuevo` |
+| **No hacer** | Sandbox · force `main` · secretos en buzón · apagar lab sin avisar si Isi/Gio prueban |
 
 ---
+
+## Pauta de hoy (viernes 06/11 noche) — empezar aquí
+
+### Bloque 0 — Higiene (10–15 min) antes de código
+
+| # | Qué | Detalle |
+|---|-----|---------|
+| 0.1 | PR docs del plan | Rama `r2/plan-pre-freeze-0611`: `TAREAS_R2_Cristian.md` + entrada bitácora + opcional `.cursor/commands/` (`/revisar`, `/guarda`). CI verde → merge |
+| 0.2 | WhatsApp corto a Isi | «¿Cuándo probamos #188 `prd/sot`? Lab encendido. Yo voy por candado Actualizar (Msg 53).» |
+
+### Bloque A — P0 código (prioridad absoluta, ~60–90 min)
+
+**Msg 53 — alternativas A (recomendadas)**
+
+| Paso | Archivo / acción | Criterio de listo |
+|------|------------------|-------------------|
+| A1 | `dashboard/api.py` → `api_run_pipeline`: si existe `/var/run/netenforcer-lab-boot.lock` (o `lab-boot.ready` anterior al boot de la EC2) → **HTTP 409** con mensaje claro | Test pytest; NOC muestra el texto |
+| A2 | Extractor / pipeline: no guardar como último un extract vacío o &lt; ~50 % líneas vs SoT → equipo «sin datos» + log | Test con extract vacío; sin drift masivo |
+| A3 | PR `r2/pipeline-boot-lock` → CI verde → merge → sync/deploy API en PRD | En lab arrancando, Actualizar no genera 200+ drift |
+
+*Opcional hoy (si sobra):* exponer `labReady` para que Isi desactive el botón (alt. B); si no, mañana con ella.
+
+### Bloque B — wins rápidos en PRD (~15 min)
+
+| # | Qué | Msg |
+|---|-----|-----|
+| B1 | Copiar `dashboard/API.md` de `main` → `/opt/netenforcer/app/.../API.md` (SSM; sin reinicio) | **52** |
+
+### Bloque C — decisiones + mensajes (~30 min, puede ser fin de sesión)
+
+| # | Decisión sugerida | Destinatario |
+|---|-------------------|--------------|
+| C1 | Aceptar #197 alt. A (iptables/Meraki/exit/revert); pts 5–6: vtysh=A o B; bgpd=A (+C si cabe) | Gio (buzón) |
+| C2 | **Desactivar** `operador1`/`operador2` (o pedir a Conny el script) antes del 08/11 | Gio Msg **49** + Conny |
+| C3 | AWS-09: o quitar consola `Cursor` otra vez, o MFA en usuarios con consola, o riesgo aceptado escrito | Gio Msg **50**/auditoría 06/11 |
+| C4 | Marcar 48–53 `leído` + respuestas Isi (48/52) y Gio (49–51/53) | PR docs |
+
+### Qué NO entra hoy (dejar para sábado 07/11)
+
+- Smoke completo «Drift en lote» 13/13 (necesita A1–A2 en PRD + tiempo).
+- Promote `prd/sot` → `main` (después de prueba #188).
+- GH-08 baseline completo (P2; si sobran 20 min, un pase `detect-secrets`).
+- Investigación profunda `bgpd` signal 11 (alt. B Msg 51) — solo si A no basta.
+
+### Orden de ejecución esta noche
+
+```
+0.1 PR plan  →  0.2 WA Isi  →  A1–A3 candado  →  B1 API.md  →  C decisiones/msgs  →  /guarda + apagar lab si nadie prueba
+```
+
+### Criterio de éxito al cerrar hoy
+
+- [ ] Candado pipeline en `main` (o PR abierta con CI verde).
+- [ ] `API.md` alineado en PRD.
+- [ ] Isi tiene hora (o ack) para #188.
+- [ ] Al menos borrador de respuestas a Gio (53 + 49 + 51).
+- [ ] Lab apagado si no hay prueba conjunta en curso.
+
+---
+
+## Backlog hasta freeze (07–08/11) — referencia
+
+| # | Pri | Qué | Origen |
+|---|-----|-----|--------|
+| 1 | P0 | Candado Actualizar + extract incompleto | Msg **53** |
+| 2 | P1 | Validar #197 en PRD (lote 13 equipos) | Msg **51** |
+| 3 | P1 | vtysh / bgpd boot (elegir + implementar A) | Msg **51** |
+| 4 | P1 | Prueba #188 `prd/sot` con Isi | Msg **48** |
+| 5 | P1 | Desactivar operador1/2 | Msg **49** |
+| 6 | P2 | AWS-09 + GH-08 | Msg **50** / auditoría 06/11 |
+
+**Dependencias ajenas:** historial NOC viejo (Isi); UI labReady (Isi); atribución “otro día” (**Gio**); boot lab (Conny).
+
+---
+
+## Archivo — plan 03/11 (cierre fino GH/C1)
+
+| Campo | Valor |
+|-------|--------|
+| **Estado** | parcialmente obsoleto — ver plan 06/11 arriba |
+| **Hecho** | GH-01/03; Msg 60 Cursor sin consola (luego recreaste consola 04/11) |
+| **Pendiente legacy** | C1 durable `c1-post-sync-ec2.sh` si aún no está en `main` |
+
+---
+
 
 ## Sesión 2026-11-01 (domingo Chile) — pauta de trabajo
 
