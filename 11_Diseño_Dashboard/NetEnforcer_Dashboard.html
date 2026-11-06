@@ -1073,7 +1073,7 @@
   // La API con módulo auth responde /api/auth/me (200 con el usuario, 401 sin sesión).
   // Una API sin ese módulo (404) deja el NOC como antes: sin inicio de sesión propio.
   // Los permisos aquí solo ocultan botones: la API vuelve a validar cada acción.
-  const auth = { enabled:false, user:null, idleMs:15 * 60 * 1000 };
+  const auth = { enabled:false, user:null, idleMs:8 * 60 * 60 * 1000 };
   const ROLE_LABEL = { lector:'Lector', auditor:'Auditor', operador:'Operador', admin:'Administrador' };
   const can = perm => !auth.enabled || !!(auth.user && (auth.user.permissions || []).includes(perm));
   const CSRF = { 'X-Requested-With':'NetEnforcer' };
@@ -2471,7 +2471,7 @@
   // Situación de un evento: Activo (vigente, sin revisar ni solicitado), Pendiente (en revisión del
   // administrador), Rollback (se volvió a la SoT) o Actualizado (se actualizó la SoT). Un enlace
   // restablecido queda Resuelto.
-  const SIT_OPTIONS = ['Activo', 'Pendiente', 'Rollback', 'Actualizado', 'Resuelto'];
+  const SIT_OPTIONS = ['Activo', 'Pendiente', 'Rollback', 'Actualizado', 'Resuelto', 'Rechazado'];
   const eventById = id => (live.history || []).find(x => x.id === id) || (live.audit || []).find(x => x.id === id) || null;
   function situationOf(e){
     if (e.category === 'drift') {
@@ -2480,7 +2480,7 @@
       return a && a.action === 'promote' ? 'Actualizado' : 'Rollback';   // sin acción del NOC: volvió a su SoT
     }
     if (e.category === 'solicitud') return { pending:'Pendiente', approved:'Actualizado', rejected:'Rollback', expired:'Activo' }[e.status] || 'Activo';
-    if (e.category === 'accion') return e.status === 'rejected' ? 'Activo' : e.action === 'promote' ? 'Actualizado' : 'Rollback';
+    if (e.category === 'accion') return e.status === 'rejected' ? 'Rechazado' : e.action === 'promote' ? 'Actualizado' : 'Rollback';
     return e.resolvedAt ? 'Resuelto' : 'Activo';
   }
   // Códigos de ID: DR drift · SO solicitud · AC acción ejecutada · EN enlace.

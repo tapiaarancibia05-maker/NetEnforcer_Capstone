@@ -4899,6 +4899,35 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
   queda a decisión del equipo.
 
+### 2026-11-05 ~20:10 — R3: segundo MFA para Actualizar SoT por rol de administrador (DSH-04) y respuesta al Mensaje 54
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** el segundo MFA para Actualizar SoT lo pide todo usuario con rol administrador (función
+  `needs_step_up` en `dashboard/auth/routes.py`); el operador no lo pide porque solo crea
+  solicitudes. Aplicado en PRD solo sobre esas líneas, con respaldo, y llevado a `main` por la
+  PR #194. Respuesta a Giovanni (Mensaje 64): DSH-04 corregido y aviso de que las cuentas genéricas
+  o sin uso (`usuario2` incluida) se eliminarán manualmente.
+- **Por qué:** hallazgo DSH-04 de la auditoría PRD del 05/11; ligarlo al rol evita olvidar la marca
+  `sot_step_up` en cuentas nuevas.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/auth/routes.py`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `03_Codigo_Fuente/tests/dashboard/test_auth.py`
+  (PR #194), `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Giovanni_R4), `BITACORA.md`.
+- **Notas:** sin cambios en el front. Quedan por responder el certificado (DSH-06), la sesión de
+  15 minutos y el historial de eventos del Mensaje 54.
+
+### 2026-11-05 — R1: ne-acceso registra los cambios en vivo, sin esperar a cerrar la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** en la consola interactiva, `ne-auth-vtysh.sh` compara la configuración del equipo cada
+  10 s (`NE_INTERVALO`) y deja en syslog una línea `device-config` por cada línea agregada o
+  quitada apenas ocurre; al cerrar solo registra lo pendiente. Un candado evita registrar dos veces
+  lo mismo, y una lectura vacía no se toma como borrado.
+- **Por qué:** Cristian cambió r2 por la CLI web y el NOC mostró el drift sin responsable hasta que
+  salió de la consola. Giovanni y el equipo trabajan con la consola abierta.
+- **Prueba:** simulación local con sesión de 19 s: la línea agregada quedó en syslog 5 s después del
+  cambio y 16 s antes del logout; `changes=2` sin duplicados.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
 ### 2026-11-05 ~23:50 — R4: Mensaje 51 a Cristian con alternativas para la atribución sin usuario y la caída de `bgpd`
 
 - **Fase:** 7 — Testing y cierre / auditoría de seguridad
@@ -4955,13 +4984,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   conserva la decisión final.
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Cristian_R2, Isidora_R3), `BITACORA.md`.
 
-### 2026-11-06 ~15:03 — R3: Isidora responde el Mensaje 54 de Giovanni
+### 2026-11-06 ~15:03 — R3: Isidora responde los puntos 2 a 4 del Mensaje 54 de Giovanni (Mensaje 65)
 
 - **Fase:** 7 — Testing y cierre
 - **Qué:** Isidora responde la auditoría PRD del 05/11: los administradores quedaron con el
   segundo MFA para Actualizar SoT; se eliminarán `usuario1` a `usuario3`; acepta DuckDNS + Let's
-  Encrypt para el certificado (DSH-06); la sesión del NOC será de 8 horas para todos los roles,
-  administradores incluidos, y se corregirá la situación «Activo» de las acciones rechazadas en el
+  Encrypt para el certificado (DSH-06); la sesión del NOC quedó en 8 horas para todos los roles,
+  administradores incluidos, y se corrigió la situación «Activo» de las acciones rechazadas en el
   historial.
 - **Por qué:** cerrar los hallazgos DSH-03 a DSH-06 y las mejoras del NOC antes del congelamiento
   (08/11).
