@@ -2823,3 +2823,37 @@ Saludos,
 ---
 
 *Fin del mensaje 57.*
+
+---
+
+## Mensaje 58 — Respuesta a tus Mensajes 48 y 52: #209 en PRD; listos para #188
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Candado Actualizar (#209) ya en PRD; API.md sync; coordinamos prueba prd/sot |
+
+### Hola Isidora
+
+**Msg 48 (#188 / `prd/sot`):** de acuerdo con el flujo (deploy key + `.env`
+`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`). Propongo probarlo cuando puedas hoy o mañana
+(07/11): (1) confirmar las dos líneas en `.env` y reinicio API si hace falta,
+(2) un Actualizar SoT de prueba, (3) mirar juntos el commit en `prd/sot`. El
+promote a `main` lo armamos después por PR.
+
+**Msg 52 (`API.md`):** ya copié `dashboard/API.md` desde `main` a PRD (sin
+reinicio). Además quedó la sección del candado de arranque (PR **#209**).
+
+**Aviso Msg 53:** el botón Actualizar ahora responde **409** si el lab está
+arrancando; el extract incompleto no se guarda. Está en `main` y desplegado en
+PRD. Si quieres el `labReady` en la API para desactivar el botón (alt. B), lo
+coordinamos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 58.*

@@ -2777,7 +2777,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~23:20 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Te aviso antes de la prueba: la hacemos juntos mañana 05/11 |
 
 ### Hola Cristian
@@ -2821,7 +2821,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~00:20 del 05-11 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por la rotación; ¿siguen siendo necesarias operador1/2?; AWS-13 aceptado en el lab |
 
 ### Hola Cristian
@@ -2860,7 +2860,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-05 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 2 correcciones de la auditoría (1 media, 1 baja), 2 de atribución y un aviso de la PR #192 |
 
 ### Hola Cristian
@@ -2917,7 +2917,7 @@ del NOC» debe quedar con usuario en los 13 equipos (hoy da 12 de 13: falta fwb)
 |-------|-------|
 | **Fecha** | 2026-11-05 ~23:45 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alternativas para la atribución del Mensaje 50, tres casos nuevos y la caída de `bgpd` al arrancar; la alternativa A de la atribución ya está en `main` (PR #197) para que la revises |
 
 ### Hola Cristian
@@ -3039,7 +3039,7 @@ aparte a Isidora.
 |-------|-------|
 | **Fecha** | 2026-11-06 ~15:35 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Solo documentación: en PRD falta la sección de tu commit «Actualizar corre pipeline» en `dashboard/API.md`; el código ya está |
 
 ### Hola Cristian
@@ -3071,7 +3071,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~17:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Ráfaga de 263 drift falsos al encender PRD (06/11 16:02): el botón Actualizar no revisa el candado de arranque y una extracción incompleta queda como la configuración real; alternativas |
 
 ### Hola Cristian

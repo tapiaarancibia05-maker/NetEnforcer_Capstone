@@ -5143,6 +5143,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `dashboard/API.md`, tests, `TAREAS_R2_Cristian.md`, `.cursor/commands/`.
 - **Notas:** falta merge + sync API en PRD; UI `labReady` (alt. B) queda con Isi.
 
+### 2026-11-06 ~19:50 — R2: msgs 48–53 leídos; respuestas Isi/Gio/Conny
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Marcados leídos Msg 48–53. Mensaje **58** a Isidora (#209 + API.md +
+  prueba #188). Mensaje **67** a Giovanni (decisiones Msg 49–51/53; AWS-09
+  riesgo aceptado propuesto; GH-08 pendiente). Mensaje **45** a Constanza
+  (desactivar operador1/2).
+- **Por qué:** cerrar el bloque C de la pauta pre-freeze tras #209 en PRD.
+- **Archivos:** `Cristian_R2.md`, `Isidora_R3.md`, `Giovanni_R4.md`,
+  `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Implementación vtysh/bgpd queda como PR siguiente.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

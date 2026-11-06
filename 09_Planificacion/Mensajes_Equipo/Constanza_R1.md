@@ -2150,3 +2150,34 @@ Saludos,
 ---
 
 *Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Pedido: desactivar operador1 y operador2 (AAA-04)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gio Msg 49 / AAA-04: quitar cuentas genéricas RADIUS antes del 08/11 |
+
+### Hola Constanza
+
+Giovanni preguntó si siguen haciendo falta `operador1` y `operador2` ahora que
+existen los usuarios personales. **Mi decisión:** desactivarlas antes del
+congelamiento (08/11) para que AAA-04 cumpla.
+
+¿Puedes retirarlas de `authorize.lab` en PRD (con tu script / respaldo previo) y
+dejar solo los usuarios personales + lo que el lab necesite? Si prefieres que lo
+haga yo por SSM, dímelo.
+
+Las claves rotadas de operador ya no deberían usarse en demos; el acceso va por
+`ne-acceso` con usuario personal.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 45.*
