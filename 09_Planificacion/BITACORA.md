@@ -5085,6 +5085,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/Auditoria_Seguridad/tests/{test_colectores,test_reglas}.py`, `BITACORA.md`.
 - **Notas:** informe completo fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-06_1826_PRD/`),
   se comparte por WhatsApp. Org Meraki `1799265` verificada en `datos.json`.
+### 2026-11-06 ~19:10 — R4: borrador v5 del Informe, prueba del Mensaje 55 en PRD y `.gitignore`
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se sube el borrador v5 del Informe Final para que el equipo trabaje sobre la última
+  versión (revisado: sin IP públicas ni claves). Resultado de la prueba del Mensaje 55, punto 2,
+  en PRD (producción): un drift hecho por `ne-acceso` con usuario RADIUS y revertido de inmediato
+  quedó con su usuario al abrirse y al cerrarse (DR-1106-264 y 265). `.gitignore` ignora los
+  temporales de Office (`~$*`) y el caché local `03_Codigo_Fuente/var/`.
+- **Por qué:** que todo el equipo tenga los últimos cambios antes del congelamiento (08/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v5_borrador.docx`,
+  `07_Pruebas/Resultados/2026-11-06_drift_PRD_usuario_revertido.md`, `.gitignore`, `BITACORA.md`.
+- **Notas:** la carrera exacta del Mensaje 55 no se reprodujo; queda cubierta por las pruebas
+  automáticas de la PR #197.
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
