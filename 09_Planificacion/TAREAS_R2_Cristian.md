@@ -11,9 +11,9 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Cierre pre-freeze** — PR `r2/cierre-pre-freeze-vtysh-bgpd-ops` (vtysh/bgpd/ops/AWS-09/GH-08) → CI → merge → sync PRD |
-| **Estado** | `en_curso` (06/11 ~19:55 Chile) |
-| **Repo** | rama `r2/cierre-pre-freeze-vtysh-bgpd-ops` (sobre `main` con #209/#210) |
+| **Tarea** | **Pendientes ajenos** — prueba #188 con Isi; Gio re-audita lote/#197 y AAA-04 |
+| **Estado** | R2 backlog código **al día** (06/11 ~20:05 Chile) — #211 en `main` + sync PRD |
+| **Repo** | `main` = `#211` merge (`561dae3`) |
 | **EC2** | `netenforcer-lab` **running** · sandbox no usar |
 | **Freeze** | **08/11** (domingo) |
 | **Buzón** | 48–53 `leído`; follow-ups Gio/Conny por desactivación ops |
