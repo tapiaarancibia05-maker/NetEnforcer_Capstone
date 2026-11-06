@@ -45,6 +45,30 @@ def ocultar_secretos(text: str) -> str:
 _CHAIN_COUNTER = re.compile(r"^(:[A-Z]+)\s+(\S+)\s+\[\d+:\d+\]$")
 _STATE_MODULE = re.compile(r"-m state --state (RELATED,ESTABLISHED|ESTABLISHED,RELATED)")
 _TCP_MATCH = re.compile(r"-p tcp -m tcp --dport")
+# Para comparar una línea suelta (syslog de ne-acceso ↔ diff): contadores al final y el
+# módulo implícito del protocolo (iptables-save escribe «-p tcp -m tcp», la SoT no).
+_COUNTERS_TAIL = re.compile(r"\s+\[\d+:\d+\]$")
+_PROTO_MODULE = re.compile(r"-p (tcp|udp) -m \1 ")
+
+
+def comparable_line(line: str | None) -> str:
+    """Forma comparable de una línea de config, para cruzar evidencia con el diff.
+
+    ``ne-acceso`` registra en syslog la línea cruda de ``iptables-save``
+    (``-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT``, ``:FORWARD DROP``) y el diff la
+    normalizada (``-A INPUT -p tcp --dport 22 -j ACCEPT``, ``:FORWARD DROP [0:0]``). Ambas
+    pasan por aquí antes de compararse. En líneas de FRR, L2 o Meraki no cambia nada.
+
+    Args:
+        line: Línea del syslog o del diff.
+
+    Returns:
+        Línea sin espacios repetidos, sin contadores ni módulo de protocolo implícito.
+    """
+    text = " ".join(str(line or "").split())
+    text = _COUNTERS_TAIL.sub("", text)
+    text = _STATE_MODULE.sub(r"-m conntrack --ctstate \1", text)
+    return _PROTO_MODULE.sub(r"-p \1 ", text)
 
 
 def normalize_config(text: str, *, kind: str = "frr") -> list[str]:

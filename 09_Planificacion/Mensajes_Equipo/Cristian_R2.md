@@ -2910,3 +2910,123 @@ del NOC» debe quedar con usuario en los 13 equipos (hoy da 12 de 13: falta fwb)
 ---
 
 *Fin del mensaje 50.*
+
+## Mensaje 51 — Complemento al Mensaje 50: alternativas para la atribución sin usuario
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~23:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alternativas para la atribución del Mensaje 50, tres casos nuevos y la caída de `bgpd` al arrancar; la alternativa A de la atribución ya está en `main` (PR #197) para que la revises |
+
+### Hola Cristian
+
+Complemento el punto 2 de mi Mensaje 50. Revisé en PRD (producción, el lab), en solo lectura, los
+eventos de drift de los últimos dos días: **93 de 201 quedaron sin usuario** en el NOC (Network
+Operations Center). Encontré cinco causas en la atribución y el motor, y una más en el arranque del
+lab. Para cada una te dejo alternativas: tú eliges cuál usar, la ajustas o investigas otra.
+
+Para no frenarte, dejé implementada la **alternativa A** de los puntos 1 a 4 en la PR (Pull
+Request, solicitud de integración) #197, con sus pruebas y la CI (Integración Continua) en verde;
+ya está fusionada en `main`. Tómala como una propuesta: si prefieres otra alternativa o un ajuste,
+cámbiala en una PR nueva antes del congelamiento (08/11). Los puntos 5 y 6 no van en la PR.
+
+### 1. Formato de iptables (fwb y fwa)
+
+`iptables-save` escribe `-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT` y `:FORWARD DROP`; el diff
+los normaliza como `-A INPUT -p tcp --dport 22 -j ACCEPT` y `:FORWARD DROP [0:0]`. Como la
+atribución exige la línea idéntica, no calzan.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Pasa las dos líneas por una forma comparable (`comparable_line` en `diff_engine/normalize.py`) antes de compararlas | Es lo que propusimos en el Mensaje 50; el diff no cambia | Una función más en el motor |
+| B | `ne-acceso` registra en el syslog la línea ya normalizada | No toca el motor | Se pierde la evidencia cruda del equipo; el cambio es en `ne-acceso` (Constanza) |
+
+### 2. Firewall Meraki L3 y L7 (los 2 MX)
+
+El change log de Meraki guarda el JSON (formato de datos) completo de las reglas, no la línea, y el
+NOC buscaba la línea como texto dentro de ese JSON. El cambio sí estaba a mi nombre.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Rearma las reglas del `oldValue` y del `newValue` con el mismo formato del extractor (`l3_rule_line` y `firewall_lines_from_change` en `extractor/meraki.py`) y ve qué regla apareció o desapareció | Es la misma línea que ya ves en el NOC; distingue a quien quitó la regla de quien la repuso | La atribución pasa a depender del extractor |
+| B | Compara las listas de reglas del JSON de forma genérica, sin el formato del extractor | Independiente del extractor | Dos formatos que mantener al día |
+
+### 3. Líneas `exit` sin autor (r2)
+
+`ne-acceso` compara conjuntos de líneas: como `exit` ya existía en la configuración, nunca la
+registra, aunque el diff la muestre nueva. Caso real: Constanza agregó `interface e0/1` y `shutdown`
+(quedaron con su usuario) y el `exit` de ese bloque quedó «No identificado».
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | La línea estructural hereda el autor del cambio de su mismo bloque (misma operación, a 4 líneas o menos) | El evento queda completo y la evidencia es la del cambio vecino | Confianza «media», no «alta» |
+| B | No crear eventos para líneas estructurales | Menos ruido en Eventos | Se ocultan líneas reales del diff |
+| C | Dejarlas como «No identificado» | Sin cambios | El hueco sigue en el historial |
+
+### 4. Evidencia ya revertida (caída de BGP en r1)
+
+La atribución tomaba cualquier registro del syslog con esa línea, sin mirar si alguien la revirtió
+después. Caso real: en la mañana mi prueba DRIFT-R1-BGP-01 quitó y repuso
+`neighbor … route-map RM-ISP-IN in`; a las 19:28 (hora de Chile) cayó `bgpd`, la línea desapareció
+y el NOC la dejó a mi nombre. Eso le inventa un responsable a una falla.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Descarta la evidencia si después hay un registro que la revierte (en el historial, con 2 minutos de margen para la prueba en curso) | Se explica con la línea de tiempo; no depende de un plazo | Un poco más de lógica en `correlate.py` |
+| B | Acepta solo evidencia de los últimos N minutos | Simple | El plazo es arbitrario: un cambio legítimo más antiguo quedaría sin autor |
+
+### 5. Error de `vtysh` leído como configuración (r1)
+
+A las 20:30 el extract de r1 trajo la línea `vtysh: error reading from zebra: Connection reset by
+peer` y el NOC la mostró como una línea agregada. **Este punto no va en la PR**: queda para que
+elijas.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| A | Marca el extract como fallido si `vtysh` devuelve un error, y no se compara | Un error nunca se confunde con configuración | Ese ciclo no compara r1 |
+| B | Descarta las líneas que empiezan con `vtysh:` | Cambio mínimo | Es un parche: otros errores podrían colarse |
+
+### 6. `bgpd` se cae al arrancar el lab (isp1, isp2, r1 y r2)
+
+Esto explica los 53 eventos sin usuario de las 19:27. Isidora encendió el lab a las 19:25 y, en el
+arranque, `bgpd` se cayó con `signal 11` (falla de segmentación) en los 4 contenedores. El script de
+despliegue (`deploy-lab-merged-ec2.sh`) solo deja «AVISO: bgpd no arrancó» y sigue, así que el lab
+quedó sin BGP hacia los ISP hasta que lo levantamos a mano entre las 20:23 y las 20:37. El motor
+hizo bien su trabajo: detectó una degradación real.
+
+Lo que se probó: `--limit-fds` **no** evita la caída; `bgpd` sí arranca bien sin `-d`. Hoy, en
+isp1 e isp2, `bgpd` quedó lanzado a mano y **no** está bajo `watchfrr`: si el proceso muere o se
+reinicia el contenedor, no vuelve solo (un reinicio de la EC2 sí lo relanza el script).
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| A | El script verifica `bgpd` después de arrancar, reintenta sin `-d` y, si no sube, termina con error en vez de «AVISO» | El lab nunca queda a medias sin que nadie lo note | No explica la causa del `signal 11` |
+| B | Investigar la causa (FRR 10.0 con `-d`, un volcado de memoria o probar otra versión de FRR) | Resuelve el origen | Toma más tiempo antes del congelamiento (08/11) |
+| C | Además de A o B, dejar `bgpd=yes` en `daemons` de isp1 e isp2 para que `watchfrr` lo vigile | Se recupera solo si el proceso muere | Hay que validar que no vuelva a caer al arrancar |
+
+### Cómo se validó
+
+Con los datos reales de PRD (eventos del NOC, syslog y change log de Meraki), en memoria y sin
+escribir en la base: con las alternativas A, **38 de los 93** eventos sin usuario quedan con el
+usuario correcto. Los 55 restantes son la caída de `bgpd` de las 19:27 y el error de `vtysh`: ahí no
+hubo un cambio de una persona, y lo correcto es que sigan «No identificado».
+
+Completar el usuario de eventos que ya se cerraron es parte del historial del NOC; eso se lo escribo
+aparte a Isidora.
+
+### Cómo seguimos
+
+1. Revisa lo fusionado en la PR #197. Tu parte es `atribucion/correlate.py`,
+   `diff_engine/normalize.py` y `extractor/meraki.py`. Si prefieres otra alternativa, cámbiala en
+   una PR nueva o dímelo aquí y la ajusto yo.
+2. Cuando llegue a PRD, se verifica igual que en el Mensaje 50: el «Drift en lote» de la consola R4
+   con usuario en los 13 equipos.
+3. Para `bgpd` (punto 6), elige la alternativa que te acomode; la verificación es apagar y encender
+   el lab y que las 4 sesiones BGP queden establecidas sin intervención.
+4. Respóndeme en mi buzón qué alternativa usaste en cada punto.
+
+---
+
+*Fin del mensaje 51.*
