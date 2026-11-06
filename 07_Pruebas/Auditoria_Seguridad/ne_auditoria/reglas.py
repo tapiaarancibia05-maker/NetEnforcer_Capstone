@@ -226,7 +226,11 @@ def reglas_ec2(datos: dict, entorno: str) -> list[Hallazgo]:
     if ne.get("nginx_tls"):
         out.append(regla_certificado_noc(ne.get("nginx_cert"), equipo))
     out.extend(reglas_dashboard(ne.get("api_acciones_sin_sesion"), equipo))
-    out.extend(reglas_noc_cuentas(ne.get("noc_usuarios"), equipo))
+    out.extend(
+        reglas_noc_cuentas(
+            ne.get("noc_usuarios"), equipo, por_rol=bool(ne.get("noc_step_up_por_rol"))
+        )
+    )
     out.extend(reglas_acceso(h.get("acceso_lab"), equipo))
 
     # Un hallazgo por puerto (EC2-05-tcp22): así un riesgo aceptado cubre solo ese puerto y uno
@@ -742,11 +746,13 @@ def reglas_dashboard(sondas: dict | None, equipo: str) -> list[Hallazgo]:
     ]
 
 
-def reglas_noc_cuentas(noc: dict | None, equipo: str) -> list[Hallazgo]:
+def reglas_noc_cuentas(noc: dict | None, equipo: str, por_rol: bool = False) -> list[Hallazgo]:
     """DSH-02 a DSH-05: cuentas del NOC (tabla auth_users de db-sot, recolector v7).
 
     Un hallazgo por cuenta (DSH-02-admin): así un riesgo aceptado cubre solo esa cuenta y una
     nueva aparece como falla aparte. Las cuentas de la prueba de roles (gio.*) no cuentan.
+    ``por_rol`` (recolector v9): el NOC instalado pide el segundo MFA a todo administrador por
+    su rol (PR #194), así que la marca ``sot_step_up`` de cada cuenta ya no hace falta.
     """
     titulos = {
         "DSH-02": "Cuentas del NOC personales (sin cuentas genéricas)",
@@ -799,7 +805,19 @@ def reglas_noc_cuentas(noc: dict | None, equipo: str) -> list[Hallazgo]:
         "Todas las cuentas activas tienen MFA.",
     )
     admins = [u for u in activas if u.get("rol") == "admin"]
-    if any(u.get("segundo_mfa") is None for u in admins):
+    if por_rol:
+        out.append(
+            _ok(
+                "DSH-04",
+                "dashboard",
+                equipo,
+                titulos["DSH-04"],
+                f"{len(admins)} administrador(es): el NOC pide el segundo MFA por rol "
+                "(needs_step_up, PR #194).",
+                **REF_ACCESO,
+            )
+        )
+    elif any(u.get("segundo_mfa") is None for u in admins):
         out.append(
             _nv("DSH-04", "dashboard", equipo, titulos["DSH-04"], "base sin sot_step_up (PR #170)")
         )

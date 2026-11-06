@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "8"  # v8 (05/11): emisor del certificado del NOC (DSH-06)
+VERSION = "9"  # v9 (06/11): segundo MFA del NOC por rol en el código (DSH-04, PR #194)
 PREFIJO_CLAB = "clab-netenforcer-dev-"
 SALIDA = "/tmp/ne-audit/datos.json.gz"
 
@@ -220,6 +220,21 @@ def noc_usuarios(contenedor=PREFIJO_CLAB + "db-sot"):
     return {"ok": True, "usuarios": usuarios}
 
 
+RUTAS_NOC = "/opt/netenforcer/app/03_Codigo_Fuente/src/netenforcer/dashboard/auth/routes.py"
+# PR #194: el segundo MFA de Actualizar SoT lo pide todo administrador por su rol.
+_STEP_UP_POR_ROL = re.compile(
+    r"def needs_step_up\(.*?return[^\n]*role[\"']\)\s*==\s*[\"']admin[\"']", re.DOTALL
+)
+
+
+def step_up_por_rol(ruta=RUTAS_NOC):
+    """True si el NOC instalado pide el segundo MFA a todo administrador (None: no se leyó)."""
+    texto = leer(ruta)
+    if texto is None:
+        return None
+    return bool(_STEP_UP_POR_ROL.search(texto))
+
+
 def recolectar_host():
     datos = {"hostname": socket.gethostname()}
     datos["so"] = os_release(leer("/etc/os-release") or "")
@@ -293,6 +308,7 @@ def recolectar_host():
         accion: sonda_accion_noc(accion) for accion in ("sot/refresh", "rollback")
     }
     ne["noc_usuarios"] = noc_usuarios()
+    ne["noc_step_up_por_rol"] = step_up_por_rol()
     ne["http_80"] = sonda_http_80() if ne["nginx_escucha_80"] else {}
     datos["netenforcer"] = ne
     datos["inventario"] = inventario_host()
