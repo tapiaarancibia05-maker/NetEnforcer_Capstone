@@ -2693,3 +2693,79 @@ no hubo un cambio de una persona, y lo correcto es que sigan «No identificado»
 ---
 
 *Fin del mensaje 55.*
+
+---
+
+## Mensaje 56 — Ráfaga de 263 drift falsos al encender PRD: el historial guarda una lectura del arranque
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~17:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | El historial guardó drift que no existía mientras el lab arrancaba; alternativas para el barrido y el NOC, y decisión sobre la limpieza de DR-1106-001 a 263 |
+
+### Hola Isidora
+
+Hoy a las 16:01 encendí PRD (producción, el lab) después de que lo apagaras, entré al NOC (Network
+Operations Center) y pulsé **Actualizar** dos veces (16:02:58 y 16:03:37). El historial guardó
+**263 eventos de drift** (DR-1106-001 a 263) en r1, r2, r3, r4, isp1, isp2 y fw1, todos «Línea
+eliminada» y 259 sin usuario. Se cerraron solos entre las 16:03:34 y las 16:05:59. **Nadie cambió
+nada:** el lab seguía arrancando (quedó listo a las 16:05:26) y los equipos todavía no cargaban su
+configuración. Lo revisé en solo lectura; no cambié nada en PRD.
+
+**Cómo pasó:**
+
+1. La API del NOC parte un minuto después de encender la EC2, antes que el lab. El NOC muestra
+   «EN VIVO» y deja el botón Actualizar activo.
+2. El botón corre extract + Diff Engine **sin revisar el candado de arranque**
+   (`/var/run/netenforcer-lab-boot.lock`), que el pipeline del cron sí respeta.
+3. La extracción salió incompleta (r4 con 116 bytes en vez de 1.372) y el barrido la guardó como
+   drift.
+
+Se repite en **cada encendido** si alguien pulsa Actualizar durante los ~3,5 minutos que tarda el
+arranque. El botón y la extracción se los escribí a Cristian (Mensaje 53) y el arranque a Constanza
+(Mensaje 44). Aquí va lo tuyo: el barrido, lo que muestra el NOC y la limpieza. Para cada punto te
+dejo alternativas: tú eliges, la ajustas o investigas otra.
+
+### 1. El barrido guarda eventos durante el arranque
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | `scan()` (`dashboard/audit_log.py`) no guarda drift nuevo mientras el lab no esté listo (candado presente o `lab-boot.ready` anterior al arranque de la EC2); sí cierra los abiertos | Corta el problema de raíz, venga de donde venga la llamada al pipeline | Depende de esa señal del arranque |
+| B | Guardar un drift solo si se ve en dos barridos seguidos (20 s) | Filtra cualquier lectura pasajera, no solo el arranque | Suma 20 s al tiempo de detección de las métricas |
+| C | Marcar como «ruido de arranque» lo que aparezca en los primeros minutos tras encender y ocultarlo | No se pierde nada | Requiere una columna nueva en la base |
+
+### 2. El NOC no avisa que el lab está arrancando
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Mostrar «Lab arrancando» en vez de «EN VIVO» mientras el lab no esté listo (con la misma señal que el punto 1) | Quien mira lo sabe antes de pulsar | Necesita que la API informe ese estado (lo coordino con Cristian en el Mensaje 53) |
+| B | Dejarlo como está y que solo la API rechace Actualizar | Sin cambios en la página | La persona se entera recién al pulsar |
+
+### 3. Limpieza del historial (la base es del NOC: decides tú)
+
+- **Los 263 eventos** están todos resueltos y ninguno exportado.
+  - A: respaldo en CSV en `/root/` del lab y borrar solo esos (drift creado el 06/11 entre las 16:02:00
+    y las 16:03:00). Ojo: el correlativo del día podría volver a usar DR-1106-001.
+  - B: dejarlos y marcarlos (necesita la alternativa 1-C).
+  - C: dejarlos tal cual (ensucian el historial y las métricas del informe).
+- **4 de ellos quedaron a mi nombre sin serlo:** DR-1106-023 (fw1), 108 y 109 (r1) y 202 (r3), con
+  registros de mis pruebas de drift del 05/11. Con la alternativa A se van; si los dejas, habría que
+  quitarles el usuario. La causa está en la atribución por línea y la corrijo yo (va en la misma
+  instalación de la PR #197 de tu Mensaje 66).
+
+Si te sirve, hago la limpieza yo con tu OK.
+
+### Cómo verificarlo
+
+Encender el lab y pulsar Actualizar antes de 4 minutos: el NOC debe avisar que el lab está
+arrancando y el historial no debe sumar eventos. Después de «listo», Actualizar funciona y muestra
+0 drift. Idealmente antes del congelamiento (08/11).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 56.*
