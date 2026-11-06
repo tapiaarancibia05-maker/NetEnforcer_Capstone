@@ -5010,6 +5010,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (08/11).
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Isidora_R3), `BITACORA.md`.
 
+### 2026-11-06 ~15:35 — R3: Isidora compara PRD con `main` y deja instrucciones a Giovanni y Cristian
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora comparó archivo por archivo PRD con `main` (hash con los fines de línea
+  normalizados). Backend: 51 de 58 archivos iguales. La página del NOC de PRD tenía el arreglo del
+  enlace de la topología, que llega a `main` por la PR #201. Lo que falta en PRD es de otros
+  integrantes, así que no lo instaló: Mensaje 66 a Giovanni (5 archivos atrasados respecto de
+  `4c8f59e`/PR #197 y `7a31bb5`, con pasos de instalación y reversión) y Mensaje 52 a Cristian
+  (`dashboard/API.md`, solo documentación de `57c695b`).
+- **Por qué:** dejar PRD y `main` iguales sin instalar código ajeno; cada responsable instala y
+  verifica lo suyo.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Cristian_R2), `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
