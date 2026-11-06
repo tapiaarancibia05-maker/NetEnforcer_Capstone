@@ -5070,6 +5070,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** verificado: hashes iguales a `main`, API `active`, `/api/auth/me` sin sesión = 401,
   sin errores en el journal y pipeline con 0 cambios en los 13 equipos y Meraki. Sin cambios en
   `dashboard/auth/routes.py` ni en la página del NOC. Pendiente: prueba del Mensaje 55, punto 2.
+### 2026-11-06 ~18:10 — R2: plan pre-freeze msgs 48–53 en TAREAS
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Actualizado `TAREAS_R2_Cristian.md` con plan 06/11→08/11 a partir de
+  msgs `nuevo` 48–53 (Isidora/Giovanni): P0 candado Actualizar/extract incompleto;
+  P1 revisar #197, bgpd/vtysh, API.md PRD, prueba #188 `prd/sot`, decisión
+  operador1/2; P2 AWS-09/GH-08.
+- **Por qué:** congelamiento 08/11; backlog 03/11 obsoleto frente a auditoría y
+  ráfaga de drift al boot.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin código de producto; respuestas a buzones pendientes de Cristian.
+
 ### 2026-11-06 ~18:30 — R4: auditoría PRD del 06/11 y DSH-04 por rol en la auditoría
 
 - **Fase:** 7 — Testing y cierre / auditoría de seguridad
@@ -5106,6 +5118,31 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** que el equipo trabaje sobre una sola versión del Informe y no edite la anterior.
 - **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`
   (eliminado), `BITACORA.md`.
+
+### 2026-11-06 ~19:35 — R2: pauta sesión noche (P0 Msg 53 primero)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Refinada la sección activa de `TAREAS_R2_Cristian.md` para la noche
+  del 06/11: Bloque 0 higiene/PR plan + WA Isi; Bloque A candado pipeline
+  (Msg 53); Bloque B API.md PRD; Bloque C decisiones msgs 48–53. Lab
+  `running`; freeze 08/11.
+- **Por qué:** arrancar la sesión con un orden único y criterio de éxito.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** WIP local aún sin PR.
+
+### 2026-11-06 ~19:45 — R2: candado Actualizar + extract incompleto (Msg 53)
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** `POST /api/pipeline` responde **409** si existe
+  `netenforcer-lab-boot.lock` o si `lab-boot.ready` es anterior al boot del SO.
+  El extractor no guarda running-config con &lt; ~50 % líneas vs SoT. Tests y
+  `API.md` actualizados. Comandos Cursor `/revisar` y `/guarda`.
+- **Por qué:** ráfaga de 263 drift falsos al pulsar Actualizar durante arranque
+  (Msg 53 Gio).
+- **Archivos:** `pipeline/boot_guard.py`, `dashboard/api.py`, `extractor/runner.py`,
+  `dashboard/API.md`, tests, `TAREAS_R2_Cristian.md`, `.cursor/commands/`.
+- **Notas:** falta merge + sync API en PRD; UI `labReady` (alt. B) queda con Isi.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
