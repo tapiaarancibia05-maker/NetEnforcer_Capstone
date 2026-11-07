@@ -56,6 +56,6 @@ pytest-cov==5.0.0
 pytest-mock==3.14.0
 
 # --- Lint / formato ---
-black==24.4.2
+black==26.10.1
 flake8==7.1.0
 mypy==1.10.0
