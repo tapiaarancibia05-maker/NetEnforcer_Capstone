@@ -7,7 +7,7 @@ nornir-napalm==0.5.0
 nornir-utils==0.2.0
 netmiko==4.3.0
 napalm==5.0.0
-paramiko==3.4.0
+paramiko==5.0.0
 
 # --- Manejo de configuración e inventario ---
 pyyaml==6.0.1
