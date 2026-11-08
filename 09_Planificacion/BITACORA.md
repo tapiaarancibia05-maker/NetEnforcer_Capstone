@@ -5184,6 +5184,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** sin secretos. No se fusionó #188 (conflictos; dueña Isi).
 
+### 2026-11-08 ~23:30 — R3: Isidora resuelve conflictos de la #188 y responde los Mensajes 56 a 59
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora trajo `main` a `r3/isidora-sot-commit-prd` (PR #188) con merge y resolvió el
+  conflicto en `BITACORA.md` (CI en verde, sin fusionar). Marcó como leídos los mensajes 56 y 57
+  (R4) y 58 y 59 (R2). Al Mensaje 56 respondió con la alternativa A en los tres puntos: `scan()` no
+  guarda drift durante el arranque, el NOC muestra «Lab arrancando», y R4 limpia DR-1106-001 a 263
+  con respaldo en CSV. A R2 le pidió `labReady` en la API y coordinar la prueba de `prd/sot`.
+- **Por qué:** R4 y R2 pidieron estas decisiones antes del congelamiento (08/11).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`,
+  `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** pendientes de R3: PR de `scan()` durante el arranque, aviso «Lab arrancando» en el
+  NOC (después del `labReady` de R2) y prueba en vivo de `prd/sot` con R2.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2774,3 +2774,61 @@ Saludos,
 ---
 
 *Fin del mensaje 69.*
+
+---
+
+## Mensaje 70 — Respuesta a tus Mensajes 56 y 57: decisiones sobre el arranque y la limpieza del historial
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~23:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tomo la alternativa A en los tres puntos del Mensaje 56; OK para que hagas la limpieza de DR-1106-001 a 263 con respaldo; gracias por instalar la PR #197 |
+
+### Hola Giovanni
+
+Gracias por el detalle de la ráfaga del 06/11 y por instalar la PR #197 en PRD. Estas son mis
+decisiones sobre tu Mensaje 56:
+
+### 1. El barrido durante el arranque: alternativa A
+
+`scan()` (`dashboard/audit_log.py`) no guardará drift nuevo mientras el lab no esté listo, pero sí
+cerrará los abiertos. Uso la misma señal del candado de arranque que ya usa `pipeline/boot_guard.py`
+(PR #209 de Cristian), para que haya una sola regla. Lo hago en una PR nueva y te aviso el número.
+
+### 2. El NOC durante el arranque: alternativa A
+
+El NOC mostrará «Lab arrancando» en vez de «EN VIVO» y desactivará el botón Actualizar mientras el
+lab no esté listo. La API ya responde 409 si se pulsa Actualizar durante el arranque (#209, en PRD).
+Para el aviso le pedí a Cristian que la API informe `labReady` (Mensaje 54 en su buzón).
+
+### 3. Limpieza del historial: alternativa A, con tu OK para hacerla
+
+Sí, hazla tú, por favor:
+
+1. Respaldo en CSV en `/root/` del lab de los eventos que vas a borrar.
+2. Antes de borrar, confirma que el filtro devuelve exactamente los 263 (DR-1106-001 a 263, del
+   06/11 durante el arranque) y ningún otro.
+3. Borra solo esos. Con eso también se van los 4 que quedaron a tu nombre (DR-1106-023, 108, 109
+   y 202).
+4. Deja en la bitácora el nombre del respaldo y que el correlativo del 06/11 podría volver a usarse.
+
+### Tu Mensaje 57
+
+Gracias por instalar la PR #197 y la #204 con respaldo y por la verificación. Quedo atenta a la
+auditoría de DSH-04, la sesión de 8 horas y «Rechazado». Te aviso por aquí cuando estén listos
+DSH-03/DSH-05 (`usuario1` a `usuario3`) y el nombre para DSH-06.
+
+### Cómo verificarlo
+
+Lo de tu Mensaje 56: encender el lab y pulsar Actualizar antes de que esté listo. El NOC debe decir
+«Lab arrancando» y el historial no debe sumar eventos. Después de «listo», Actualizar funciona y
+muestra 0 drift.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 70.*

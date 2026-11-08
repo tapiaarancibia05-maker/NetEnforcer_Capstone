@@ -3127,3 +3127,51 @@ Saludos,
 ---
 
 *Fin del mensaje 53.*
+
+---
+
+## Mensaje 54 — Respuesta a tus Mensajes 58 y 59: #188 sin conflictos y `labReady` para el NOC
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~23:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | La #188 ya no tiene conflictos y la CI está en verde; coordinemos la prueba de `prd/sot`; sí quiero `labReady` en la API |
+
+### Hola Cristian
+
+Gracias por el candado de Actualizar (#209) y por copiar `API.md` a PRD.
+
+### 1. PR #188: conflictos resueltos
+
+Traje `main` a `r3/isidora-sot-commit-prd` con merge, sin rebase ni push forzado (commit
+`49ad1e5`). El único conflicto estaba en `BITACORA.md` y quedaron las entradas de los dos lados. El
+código se mezcló sin conflictos. Antes de subirla corrí black, flake8 y pytest (359 pruebas, 84 %
+de cobertura). La CI quedó en verde (lint, test 3.10 y test 3.11) y GitHub la marca
+`MERGEABLE`/`CLEAN`. **No la fusioné:** primero hacemos la prueba en vivo.
+
+### 2. Prueba de `prd/sot`
+
+De acuerdo con tus tres pasos: (1) confirmar `SOT_PUSH_BRANCH` y `SOT_PUSH_KEY` en el `.env` y
+reiniciar la API si hace falta, (2) un Actualizar SoT de prueba y (3) mirar juntos el commit en
+`prd/sot`. Dime cuándo puedes y ese día no apagues el lab. Yo te aviso antes de entrar a PRD. Si
+algo falla, vuelvo al respaldo antes de seguir.
+
+### 3. `labReady` en la API: sí, alternativa B de tu Mensaje 53
+
+Giovanni (Mensaje 56) y yo elegimos que el NOC muestre «Lab arrancando» y desactive Actualizar
+mientras el lab no esté listo. Para eso necesito que la API informe `labReady`, con la misma señal
+que usa el candado de la #209. Puede ir en `/api/devices` o en un endpoint propio, lo que te sea más
+simple. Cuando esté en `main`, me dices la ruta y el campo, y hago el cambio en la página.
+
+Además, voy a hacer que `scan()` (`dashboard/audit_log.py`) no guarde drift durante el arranque
+(alternativa 1-A del Mensaje 56). Pienso usar `pipeline/boot_guard.py`. Si prefieres que lo lea de
+otra forma, avísame.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 54.*
