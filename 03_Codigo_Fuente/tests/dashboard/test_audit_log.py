@@ -427,6 +427,53 @@ def test_solicitud_vence_si_el_drift_cambia() -> None:
     assert store.get(eid)["status"] == "expired" and store.get(eid)["decision_note"]
 
 
+def test_sync_en_arranque_no_guarda_drift_nuevo_pero_cierra_los_abiertos() -> None:
+    store = FakeStore()
+    old = Finding(key="drift|r1|removed|a", category="drift", host_id="r1", description="d")
+    audit_log.sync(store, Snapshot({old.key: old}, {"r1"}, True))
+    # Extracción incompleta del arranque: el drift viejo ya no se ve y aparecen líneas "eliminadas".
+    noise = {
+        f"drift|r1|removed|{n}": Finding(
+            key=f"drift|r1|removed|{n}", category="drift", host_id="r1", description="d"
+        )
+        for n in ("b", "c")
+    }
+    stats = audit_log.sync(store, Snapshot(noise, {"r1"}, True), booting=True)
+    assert stats["nuevos"] == 0 and stats["omitidos"] == 2 and stats["cerrados"] == 1
+    assert len(store.rows) == 1  # solo el que ya estaba
+    # Con el lab listo, lo mismo sí se guarda.
+    assert audit_log.sync(store, Snapshot(noise, {"r1"}, True))["nuevos"] == 2
+
+
+def test_sync_en_arranque_no_vence_solicitudes() -> None:
+    store = FakeStore()
+    eid = audit_log.record_request(
+        host_id="r1",
+        username="op",
+        source_ip="1.1.1.1",
+        reason="x" * 12,
+        fingerprint="A",
+        store=store,
+    )
+    other = Snapshot({}, {"r1"}, True, fingerprints={"r1": "B"})
+    assert audit_log.sync(store, other, booting=True)["vencidas"] == 0
+    assert store.get(eid)["status"] == "pending"
+
+
+@pytest.mark.parametrize(("reason", "nuevos"), [("El lab está arrancando", 0), (None, 1)])
+def test_scan_respeta_el_candado_de_arranque(
+    monkeypatch: pytest.MonkeyPatch, reason: str | None, nuevos: int
+) -> None:
+    store = FakeStore()
+    f = Finding(key="drift|r1|removed|x", category="drift", host_id="r1", description="d")
+    monkeypatch.setattr(audit_log, "take_snapshot", lambda _s: Snapshot({f.key: f}, {"r1"}, True))
+    monkeypatch.setattr(audit_log, "_late_attribution", lambda _st, _s: 0)
+    monkeypatch.setattr(audit_log, "lab_boot_block_reason", lambda: reason)
+    stats = audit_log.scan(store=store)
+    assert stats is not None and stats["nuevos"] == nuevos and stats["omitidos"] == 1 - nuevos
+    assert len(store.rows) == nuevos
+
+
 @dataclass
 class _Detail:
     id: str
