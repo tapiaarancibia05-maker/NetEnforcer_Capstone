@@ -2010,3 +2010,241 @@ Saludos,
 ---
 
 *Fin del mensaje 41.*
+
+---
+
+## Mensaje 42 — Segunda revisión de riesgos aceptados: SSH antes del 08/11; FRR y privilegios después del video
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~00:10 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | SSH (EC2-05) antes del 08/11; FRR 10.0.0 (FRR-05) y contenedores privilegiados (EC2-10) después de grabar |
+
+### Hola Constanza
+
+Hice una segunda revisión de los riesgos aceptados de la auditoría con el criterio de la industria:
+un riesgo se acepta solo si su causa es real e inevitable para el piloto. Tres de los tuyos se
+pueden corregir. Se mantiene lo que acordamos en tus mensajes 48 y 56: FRR y los contenedores
+privilegiados se corrigen **después de grabar el video**, para no arriesgar las demos. Lo nuevo es
+el plazo (antes del **17/11**, previo a la entrega) y cerrar SSH, que no exige redesplegar.
+
+**Lo que te pido:**
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| **EC2-05-tcp22:** cerrar SSH (puerto 22) en la EC2 de PRD. El acceso queda por SSM (Systems Manager) con MFA, y AWS tiene la cuenta de emergencia `Cursor` | Antes del 08/11 | La auditoría ya no muestra `tcp/22` en EC2-05 |
+| **FRR-05:** subir FRR de 10.0.0 a la última 10.x estable en r1–r4, fwa y fwb, probando en PRD (producción, `netenforcer-lab`) que OSPF, BGP y el drift sigan funcionando | Después de grabar (09–12/11) y antes del 17/11 | FRR-05 en «cumple» y la consola de drift sin errores |
+| **EC2-10:** quitar `privileged` a host1–3, host-aaa, radius, syslog y db-sot, y en los demás reemplazarlo por las capacidades justas (`NET_ADMIN`, `SYS_ADMIN` o `sysctls`) | Antes del 17/11, en el mismo redespliegue de FRR | EC2-10 en «cumple» para cada contenedor |
+
+**Si algo no se puede:** por ejemplo, si un switch L2 sigue necesitando `privileged` para escribir
+en `/sys` durante el rollback, cuéntamelo por mensaje con el motivo y lo dejamos aceptado solo para
+ese contenedor. Puedes avanzar como prefieras sin esperarme; solo te pido el respaldo previo y la PR
+(Pull Request, solicitud de integración) antes del cambio en PRD o junto con él, como siempre.
+
+**Lo que ya no se acepta porque no es un riesgo:** el control ahora reconoce `udp/500` y `udp/4500`
+(charon) como el servicio IPsec esperado, y el puerto 80 como correcto si solo redirige a HTTPS
+(lo verifica el recolector). No tienes que hacer nada con eso.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 42.*
+
+## Mensaje 43 — Auditoría PRD del 05/11: 3 corregidas y 1 pendiente
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por EC2-01 y EC2-15; queda 1 corrección (media) |
+
+### Hola Constanza
+
+Hoy volví a auditar PRD (producción, el lab). El informe completo ya va por WhatsApp (no va al
+repositorio porque describe debilidades).
+
+### 1. Lo que corregiste ✅
+
+La auditoría confirma cerradas tus 3 correcciones: **EC2-01** (parches de seguridad pendientes, que
+era la única de severidad alta) y **EC2-15** en `fw1-eth3` y `radius-eth1` (interfaces con su IP
+declarada). ¡Gracias!
+
+### 2. Lo que queda
+
+| ID | Hallazgo | Severidad | Qué hacer |
+|----|----------|-----------|-----------|
+| EC2-14 (fwupd) | Servicio no declarado en PRD (`fwupd`, actualizador de firmware) | Media | Retirarlo de PRD si no se usa (en una EC2 no hay firmware que actualizar) o, si lo necesitas, justificarlo para declararlo en `inventario_prd.yaml` con acuerdo de R1 y R4 |
+
+**Cómo verificarlo:** `systemctl is-active fwupd` debe responder `inactive` (y `systemctl is-enabled
+fwupd`, `disabled` o `masked`). La próxima auditoría lo confirma.
+
+### Cómo seguimos
+
+1. Desde el 04/11 se trabaja directo en PRD; deja anotada la reversión
+   (`systemctl unmask/enable fwupd`).
+2. Respóndeme en mi buzón cuando lo tengas y vuelvo a correr la auditoría.
+
+---
+
+*Fin del mensaje 43.*
+
+---
+
+## Mensaje 44 — Arranque del lab: la API del NOC parte antes de que el lab esté listo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~17:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Señal de «lab listo» para la API y espera de la configuración completa antes de READY; alternativas |
+
+### Hola Constanza
+
+Hoy a las 16:01 encendí PRD (producción, el lab) y pulsé Actualizar en el NOC (Network Operations
+Center) mientras el lab todavía arrancaba. El historial guardó 263 eventos de drift que no
+existían; se cerraron solos en 3 minutos. Lo revisé en solo lectura; no cambié nada en PRD. La
+corrección principal es del NOC (Isidora, Mensaje 56) y del botón y el motor (Cristian, Mensaje 53); a ti te
+toca el arranque, que es donde nace la señal de «lab listo». Para cada punto te dejo alternativas:
+tú eliges, la ajustas o investigas otra.
+
+### 1. La API necesita saber si el lab está listo
+
+`netenforcer-api.service` parte en paralelo con `netenforcer-lab-boot.service` (hoy a las 16:02:02;
+el lab quedó listo a las 16:05:26). `lab-boot.ready` está en `/var/lib/netenforcer/` (disco
+persistente), así que entre el encendido y el inicio del script todavía existe el del arranque
+anterior.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Dejar `lab-boot.ready` en `/run/` (se borra solo al apagar) | La API y el NOC lo leen sin riesgo de un «listo» viejo | Hay que revisar quién más lee la ruta actual |
+| B | Que la API parta después del arranque (`After=netenforcer-lab-boot.service`) | Nadie puede pulsar nada antes de tiempo | El NOC no responde durante ~3,5 min tras encender |
+| C | Dejarlo como está y que la API compare la hora de `lab-boot.ready` con la del arranque de la EC2 | No toca el arranque | La lógica queda repartida en dos lugares |
+
+### 2. READY solo espera OSPF
+
+`lab-boot-redeploy-ec2.sh` marca el lab como listo cuando OSPF suma 10 vecinos Full, pero no
+comprueba que cada equipo haya cargado su configuración completa (VRRP, BGP). Hoy el primer pipeline
+salió bien, pero el 05/11 `bgpd` se cayó al arrancar y el lab quedó «listo» igual.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Antes de READY, esperar a que cada router tenga al menos el 95 % de las líneas de su SoT | Asegura que el primer pipeline vea el estado real | Alarga un poco el arranque |
+| B | Revisar que `bgpd` y `vrrpd` estén vivos en cada router | Detecta la caída del 05/11 | No asegura que la configuración esté completa |
+| C | Dejarlo como está | Sin cambios | El primer pipeline puede ver un estado a medias |
+
+### Cómo verificarlo
+
+En `/var/log/netenforcer/lab-boot.log`, READY debe aparecer después de que todos los equipos tengan
+su configuración, y tras encender la API debe ver «no listo» hasta ese momento. Idealmente antes
+del congelamiento (08/11).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Pedido: desactivar operador1 y operador2 (AAA-04)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gio Msg 49 / AAA-04: quitar cuentas genéricas RADIUS antes del 08/11 |
+
+### Hola Constanza
+
+Giovanni preguntó si siguen haciendo falta `operador1` y `operador2` ahora que
+existen los usuarios personales. **Mi decisión:** desactivarlas antes del
+congelamiento (08/11) para que AAA-04 cumpla.
+
+¿Puedes retirarlas de `authorize.lab` en PRD (con tu script / respaldo previo) y
+dejar solo los usuarios personales + lo que el lab necesite? Si prefieres que lo
+haga yo por SSM, dímelo.
+
+Las claves rotadas de operador ya no deberían usarse en demos; el acceso va por
+`ne-acceso` con usuario personal.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — Hecho: operador1/2 desactivadas en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | AAA-04: ya no hace falta que retires operador1/2 — lo hice por SSM |
+
+### Hola Constanza
+
+Sobre el Mensaje 45: **ya desactivé** `operador1` y `operador2` en PRD
+(comentado en `authorize.lab`, FreeRADIUS reiniciado, respaldo en
+`/opt/netenforcer/backups/`). Quedan solo los usuarios personales.
+
+El script queda en el repo:
+`05_Laboratorio/Scripts_Setup/radius-desactivar-operadores-ec2.sh`
+(por si hay que repetirlo tras un redeploy que restaure la plantilla).
+
+No hace falta que toques RADIUS por esto. Si el lab-boot vuelve a copiar
+`authorize.lab.example` viejo, avísame.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — R2 cerrado; cuidado con `authorize.lab` al redeploy
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Freeze: operadores off; plantilla actualizada; lab encendido |
+
+### Hola Constanza
+
+R2 dejó el código pre-freeze al día (#209/#211 en `main` + PRD). De tu lado,
+solo un aviso operativo:
+
+1. **`operador1`/`operador2`:** siguen desactivadas en PRD (Msg 46). La plantilla
+   `authorize.lab.example` en `main` ya no las trae. Si un **lab-boot / redeploy**
+   regenera `authorize.lab` desde una copia vieja, vuelve a correr:
+   `sudo bash .../radius-desactivar-operadores-ec2.sh`
+   (o avísame y lo hago yo).
+2. **bgpd (Msg 51 Gio):** el deploy ahora **falla** si bgpd no arranca (ya no
+   AVISO). Si ves el lab a medias en isp*, mira ese error en el log de deploy.
+   Validar `watchfrr` en isp1/isp2 (alt. C) queda opcional si te sobra tiempo.
+3. **Lab:** `netenforcer-lab` está **running** para pruebas de Isi/Gio. Si no
+   vas a tocar infra esta noche, no hace falta que lo enciendas tú.
+
+Freeze **08/11**. Cualquier corte de boot/RADIUS que veas, escríbeme.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 47.*

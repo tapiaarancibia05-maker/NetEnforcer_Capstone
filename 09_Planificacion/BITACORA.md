@@ -4816,6 +4816,390 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** PR abierta antes de tocar PRD; la activación y la primera prueba se hacen con R2. El
   promote `prd/sot` → `main` sigue por PR.
 
+### 2026-11-04 ~23:20 — R4: consola R4, Inicio con pendientes de la nota y Roles NOC con los permisos de la #170
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Inicio muestra primero «Pendientes y bloqueos» de la nota de sesión vigente (el tablero
+  queda como foto del último cierre). La prueba de roles del NOC (Network Operations Center) agrega
+  marcar revisado, exportar evidencia, solicitar y rechazar Actualizar SoT (Source of Truth), separa
+  lector de auditor y lee el segundo MFA (Multi-Factor Authentication) desde `/api/auth/me`.
+- **Por qué:** Inicio mostraba lo del último cierre y no lo de la sesión en curso; la PR #170 agregó
+  permisos que la prueba no cubría.
+- **Archivos:** `07_Pruebas/Consola_R4/` (inicio, roles, acciones, app.js y pruebas).
+- **Notas:** la prueba de roles deja eventos `__auditoria_r4__` en el historial del NOC; correrla
+  después de grabar o avisar a R3. 269 pruebas OK. Mensaje 63 de Isidora marcado como leído.
+
+### 2026-11-04 — R3: Isidora avisa a R2 de la PR #188 y agenda la prueba en PRD
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora dejó el Mensaje 48 en el buzón de Cristian: la PR #188 (commit en `prd/sot` al
+  actualizar la SoT) está abierta con la CI en verde, viene apagada y la prueba en PRD se hace con él
+  mañana 05/11 (publicar, activar en el `.env`, Actualizar SoT de prueba y revisar el commit y el sync).
+- **Por qué:** R2 pidió abrir la PR primero y avisarle antes de la primera prueba en PRD (Msg 52).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** —
+
+
+### 2026-11-05 ~00:20 — R4: auditoría con cuentas del NOC (DSH-02 a DSH-05), AWS-13 y segunda revisión de riesgos aceptados
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Recolector v7: lee las cuentas del NOC (Network Operations Center) desde `auth_users`
+  con un SELECT sin secretos y verifica que el puerto 80 solo redirija a HTTPS. Controles nuevos
+  DSH-02 a DSH-05 (cuentas genéricas, sin MFA = Multi-Factor Authentication, administradores sin
+  segundo MFA y sin uso; un hallazgo por cuenta) y AWS-13 (AdministratorAccess en IAM = Identity
+  and Access Management). Falsos positivos resueltos en la regla: AWS-01 tcp/80 que solo redirige
+  y EC2-05 udp/500 y 4500 atendidos por charon (IPsec). Riesgos aceptados: DSH-02 (admin,
+  usuario1 a usuario3) y AAA-04 (operador1/2) hasta el 08/11; AWS-13 hasta el 02/12; EC2-05-tcp22
+  hasta el 08/11; FRR-05 y EC2-10 hasta el 17/11 (después de grabar el video); restricciones del
+  piloto hasta el 03/12. FRR-03 y MRK-01 reescritos. Marco normativo v1.2. Mensajes 42 a
+  Constanza y 49 a Cristian.
+- **Por qué:** segunda revisión con las normas declaradas (NCG 278 D.5, Ley 21.663 art. 8, ISO
+  27001 A.5.16 y A.8.2, CIS 5): un riesgo se acepta solo si la causa es real e inevitable para el
+  piloto; lo corregible se corrige y lo que cumple no se acepta.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/` (recolector, aws, reglas, riesgos aceptados y
+  pruebas), `07_Pruebas/Linea_Base_Seguridad/MARCO_NORMATIVO.md`, `Constanza_R1.md`,
+  `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** 107 pruebas de la auditoría OK (la de AWS-09 estaba rota desde la #177). Compensación
+  de MR42 verificada en Meraki (0 SSID habilitados). La auditoría del 05/11 puede mostrar fallas
+  nuevas en DSH-03 a DSH-05: es lo que antes no se medía.
+
+### 2026-11-05 ~00:45 — R4: prueba de roles del NOC con motivo «Prueba de auditoría R4» y recolector v7 verificado en PRD
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Las sondas de la prueba de roles del NOC (Network Operations Center) llevan el motivo
+  «Prueba de auditoría R4 (sonda sin efecto)», que queda en Eventos de auditoría. Los avisos de
+  cuentas citan DSH-02 y DSH-04. Verificado en PRD (producción), solo lectura por SSM (Systems
+  Manager): el recolector v7 lee las 8 cuentas del NOC y el puerto 80 responde 301 a HTTPS.
+- **Por qué:** que los eventos de la prueba se reconozcan en el historial del NOC.
+- **Archivos:** `07_Pruebas/Consola_R4/` (roles, acciones y pruebas), `BITACORA.md`.
+- **Notas:** el segundo MFA (Multi-Factor Authentication) de Actualizar SoT hoy solo lo tiene la
+  cuenta genérica `admin`; las cuatro cuentas personales de administrador no (DSH-04). 271 pruebas OK.
+
+### 2026-11-05 ~16:30 — R4: consola probada completa en PRD, drift en lote, ID neutros, DSH-06 y HTTPS del NOC sin «qa»
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Prueba completa de la consola R4 en PRD (producción) y mejoras que salieron de ella:
+  (1) «Drift en lote»: 11 escenarios, uno por equipo, con una sola corrida del pipeline; en el
+  NOC (Network Operations Center) en 20–21 s; si una inyección falla, revierte todo; «Revertir el
+  lote» deja todo en sync. (2) Los informes de drift, lote y roles listan los eventos que la
+  prueba dejó en la base del NOC, con su usuario. (3) La consola arranca en PRD y pide escribir
+  PRD o QA (Quality Assurance, pruebas) antes de correr nada; se retira el «paquete para PRD».
+  (4) ID de drift neutros con el equipo (`DRIFT-R1-BGP-01`…), catálogo `drift.yaml` con el ID
+  anterior en `antes:`. (5) Auditoría: control DSH-06 (certificado de una CA, Certificate
+  Authority, reconocida). (6) HTTPS del NOC sin «qa» (`https-noc.sh`), con Let's Encrypt si hay
+  nombre de dominio y migración con respaldo y reversión.
+- **Por qué:** dejar todo medido en el equipo real, sin nombres de QA en PRD, y preparar la escena
+  de drift del video (opción A: lote completo + Rollback de un equipo, ~1:00–1:20 editado).
+- **Archivos:** `07_Pruebas/Consola_R4/`, `07_Pruebas/Casos_Prueba/drift.yaml`,
+  `07_Pruebas/Auditoria_Seguridad/`, `07_Pruebas/Linea_Base_Seguridad/ec2/`,
+  `05_Laboratorio/Scripts_Setup/ensure-https-noc-ec2.sh`, `07_Pruebas/Metricas/INFORME_METRICAS.md`,
+  `PROMPT_MAESTRO.md`, `BITACORA.md`.
+- **Notas:** Drift completo en PRD: 19/19 detectados, 0 falsos positivos, 22/22 restaurados
+  (detección 11,2 s). Auditoría PRD 15:08: 9 fallas (antes 12), ninguna nueva. Atribución: el
+  syslog registra todo a nombre de la persona, pero el NOC deja sin usuario fwb (`-m tcp`) y a
+  veces Meraki (para R2 y R3). La instalación del HTTPS nuevo en PRD va después del merge, con
+  acuerdo. 284 pruebas de la consola, 109 de la auditoría y CI del producto OK (83,95 %).
+
+### 2026-11-05 ~17:15 — R4: mensajes de corrección de la auditoría PRD (Isidora 54, Cristian 50, Constanza 43)
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensajes de corrección tras la auditoría PRD (producción) de las 15:08 y la prueba
+  completa de la consola. Isidora (R3): DSH-03/04/05, certificado de una CA (Certificate
+  Authority) reconocida para el NOC (Network Operations Center) con Let's Encrypt (DSH-06),
+  sesión que se cierra a los 15 min y mejoras del historial de eventos. Cristian (R2): AWS-09,
+  GH-08 y la atribución de drift que el NOC deja sin usuario (fwb y Meraki MX), más el aviso de
+  la PR #192. Constanza (R1): reconocimiento de EC2-01 y EC2-15 cerrados y EC2-14 (fwupd).
+- **Por qué:** cada responsable sabe qué corregir, cómo verificarlo y responde antes de la próxima
+  auditoría. El informe completo ya se compartió por WhatsApp.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Cristian_R2, Constanza_R1),
+  `BITACORA.md`.
+- **Notas:** sin IP reales ni detalle explotable. La propuesta de 8 h de sesión para el rol lector
+  queda a decisión del equipo.
+
+### 2026-11-05 ~20:10 — R3: segundo MFA para Actualizar SoT por rol de administrador (DSH-04) y respuesta al Mensaje 54
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** el segundo MFA para Actualizar SoT lo pide todo usuario con rol administrador (función
+  `needs_step_up` en `dashboard/auth/routes.py`); el operador no lo pide porque solo crea
+  solicitudes. Aplicado en PRD solo sobre esas líneas, con respaldo, y llevado a `main` por la
+  PR #194. Respuesta a Giovanni (Mensaje 64): DSH-04 corregido y aviso de que las cuentas genéricas
+  o sin uso (`usuario2` incluida) se eliminarán manualmente.
+- **Por qué:** hallazgo DSH-04 de la auditoría PRD del 05/11; ligarlo al rol evita olvidar la marca
+  `sot_step_up` en cuentas nuevas.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/auth/routes.py`,
+  `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `03_Codigo_Fuente/tests/dashboard/test_auth.py`
+  (PR #194), `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Giovanni_R4), `BITACORA.md`.
+- **Notas:** sin cambios en el front. Quedan por responder el certificado (DSH-06), la sesión de
+  15 minutos y el historial de eventos del Mensaje 54.
+
+### 2026-11-05 ~20:25 — R3: topología, el enlace ya no queda cortado al arrastrar un equipo Meraki
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** al arrastrar Perimetral 1 (o cualquier switch o AP Meraki) el equipo se movía, pero sus
+  cables quedaban en el lugar anterior, cortados en un punto vacío. Causa: cada lectura de 8 s
+  reemplazaba el objeto del equipo en `TNODES` y, si los datos no cambiaban, el dibujo no se
+  rehacía; el equipo dibujado quedaba ligado al objeto viejo y los cables al nuevo. Ahora
+  `addMerakiNodes` actualiza el mismo objeto y no recalcula la posición mientras se arrastra.
+- **Por qué:** Isidora reportó que el enlace cortado persistía en PRD (captura del 05/11).
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** aplicado en PRD con respaldo `topo-enlace-arrastre-20261105T232154Z`. Probado en Node
+  (con `main` falla y con el parche pasa) y con `node --check`. La posición arrastrada ahora sí se
+  guarda.
+
+### 2026-11-05 — R1: ne-acceso registra los cambios en vivo, sin esperar a cerrar la consola
+- **Fase:** 7 — Testing y cierre
+- **Qué:** en la consola interactiva, `ne-auth-vtysh.sh` compara la configuración del equipo cada
+  10 s (`NE_INTERVALO`) y deja en syslog una línea `device-config` por cada línea agregada o
+  quitada apenas ocurre; al cerrar solo registra lo pendiente. Un candado evita registrar dos veces
+  lo mismo, y una lectura vacía no se toma como borrado.
+- **Por qué:** Cristian cambió r2 por la CLI web y el NOC mostró el drift sin responsable hasta que
+  salió de la consola. Giovanni y el equipo trabajan con la consola abierta.
+- **Prueba:** simulación local con sesión de 19 s: la línea agregada quedó en syslog 5 s después del
+  cambio y 16 s antes del logout; `changes=2` sin duplicados.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `05_Laboratorio/dev/aaa/README.md`,
+  `BITACORA.md`.
+
+### 2026-11-05 ~23:50 — R4: Mensaje 51 a Cristian con alternativas para la atribución sin usuario y la caída de `bgpd`
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensaje 51 a Cristian (R2), complemento del Mensaje 50. Diagnóstico en PRD (producción),
+  en solo lectura, de 93 de 201 eventos de drift sin usuario en el NOC (Network Operations
+  Center): formato de iptables, firewall Meraki L3/L7, líneas `exit`, evidencia ya revertida,
+  error de `vtysh` leído como configuración y caída de `bgpd` (`signal 11`) al arrancar el lab.
+  Cada punto lleva alternativas para que el responsable elija; la alternativa A de los puntos 1
+  a 4 va implementada en la PR (Pull Request) de `r4/giovanni`.
+- **Por qué:** el historial del NOC no puede dejar sin responsable un cambio con evidencia, ni
+  asignarle uno a una falla. Validado con datos reales de PRD sin escribir en la base: 38 de los
+  93 eventos quedan con el usuario correcto.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. El relleno del historial (eventos ya cerrados) va en un
+  mensaje aparte a Isidora (R3).
+
+### 2026-11-05 ~23:55 — R4: Mensaje 55 a Isidora con alternativas para el historial de eventos sin usuario
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** Mensaje 55 a Isidora (R3), complemento de la sección 4 del Mensaje 54. El historial del
+  NOC (Network Operations Center) solo completaba el usuario de eventos abiertos, y lo perdía en
+  la carrera entre el extract y el informe de atribución y en las sesiones interactivas que
+  `ne-acceso` registra al salir. Alternativas para elegir; la A (relleno tardío de 2 h, solo con
+  evidencia exacta) va implementada en la PR (Pull Request) de `r4/giovanni`. Además, la decisión
+  sobre DR-1105-137 y 138, guardados con un usuario que no corresponde.
+- **Por qué:** un cambio con evidencia no puede quedar sin responsable en el historial, y una falla
+  no puede quedar a nombre de una persona.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. La corrección de DR-1105-137 y 138 en la base de PRD la
+  decide Isidora.
+
+### 2026-11-06 ~00:00 — R4: atribución e historial del NOC sin usuarios perdidos y consola con avance visible
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** propuesta (alternativa A) para la atribución: forma comparable de iptables, firewall
+  Meraki regla a regla, herencia de `exit` y evidencia revertida descartada; relleno tardío del
+  historial (2 h). Consola R4: lote de drift en tres fases SSM (Systems Manager) visibles,
+  «Detener» conectado y prueba de roles que ya no envía Actualizar SoT sin el segundo MFA
+  (Multi-Factor Authentication).
+- **Por qué:** 93 de 201 eventos sin usuario; la consola se veía detenida 2 min; la prueba de
+  roles gastaba un intento de MFA.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/{atribucion,dashboard,diff_engine,extractor}`,
+  `07_Pruebas/Consola_R4/`.
+- **Notas:** validado con datos reales de PRD sin escribir (38 de 93) y lote probado en PRD
+  (11/11 en 24 s, revertido). Cristian e Isidora eligen la alternativa final.
+
+### 2026-11-06 ~00:00 — R4: Mensajes 51 y 55 actualizados tras fusionar la PR #197
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** los Mensajes 51 (Cristian) y 55 (Isidora) ahora dicen que la propuesta ya está
+  fusionada en `main` (PR, Pull Request, #197) y que, si prefieren otra alternativa, la cambian en
+  una PR nueva antes del congelamiento (08/11).
+- **Por qué:** se fusionó sin esperar su revisión, para no frenar el cierre; cada responsable
+  conserva la decisión final.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Cristian_R2, Isidora_R3), `BITACORA.md`.
+
+### 2026-11-06 ~15:03 — R3: Isidora responde los puntos 2 a 4 del Mensaje 54 de Giovanni (Mensaje 65)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora responde la auditoría PRD del 05/11: los administradores quedaron con el
+  segundo MFA para Actualizar SoT; se eliminarán `usuario1` a `usuario3`; acepta DuckDNS + Let's
+  Encrypt para el certificado (DSH-06); la sesión del NOC quedó en 8 horas para todos los roles,
+  administradores incluidos, y se corrigió la situación «Activo» de las acciones rechazadas en el
+  historial.
+- **Por qué:** cerrar los hallazgos DSH-03 a DSH-06 y las mejoras del NOC antes del congelamiento
+  (08/11).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Isidora_R3), `BITACORA.md`.
+
+### 2026-11-06 ~15:35 — R3: Isidora compara PRD con `main` y deja instrucciones a Giovanni y Cristian
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora comparó archivo por archivo PRD con `main` (hash con los fines de línea
+  normalizados). Backend: 51 de 58 archivos iguales. La página del NOC de PRD tenía el arreglo del
+  enlace de la topología, que llega a `main` por la PR #201. Lo que falta en PRD es de otros
+  integrantes, así que no lo instaló: Mensaje 66 a Giovanni (5 archivos atrasados respecto de
+  `4c8f59e`/PR #197 y `7a31bb5`, con pasos de instalación y reversión) y Mensaje 52 a Cristian
+  (`dashboard/API.md`, solo documentación de `57c695b`).
+- **Por qué:** dejar PRD y `main` iguales sin instalar código ajeno; cada responsable instala y
+  verifica lo suyo.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Giovanni_R4, Cristian_R2), `BITACORA.md`.
+
+### 2026-11-06 ~17:00 — R4: ráfaga de 263 drift falsos al encender PRD y mensajes a Isidora, Cristian y Constanza
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** diagnóstico en PRD (producción), en solo lectura por SSM (Systems Manager), de 263
+  eventos de drift (DR-1106-001 a 263, 259 sin usuario) que el NOC (Network Operations Center)
+  guardó a las 16:02:58 al encender el lab. El botón Actualizar corrió extract + Diff Engine durante
+  el arranque (sin revisar el candado que el cron sí respeta), la extracción salió incompleta y el
+  barrido la guardó como drift; se cerraron solos al terminar el arranque (16:05:59). 4 quedaron a
+  nombre de Giovanni con evidencia del 05/11 (atribución por línea sin límite de tiempo). Mensajes
+  con alternativas: 56 a Isidora (barrido, aviso «Lab arrancando» y limpieza del historial), 53 a
+  Cristian (botón y extracción incompleta) y 44 a Constanza (señal de «lab listo» y READY con la
+  configuración completa). Mensajes 64, 65 y 66 de Isidora marcados como leídos.
+- **Por qué:** se repite en cada encendido si alguien pulsa Actualizar antes de que el lab esté
+  listo; el historial no puede guardar fallas de lectura ni asignarlas a una persona.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/` (Isidora_R3, Cristian_R2, Constanza_R1,
+  Giovanni_R4), `BITACORA.md`.
+- **Notas:** sin IP reales ni secretos. La corrección de la atribución por línea (`_per_line_rows`,
+  PR #197) la hace R4; la limpieza de DR-1106-001 a 263 la decide Isidora.
+### 2026-11-06 ~17:45 — R4: la atribución por línea no usa registros que un extract posterior ya mostraba revertidos
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `previous_state_finder` (`atribucion/correlate.py`) busca en los extract guardados la
+  última vez que la línea estaba en su estado anterior (la tenía, si hoy falta; no la tenía, si hoy
+  sobra). `_per_line_rows` descarta el registro de syslog anterior a ese momento. Un drift vigente
+  conserva su autor. 4 pruebas nuevas con el caso del 06/11.
+- **Por qué:** al encender PRD el 06/11, DR-1106-023, 108, 109 y 202 quedaron a nombre de
+  Giovanni con registros de sus pruebas del 05/11: la reversión no dejó registro por línea y la
+  atribución tomaba el registro más reciente sin mirar el tiempo (avisado en el Mensaje 53).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/atribucion/correlate.py`,
+  `03_Codigo_Fuente/tests/atribucion/test_correlate.py`, `BITACORA.md`.
+- **Notas:** revisa como máximo 7 días de extract y normalmente lee 1 o 2 archivos. Los registros
+  antiguos sin `line=` siguen con el criterio anterior. Se instala en PRD junto con los archivos de
+  la PR #197 (Mensaje 66 de Isidora).
+### 2026-11-06 ~18:00 — R4: PR #197 y #204 instaladas en PRD y respuesta a Isidora (Mensaje 57)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** instalación en PRD (producción), por SSM (Systems Manager), de los 5 archivos de la PR
+  #197 que señaló el Mensaje 66 de Isidora, con la corrección de la atribución de la PR #204:
+  `atribucion/correlate.py`, `dashboard/audit_log.py`, `extractor/meraki.py`,
+  `diff_engine/normalize.py` y `remediacion/l2switch_rollback.py`. Respaldo con `restaurar.sh` en
+  `/opt/netenforcer/backups/atribucion-197-204-20261106T204118Z/`. Mensaje 57 a Isidora: respuesta
+  a sus Mensajes 64, 65 y 66 y lo que se verifica en la próxima auditoría.
+- **Por qué:** el relleno tardío del historial y la atribución corregida no corrían en PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** verificado: hashes iguales a `main`, API `active`, `/api/auth/me` sin sesión = 401,
+  sin errores en el journal y pipeline con 0 cambios en los 13 equipos y Meraki. Sin cambios en
+  `dashboard/auth/routes.py` ni en la página del NOC. Pendiente: prueba del Mensaje 55, punto 2.
+### 2026-11-06 ~18:10 — R2: plan pre-freeze msgs 48–53 en TAREAS
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Actualizado `TAREAS_R2_Cristian.md` con plan 06/11→08/11 a partir de
+  msgs `nuevo` 48–53 (Isidora/Giovanni): P0 candado Actualizar/extract incompleto;
+  P1 revisar #197, bgpd/vtysh, API.md PRD, prueba #188 `prd/sot`, decisión
+  operador1/2; P2 AWS-09/GH-08.
+- **Por qué:** congelamiento 08/11; backlog 03/11 obsoleto frente a auditoría y
+  ráfaga de drift al boot.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin código de producto; respuestas a buzones pendientes de Cristian.
+
+### 2026-11-06 ~18:30 — R4: auditoría PRD del 06/11 y DSH-04 por rol en la auditoría
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** re-auditoría de PRD (producción) antes del congelamiento: **5 fallas (3 medias y 2
+  bajas), sin críticas ni altas** (el 05/11 eran 9). Corregidas: DSH-04 en los 4 administradores
+  (R3, PR #194) y EC2-14 `fwupd` (R1). Siguen: AWS-09 y GH-08 (R2, Mensaje 50) y DSH-03/DSH-05 de
+  `usuario2` (R3, la elimina). Nueva: DSH-06, certificado autofirmado del NOC (R3, DuckDNS + Let's
+  Encrypt en curso). La auditoría (recolector v9) ahora reconoce el segundo MFA por rol: lee
+  `needs_step_up` en el código instalado del NOC en vez de exigir `sot_step_up` cuenta por cuenta.
+- **Por qué:** desde la PR #194 la marca por cuenta ya no se usa; sin este cambio, DSH-04 seguía
+  como falla aunque estaba corregido (falso positivo).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{recolector_ec2,reglas}.py`,
+  `07_Pruebas/Auditoria_Seguridad/tests/{test_colectores,test_reglas}.py`, `BITACORA.md`.
+- **Notas:** informe completo fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-06_1826_PRD/`),
+  se comparte por WhatsApp. Org Meraki `1799265` verificada en `datos.json`.
+### 2026-11-06 ~19:10 — R4: borrador v5 del Informe, prueba del Mensaje 55 en PRD y `.gitignore`
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se sube el borrador v5 del Informe Final para que el equipo trabaje sobre la última
+  versión (revisado: sin IP públicas ni claves). Resultado de la prueba del Mensaje 55, punto 2,
+  en PRD (producción): un drift hecho por `ne-acceso` con usuario RADIUS y revertido de inmediato
+  quedó con su usuario al abrirse y al cerrarse (DR-1106-264 y 265). `.gitignore` ignora los
+  temporales de Office (`~$*`) y el caché local `03_Codigo_Fuente/var/`.
+- **Por qué:** que todo el equipo tenga los últimos cambios antes del congelamiento (08/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v5_borrador.docx`,
+  `07_Pruebas/Resultados/2026-11-06_drift_PRD_usuario_revertido.md`, `.gitignore`, `BITACORA.md`.
+- **Notas:** la carrera exacta del Mensaje 55 no se reprodujo; queda cubierta por las pruebas
+  automáticas de la PR #197.
+### 2026-11-06 ~19:20 — R4: solo el borrador v5 del Informe queda en el repositorio
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se retira del repositorio el borrador v4 del Informe Final; queda solo el v5, la
+  versión vigente. El v4 sigue en el historial de Git y respaldado fuera del repositorio.
+- **Por qué:** que el equipo trabaje sobre una sola versión del Informe y no edite la anterior.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`
+  (eliminado), `BITACORA.md`.
+
+### 2026-11-06 ~19:35 — R2: pauta sesión noche (P0 Msg 53 primero)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Refinada la sección activa de `TAREAS_R2_Cristian.md` para la noche
+  del 06/11: Bloque 0 higiene/PR plan + WA Isi; Bloque A candado pipeline
+  (Msg 53); Bloque B API.md PRD; Bloque C decisiones msgs 48–53. Lab
+  `running`; freeze 08/11.
+- **Por qué:** arrancar la sesión con un orden único y criterio de éxito.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** WIP local aún sin PR.
+
+### 2026-11-06 ~19:45 — R2: candado Actualizar + extract incompleto (Msg 53)
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** `POST /api/pipeline` responde **409** si existe
+  `netenforcer-lab-boot.lock` o si `lab-boot.ready` es anterior al boot del SO.
+  El extractor no guarda running-config con &lt; ~50 % líneas vs SoT. Tests y
+  `API.md` actualizados. Comandos Cursor `/revisar` y `/guarda`.
+- **Por qué:** ráfaga de 263 drift falsos al pulsar Actualizar durante arranque
+  (Msg 53 Gio).
+- **Archivos:** `pipeline/boot_guard.py`, `dashboard/api.py`, `extractor/runner.py`,
+  `dashboard/API.md`, tests, `TAREAS_R2_Cristian.md`, `.cursor/commands/`.
+- **Notas:** falta merge + sync API en PRD; UI `labReady` (alt. B) queda con Isi.
+
+### 2026-11-06 ~19:50 — R2: msgs 48–53 leídos; respuestas Isi/Gio/Conny
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Marcados leídos Msg 48–53. Mensaje **58** a Isidora (#209 + API.md +
+  prueba #188). Mensaje **67** a Giovanni (decisiones Msg 49–51/53; AWS-09
+  riesgo aceptado propuesto; GH-08 pendiente). Mensaje **45** a Constanza
+  (desactivar operador1/2).
+- **Por qué:** cerrar el bloque C de la pauta pre-freeze tras #209 en PRD.
+- **Archivos:** `Cristian_R2.md`, `Isidora_R3.md`, `Giovanni_R4.md`,
+  `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Implementación vtysh/bgpd queda como PR siguiente.
+
+### 2026-11-06 ~19:55 — R2: cierre pre-freeze vtysh/bgpd/ops/AWS-09/GH-08
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Rama `r2/cierre-pre-freeze-vtysh-bgpd-ops`: filtro `is_vtysh_error_output`
+  (Msg 51 §5); deploy FRR falla si `bgpd` no arranca tras reintento (Msg 51 §6);
+  script `radius-desactivar-operadores-ec2.sh` + desactivación en PRD; plantilla
+  `authorize.lab.example` sin operadores; AWS-09 riesgo aceptado hasta 02/12;
+  AAA-04 retirada de aceptados; refresh `.secrets.baseline` (GH-08).
+- **Por qué:** dejar backlog R2 al día antes del freeze 08/11.
+- **Archivos:** `extractor/quality.py`, `extractor/runner.py`,
+  `tests/extractor/test_quality.py`, `deploy-lab-merged-ec2.sh`,
+  `radius-desactivar-operadores-ec2.sh`, `authorize.lab.example`,
+  `aaa/README.md`, `riesgos_aceptados.yaml`, `.secrets.baseline`,
+  `TAREAS_R2_Cristian.md`, msgs Gio/Conny, `BITACORA.md`.
+- **Notas:** sin secretos ni claves; operadores comentados en `authorize.lab` PRD.
+
+### 2026-11-06 ~20:16 — R2: mensajes de handoff a Isi/Gio/Conny
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Mensaje **59** a Isidora (resolver conflictos #188 + prueba
+  `prd/sot`; lab encendido). Mensaje **69** a Giovanni (re-auditoría AAA-04 /
+  AWS-09 / candado / lote; #211+#212 en `main`+PRD). Mensaje **47** a Constanza
+  (cuidado redeploy `authorize.lab`; bgpd fail-hard; lab running).
+- **Por qué:** R2 terminó su backlog; el equipo necesita pasos claros hasta el
+  freeze 08/11.
+- **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `Constanza_R1.md`,
+  `BITACORA.md`.
+- **Notas:** sin secretos. No se fusionó #188 (conflictos; dueña Isi).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

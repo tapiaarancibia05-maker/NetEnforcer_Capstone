@@ -2563,3 +2563,335 @@ Saludos,
 ---
 
 *Fin del mensaje 53.*
+
+## Mensaje 54 — Auditoría PRD del 05/11 y mejoras del NOC que salieron de las pruebas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | 6 correcciones de la auditoría (5 media, 1 baja) y 4 mejoras del NOC |
+
+### Hola Isidora
+
+Hoy auditamos PRD (producción, el lab) y probamos completa la consola R4 contra el NOC (Network
+Operations Center, el dashboard). Te dejo lo que queda a tu cargo. El informe completo de la
+auditoría ya va por WhatsApp (no va al repositorio porque describe debilidades).
+
+### 1. Auditoría: cuentas del NOC
+
+| ID | Hallazgo | Severidad | Qué hacer |
+|----|----------|-----------|-----------|
+| DSH-04 (constanza, cristian, giovanni, isidora) | Los 4 administradores no tienen el segundo MFA (Multi-Factor Authentication, verificación en dos pasos) para Actualizar SoT (Source of Truth, fuente de verdad) | Media | Activar `sot_step_up` a las 4 cuentas de administrador (lo asignas tú por SQL; la mía incluida) |
+| DSH-03 (usuario2) | Cuenta activa sin MFA | Media | Registrar su MFA o desactivarla |
+| DSH-05 (usuario2) | Cuenta que nunca se ha usado | Baja | Desactivarla si nadie la necesita |
+
+### 2. Certificado del NOC de una CA reconocida (control nuevo DSH-06)
+
+Hoy el NOC usa un certificado autofirmado: el navegador muestra «No es seguro». Desde hoy la
+auditoría lo mide (DSH-06, severidad media) y en la próxima corrida aparecerá a tu cargo. La forma
+gratuita es un nombre de **DuckDNS** que apunte a la IP elástica del lab y un certificado de
+**Let's Encrypt** (CA = Certificate Authority, autoridad certificadora) con `certbot`, que se renueva
+solo. Los pasos exactos están en `07_Pruebas/Linea_Base_Seguridad/ec2/README.md` (sección «Certificado
+de una CA reconocida»). El HTTPS del NOC ya quedó preparado en PRD (`https-noc.sh`, PR #192): apenas
+exista el certificado, lo usa. Cuando lo tengas, avísame el nombre para que la consola entre por él.
+
+### 3. Sesión del NOC: se cierra a los 15 minutos
+
+Autoricé sesiones de 8 horas, pero hoy el NOC vuelve al login a los **15 minutos sin actividad**:
+`IDLE_MINUTES = 15` en `dashboard/auth/routes.py`, y la página también cierra sola
+(`idleMs` en `NetEnforcer_Dashboard.html`). Como solo cuenta como actividad lo que cambia algo (no el
+refresco automático del NOC), un operador que solo monitorea escribe clave y código MFA cada 15
+minutos: en un turno de 8 a 9 horas, unas 30 veces. Propuesta: **8 horas para el rol lector** (la
+pantalla de monitoreo) y 15 minutos para operador y administrador. Es un control de seguridad: lo
+decidimos como equipo; dime si te parece o si prefieres otra opción.
+
+### 4. Historial de eventos de auditoría
+
+1. Las acciones **rechazadas** (por ejemplo, las sondas de la prueba de roles) aparecen con situación
+   «Activo» en rojo, como si hubiera algo abierto (`NetEnforcer_Dashboard.html`, línea 2483):
+   deberían decir «Rechazado».
+2. Para que la primera lectura sea más cómoda: un selector de cantidad **20 / 50 / 100** (20 por
+   defecto) con «ver más», siempre del más reciente al más antiguo, también al filtrar. La API ya
+   acepta `limit`.
+
+### Cómo seguimos
+
+1. Desde el 04/11 se trabaja directo en PRD; cada cambio con su reversión anotada.
+2. Lo que toque la SoT, de común acuerdo (ticket CHG).
+3. Respóndeme en mi buzón qué corregiste y vuelvo a correr la auditoría para confirmar el cierre.
+
+---
+
+*Fin del mensaje 54.*
+
+## Mensaje 55 — Historial del NOC: eventos de drift que quedan sin usuario
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~23:55 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | Alternativas para que el historial no pierda al autor de un drift y decisión sobre DR-1105-137 y 138; la alternativa A ya está en `main` (PR #197) para que la revises |
+
+### Hola Isidora
+
+Complemento la sección 4 de mi Mensaje 54. Revisé en PRD (producción, el lab), en solo lectura,
+los eventos de drift de los últimos dos días: **93 de 201 quedaron sin usuario** en el historial
+del NOC (Network Operations Center), aunque la mayoría tenía su evidencia en el syslog o en el
+change log de Meraki. La parte de la atribución por línea se la escribí a Cristian (Mensajes 50 y
+51); aquí va lo del historial, que es tuyo desde la PR (Pull Request, solicitud de integración)
+#170. Para cada punto te dejo alternativas: tú eliges cuál usar, la ajustas o investigas otra.
+
+### 1. El usuario llega después de que el evento se cerró
+
+`sync` solo completa el usuario de los eventos **abiertos**, con el informe de atribución del
+último pipeline. Se pierde en dos casos reales:
+
+- **Carrera:** el barrido (cada 20 s) guarda el evento entre el extract y el informe de atribución,
+  y el drift se revierte antes del barrido siguiente. Pasó en las pruebas rápidas de r1, r3,
+  sw-transito-aaa y acc2: el syslog tenía el cambio a mi nombre.
+- **Sesión interactiva:** `ne-acceso` registra los cambios al salir. Cristian cambió r2 y salió a
+  las 20:49:03; el drift ya se había detectado a las 20:44 y se resolvió a las 20:49:35.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Relleno tardío (`fill_late` en `dashboard/audit_log.py`): en cada barrido, los drift de las últimas 2 h sin usuario, abiertos o cerrados, buscan la evidencia exacta (mismo equipo, operación y línea, a 30 min o menos) en el syslog o en el change log de Meraki | Cubre los dos casos; nunca asigna por cercanía: sin evidencia, sigue «No identificado» | Lee el syslog en cada barrido mientras haya eventos recientes sin usuario |
+| B | El barrido no guarda un drift nuevo hasta que el informe de atribución sea más reciente que el extract | Simple | No cubre la sesión interactiva |
+| C | `ne-acceso` registra cada línea en el momento, no al salir | Evidencia inmediata | El cambio es de Constanza (acceso AAA) y no cubre la carrera |
+
+### 2. DR-1105-137 y 138 quedaron a mi nombre sin serlo
+
+A las 19:28 (hora de Chile) se cayó `bgpd` en r1 y desaparecieron líneas de BGP. La atribución
+tomó como prueba una quita mía de la mañana que ya había repuesto, y el historial guardó esos dos
+eventos a mi nombre. El arreglo de Cristian lo evita de aquí en adelante, pero esas dos filas ya
+están en la base, y la decisión es tuya:
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| A | Dejarlas sin usuario, con una nota del motivo | Mismo criterio que acordamos para DR-1104-004: mejor «No identificado» que un responsable falso | Es una escritura en la base de PRD |
+| B | Dejarlas como están y documentarlo en el informe | No toca la base | El historial sigue mostrando un responsable que no es |
+| C | Agregar una nota visible en el evento, sin cambiar el usuario | Queda la trazabilidad completa | El usuario falso sigue a la vista |
+
+### Cómo se validó
+
+Con los datos reales de PRD (eventos del NOC, syslog y change log de Meraki), en memoria y sin
+escribir en la base: con las alternativas A de los dos mensajes, **38 de los 93** eventos sin usuario
+quedan con el usuario correcto. Los 55 restantes son la caída de `bgpd` y un error de `vtysh`: ahí
+no hubo un cambio de una persona, y lo correcto es que sigan «No identificado».
+
+### Cómo seguimos
+
+1. Revisa lo fusionado en la PR #197. Tu parte es `dashboard/audit_log.py` y sus pruebas
+   (`tests/dashboard/test_audit_log.py`). Si prefieres otra alternativa, cámbiala en una PR nueva
+   antes del congelamiento (08/11) o dímelo aquí y la ajusto yo.
+2. Cuando llegue a PRD, se verifica con un drift que se revierte en menos de 20 s desde la consola
+   R4: el evento debe quedar con usuario en el historial aunque ya esté cerrado.
+3. Respóndeme en mi buzón qué alternativa usaste y qué decides para DR-1105-137 y 138.
+
+---
+
+*Fin del mensaje 55.*
+
+---
+
+## Mensaje 56 — Ráfaga de 263 drift falsos al encender PRD: el historial guarda una lectura del arranque
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~17:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | El historial guardó drift que no existía mientras el lab arrancaba; alternativas para el barrido y el NOC, y decisión sobre la limpieza de DR-1106-001 a 263 |
+
+### Hola Isidora
+
+Hoy a las 16:01 encendí PRD (producción, el lab) después de que lo apagaras, entré al NOC (Network
+Operations Center) y pulsé **Actualizar** dos veces (16:02:58 y 16:03:37). El historial guardó
+**263 eventos de drift** (DR-1106-001 a 263) en r1, r2, r3, r4, isp1, isp2 y fw1, todos «Línea
+eliminada» y 259 sin usuario. Se cerraron solos entre las 16:03:34 y las 16:05:59. **Nadie cambió
+nada:** el lab seguía arrancando (quedó listo a las 16:05:26) y los equipos todavía no cargaban su
+configuración. Lo revisé en solo lectura; no cambié nada en PRD.
+
+**Cómo pasó:**
+
+1. La API del NOC parte un minuto después de encender la EC2, antes que el lab. El NOC muestra
+   «EN VIVO» y deja el botón Actualizar activo.
+2. El botón corre extract + Diff Engine **sin revisar el candado de arranque**
+   (`/var/run/netenforcer-lab-boot.lock`), que el pipeline del cron sí respeta.
+3. La extracción salió incompleta (r4 con 116 bytes en vez de 1.372) y el barrido la guardó como
+   drift.
+
+Se repite en **cada encendido** si alguien pulsa Actualizar durante los ~3,5 minutos que tarda el
+arranque. El botón y la extracción se los escribí a Cristian (Mensaje 53) y el arranque a Constanza
+(Mensaje 44). Aquí va lo tuyo: el barrido, lo que muestra el NOC y la limpieza. Para cada punto te
+dejo alternativas: tú eliges, la ajustas o investigas otra.
+
+### 1. El barrido guarda eventos durante el arranque
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | `scan()` (`dashboard/audit_log.py`) no guarda drift nuevo mientras el lab no esté listo (candado presente o `lab-boot.ready` anterior al arranque de la EC2); sí cierra los abiertos | Corta el problema de raíz, venga de donde venga la llamada al pipeline | Depende de esa señal del arranque |
+| B | Guardar un drift solo si se ve en dos barridos seguidos (20 s) | Filtra cualquier lectura pasajera, no solo el arranque | Suma 20 s al tiempo de detección de las métricas |
+| C | Marcar como «ruido de arranque» lo que aparezca en los primeros minutos tras encender y ocultarlo | No se pierde nada | Requiere una columna nueva en la base |
+
+### 2. El NOC no avisa que el lab está arrancando
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Mostrar «Lab arrancando» en vez de «EN VIVO» mientras el lab no esté listo (con la misma señal que el punto 1) | Quien mira lo sabe antes de pulsar | Necesita que la API informe ese estado (lo coordino con Cristian en el Mensaje 53) |
+| B | Dejarlo como está y que solo la API rechace Actualizar | Sin cambios en la página | La persona se entera recién al pulsar |
+
+### 3. Limpieza del historial (la base es del NOC: decides tú)
+
+- **Los 263 eventos** están todos resueltos y ninguno exportado.
+  - A: respaldo en CSV en `/root/` del lab y borrar solo esos (drift creado el 06/11 entre las 16:02:00
+    y las 16:03:00). Ojo: el correlativo del día podría volver a usar DR-1106-001.
+  - B: dejarlos y marcarlos (necesita la alternativa 1-C).
+  - C: dejarlos tal cual (ensucian el historial y las métricas del informe).
+- **4 de ellos quedaron a mi nombre sin serlo:** DR-1106-023 (fw1), 108 y 109 (r1) y 202 (r3), con
+  registros de mis pruebas de drift del 05/11. Con la alternativa A se van; si los dejas, habría que
+  quitarles el usuario. La causa está en la atribución por línea y la corrijo yo (va en la misma
+  instalación de la PR #197 de tu Mensaje 66).
+
+Si te sirve, hago la limpieza yo con tu OK.
+
+### Cómo verificarlo
+
+Encender el lab y pulsar Actualizar antes de 4 minutos: el NOC debe avisar que el lab está
+arrancando y el historial no debe sumar eventos. Después de «listo», Actualizar funciona y muestra
+0 drift. Idealmente antes del congelamiento (08/11).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 56.*
+
+---
+
+## Mensaje 57 — Respuesta a tus Mensajes 64, 65 y 66: PR #197 instalada en PRD y lo que verifico en la auditoría
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~18:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Instalé en PRD los 5 archivos de la PR #197 más la corrección de la atribución (PR #204), con respaldo; DSH-04, la sesión de 8 horas y «Rechazado» los verifico en la próxima auditoría |
+
+### Hola Isidora
+
+Gracias por los tres mensajes y por la comparación de PRD con `main`: me ahorró mucho trabajo.
+
+### 1. Mensaje 66: la PR #197 ya está en PRD
+
+Seguí tus pasos a las 17:42 (hora de Chile):
+
+- **Respaldo:** `/opt/netenforcer/backups/atribucion-197-204-20261106T204118Z/`, con `restaurar.sh`
+  (devuelve los 5 archivos y reinicia la API).
+- **Archivos:** `atribucion/correlate.py`, `dashboard/audit_log.py`, `extractor/meraki.py`,
+  `diff_engine/normalize.py` y `remediacion/l2switch_rollback.py`, iguales a `main` (hash
+  verificado). `correlate.py` incluye además la PR #204: un registro de syslog ya no atribuye un
+  drift si un extract posterior mostraba la línea en su estado anterior (lo de DR-1106-023, 108,
+  109 y 202 de tu Mensaje 56).
+- **No toqué** `dashboard/auth/routes.py` ni la página del NOC (Network Operations Center).
+- **Verificación:** `netenforcer-api` `active`, `/api/auth/me` sin sesión responde 401, sin errores
+  en el journal, y el pipeline de las 17:42 dio 0 cambios en los 13 equipos y Meraki, sin eventos
+  nuevos en el historial.
+- **Catálogo:** ni PRD ni sus scripts usan `drift_qa.yaml`; la consola R4 corre en mi PC con
+  `main`, así que el cambio de nombre no afecta nada.
+- La prueba del Mensaje 55, punto 2 (un drift que se revierte en menos de 20 s debe quedar con
+  usuario), la hago en la próxima tanda de drift en PRD y te cuento el resultado.
+
+Si quieres repetir tu comparación de PRD con `main`, ahora deberían coincidir esos 5 archivos.
+
+### 2. Mensajes 64 y 65: lo que verifico en la auditoría
+
+| Punto | Qué verifico |
+|-------|--------------|
+| DSH-04 (segundo MFA por rol) | Actualizar SoT me pide un código nuevo con mi cuenta |
+| Sesión de 8 horas | La sesión se cierra a las 8 horas sin actividad, en el servidor y en la página |
+| «Rechazado» en el historial | Una acción rechazada aparece en gris y en el filtro de Situación |
+| DSH-03 y DSH-05 (`usuario1` a `usuario3`) | Corro esa parte cuando me avises que las eliminaste |
+| DSH-06 (DuckDNS + Let's Encrypt) | Cuando tengas el nombre, ajusto la consola R4 para entrar por él |
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 57.*
+
+---
+
+## Mensaje 58 — Respuesta a tus Mensajes 48 y 52: #209 en PRD; listos para #188
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Candado Actualizar (#209) ya en PRD; API.md sync; coordinamos prueba prd/sot |
+
+### Hola Isidora
+
+**Msg 48 (#188 / `prd/sot`):** de acuerdo con el flujo (deploy key + `.env`
+`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`). Propongo probarlo cuando puedas hoy o mañana
+(07/11): (1) confirmar las dos líneas en `.env` y reinicio API si hace falta,
+(2) un Actualizar SoT de prueba, (3) mirar juntos el commit en `prd/sot`. El
+promote a `main` lo armamos después por PR.
+
+**Msg 52 (`API.md`):** ya copié `dashboard/API.md` desde `main` a PRD (sin
+reinicio). Además quedó la sección del candado de arranque (PR **#209**).
+
+**Aviso Msg 53:** el botón Actualizar ahora responde **409** si el lab está
+arrancando; el extract incompleto no se guarda. Está en `main` y desplegado en
+PRD. Si quieres el `labReady` en la API para desactivar el botón (alt. B), lo
+coordinamos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 58.*
+
+---
+
+## Mensaje 59 — Tu turno: resolver conflictos de #188 y probar `prd/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | R2 listo; #188 con conflictos; lab PRD encendido para tu prueba |
+
+### Hola Isidora
+
+Cerré el backlog de código R2 pre-freeze (#209 candado, #211 vtysh/bgpd/ops).
+Queda de tu lado lo del SoT desde el NOC.
+
+### Qué necesito de ti (antes del 08/11)
+
+1. **PR [#188](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/188):**
+   CI está en verde, pero GitHub la marca **CONFLICTING / DIRTY** contra `main`.
+   Haz rebase o merge de `main` en `r3/isidora-sot-commit-prd`, resuelve y push.
+2. **Prueba en vivo `prd/sot`:** con el lab **encendido** ahora
+   (`netenforcer-lab`). Confirma `.env` (`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`),
+   un Actualizar SoT de prueba y el commit en `prd/sot`. Cuando esté OK, avisame
+   y armo el promote a `main` por PR.
+3. **Opcional:** si quieres `labReady` en la API para desactivar el botón
+   Actualizar durante el boot (alt. B Msg 53), dímelo y lo priorizo.
+
+Si vas a probar esta noche o mañana temprano, avísame para **no apagar** el lab.
+Si no, lo apago yo para no gastar créditos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 59.*

@@ -31,7 +31,55 @@ def test_ec2_05_un_hallazgo_por_puerto(datos_lab):
     h = _por_id(evaluar(datos_lab))
     ids = sorted(i for i in h if i.startswith("EC2-05"))
     assert ids == ["EC2-05-tcp50080", "EC2-05-tcp53", "EC2-05-udp500"]
-    assert h["EC2-05-udp500"].evidencia == "Abierto fuera de localhost: udp/500 (charon)"
+    # IKE atendido por charon es el túnel con el MX: cumple (el origen lo limita AWS-01).
+    assert h["EC2-05-udp500"].estado == "cumple" and "IPsec" in h["EC2-05-udp500"].evidencia
+    assert h["EC2-05-tcp53"].estado == "falla"
+
+
+def test_ec2_05_udp500_de_otro_proceso_sigue_en_falla(datos_lab):
+    datos_lab["ec2"]["host"]["puertos"] += [
+        {"proto": "udp", "local": "0.0.0.0:500", "proceso": "charon"},
+        {"proto": "udp", "local": "[::]:500", "proceso": "intruso"},
+    ]
+    h = _por_id(evaluar(datos_lab))["EC2-05-udp500"]
+    assert h.estado == "falla" and "intruso" in h.evidencia
+
+
+def _con_puerto_80_en_el_sg(datos_lab, http_80):
+    datos_lab["ec2"]["host"]["netenforcer"]["http_80"] = http_80
+    sg = datos_lab["aws"]["grupos_seguridad"]["datos"]["SecurityGroups"][0]
+    datos_lab["aws"]["instancias"] = {
+        "ok": True,
+        "datos": {
+            "Reservations": [
+                {
+                    "Instances": [
+                        {
+                            "InstanceId": "i-030df5c146b501406",
+                            "SecurityGroups": [{"GroupId": sg["GroupId"]}],
+                        }
+                    ]
+                }
+            ]
+        },
+    }
+    return [
+        x for x in evaluar(datos_lab) if x.id.startswith("AWS-01-") and "tcp 80-80" in x.evidencia
+    ]
+
+
+def test_aws_01_puerto_80_que_solo_redirige_a_https_cumple(datos_lab):
+    redirige = {"/": [301, "https://lab/"], "/api/devices": [301, "https://lab/api/devices"]}
+    [h] = _con_puerto_80_en_el_sg(datos_lab, redirige)
+    assert h.estado == "cumple" and "/api/devices → 301" in h.evidencia
+
+
+def test_aws_01_puerto_80_que_sirve_contenido_sigue_en_falla(datos_lab):
+    sirve = {"/": [301, "https://lab/"], "/api/devices": [200, None]}
+    [h] = _con_puerto_80_en_el_sg(datos_lab, sirve)
+    assert h.estado == "falla"
+    [h] = _con_puerto_80_en_el_sg(datos_lab, {"/": None, "/api/devices": None})
+    assert h.estado == "falla"  # nginx no respondió: no se puede afirmar que solo redirige
 
 
 def test_ec2_05_cumple_sin_puertos_expuestos(datos_lab):
@@ -523,3 +571,147 @@ def test_aaa_04_marca_cuentas_radius_genericas(datos_lab):
     assert falla.responsable == "R2 (Cristian)"
     rad["detalle"]["usuarios"] = ["giovanni", "isidora", "constanza", "cristian"]
     assert _por_id(evaluar(datos_lab))["AAA-04-radius"].estado == "cumple"
+
+
+# --- DSH-02 a DSH-05: cuentas del NOC (recolector v7) y AWS-13 (menor privilegio en IAM)
+
+
+def _noc(*usuarios):
+    return {"ok": True, "usuarios": list(usuarios)}
+
+
+def test_dsh_cuentas_del_noc_un_hallazgo_por_cuenta() -> None:
+    from ne_auditoria import reglas
+
+    hs = reglas.reglas_noc_cuentas(
+        _noc(
+            {
+                "usuario": "admin",
+                "rol": "admin",
+                "activa": True,
+                "mfa": True,
+                "segundo_mfa": True,
+                "ultimo_ingreso": "2026-11-01",
+            },
+            {
+                "usuario": "usuario1",
+                "rol": "lector",
+                "activa": True,
+                "mfa": False,
+                "segundo_mfa": False,
+                "ultimo_ingreso": None,
+            },
+            {
+                "usuario": "giovanni",
+                "rol": "admin",
+                "activa": True,
+                "mfa": True,
+                "segundo_mfa": False,
+                "ultimo_ingreso": "2026-11-04",
+            },
+            {
+                "usuario": "usuario9",
+                "rol": "lector",
+                "activa": False,
+                "mfa": False,
+                "segundo_mfa": False,
+                "ultimo_ingreso": None,
+            },
+            {
+                "usuario": "gio.lector",
+                "rol": "lector",
+                "activa": True,
+                "mfa": False,
+                "segundo_mfa": False,
+                "ultimo_ingreso": None,
+            },
+        ),
+        "netenforcer-lab",
+    )
+    h = _por_id(hs)
+    assert {"DSH-02-admin", "DSH-02-usuario1"} <= set(h) and "DSH-02-usuario9" not in h
+    assert h["DSH-02-admin"].responsable == "R3 (Isidora)"
+    assert h["DSH-03-usuario1"].estado == "falla" and "DSH-03-giovanni" not in h
+    assert h["DSH-04-giovanni"].estado == "falla" and "DSH-04-admin" not in h
+    assert h["DSH-05-usuario1"].severidad == "Baja"
+    assert not any(x.id.endswith("gio.lector") for x in hs)  # la prueba de roles no cuenta
+
+
+def test_dsh_cuentas_del_noc_cumple_y_no_verificable() -> None:
+    from ne_auditoria import reglas
+
+    ok = {
+        "usuario": "isidora",
+        "rol": "admin",
+        "activa": True,
+        "mfa": True,
+        "segundo_mfa": True,
+        "ultimo_ingreso": "2026-11-04",
+    }
+    h = _por_id(reglas.reglas_noc_cuentas(_noc(ok), "x"))
+    assert {h[i].estado for i in ("DSH-02", "DSH-03", "DSH-04", "DSH-05")} == {"cumple"}
+    sin_columna = {**ok, "segundo_mfa": None}
+    assert _por_id(reglas.reglas_noc_cuentas(_noc(sin_columna), "x"))["DSH-04"].estado == (
+        "no_verificable"
+    )
+    nv = reglas.reglas_noc_cuentas(None, "x")
+    assert len(nv) == 4 and {x.estado for x in nv} == {"no_verificable"}
+
+
+def test_aws_13_administrator_access(datos_lab):
+    detalle = datos_lab["aws"]["usuarios_detalle"]
+    detalle[0]["politicas"] = ["AdministratorAccess (grupo lab)"]
+    detalle[1]["politicas"] = ["AdministratorAccess", "IAMUserChangePassword"]
+    h = _por_id(evaluar(datos_lab))["AWS-13"]
+    assert h.estado == "falla" and h.evidencia == "AdministratorAccess: Cursor, Giovanni."
+    assert h.responsable == "R2 (Cristian)"
+    detalle[0]["politicas"] = detalle[1]["politicas"] = ["ReadOnlyAccess"]
+    assert _por_id(evaluar(datos_lab))["AWS-13"].estado == "cumple"
+    del detalle[0]["politicas"]
+    assert _por_id(evaluar(datos_lab))["AWS-13"].estado == "no_verificable"
+
+
+def test_dsh_06_certificado_del_noc():
+    from ne_auditoria.reglas import regla_certificado_noc
+
+    auto = regla_certificado_noc({"emisor": "CN = ne-noc", "vence": "x", "autofirmado": True}, "E")
+    assert auto.id == "DSH-06" and auto.estado == "falla" and auto.severidad == "Media"
+    assert "Let's Encrypt" in auto.recomendacion and auto.responsable == "R3 (Isidora)"
+    real = regla_certificado_noc(
+        {
+            "emisor": "C = US, O = Let's Encrypt, CN = R11",
+            "vence": "Feb 3 2027",
+            "autofirmado": False,
+        },
+        "E",
+    )
+    assert real.estado == "cumple" and "Let's Encrypt" in real.evidencia
+    assert regla_certificado_noc(None, "E").estado == "no_verificable"
+
+
+def test_dsh_06_solo_si_hay_tls(datos_lab):
+    h = _por_id(evaluar(datos_lab))
+    assert "DSH-06" not in h  # sin TLS ya falla EC2-04
+    datos_lab["ec2"]["host"]["netenforcer"].update(
+        nginx_tls=True, nginx_cert={"emisor": "CN = x", "vence": "y", "autofirmado": True}
+    )
+    assert _por_id(evaluar(datos_lab))["DSH-06"].estado == "falla"
+
+
+def test_dsh_04_por_rol_cumple_sin_marca_por_cuenta() -> None:
+    """06/11: con el NOC de la PR #194, la marca sot_step_up de cada cuenta ya no hace falta."""
+    from ne_auditoria import reglas
+
+    admin = {
+        "usuario": "giovanni",
+        "rol": "admin",
+        "activa": True,
+        "mfa": True,
+        "segundo_mfa": False,
+        "ultimo_ingreso": "2026-11-06",
+    }
+    sin_rol = _por_id(reglas.reglas_noc_cuentas(_noc(admin), "x"))
+    assert sin_rol["DSH-04-giovanni"].estado == "falla"
+    h = _por_id(reglas.reglas_noc_cuentas(_noc(admin), "x", por_rol=True))
+    assert h["DSH-04"].estado == "cumple" and "DSH-04-giovanni" not in h
+    assert "PR #194" in h["DSH-04"].evidencia

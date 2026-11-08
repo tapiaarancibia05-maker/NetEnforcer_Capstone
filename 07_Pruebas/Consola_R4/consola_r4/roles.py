@@ -34,10 +34,16 @@ from consola_r4.nucleo import RAIZ, Contexto, ejecutar
 PREFIJO = "gio."
 ROLES_PRUEBA = ("lector", "auditor", "operador")
 SONDA_ID = "__auditoria_r4__"
-SONDA = {"confirm": "no-coincide", "operator": "", "reason": ""}
+# El motivo queda en «Eventos de auditoría» del NOC: así se distingue la prueba de R4. La
+# confirmación no coincide con el equipo, de modo que la API la rechaza sin tocar nada.
+MOTIVO_SONDA = "Prueba de auditoría R4 (sonda sin efecto)"
+SONDA = {"confirm": "no-coincide", "operator": "", "reason": MOTIVO_SONDA}
 CABECERA = {"X-Requested-With": "NetEnforcer"}  # la API la exige en toda escritura (CSRF)
 SALIDA = RAIZ / "Local_NoGit" / "auditoria_resultados"
-A4_ESCENARIOS = ("QA-L2-01", "QA-MRK-03")  # Rollback L2 y L7 desde el NOC como operador
+A4_ESCENARIOS = (
+    "DRIFT-ACC2-L2-01",
+    "DRIFT-MX-MRK-03",
+)  # Rollback L2 y L7 desde el NOC como operador
 Ssm = Callable[[str, int], tuple[str, str, str]]
 
 # (acción, método, ruta, cuerpo, roles que la tienen permitida). Lo permitido debe responder
@@ -73,7 +79,38 @@ MATRIZ: list[tuple[str, str, str, dict[str, Any] | None, frozenset[str]]] = [
         {"enabled": False, "reason": "", "otp": ""},  # sin motivo ni código: 400 si se permite
         frozenset({"admin"}),
     ),
+    # Permisos nuevos de la PR #170 (eventos de auditoría y solicitudes de SoT). Separan al
+    # auditor (revisar, exportar) del lector (solo ver). La sonda no existe: no cambia nada.
+    (
+        "Marcar revisado",
+        "POST",
+        f"/api/devices/{SONDA_ID}/review",
+        {"reviewed": False},  # desmarcar un equipo que no existe: 0 filas
+        frozenset({"auditor", "operador", "admin"}),
+    ),
+    (
+        "Exportar evidencia",
+        "GET",
+        f"/api/devices/{SONDA_ID}/evidence",
+        None,  # sin eventos: no marca nada como exportado
+        frozenset({"auditor", "operador", "admin"}),
+    ),
+    (
+        "Solicitar Actualizar SoT",
+        "POST",
+        f"/api/devices/{SONDA_ID}/sot-request",
+        SONDA,  # la confirmación no coincide: 400 si se permite
+        frozenset({"operador", "admin"}),
+    ),
+    (
+        "Rechazar solicitud",
+        "POST",
+        f"/api/sot-requests/{SONDA_ID}/reject",
+        {},  # solicitud inexistente: 404 si se permite
+        frozenset({"admin"}),
+    ),
 ]
+# «Correr pipeline» (POST /api/pipeline, permiso acciones) queda fuera: sí ejecuta el pipeline.
 
 
 def totp(secreto: str, momento: float | None = None, digitos: int = 6, paso: int = 30) -> str:
@@ -159,8 +196,22 @@ def matriz(sesiones: dict[str, Noc]) -> list[dict[str, Any]]:
     filas = []
     for rol, noc in sesiones.items():
         for accion, metodo, ruta, cuerpo, permitidos in MATRIZ:
-            codigo = noc.pedir(metodo, ruta, cuerpo).status_code
             permitido = rol in permitidos
+            if permitido and ruta.endswith("/sot/refresh") and _pide_segundo_mfa(noc):
+                # Sin código, el NOC responde 403 y lo cuenta como intento fallido de MFA (puede
+                # bloquear la cuenta; 05/11 quedó en rojo). El permiso se da por el rol y el
+                # segundo MFA se confirma en /api/auth/me, sin enviar la acción.
+                filas.append(
+                    {
+                        "rol": rol,
+                        "accion": accion,
+                        "esperado": "permitido (con segundo MFA)",
+                        "codigo": "no enviado",
+                        "ok": True,
+                    }
+                )
+                continue
+            codigo = noc.pedir(metodo, ruta, cuerpo).status_code
             ok = codigo not in (401, 403) if permitido else codigo == 403
             filas.append(
                 {
@@ -172,6 +223,12 @@ def matriz(sesiones: dict[str, Noc]) -> list[dict[str, Any]]:
                 }
             )
     return filas
+
+
+def _pide_segundo_mfa(noc: Noc) -> bool:
+    """True si la cuenta de la sesión tiene el segundo MFA de Actualizar SoT (``sotStepUp``)."""
+    r = noc.pedir("GET", "/api/auth/me")
+    return r.status_code == 200 and bool(r.json().get("sotStepUp"))
 
 
 # Cuentas que no identifican a una persona: en el NOC, la acción se atribuye a la cuenta.
@@ -194,7 +251,7 @@ def revisar_cuentas(usuarios: list[dict[str, Any]]) -> list[str]:
     if genericas:
         notas.append(
             "Cuentas genéricas activas: " + ", ".join(genericas) + ". Una acción hecha con ellas "
-            "no identifica a la persona: desactivarlas o asignarlas a alguien (DSH-01)."
+            "no identifica a la persona: desactivarlas o asignarlas a alguien (DSH-02)."
         )
     sin_mfa = [u["username"] for u in activas if not u.get("mfa")]
     if sin_mfa:
@@ -206,15 +263,19 @@ def revisar_cuentas(usuarios: list[dict[str, Any]]) -> list[str]:
 
 
 def observar_doble_mfa(admin: Noc) -> str:
-    """Actualizar SoT debería pedir un segundo MFA (flujo acordado con R3); la API lo informa."""
-    r = admin.pedir("POST", f"/api/devices/{SONDA_ID}/sot/refresh", SONDA)
-    texto = r.text.lower()
-    if r.status_code in (401, 403) or "otp" in texto or "mfa" in texto:
+    """Segundo MFA de Actualizar SoT (PR #170): el NOC lo exige solo a las cuentas con
+    ``sotStepUp``. Se lee de /api/auth/me, sin intentar la acción (no deja eventos)."""
+    r = admin.pedir("GET", "/api/auth/me")
+    if r.status_code != 200:
+        return (
+            f"No se pudo leer /api/auth/me (HTTP {r.status_code}): no se verificó el segundo "
+            "MFA de Actualizar SoT."
+        )
+    if r.json().get("sotStepUp"):
         return ""
     return (
-        "Actualizar SoT no pide un segundo MFA: la API valida la acción sin código (HTTP "
-        f"{r.status_code}). Falta el flujo acordado: solicitud desde el NOC, bitácora y segundo "
-        "MFA del administrador antes de aplicar (DSH-01)."
+        "Tu cuenta de administrador no tiene activado el segundo MFA para Actualizar SoT "
+        "(sotStepUp): el NOC solo lo exige a las cuentas que lo tienen. Acordarlo con R3 (DSH-04)."
     )
 
 
@@ -313,6 +374,29 @@ def prueba(
     return inf
 
 
+def revisar_certificado(base: str, http: Callable[..., Any] | None = None) -> str:
+    """ "" si el NOC presenta un certificado de una CA reconocida para ``base``; si no, el motivo.
+
+    Solo lee la página de inicio. Un fallo de TLS no corta la prueba de roles: se informa como
+    falla de este control y el resto sigue sin verificar el certificado.
+    """
+    get = http or requests.get
+    try:
+        get(base + "/", timeout=15, verify=True)
+        return ""
+    except requests.exceptions.SSLError as exc:
+        texto = str(exc)
+        if "self-signed" in texto or "self signed" in texto:
+            return "certificado autofirmado (no lo emitió una CA reconocida)"
+        if "IP address mismatch" in texto or "doesn't match" in texto or "mismatch" in texto:
+            return "el certificado no corresponde al nombre o IP con que se entra"
+        if "expired" in texto:
+            return "certificado vencido"
+        return "el certificado no se pudo verificar: " + texto[-160:]
+    except requests.RequestException as exc:
+        return f"no se pudo conectar para revisar el certificado: {type(exc).__name__}"
+
+
 def ip_publica(ctx: Contexto) -> str:
     """IP pública de la EC2 del entorno (el NOC se publica por HTTPS en ella); "" si no tiene."""
     cfg = ctx.config
@@ -333,9 +417,14 @@ def correr_a4(
     cliente: Any,
     red: str,
     aviso: Callable[[str], None] = lambda texto: None,
+    acceso: drift.Acceso | None = None,
 ) -> list[dict[str, Any]]:
     """A4: inyecta el drift L2 y el L7 del catálogo; cuando el NOC lo muestra, el operador de
-    prueba aplica el Rollback por la API (como el botón). Al final la consola revierte igual."""
+    prueba aplica el Rollback por la API (como el botón). Al final la consola revierte igual.
+
+    Con ``acceso``, el drift del lab entra con el login RADIUS personal: el NOC lo atribuye a la
+    persona (sin él quedaba «sin usuario», visto el 05/11 en acc2).
+    """
     catalogo = {e["id"]: e for e in drift.cargar()}
     salida: list[dict[str, Any]] = []
     for eid in A4_ESCENARIOS:
@@ -363,12 +452,17 @@ def correr_a4(
                 continue
             r = drift.correr_meraki(e, cliente, red, ssm, pausa)
         else:
-            r = drift.correr_lab(e, ssm, pausa)
+            r = drift.correr_lab(e, ssm, pausa, acceso=acceso)
         aviso(f"{eid}: {r.veredicto} · restaurado: {'sí' if r.restaurado else 'NO'}")
     return salida
 
 
-def guardar(inf: Informe, entorno: str, ahora: datetime | None = None) -> Path:
+def guardar(
+    inf: Informe,
+    entorno: str,
+    ahora: datetime | None = None,
+    eventos: list[dict[str, str]] | None = None,
+) -> Path:
     """Informe en Markdown fuera de Git (sin claves, códigos ni IP)."""
     ahora = ahora or datetime.now()
     SALIDA.mkdir(parents=True, exist_ok=True)
@@ -401,5 +495,7 @@ def guardar(inf: Informe, entorno: str, ahora: datetime | None = None) -> Path:
     ]
     if inf.error:
         lineas.append(f"\n**Error:** {inf.error}")
+    if eventos is not None:
+        lineas += ["", *drift.tabla_eventos_noc(eventos)]
     ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     return ruta

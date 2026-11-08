@@ -6,15 +6,34 @@ import json
 import logging
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.config.sot_registry import get_entry
 from netenforcer.diff_engine.compare import DiffResult, compare_configs
+from netenforcer.diff_engine.normalize import comparable_line, normalize_config
+from netenforcer.extractor.meraki import firewall_lines_from_change
 
 logger = logging.getLogger(__name__)
+
+# Líneas que solo cierran un bloque: ne-acceso compara conjuntos de líneas, así que un «exit»
+# nuevo nunca aparece en su registro aunque el diff lo muestre. Heredan del cambio vecino.
+STRUCTURAL_LINES = frozenset({"exit", "exit-address-family", "exit-vrf", "end", "!", "quit"})
+# Distancia máxima (en líneas del diff) para heredar el autor del cambio vecino.
+_STRUCTURAL_REACH = 4
+# Holgura de reloj entre el change log de Meraki y la detección del NOC.
+_CLOCK_SLACK = timedelta(seconds=60)
+# Margen entre el extract que ve un drift y el momento en que el historial lo guarda.
+_UNDO_MARGIN = timedelta(seconds=120)
+# Hora del extract en su nombre (r4_20261106T190529Z.txt o r4_…Z_aws.txt).
+_EXTRACT_TS = re.compile(r"_(\d{8}T\d{6}Z)(?:_aws)?\.txt$")
+# Cuántos extract anteriores se revisan como máximo (~7 días con el cron de 5 min).
+_MAX_LOOKBACK = 2016
+
+#: Dado (operación, línea), cuándo se vio por última vez esa línea en su estado anterior.
+PreviousSeen = Callable[[str, str], Optional[datetime]]
 
 _SYSLOG_LINE = re.compile(
     r"^(?P<ts_syslog>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+"
@@ -27,6 +46,7 @@ _KV = re.compile(r'(\w+)=(?:"([^"]*)"|(\S+))')
 
 # Diff LCS → contrato dashboard (README «Atribución por línea»).
 _OP_TO_API = {"insert": "added", "delete": "removed"}
+_OPPOSITE = {"added": "removed", "removed": "added"}
 _IP_FIELD_KEYS = ("sourceIp", "source_ip", "from", "ip", "src", "client", "clientIp")
 
 
@@ -67,6 +87,54 @@ def latest_extract(extract_dir: Path, host: str) -> Optional[Path]:
         return aws[-1]
     matches = sorted(extract_dir.glob(f"{host}_*.txt"))
     return matches[-1] if matches else None
+
+
+def _extract_time(path: Path) -> Optional[datetime]:
+    match = _EXTRACT_TS.search(path.name)
+    if match is None:
+        return None
+    return datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+
+
+def previous_state_finder(
+    extract_dir: Path, host: str, current: Path, *, kind: str = "frr"
+) -> PreviousSeen:
+    """Cuándo se vio por última vez una línea en su estado anterior, según los extract guardados.
+
+    Para una línea ``removed`` es el último extract anterior al actual que **todavía la tenía**;
+    para una ``added``, el último que **no la tenía**. Un registro de syslog anterior a ese momento
+    no explica el drift de hoy: después de él, el equipo volvió a su estado anterior (06/11: una
+    extracción incompleta del arranque quedaba a nombre de las pruebas del día anterior). Lee los
+    extract de a uno, del más nuevo al más viejo, y solo cuando se le pregunta por una línea.
+    """
+    now = _extract_time(current)
+    previous = [
+        (ts, p)
+        for p in extract_dir.glob(f"{host}_*.txt")
+        if p != current and (ts := _extract_time(p)) is not None and (now is None or ts < now)
+    ]
+    previous.sort(key=lambda item: item[0], reverse=True)
+    previous = previous[:_MAX_LOOKBACK]
+    cache: dict[Path, frozenset[str]] = {}
+
+    def lines_of(path: Path) -> frozenset[str]:
+        if path not in cache:
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            cache[path] = frozenset(comparable_line(x) for x in normalize_config(text, kind=kind))
+        return cache[path]
+
+    def seen(op: str, line: str) -> Optional[datetime]:
+        target = comparable_line(line)
+        for ts, path in previous:
+            present = target in lines_of(path)
+            if (op == "removed" and present) or (op == "added" and not present):
+                return ts
+        return None
+
+    return seen
 
 
 def parse_syslog(text: str) -> list[SyslogEvent]:
@@ -172,8 +240,42 @@ def _event_mentions_line(event: SyslogEvent, line: str) -> bool:
 
 
 def _event_is_change(event: SyslogEvent, op: str, line: str) -> bool:
-    """Registro por línea (``op=… line="…"``): misma operación y misma línea exacta."""
-    return event.fields.get("op") == op and _norm_line(event.fields.get("line")) == _norm_line(line)
+    """Registro por línea (``op=… line="…"``): misma operación y misma línea.
+
+    Se comparan en su forma comparable: ``iptables-save`` escribe ``-m tcp`` y la cadena sin
+    ``[0:0]``, mientras el diff trae la regla normalizada (caso DRIFT-FWB-FW-03, 05/11).
+    """
+    return event.fields.get("op") == op and comparable_line(
+        event.fields.get("line")
+    ) == comparable_line(line)
+
+
+def is_structural(line: Optional[str]) -> bool:
+    """True si la línea solo cierra un bloque (``exit``, ``exit-address-family``…)."""
+    return _norm_line(line or "") in STRUCTURAL_LINES
+
+
+def _inherit_structural(changes: list[tuple[str, str]], found: dict[int, dict]) -> dict[int, dict]:
+    """Autor de cada línea estructural sin evidencia: el del cambio atribuido más cercano.
+
+    Solo hereda de un cambio con la misma operación y a lo más ``_STRUCTURAL_REACH`` líneas
+    de distancia (el mismo bloque); si no hay ninguno, la línea queda «No identificado».
+    """
+    out: dict[int, dict] = {}
+    for i, (op, line) in enumerate(changes):
+        if i in found or not is_structural(line):
+            continue
+        near = [
+            j
+            for j in found
+            if changes[j][0] == op
+            and abs(j - i) <= _STRUCTURAL_REACH
+            and not is_structural(changes[j][1])
+        ]
+        if near:
+            src = found[min(near, key=lambda j: (abs(j - i), j))]
+            out[i] = {**src, "line": line, "confidence": "medium"}
+    return out
 
 
 def _line_attribution_ssh(
@@ -186,44 +288,34 @@ def _line_attribution_ssh(
     host_ts: Optional[str],
     host_evidence: Optional[str],
     origins: Optional[dict[str, str]] = None,
+    previous_seen: Optional[PreviousSeen] = None,
 ) -> list[dict]:
     """Arma ``changes[]`` por línea (contrato dashboard, channel=ssh).
 
     Con registros por línea (``ne-acceso``: ``op=… line="…"``) solo se atribuye la línea que
-    coincide exacta; las demás quedan «No identificado» (no se hereda el último usuario del
-    equipo: inventaría un responsable, Msg 49 de R1). Con registros antiguos sin ``line=``, si
-    un ``device-config`` menciona el texto → confianza alta; si no, hereda la del host.
+    coincide (y las líneas estructurales de su bloque); las demás quedan «No identificado» (no
+    se hereda el último usuario del equipo: inventaría un responsable, Msg 49 de R1). Con
+    registros antiguos sin ``line=``, si un ``device-config`` menciona el texto → confianza
+    alta; si no, hereda la del host.
     """
-    per_line = any(e.fields.get("line") for e in config_ev)
+    if any(e.fields.get("line") for e in config_ev):
+        return _per_line_rows(
+            diff, config_ev, origins, host_user, host_ip, host_ts, previous_seen=previous_seen
+        )
     rows: list[dict] = []
     for change in diff.changes:
         api_op = _OP_TO_API.get(change.operation)
         if api_op is None:
             continue
-        if per_line:
-            matched = next(
-                (e for e in reversed(config_ev) if _event_is_change(e, api_op, change.line)),
-                None,
-            )
-        else:
-            matched = next(
-                (e for e in reversed(config_ev) if _event_mentions_line(e, change.line)), None
-            )
+        matched = next(
+            (e for e in reversed(config_ev) if _event_mentions_line(e, change.line)), None
+        )
         if matched is not None:
             rows.append(
-                {
-                    "operation": api_op,
-                    "line": change.line,
-                    "user": matched.user or matched.fields.get("by") or host_user,
-                    "sourceIp": _source_ip_from_event(matched, origins) or host_ip,
-                    "ts": _ts_display(matched.ts_iso) or host_ts,
-                    "channel": "ssh",
-                    "confidence": "high",
-                    "evidence": matched.raw,
-                }
+                _ssh_row(matched, api_op, change.line, origins, host_user, host_ip, host_ts)
             )
             continue
-        if per_line or (not host_user and host_confidence in ("none", "low")):
+        if not host_user and host_confidence in ("none", "low"):
             # Sin evidencia de esta línea: omitir → UI «No identificado».
             continue
         rows.append(
@@ -239,6 +331,133 @@ def _line_attribution_ssh(
             }
         )
     return rows
+
+
+def _ssh_row(
+    event: SyslogEvent,
+    op: str,
+    line: str,
+    origins: Optional[dict[str, str]],
+    host_user: Optional[str] = None,
+    host_ip: Optional[str] = None,
+    host_ts: Optional[str] = None,
+) -> dict:
+    """Fila ``changes[]`` (canal ssh) respaldada por un registro ``device-config``."""
+    return {
+        "operation": op,
+        "line": line,
+        "user": event.user or event.fields.get("by") or host_user,
+        "sourceIp": _source_ip_from_event(event, origins) or host_ip,
+        "ts": _ts_display(event.ts_iso) or host_ts,
+        "channel": "ssh",
+        "confidence": "high",
+        "evidence": event.raw,
+    }
+
+
+def _per_line_rows(
+    diff: DiffResult,
+    config_ev: list[SyslogEvent],
+    origins: Optional[dict[str, str]],
+    host_user: Optional[str],
+    host_ip: Optional[str],
+    host_ts: Optional[str],
+    *,
+    previous_seen: Optional[PreviousSeen] = None,
+) -> list[dict]:
+    """Registros por línea: solo lo que calza (más las líneas estructurales de ese bloque).
+
+    Vale el registro más reciente de esa línea, y solo si nadie lo revirtió después: si la
+    línea se quitó y luego se repuso, esa quita no explica que hoy vuelva a faltar (05/11: la
+    caída de BGP en r1 quedaba a nombre de la prueba DRIFT-R1-BGP-01 de la mañana). Tampoco
+    vale si un extract posterior al registro ya mostraba la línea en su estado anterior: la
+    reversión pudo no dejar registro (consola, redespliegue), pero el extract sí la vio (06/11).
+    """
+    changes = [(_OP_TO_API[c.operation], c.line) for c in diff.changes if c.operation in _OP_TO_API]
+    found: dict[int, dict] = {}
+    for i, (op, line) in enumerate(changes):
+        undo = _OPPOSITE[op]
+        last = next(
+            (
+                e
+                for e in reversed(config_ev)
+                if _event_is_change(e, op, line) or _event_is_change(e, undo, line)
+            ),
+            None,
+        )
+        if last is None or not _event_is_change(last, op, line):
+            continue
+        since = previous_seen(op, line) if previous_seen else None
+        ts = _parse_iso(last.ts_iso)
+        if since is not None and ts is not None and ts < since - _CLOCK_SLACK:
+            continue
+        found[i] = _ssh_row(last, op, line, origins, host_user, host_ip, host_ts)
+    found.update(_inherit_structural(changes, found))
+    return [found[i] for i in sorted(found)]
+
+
+def find_line_event(
+    host: str,
+    op: str,
+    line: str,
+    events: list[SyslogEvent],
+    around: datetime,
+    window_s: int = 1800,
+) -> Optional[dict]:
+    """Registro ``device-config`` de una línea, cerca de cuando el NOC la vio (sin diff).
+
+    Sirve para completar la atribución de un evento ya guardado: el drift pudo resolverse
+    antes de que existiera la evidencia (el informe de atribución sale después del extract,
+    y ``ne-acceso`` registra la sesión interactiva al salir). Exige el mismo equipo, la misma
+    operación y la misma línea; entre varios, el más cercano a ``around``.
+
+    Returns:
+        Fila ``changes[]`` (canal ssh) o None si no hay evidencia en la ventana.
+    """
+    origins = session_origins(events)
+    undo = _OPPOSITE[op]
+    mine: list[tuple[datetime, SyslogEvent]] = []
+    undone: list[datetime] = []
+    for ev in events:
+        if "config" not in ev.tag or (ev.host != host and ev.fields.get("host") != host):
+            continue
+        ts = _parse_iso(ev.ts_iso)
+        if ts is None:
+            continue
+        if _event_is_change(ev, op, line):
+            mine.append((ts, ev))
+        elif _event_is_change(ev, undo, line):
+            undone.append(ts)
+    best: Optional[tuple[float, SyslogEvent]] = None
+    # El evento se guarda hasta ~1 min después del extract que lo vio: una reversión en ese
+    # margen es la de la misma prueba, no una anterior (05/11: fwa y fwb en pruebas rápidas).
+    limit = around - _UNDO_MARGIN
+    for ts, ev in mine:
+        gap = abs((ts - around).total_seconds())
+        # Revertido bastante antes de que el NOC lo viera: no explica este evento.
+        if gap > window_s or any(ts < u <= limit for u in undone):
+            continue
+        if best is None or gap < best[0]:
+            best = (gap, ev)
+    return _ssh_row(best[1], op, line, origins) if best else None
+
+
+def find_meraki_change(
+    op: str, line: str, events: list[dict], around: datetime, window_s: int = 1800
+) -> Optional[dict]:
+    """Cambio del change log Meraki que explica una línea, cerca de ``around`` (sin diff)."""
+    candidates: list[tuple[datetime, dict]] = []
+    for ev in events:
+        ts = _parse_iso(str(ev.get("ts") or "") or None)
+        if ts is None or abs((ts - around).total_seconds()) > window_s:
+            continue
+        if _meraki_event_matches_line(ev, line, op):
+            candidates.append((ts, ev))
+    if not candidates:
+        return None
+    # El más reciente que no sea posterior a la detección (con 60 s de holgura de reloj).
+    before = [c for c in candidates if c[0] <= around + _CLOCK_SLACK]
+    return _meraki_row(op, line, max(before or candidates, key=lambda c: c[0])[1])
 
 
 # Líneas SoT Meraki → recurso del change log (evita cruzar MS con MX por el nº de puerto).
@@ -345,12 +564,30 @@ def _meraki_label_switch_port(event: dict) -> Optional[tuple[str, str]]:
     return " ".join(match.group("name").lower().split()), match.group("port").lower()
 
 
-def _meraki_event_matches_line(event: dict, line: str) -> bool:
+def _meraki_rule_change(event: dict, line: str, op: str) -> Optional[bool]:
+    """¿Este cambio agregó (o quitó) justo esa regla de firewall?
+
+    Arma las reglas de ``oldValue`` y ``newValue`` con el mismo formato del extractor y mira
+    si la línea aparece (``added``) o desaparece (``removed``). None si el evento no trae
+    reglas de firewall legibles (se usa entonces el cruce por texto).
+    """
+    old = firewall_lines_from_change(event.get("oldValue"))
+    new = firewall_lines_from_change(event.get("newValue"))
+    if old is None and new is None:
+        return None
+    key = _norm_line(line)
+    in_old = key in {_norm_line(x) for x in old or []}
+    in_new = key in {_norm_line(x) for x in new or []}
+    return (in_new and not in_old) if op == "added" else (in_old and not in_new)
+
+
+def _meraki_event_matches_line(event: dict, line: str, op: Optional[str] = None) -> bool:
     """Empareja change log ↔ línea SoT sin cruzar MS/MX ni heredar por nº de puerto.
 
     Args:
         event: Ítem de ``configurationChanges``.
         line: Línea de drift normalizada (texto SoT/running).
+        op: ``added`` o ``removed``; con él, las reglas de firewall se comparan regla a regla.
 
     Returns:
         True solo con coincidencia de recurso y (si aplica) puerto/nombre.
@@ -411,6 +648,12 @@ def _meraki_event_matches_line(event: dict, line: str) -> bool:
             return False
         if line_kind == "firewall" and event_kind not in ("firewall", "other"):
             return False
+        if op in ("added", "removed"):
+            # El change log trae el JSON completo de las reglas, no la línea (05/11: DRIFT
+            # QA-MRK-01 y la regla L7 quedaban «No identificado» con el admin a la vista).
+            by_rule = _meraki_rule_change(event, line, op)
+            if by_rule is not None:
+                return by_rule
         needle = _norm_line(line)
         if len(needle) < 8:
             return False
@@ -463,7 +706,7 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
 
     Sin coincidencia clara de recurso (p. ej. ``switch-port`` vs ``appliance/ports``)
     no se hereda el último admin del change log: mejor «No identificado» que
-    una persona equivocada (Msg 27 / QA-MRK-05).
+    una persona equivocada (Msg 27 / DRIFT-AP1-MRK-05).
     """
     rows: list[dict] = []
     if not diff.has_drift:
@@ -474,7 +717,7 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
         if api_op is None:
             continue
         # El más reciente: el change log puede traer cambios viejos sobre el mismo recurso.
-        candidates = [e for e in events if _meraki_event_matches_line(e, change.line)]
+        candidates = [e for e in events if _meraki_event_matches_line(e, change.line, api_op)]
         matched = max(candidates, key=lambda e: str(e.get("ts") or ""), default=None)
         if matched is None:
             # Sin match: omitir fila con user → la UI muestra «No identificado».
@@ -491,25 +734,37 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
                 }
             )
             continue
-        admin = matched.get("adminEmail") or matched.get("adminName")
-        evidence = f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
-        rows.append(
-            {
-                "operation": api_op,
-                "line": change.line,
-                "user": str(admin) if admin else None,
-                "sourceIp": None,
-                "ts": _ts_display(str(matched.get("ts") or "") or None),
-                "channel": "meraki",
-                "confidence": "high" if admin else "medium",
-                "evidence": evidence.strip(),
-            }
-        )
+        rows.append(_meraki_row(api_op, change.line, matched))
     return rows
 
 
-def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> AttributionReport:
-    """Asocia drift de un host con login/config en syslog (por host y por línea)."""
+def _meraki_row(op: str, line: str, matched: dict) -> dict:
+    """Fila ``changes[]`` (canal meraki) desde un ítem del change log."""
+    admin = matched.get("adminEmail") or matched.get("adminName")
+    evidence = f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
+    return {
+        "operation": op,
+        "line": line,
+        "user": str(admin) if admin else None,
+        "sourceIp": None,
+        "ts": _ts_display(str(matched.get("ts") or "") or None),
+        "channel": "meraki",
+        "confidence": "high" if admin else "medium",
+        "evidence": evidence.strip(),
+    }
+
+
+def correlate_host(
+    host: str,
+    diff: DiffResult,
+    events: list[SyslogEvent],
+    previous_seen: Optional[PreviousSeen] = None,
+) -> AttributionReport:
+    """Asocia drift de un host con login/config en syslog (por host y por línea).
+
+    ``previous_seen`` (de :func:`previous_state_finder`) descarta registros que un extract
+    posterior ya mostraba revertidos.
+    """
     host_events = [e for e in events if e.host == host or e.fields.get("host") == host]
     origins = session_origins(events)
     auth_ok = [e for e in host_events if "auth" in e.tag and "success" in e.message]
@@ -572,6 +827,7 @@ def correlate_host(host: str, diff: DiffResult, events: list[SyslogEvent]) -> At
         host_ts=host_ts,
         host_evidence=config_log or login_log,
         origins=origins,
+        previous_seen=previous_seen,
     )
     if any(e.fields.get("line") for e in config_ev):
         # Con registros por línea, el responsable del equipo es el de las líneas que coinciden.
@@ -726,8 +982,16 @@ def build_reports(
         if host == "meraki":
             reports.append(correlate_meraki_host(diff, change_events=meraki_events))
         else:
-            reports.append(correlate_host(host, diff, events))
+            reports.append(correlate_host(host, diff, events, _previous_seen(host, settings)))
     return reports
+
+
+def _previous_seen(host: str, settings: Settings) -> Optional[PreviousSeen]:
+    entry = get_entry(host)
+    current = latest_extract(settings.extracted_configs_dir, host)
+    if entry is None or current is None:
+        return None
+    return previous_state_finder(settings.extracted_configs_dir, host, current, kind=entry.kind)
 
 
 def render_text(reports: list[AttributionReport]) -> str:

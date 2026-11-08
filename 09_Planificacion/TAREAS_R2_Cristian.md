@@ -11,25 +11,54 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Cierre fino** — GH-01/02/03 + C1 durable (token + `pip -e`) |
-| **Estado** | `en_curso` (03/11) |
-| **Prioridad** | P1 GH-01 (~04/11) · P1 C1 script en repo · P2 UI Isi |
-| **Hecho cuando** | branch protection · C1 con `-e` + token en `main` · Msg 40–43 leídos |
-| **Cómo arrancar** | Solo PRD; lab puede estar `stopped` (Isi 03/11) |
-| **En paralelo** | D3 **09/11 18:00** · freeze **08/11** · no sandbox |
-| **No hacer aún** | Reabrir QA · D4 · force a `main` · video sin OK Gio · **AWS-09 MFA en `Cursor`** |
-
-### Plan de trabajo ahora (03/11)
-
-| # | Pri | Qué | Origen | Notas |
-|---|-----|-----|--------|-------|
-| 1 | — | ~~**AWS-09** MFA / quitar consola `Cursor`~~ | Msg **40** | **cancelado 03/11** — `Cursor` = usuario de **programación** (CLI/SSM/Cursor IDE); debe conservar acceso directo sin MFA de consola. Fuera del paso a paso R2; riesgo aceptado / documentar con Gio si la auditoría lo pide |
-| 2 | — | ~~**GH-01** + **GH-03**~~ | Msg **40** | **hecho** 03/11 — main protegida; Dependabot alerts/updates + `#157` `dependabot.yml` (pip mensual). **GH-02** N/A (Pro privado) |
-| 3 | P1 | C1 durable: `c1-post-sync-ec2.sh` (`pip -e`, token, `img/`) | Msg **41/42/43** | **código local** — falta PR |
-| 4 | — | ~~Deploy LF + tag ceb0bba~~ | Msg 40 #3 | **hecho** 02/11 |
-| 5 | P2 | Huella Rollback NOC / Meraki pending / 2.º MFA SoT | Isi | Paralelo |
+| **Tarea** | **Pendientes ajenos** — prueba #188 con Isi; Gio re-audita lote/#197 y AAA-04 |
+| **Estado** | R2 backlog código **al día** (06/11 ~20:05 Chile) — #211 en `main` + sync PRD |
+| **Repo** | `main` = `#211` merge (`561dae3`) |
+| **EC2** | `netenforcer-lab` **running** · sandbox no usar |
+| **Freeze** | **08/11** (domingo) |
+| **Buzón** | 48–53 `leído`; follow-ups Gio/Conny por desactivación ops |
+| **No hacer** | Sandbox · force `main` · secretos en buzón · apagar lab sin avisar si Isi/Gio prueban |
 
 ---
+
+## Hecho esta noche (06/11)
+
+| # | Qué | Estado |
+|---|-----|--------|
+| A | Candado Actualizar + extract incompleto (Msg 53) | **hecho** #209 + PRD |
+| B | Respuestas msgs 48–53 (Isi/Gio/Conny) | **hecho** #210 |
+| C | vtysh error → no guardar extract (Msg 51 §5 alt. A) | en PR cierre |
+| D | bgpd fail-hard en deploy (Msg 51 §6 alt. A) | en PR cierre |
+| E | Desactivar operador1/2 en PRD (AAA-04) | SSM + script repo |
+| F | AWS-09 riesgo aceptado + GH-08 baseline | en PR cierre |
+
+---
+
+## Backlog hasta freeze (07–08/11) — lo que queda
+
+| # | Pri | Qué | Origen |
+|---|-----|-----|--------|
+| 1 | P0 | ~~Candado Actualizar + extract incompleto~~ | Msg **53** — **hecho** |
+| 2 | P1 | Validar #197 en PRD (lote 13 equipos) — **Gio** re-audita | Msg **51** |
+| 3 | P1 | ~~vtysh / bgpd boot alt. A~~ | Msg **51** — en PR |
+| 4 | P1 | Prueba #188 `prd/sot` con **Isi** | Msg **48** |
+| 5 | P1 | ~~Desactivar operador1/2~~ | Msg **49** — hecho/PR |
+| 6 | P2 | ~~AWS-09 + GH-08~~ | en PR |
+
+**Dependencias ajenas:** historial NOC (Isi); UI labReady (Isi); atribución “otro día” (**Gio**); boot lab (Conny); smoke lote 13 (**Gio**).
+
+---
+
+## Archivo — plan 03/11 (cierre fino GH/C1)
+
+| Campo | Valor |
+|-------|--------|
+| **Estado** | parcialmente obsoleto — ver plan 06/11 arriba |
+| **Hecho** | GH-01/03; Msg 60 Cursor sin consola (luego recreaste consola 04/11) |
+| **Pendiente legacy** | C1 durable `c1-post-sync-ec2.sh` si aún no está en `main` |
+
+---
+
 
 ## Sesión 2026-11-01 (domingo Chile) — pauta de trabajo
 

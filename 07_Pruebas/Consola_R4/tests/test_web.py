@@ -105,6 +105,36 @@ def test_cambiar_a_prd_exige_escribir_prd(cliente):
     assert r.status_code == 200 and r.json()["entorno"] == "PRD"
 
 
+def _cliente_sin_confirmar() -> TestClient:
+    sesion = acciones.Sesion(dict(CONFIG), entorno="PRD", confirmado=False)
+    c = TestClient(crear_app(sesion, LLAVE, PUERTO), base_url=f"http://127.0.0.1:{PUERTO}")
+    return _con_llave(c)
+
+
+def test_arranca_en_prd_sin_confirmar_y_no_corre_nada():
+    c = _cliente_sin_confirmar()
+    d = c.get("/api/sesion").json()
+    assert d["entorno"] == "PRD" and d["entorno_confirmado"] is False
+    for ruta in ("/api/tareas/inicio", "/api/planes/ssid", "/api/planes/ejecutar"):
+        r = c.post(ruta, json={"numero": 0, "activar": True, "codigo": "x"})
+        assert r.status_code == 403 and "confirma el entorno" in r.json()["error"]
+
+
+def test_al_arrancar_se_escribe_prd_o_qa():
+    c = _cliente_sin_confirmar()
+    # QA también se escribe al arrancar (sin palabra no se confirma)
+    assert c.post("/api/sesion/entorno", json={"entorno": "QA"}).status_code == 403
+    assert (
+        c.post("/api/sesion/entorno", json={"entorno": "QA", "palabra": "PRD"}).status_code == 403
+    )
+    r = c.post("/api/sesion/entorno", json={"entorno": "QA", "palabra": "QA"})
+    assert r.status_code == 200 and r.json()["entorno"] == "QA" and r.json()["entorno_confirmado"]
+    # ya confirmado, el cambio vuelve a la regla de siempre: PRD con palabra
+    assert c.post("/api/sesion/entorno", json={"entorno": "PRD"}).status_code == 403
+    r = c.post("/api/sesion/entorno", json={"entorno": "PRD", "palabra": "PRD"})
+    assert r.status_code == 200 and r.json()["entorno"] == "PRD"
+
+
 def test_archivo_fuera_de_las_carpetas_permitidas(cliente):
     _con_llave(cliente)
     assert (
@@ -312,35 +342,57 @@ def _sesion_drift(monkeypatch, entorno: str) -> acciones.Sesion:
 
 
 def test_drift_en_prd_pide_escribir_prd(monkeypatch):
-    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "PRD"), ["QA-FW-01"], True, False)
+    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "PRD"), ["DRIFT-FWA-FW-01"], True, False)
     assert plan.palabra == "PRD" and "PRD" in plan.titulo
 
 
-def test_drift_noc_rechaza_lo_que_el_rollback_no_restaura(monkeypatch):
-    sesion = _sesion_drift(monkeypatch, "QA")
-    with pytest.raises(GuardaError, match="QA-MRK-05"):
-        acciones.plan_drift(sesion, ["QA-FW-01", "QA-MRK-05"], True, False, noc=True)
-    plan = acciones.plan_drift(sesion, ["QA-FW-01"], True, False, noc=True)
-    assert any("Dejar para el NOC" in x for x in plan.resumen)
-
-
-def test_drift_acumular_avisa_y_marca_equipos_repetidos(monkeypatch):
+def test_drift_noc_deja_fuera_solo_lo_que_el_rollback_no_restaura(monkeypatch):
+    """Antes se rechazaba el plan entero; ahora se quitan solos, con su motivo (05/11)."""
     sesion = _sesion_drift(monkeypatch, "QA")
     plan = acciones.plan_drift(
-        sesion, ["QA-BGP-01", "QA-FW-01"], True, False, noc=True, esperar=False
+        sesion, ["DRIFT-FWA-FW-01", "DRIFT-AP1-MRK-05", "NEG-R1-01"], True, False, noc=True
+    )
+    assert plan.titulo.startswith("Inyectar 1 escenarios")
+    assert any("DRIFT-AP1-MRK-05, NEG-R1-01" in x and "Quedan fuera" in x for x in plan.resumen)
+    assert any("Dejar para el NOC" in x for x in plan.resumen)
+    with pytest.raises(GuardaError, match="Ninguno"):
+        acciones.plan_drift(sesion, ["NEG-R1-01"], True, False, noc=True)
+
+
+def test_drift_acumular_deja_uno_por_equipo_sin_error(monkeypatch):
+    sesion = _sesion_drift(monkeypatch, "QA")
+    plan = acciones.plan_drift(
+        sesion, ["DRIFT-R1-BGP-01", "DRIFT-FWA-FW-01"], True, False, noc=True, esperar=False
     )
     assert "acumulados" in plan.titulo
     assert any("sin esperar" in x for x in plan.resumen)
     assert not any("mismo equipo" in x for x in plan.resumen)
     plan = acciones.plan_drift(
-        sesion, ["QA-BGP-01", "QA-BGP-02", "QA-FW-01"], True, False, noc=True, esperar=False
+        sesion,
+        ["DRIFT-R1-BGP-01", "DRIFT-R1-BGP-02", "DRIFT-FWA-FW-01"],
+        True,
+        False,
+        noc=True,
+        esperar=False,
     )
-    assert any("mismo equipo" in x and "r1: QA-BGP-01, QA-BGP-02" in x for x in plan.resumen)
+    assert any("mismo equipo" in x and "DRIFT-R1-BGP-02" in x for x in plan.resumen)
+    assert not any(x.startswith("DRIFT-R1-BGP-02 ·") for x in plan.resumen)
+
+
+def test_filtrar_para_noc_con_todo_y_acumular():
+    """«Todo» + «No esperar al NOC»: quedan 9 del lab y uno por equipo Meraki (MX y MS)."""
+    from consola_r4 import drift
+
+    elegidos, fuera = acciones.filtrar_para_noc(drift.cargar(), noc=True, acumular=True)
+    objetivos = [drift.objetivo_lote(e) for e in elegidos]
+    assert len(objetivos) == len(set(objetivos))
+    assert {"meraki-mx", "meraki-ms", "r1", "fwa", "sw-transito-aaa"} <= set(objetivos)
+    assert all(e["esperado"] == "drift" for e in elegidos) and len(fuera) == 2
 
 
 def test_drift_sin_noc_ignora_esperar(monkeypatch):
     plan = acciones.plan_drift(
-        _sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False, noc=False, esperar=False
+        _sesion_drift(monkeypatch, "QA"), ["DRIFT-FWA-FW-01"], True, False, noc=False, esperar=False
     )
     assert "acumulados" not in plan.titulo
 
@@ -348,7 +400,7 @@ def test_drift_sin_noc_ignora_esperar(monkeypatch):
 def test_preparar_grabacion_rechaza_si_hay_pendientes(monkeypatch):
     sesion = _sesion_drift(monkeypatch, "PRD")
     monkeypatch.setattr(
-        acciones.drift, "listar_pendientes", lambda: [{"id": "QA-FW-01", "entorno": "PRD"}]
+        acciones.drift, "listar_pendientes", lambda: [{"id": "DRIFT-FWA-FW-01", "entorno": "PRD"}]
     )
     with pytest.raises(GuardaError, match="Pendientes"):
         acciones.plan_preparar_grabacion(sesion, 30)
@@ -415,7 +467,11 @@ def test_poner_al_dia_con_commits_nuevos_pide_commit_antes(monkeypatch):
 
 def test_catalogo_marca_lo_que_resuelve_el_noc():
     filas = {f["id"]: f for f in acciones.catalogo_drift()}
-    assert filas["QA-FW-01"]["noc"] and filas["QA-MRK-01"]["noc"] and not filas["QA-MRK-05"]["noc"]
+    assert (
+        filas["DRIFT-FWA-FW-01"]["noc"]
+        and filas["DRIFT-MX-MRK-01"]["noc"]
+        and not filas["DRIFT-AP1-MRK-05"]["noc"]
+    )
 
 
 # ------------------------------------------------------------------ página
@@ -429,13 +485,13 @@ def test_app_js_sin_errores_de_sintaxis():
 
 
 def test_drift_por_defecto_entra_con_login_radius(monkeypatch):
-    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False)
+    plan = acciones.plan_drift(_sesion_drift(monkeypatch, "QA"), ["DRIFT-FWA-FW-01"], True, False)
     assert any("login RADIUS como «giovanni»" in x for x in plan.resumen)
 
 
 def test_drift_plataforma_queda_marcado_sin_usuario(monkeypatch):
     plan = acciones.plan_drift(
-        _sesion_drift(monkeypatch, "QA"), ["QA-FW-01"], True, False, acceso_modo="plataforma"
+        _sesion_drift(monkeypatch, "QA"), ["DRIFT-FWA-FW-01"], True, False, acceso_modo="plataforma"
     )
     assert any("SIN usuario en el NOC" in x for x in plan.resumen)
 
@@ -444,23 +500,23 @@ def test_drift_sin_usuario_radius_en_config_explica_que_falta(monkeypatch):
     sesion = _sesion_drift(monkeypatch, "QA")
     sesion.config = {k: v for k, v in sesion.config.items() if k != "radius"}
     with pytest.raises(GuardaError, match="Falta tu usuario RADIUS"):
-        acciones.plan_drift(sesion, ["QA-FW-01"], True, False)
+        acciones.plan_drift(sesion, ["DRIFT-FWA-FW-01"], True, False)
     # Solo Meraki no necesita RADIUS (va por la API key personal).
     monkeypatch.setattr(acciones, "_cliente_meraki", lambda: object())
-    plan = acciones.plan_drift(sesion, ["QA-MRK-06"], True, False)
+    plan = acciones.plan_drift(sesion, ["DRIFT-MS-MRK-06"], True, False)
     assert any("change log de Meraki" in x for x in plan.resumen)
 
 
 def test_drift_con_cron_avisa_la_duracion(monkeypatch):
-    ids = ["QA-BGP-01", "QA-OSPF-01", "QA-OSPF-02", "QA-FW-01"]
+    ids = ["DRIFT-R1-BGP-01", "DRIFT-R2-OSPF-01", "DRIFT-R3-OSPF-02", "DRIFT-FWA-FW-01"]
     plan = acciones.plan_drift(_sesion_drift(monkeypatch, "QA"), ids, False, False)
     assert any("hasta ~40 min" in x and "Es largo" in x for x in plan.resumen)
 
 
 def test_catalogo_marca_los_escenarios_lentos():
     filas = {f["id"]: f for f in acciones.catalogo_drift()}
-    assert filas["QA-MRK-05"]["lento"] and filas["QA-MRK-05"]["minutos"] == 15
-    assert not filas["QA-MRK-06"]["lento"] and filas["QA-MRK-06"]["noc"]
+    assert filas["DRIFT-AP1-MRK-05"]["lento"] and filas["DRIFT-AP1-MRK-05"]["minutos"] == 15
+    assert not filas["DRIFT-MS-MRK-06"]["lento"] and filas["DRIFT-MS-MRK-06"]["noc"]
 
 
 def test_probar_acceso_radius(monkeypatch):
@@ -482,3 +538,13 @@ def test_probar_acceso_radius(monkeypatch):
     )
     r = acciones.tarea_drift_acceso(tareas.Tarea("x", "x"), sesion)
     assert not r["ok"] and "rechazado" in r["motivo"]
+
+
+def test_pestana_de_un_arranque_anterior_recibe_el_aviso_de_reinicio(cliente):
+    cliente.cookies.set(seguridad.COOKIE, "llave-de-otro-arranque")
+    r = cliente.get("/api/sesion")
+    assert r.status_code == 401 and r.json()["reiniciada"] is True
+    assert "se reinició" in r.json()["error"]
+    cliente.cookies.clear()
+    r = cliente.get("/api/sesion")
+    assert r.status_code == 401 and r.json()["reiniciada"] is False

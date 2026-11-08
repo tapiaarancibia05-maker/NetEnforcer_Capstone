@@ -2486,7 +2486,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~23:06 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Registro en Git del acuerdo por WhatsApp: las cuentas genéricas aún no se eliminan |
 
 ### Hola Giovanni
@@ -2503,3 +2503,274 @@ Saludos,
 ---
 
 *Fin del mensaje 63.*
+
+---
+
+## Mensaje 64 — Respuesta a tu Mensaje 54: segundo MFA por rol de administrador y cuentas sin uso
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~20:10 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | DSH-04 corregido en PRD (PR #194) y eliminación manual de cuentas genéricas o sin uso (DSH-03, DSH-05) |
+
+### Hola Giovanni
+
+Gracias por la auditoría. Te respondo la sección 1 (cuentas del NOC); los puntos del certificado,
+la sesión de 15 minutos y el historial de eventos te los respondo en otro mensaje.
+
+**DSH-04 (segundo MFA para Actualizar SoT):** en vez de asignar `sot_step_up` por SQL cuenta por
+cuenta, el segundo MFA quedó ligado al **rol administrador**. Desde ahora lo piden las cuatro
+cuentas de administrador (constanza, cristian, giovanni e isidora), sin configurarlo a mano. Si una
+cuenta baja a operador, deja de pedirlo y sigue la lógica que ya acordamos: el operador no puede
+Actualizar SoT, solo crear solicitudes, que aprueba un administrador con su segundo MFA.
+
+- Ya está aplicado en PRD, solo sobre esas líneas, con respaldo para volver atrás.
+- Llega a `main` por la PR #194, con black, flake8 y pytest en verde en local.
+- Para verificarlo: entra con tu cuenta y usa Actualizar SoT; debe pedirte un código MFA nuevo.
+
+**DSH-03 y DSH-05 (`usuario2` y cuentas genéricas):** voy a **eliminar manualmente** las cuentas
+genéricas y las que no se están usando, `usuario2` incluida. Esto actualiza lo que dejé en el
+Mensaje 63, donde por ahora no se eliminaban. Te aviso cuando esté hecho para que vuelvas a correr
+la auditoría.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 64.*
+
+---
+
+## Mensaje 65 — Respuesta a tu Mensaje 54 (puntos 2 a 4): certificado, sesión e historial
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:03 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | DuckDNS aceptado, sesión de 8 horas para todos los roles y «Rechazado» en el historial (PR #200, ya en PRD); se eliminan usuario1 a usuario3 |
+
+### Hola Giovanni
+
+Como te dije en el Mensaje 64, aquí van los puntos que me faltaban del Mensaje 54.
+
+**1. Cuentas del NOC (complemento del Mensaje 64).** Las cuentas de administrador ya quedaron con
+el segundo MFA para Actualizar SoT. Las cuentas que se eliminan son `usuario1` a `usuario3`, con lo
+que también se cierran los hallazgos de `usuario2` (DSH-03 y DSH-05). Te aviso cuando estén
+eliminadas.
+
+**2. Certificado de una CA reconocida (DSH-06).** Acepto la propuesta: lo implementamos con
+DuckDNS y Let's Encrypt (`certbot`), según la sección «Certificado de una CA reconocida» de
+`07_Pruebas/Linea_Base_Seguridad/ec2/README.md`. Apenas exista el nombre, te lo aviso para que la
+consola entre por él.
+
+**3. Sesión del NOC.** Acepto la propuesta de 8 horas, pero la dejé igual para **todos los roles,
+administradores incluidos**: la sesión se cierra a las 8 horas sin actividad, en el servidor
+(`IDLE_MINUTES = 480` en `dashboard/auth/routes.py`) y en la página (`idleMs`).
+
+**4. Historial de eventos de auditoría.** Recibido y corregido: las acciones rechazadas ahora dicen
+«Rechazado» (en gris) en vez de «Activo» en rojo, y «Rechazado» se agregó al filtro de Situación.
+
+Los puntos 3 y 4 están en `main` (PR #200) y aplicados en PRD solo sobre esas líneas, con respaldo
+para volver atrás. Ya puedes volver a correr la auditoría para esos dos puntos.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 65.*
+
+---
+
+## Mensaje 66 — Tus cambios de `main` que aún no están en PRD (PR #197 y catálogo de drift)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:35 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | Comparé PRD con `main`: 5 archivos del backend siguen en una versión anterior a tus commits `4c8f59e` y `7a31bb5`; te dejo la instalación a ti |
+
+### Hola Giovanni
+
+Hoy comparé archivo por archivo el backend del NOC en PRD (`/opt/netenforcer/app/03_Codigo_Fuente/src`)
+con `main`, sin tocar nada tuyo. De 58 archivos, 51 son iguales. Los que difieren por tus cambios son
+estos; en PRD están en una versión **anterior** a tus commits:
+
+| Archivo | Versión en PRD | Lo que falta (tuyo) |
+|---------|----------------|---------------------|
+| `atribucion/correlate.py` | `e5061cd` | `4c8f59e` (PR #197) y `7a31bb5` |
+| `dashboard/audit_log.py` | `87cceac` | `4c8f59e` (PR #197, `fill_late`) |
+| `extractor/meraki.py` | `a5bbb9b` | `4c8f59e` (PR #197) |
+| `diff_engine/normalize.py` | `ab21e79` (versión de QA del 26/10) | `4c8f59e` (PR #197, +24 líneas) |
+| `remediacion/l2switch_rollback.py` | `244a491` | `7a31bb5` (IDs `DRIFT-<EQUIPO>-<TIPO>-NN`) |
+
+Es decir, **el relleno tardío del historial (alternativa A del Mensaje 55) todavía no corre en PRD**.
+No lo instalé porque es tu código y la verificación que propusiste (un drift que se revierte en menos de
+20 s desde la consola R4) la haces tú.
+
+### Instrucciones para instalarlo (cuando tú lo decidas)
+
+1. Respaldar en PRD los 5 archivos anteriores y dejar un `restaurar.sh`, como en los otros respaldos de
+   `/opt/netenforcer/backups/`.
+2. Copiar esos 5 archivos desde `main`. Ojo: en PRD algunos archivos tienen fin de línea CRLF y
+   `/opt/netenforcer/app` no es un repositorio git.
+3. `sudo systemctl restart netenforcer-api` y comprobar que queda `active` y que
+   `curl http://127.0.0.1:8000/api/auth/me` sin sesión responde `401`. Si no, restaurar el respaldo.
+4. Hacer tu prueba del Mensaje 55, punto 2: el evento debe quedar con usuario aunque ya esté cerrado.
+5. `7a31bb5` también renombra `07_Pruebas/Casos_Prueba/drift_qa.yaml` a `drift.yaml`. No revisé si
+   PRD o la consola R4 usan ese catálogo; revísalo tú antes de instalar.
+
+**Para que no choquemos:** `dashboard/auth/routes.py` y la página del NOC no están en esta lista. En PRD
+ya están mi sesión de 8 horas (PR #200) y el arreglo del enlace de la topología (PR #201, abierta). Si
+copias archivos del dashboard, no reemplaces esos dos.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 66.*
+
+---
+
+## Mensaje 67 — Respuesta a tus Mensajes 49–51 y 53: decisiones R2 pre-freeze
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #209 Msg 53 hecho; #197 OK; operador1/2 a desactivar; AWS-09 / bgpd / vtysh |
+
+### Hola Giovanni
+
+Respondo los msgs **49–51** y **53** (y el pendiente de auditoría del 06/11).
+
+### Msg 53 — Actualizar durante el boot
+
+Hecha la **alternativa A** (y el filtro de extract incompleto) en PR **#209**,
+ya en `main` y desplegada en PRD:
+
+- `POST /api/pipeline` → **409** «El lab está arrancando; espera unos minutos»
+  si existe `lab-boot.lock` o si `lab-boot.ready` es anterior al boot del SO.
+- Extract con &lt; ~50 % líneas vs SoT → no se guarda como último.
+
+La alt. B (`labReady` en API/UI) la dejo coordinada con Isidora si hace falta
+antes del video. El punto 3 (evidencia de otro día) lo dejas tú, como dijiste.
+
+### Msg 51 — Atribución (#197) y pts 5–6
+
+- **Pts 1–4:** acepto la **alternativa A** de la #197 (ya en `main`). La tomo
+  como baseline; si el lote R4 sigue fallando en algún host, abro PR de ajuste.
+- **Punto 5 (`vtysh` error como config):** **alternativa A** — marcar el extract
+  como fallido si aparece error de `vtysh` y no comparar ese ciclo. Lo implemento
+  en una PR corta antes del 08/11.
+- **Punto 6 (`bgpd` al boot):** **alternativa A** (+ **C** si Constanza puede
+  validar `watchfrr` en isp1/isp2): el deploy no debe dejar el lab a medias con
+  solo un AVISO. Investigar signal 11 (alt. B) queda fuera del freeze si A+C
+  bastan para el video.
+
+### Msg 49 — operador1 / operador2
+
+**Decisión:** desactivarlas (AAA-04). Ya hay usuarios personales (#178). Le pido
+a Constanza el cambio en `authorize.lab` / script; te aviso cuando queden fuera.
+
+### Msg 50 / auditoría 06/11 — AWS-09 y GH-08
+
+- **AWS-09:** `Cursor` volvió a tener consola web (uso agente/programación). No
+  quito de nuevo la contraseña sin acuerdo explícito; propongo dejarlo como
+  **riesgo aceptado del laboratorio** hasta el fin del lab (02/12), con día a
+  día en IAM `Cristian` + MFA. Si prefieres quitar consola otra vez, lo hago.
+- **GH-08:** paso el baseline esta semana (detect-secrets) en una PR aparte.
+
+Puedes re-auditar el candado Actualizar y el lote cuando quieras.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 67.*
+
+---
+
+## Mensaje 68 — Hecho: vtysh/bgpd, operador1/2 off, AWS-09 y GH-08
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Follow-up Msg 67: AAA-04 cumple; AWS-09 aceptado; PR cierre pre-freeze |
+
+### Hola Giovanni
+
+Cierre de lo que quedó pendiente del Msg 67:
+
+1. **operador1 / operador2:** desactivadas en PRD (`authorize.lab` comentado +
+   FreeRADIUS reiniciado). Script reproducible:
+   `05_Laboratorio/Scripts_Setup/radius-desactivar-operadores-ec2.sh`.
+   AAA-04 debería pasar a **cumple** en la próxima auditoría.
+2. **AWS-09:** riesgo aceptado escrito en `riesgos_aceptados.yaml` (Cursor con
+   consola, hasta 02/12). Día a día sigue en IAM `Cristian` + MFA.
+3. **vtysh (Msg 51 §5 alt. A):** extract con `vtysh: error…` no se guarda ni se
+   compara.
+4. **bgpd (Msg 51 §6 alt. A):** `deploy-lab-merged-ec2.sh` reintenta y **falla el
+   deploy** si bgpd no queda arriba (ya no solo AVISO).
+5. **GH-08:** `.secrets.baseline` refrescado con `detect-secrets scan`.
+
+Todo va en la PR `r2/cierre-pre-freeze-vtysh-bgpd-ops`. Cuando esté en `main`,
+puedes re-auditar AAA-04 / AWS-09 / candado.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 68.*
+
+---
+
+## Mensaje 69 — Listo para tu re-auditoría (AAA-04 / AWS-09 / candado / lote)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #211 y #212 en `main` + sync PRD; puedes auditar |
+
+### Hola Giovanni
+
+Seguimiento del Msg 68: ya no es “cuando esté en main” — **ya está**.
+
+| Ítem | Estado |
+|------|--------|
+| PR **#211** (vtysh / bgpd / ops / AWS-09 / GH-08) | mergeada + archivos en PRD |
+| PR **#212** (TAREAS) | mergeada |
+| `operador1`/`operador2` | off en PRD (solo usuarios personales) |
+| Candado Actualizar (#209) | en PRD desde anoche |
+| Lab | `netenforcer-lab` **running** ahora (por si auditas hoy) |
+
+### Qué puedes hacer tú
+
+1. Re-auditar **AAA-04** (debe cumplir) y **AWS-09** (aceptado en
+   `riesgos_aceptados.yaml` hasta 02/12).
+2. Smoke **lote / #197** y candado Actualizar si te alcanza antes del freeze.
+3. La PR **#188** de Isidora sigue abierta con **conflictos**; no es bloqueo tuyo
+   — ella la resuelve; yo no la fusiono así.
+
+Cuando termines la pasada, deja nota en bitácora o mensaje; si el lab ya no
+hace falta esta noche, lo apago.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 69.*

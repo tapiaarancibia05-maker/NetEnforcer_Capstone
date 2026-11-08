@@ -1073,7 +1073,7 @@
   // La API con módulo auth responde /api/auth/me (200 con el usuario, 401 sin sesión).
   // Una API sin ese módulo (404) deja el NOC como antes: sin inicio de sesión propio.
   // Los permisos aquí solo ocultan botones: la API vuelve a validar cada acción.
-  const auth = { enabled:false, user:null, idleMs:15 * 60 * 1000 };
+  const auth = { enabled:false, user:null, idleMs:8 * 60 * 60 * 1000 };
   const ROLE_LABEL = { lector:'Lector', auditor:'Auditor', operador:'Operador', admin:'Administrador' };
   const can = perm => !auth.enabled || !!(auth.user && (auth.user.permissions || []).includes(perm));
   const CSRF = { 'X-Requested-With':'NetEnforcer' };
@@ -2471,7 +2471,7 @@
   // Situación de un evento: Activo (vigente, sin revisar ni solicitado), Pendiente (en revisión del
   // administrador), Rollback (se volvió a la SoT) o Actualizado (se actualizó la SoT). Un enlace
   // restablecido queda Resuelto.
-  const SIT_OPTIONS = ['Activo', 'Pendiente', 'Rollback', 'Actualizado', 'Resuelto'];
+  const SIT_OPTIONS = ['Activo', 'Pendiente', 'Rollback', 'Actualizado', 'Resuelto', 'Rechazado'];
   const eventById = id => (live.history || []).find(x => x.id === id) || (live.audit || []).find(x => x.id === id) || null;
   function situationOf(e){
     if (e.category === 'drift') {
@@ -2480,7 +2480,7 @@
       return a && a.action === 'promote' ? 'Actualizado' : 'Rollback';   // sin acción del NOC: volvió a su SoT
     }
     if (e.category === 'solicitud') return { pending:'Pendiente', approved:'Actualizado', rejected:'Rollback', expired:'Activo' }[e.status] || 'Activo';
-    if (e.category === 'accion') return e.status === 'rejected' ? 'Activo' : e.action === 'promote' ? 'Actualizado' : 'Rollback';
+    if (e.category === 'accion') return e.status === 'rejected' ? 'Rechazado' : e.action === 'promote' ? 'Actualizado' : 'Rollback';
     return e.resolvedAt ? 'Resuelto' : 'Activo';
   }
   // Códigos de ID: DR drift · SO solicitud · AC acción ejecutada · EN enlace.
@@ -2786,9 +2786,13 @@
         ? parent.x + (si - (siblings.length - 1) / 2) * Math.min(160, 320 / Math.max(siblings.length - 1, 1))
         : col(si, siblings.length || 1);
       const y = parent && parentId !== 'isp' ? parent.y + (rank(n) === 1 ? 190 : 170) : (rank(n) === 1 ? 690 : 860);
-      TNODES[n.id] = { ...(TNODES[n.id] || {}), x, y, kind:kindOf(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true };
+      // Se actualiza el mismo objeto (no uno nuevo): el dibujo ya hecho lo usa al arrastrar el equipo
+      // y al redibujar sus cables; si se reemplaza, el equipo se mueve y los cables quedan cortados
+      // en su lugar anterior. Mientras se arrastra, el refresco de 8 s no lo mueve.
+      const cur = TNODES[n.id], dragging = !!cur && topoDrag;
+      TNODES[n.id] = Object.assign(cur || {}, dragging ? {} : { x, y }, { kind:kindOf(n), role:n.role || '', shell:null, label:n.label || n.id, outside:true });
       TPOS_DEFAULT[n.id] = { x, y };
-      const sv = saved[n.id]; if (sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
+      const sv = saved[n.id]; if (!dragging && sv && isFinite(sv.x) && isFinite(sv.y)) Object.assign(TNODES[n.id], { x:sv.x, y:sv.y });
     });
     fitMerakiSiteZone();
   }

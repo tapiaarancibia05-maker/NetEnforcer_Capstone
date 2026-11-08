@@ -73,9 +73,16 @@ _ATRIBUCION_IA = re.compile(
 class Sesion:
     """Estado de la consola web: entorno activo, identidad AWS y fotos de trabajo."""
 
-    def __init__(self, config: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        config: dict[str, Any] | None = None,
+        entorno: str = "QA",
+        confirmado: bool = True,
+    ) -> None:
         self.config = config if config is not None else cargar_config()
-        self.entorno = "QA"
+        self.entorno = entorno
+        # La consola real arranca sin confirmar: nada corre hasta escribir PRD o QA.
+        self.entorno_confirmado = confirmado
         self.arn: str | None = None
         self.foto_meraki: dict[str, Any] | None = None
         self.medicion_lab: dict[str, Any] | None = None
@@ -135,6 +142,7 @@ def estado_sesion(sesion: Sesion) -> dict[str, Any]:
     cfg = sesion.config
     return {
         "entorno": sesion.entorno,
+        "entorno_confirmado": sesion.entorno_confirmado,
         "aws": {"perfil": cfg["perfil_aws"], "arn": sesion.arn},
         "rama": _rama(sesion),
         "rama_esperada": cfg["rama"],
@@ -1140,19 +1148,13 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
             t.paso(
                 "verificar", "Medir de nuevo después de la carga", "ok", preauditoria.totales(filas)
             )
-        t.paso("paquete", "Paquete de cambio para PRD y borradores")
-        ruta = linea_base.paquete_prd(filas, ctx, aplicado)
-        borr = linea_base.borradores_por_rol(filas)
-        t.paso("paquete", "Paquete de cambio para PRD y borradores", "ok", ruta.name)
-        registrar("carga de línea base (web)", ctx, str(ruta))
+        registrar("carga de línea base (web)", ctx, preauditoria.totales(filas))
         t.etiqueta = (
             "aplicada" if len(aplicado) == len(scripts) else "falla" if not aplicado else ""
         )
         resultado: dict[str, Any] = {
             "aplicado": list(aplicado),
             "totales": preauditoria.totales(filas),
-            "paquete": ruta.name,
-            "borradores": [b.name for b in borr],
         }
         if aplicado:
             titulos = ", ".join(linea_base.TITULOS[g] for g in aplicado)
@@ -1163,7 +1165,7 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
                 + ", ".join(r.get("REVERSION", "—") for r in aplicado.values())
                 + ".",
                 f"Cerrar brechas de la línea base de seguridad en {entorno}.",
-                f"EC2 de {entorno}; paquete Local_NoGit/R4/paquetes_prd/{ruta.name} (fuera de Git)",
+                f"EC2 de {entorno}",
             ).name
             resultado["siguiente"] = (
                 "Que el arreglo sea permanente: llevarlo al script de arranque o a la SoT de "
@@ -1181,18 +1183,6 @@ def plan_lb_lab(sesion: Sesion, grupos: list[str] | None = None) -> Plan:
         f"{entorno}).",
         ejecutar_plan,
     )
-
-
-def tarea_lb_paquete(t: Tarea, sesion: Sesion) -> dict[str, Any]:
-    t.paso("paquete", "Paquete de cambio para PRD (última medición completa)")
-    previa = preauditoria.ultima_completa(sesion.entorno)
-    if previa is None:
-        raise GuardaError("No hay una medición completa (con el lab) guardada todavía.")
-    filas, fecha = previa
-    ruta = linea_base.paquete_prd(filas, sesion.ctx)
-    borr = linea_base.borradores_por_rol(filas)
-    t.paso("paquete", "Paquete de cambio para PRD", "ok", f"{ruta.name} (medición {fecha})")
-    return {"paquete": ruta.name, "borradores": [b.name for b in borr], "medicion": fecha}
 
 
 # ================================================================= 6 · auditoría formal
@@ -1801,7 +1791,7 @@ def _correr_escenarios(
     nombres = nombres or {}
 
     def texto(e: dict[str, Any]) -> str:
-        return nombres.get(e["id"], f"{e['id']} · {e['titulo']}")
+        return nombres.get(e["id"], drift.texto_escenario(e))
 
     for e in elegidos:
         t.paso(e["id"], texto(e), "pendiente")
@@ -1816,6 +1806,7 @@ def _correr_escenarios(
         )
 
     resultados = []
+    inicio_prueba = time.time()
     for i, e in enumerate(elegidos):
         t.paso(e["id"], texto(e), "corriendo", "inyectando…")
         inicio = time.time()
@@ -1899,9 +1890,37 @@ def _correr_escenarios(
         if acumular
         else " · resuelto desde el NOC" if noc else ""
     )
-    carpeta = drift.guardar(resultados, modo, entorno=entorno)
+    # Aunque se haya pulsado «Detener»: el informe se guarda igual (cancelable=False).
+    t.paso(
+        "eventos",
+        "Eventos que dejó la prueba en el historial del NOC",
+        "corriendo",
+        cancelable=False,
+    )
+    eventos = _eventos_noc(sesion, inicio_prueba)
+    sin_usuario = [
+        x["id"] for x in eventos or [] if x["categoria"] in ("drift", "accion") and not x["usuario"]
+    ]
+    t.paso(
+        "eventos",
+        "Eventos que dejó la prueba en el historial del NOC",
+        "aviso" if eventos is None or sin_usuario else "ok",
+        (
+            "no se pudieron leer"
+            if eventos is None
+            else f"{len(eventos)} eventos"
+            + (
+                f" · sin usuario: {', '.join(sin_usuario)}"
+                if sin_usuario
+                else " · todos con usuario"
+            )
+        ),
+        cancelable=False,
+    )
+    carpeta = drift.guardar(resultados, modo, entorno=entorno, eventos=eventos)
     corridos = len(resultados)
     return {
+        "eventos_noc": eventos or [],
         "metricas": drift.metricas(resultados),
         "escenarios": [{**asdict(r), "veredicto": r.veredicto} for r in resultados],
         "carpeta": carpeta.name,
@@ -1912,6 +1931,44 @@ def _correr_escenarios(
         "no_inyectados": [r.id for r in resultados if not r.inyectado],
         "no_corridos": [e["id"] for e in elegidos[corridos:]],
     }
+
+
+def filtrar_para_noc(
+    elegidos: list[dict[str, Any]], noc: bool, acumular: bool
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Deja fuera, con su motivo, lo que no sirve al dejar el drift para el NOC.
+
+    Antes el plan se rechazaba entero (con «Todo»); ahora se quitan solos: los negativos y el AP
+    (el Rollback no aplica: no hay drift de configuración) y, al acumular, los que repiten equipo.
+    """
+    excluidos: list[str] = []
+    if noc:
+        fuera = [e["id"] for e in elegidos if not drift.puede_noc(e)]
+        if fuera:
+            excluidos.append(
+                "Quedan fuera (el Rollback del NOC no aplica: controles negativos sin drift o el "
+                "AP, que se vigila por estado): " + ", ".join(fuera) + "."
+            )
+            elegidos = [e for e in elegidos if drift.puede_noc(e)]
+    if acumular:
+        vistos: set[str] = set()
+        uno: list[dict[str, Any]] = []
+        repetidos: list[str] = []
+        for e in elegidos:
+            objetivo = drift.objetivo_lote(e)
+            if objetivo in vistos:
+                repetidos.append(e["id"])
+            else:
+                vistos.add(objetivo)
+                uno.append(e)
+        if repetidos:
+            excluidos.append(
+                "Quedan fuera (mismo equipo que otro ya elegido; al acumular va uno por equipo): "
+                + ", ".join(repetidos)
+                + "."
+            )
+        elegidos = uno
+    return elegidos, excluidos
 
 
 def plan_drift(
@@ -1935,13 +1992,11 @@ def plan_drift(
     elegidos = [e for e in catalogo if e["id"] in set(ids)]
     if not elegidos:
         raise GuardaError("Elige al menos un escenario del catálogo.")
-    if noc:
-        sin_noc = [e["id"] for e in elegidos if not drift.puede_noc(e)]
-        if sin_noc:
-            raise GuardaError(
-                "El Rollback del NOC aún no restaura: " + ", ".join(sin_noc) + ". Quítalos o "
-                "desmarca «Dejar para el NOC»."
-            )
+    elegidos, excluidos = filtrar_para_noc(elegidos, noc, acumular)
+    if not elegidos:
+        raise GuardaError(
+            "Ninguno de los escenarios elegidos sirve para este modo. " + " ".join(excluidos)
+        )
     hay_meraki = any(e["tipo"] == "meraki" for e in elegidos)
     hay_lab = any(e["tipo"] != "meraki" for e in elegidos)
     acceso = _acceso(sesion, acceso_modo) if hay_lab else None
@@ -1949,6 +2004,7 @@ def plan_drift(
     resumen = [
         f"{e['id']} · {e['equipo']} · {e['titulo']} (esperado: {e['esperado']})" for e in elegidos
     ]
+    resumen += excluidos
     resumen.append(
         f"Modo: {'pipeline forzado (segundos)' if forzar else 'cron (métrica real, hasta 5 min)'}"
         + (" · pausa para mirar el NOC antes de revertir" if pausar and not noc else "")
@@ -1987,17 +2043,6 @@ def plan_drift(
             "Pendientes con su reversión, y la consola pasa al siguiente. Resuélvelos con Rollback "
             "y luego «Verificar todos en el NOC» (los no resueltos se revierten desde Pendientes)."
         )
-        por_equipo: dict[str, list[str]] = {}
-        for e in elegidos:
-            por_equipo.setdefault(e["equipo"], []).append(e["id"])
-        repetidos = {k: v for k, v in por_equipo.items() if len(v) > 1}
-        if repetidos:
-            resumen.append(
-                "Ojo, mismo equipo: "
-                + "; ".join(f"{k}: {', '.join(v)}" for k, v in repetidos.items())
-                + ". Solo se inyecta sobre un equipo en sync: tras el primero, el resto de ese "
-                "equipo queda como «no inyectado» (sin tocar nada). Elige uno por equipo."
-            )
     elif noc:
         resumen.append(
             "Dejar para el NOC: tras la detección, aplica Rollback desde el NOC. La consola espera "
@@ -2127,10 +2172,10 @@ def tarea_drift_restos(t: Tarea, sesion: Sesion) -> dict[str, Any]:
 
 # Escenas del video (guion v0): las tres las restaura el botón Rollback del NOC.
 ESCENAS_VIDEO = (
-    ("QA-BGP-01", "Escena 1 · router r1: se quita el filtro de prefijos hacia ISP1 (BGP)"),
-    ("QA-FW-01", "Escena 2 · firewall fwa: regla «aceptar todo» al inicio de FORWARD"),
-    # 04/11: el drift rápido del switch (≈ 15 s) reemplaza al puerto pirata (QA-MRK-02).
-    ("QA-MRK-06", "Escena 3 · Meraki real: se apaga el puerto 2 de Perimetral 1 (switch)"),
+    ("DRIFT-R1-BGP-01", "Escena 1 · router r1: se quita el filtro de prefijos hacia ISP1 (BGP)"),
+    ("DRIFT-FWA-FW-01", "Escena 2 · firewall fwa: regla «aceptar todo» al inicio de FORWARD"),
+    # 04/11: el drift rápido del switch (≈ 15 s) reemplaza al puerto pirata (DRIFT-MS-MRK-02).
+    ("DRIFT-MS-MRK-06", "Escena 3 · Meraki real: se apaga el puerto 2 de Perimetral 1 (switch)"),
 )
 
 
@@ -2444,6 +2489,435 @@ def plan_drift_revertir(sesion: Sesion, archivo: str) -> Plan:
     )
 
 
+# ----------------------------------------------------------------- 6 · drift en lote (video)
+
+
+def _eventos_noc(sesion: Sesion, desde: float) -> list[dict[str, str]] | None:
+    """Eventos que la prueba dejó en el historial del NOC (None si no se pudieron leer)."""
+    try:
+        _, salida, _ = preauditoria.ssm_ejecutar(
+            sesion.ctx,
+            drift.script_eventos_noc(desde - 5),
+            30,
+            f"R4 lectura eventos del NOC {sesion.entorno}",
+        )
+    except Exception:  # noqa: BLE001 — el informe dice que no se pudo leer
+        return None
+    return drift.leer_eventos_noc(salida)
+
+
+def _estado_noc(sesion: Sesion) -> dict[str, str]:
+    """Estado de cada equipo en el NOC (solo lectura, por SSM)."""
+    _, salida, _ = preauditoria.ssm_ejecutar(
+        sesion.ctx, drift.script_estado_noc(), 30, f"R4 lote drift: estado del NOC {sesion.entorno}"
+    )
+    return drift.estados_noc(salida)
+
+
+def _lote_catalogo() -> list[dict[str, Any]]:
+    try:
+        lote = drift.del_lote(drift.cargar())
+        drift.validar_lote(lote)
+    except ValueError as exc:
+        raise GuardaError(f"Lote no válido: {exc}") from exc
+    return lote
+
+
+def _plan_meraki_lote(
+    cliente: Any, red: str, mk: list[dict[str, Any]]
+) -> list[tuple[dict[str, Any], str, Any, Any, list[str]]]:
+    """Por escenario Meraki: ruta, cuerpo nuevo, estado previo y los ids del NOC que toca (GET)."""
+    if not mk:
+        return []
+    equipos_red = cliente.get(f"/networks/{red}/devices")
+    filas = []
+    for e in mk:
+        ruta, nuevo, antes = drift.MUTACIONES[e["mutacion"]](cliente, red)
+        filas.append((e, ruta, nuevo, antes, drift.ids_noc_meraki(ruta, equipos_red)))
+    return filas
+
+
+def plan_drift_lote(sesion: Sesion) -> Plan:
+    """Todos los drift del lote a la vez, para el video: quedan abiertos para el Rollback del NOC.
+
+    Revisa antes (solo lectura) que todo el NOC esté en sync. Si una inyección falla, el lote
+    entero se revierte. El acceso a los equipos del lab es siempre con login RADIUS personal:
+    sin usuario no hay evidencia de atribución.
+    """
+    entorno = sesion.entorno
+    _exigir_ec2_encendida(sesion)
+    lote = _lote_catalogo()
+    acceso = _acceso(sesion, "radius")
+    assert acceso is not None
+    lab = [e for e in lote if e["tipo"] != "meraki"]
+    mk = [e for e in lote if e["tipo"] == "meraki"]
+    cliente = _cliente_meraki() if mk else None
+    red = sesion.config["meraki"]["red_id"]
+    previo_mk = _plan_meraki_lote(cliente, red, mk)
+    ids_lab = [e["equipo"] for e in lab]
+    # El estado del NOC se lee una sola vez, justo antes de inyectar (no al armar el plan): así
+    # la ventana de confirmación aparece en segundos y el resguardo usa la lectura más reciente.
+    resumen = [f"{e['id']} · {e['equipo']} · {e['titulo']}" for e in lab]
+    resumen += [
+        f"{e['id']} · Meraki ({', '.join(ids)}) · {e['titulo']}" for e, *_, ids in previo_mk
+    ]
+    resumen += [
+        "Justo antes de inyectar, lee el NOC (solo lectura): si hay un drift abierto de "
+        "cualquiera o un equipo fuera de sync, no toca nada y lo dice.",
+        _texto_acceso(acceso),
+        "Meraki: PUT por la API con tu API key (el change log lo registra a tu nombre); el estado "
+        "previo queda en disco antes de cada PUT.",
+        f"Lab, en tres pasos que se ven avanzar: (1) respaldo, revertir.sh e inyección de los "
+        f"{len(lab)} equipos con tu login RADIUS; (2) el pipeline UNA vez y la detección en el "
+        "NOC; (3) el usuario en el historial. Si una inyección falla, revierte las anteriores y "
+        "el lote se cancela entero (también Meraki).",
+        "Luego lee en el NOC que cada equipo esté en drift y que el evento guardado en la base del "
+        f"NOC tenga tu usuario (hasta {drift.LIMITE_ATRIBUCION_S} s).",
+        "Al terminar, cada drift queda abierto en el NOC y en Pendientes con su reversión: "
+        "resuélvelos con Rollback y «Verificar todos en el NOC», o «Revertir el lote».",
+    ]
+    if entorno == "PRD":
+        resumen.append("PRD: el lab canónico. Avísale al equipo antes (NOC con drift abiertos).")
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        ctx = sesion.ctx
+        ahora = datetime.now()
+        sello = f"{ahora:%Y%m%d-%H%M%S}"
+        carpeta_lote = f"/root/drift/lote-{sello}"
+        carpetas = {e["id"]: f"/root/drift/{e['id']}-{sello}" for e in lab}
+        for e in lote:
+            t.paso(e["id"], drift.texto_escenario(e), "pendiente")
+        t.paso("previo", "NOC en sync justo antes de inyectar", "corriendo")
+        filas_mk = _plan_meraki_lote(cliente, red, mk)
+        ids_mk_ya = [i for *_, ids in filas_mk for i in ids]
+        motivos = drift.revisar_previo_lote(_estado_noc(sesion), ids_lab + ids_mk_ya)
+        if motivos:
+            t.paso("previo", "NOC en sync justo antes de inyectar", "falla", "; ".join(motivos))
+            raise RuntimeError("No se inyectó nada: " + "; ".join(motivos))
+        t.paso("previo", "NOC en sync justo antes de inyectar", "ok", "sin drift abiertos")
+        hechos_mk: list[tuple[dict[str, Any], dict[str, Any], list[str]]] = []
+
+        def revertir_meraki() -> None:
+            for e, rev, _ in reversed(hechos_mk):
+                try:
+                    assert cliente is not None
+                    cliente.put(rev["ruta"], rev["cuerpo"])
+                    t.paso(e["id"], "", "aviso", "revertido por la API (lote cancelado)")
+                except Exception as exc:  # noqa: BLE001 — queda en disco para revertir a mano
+                    t.paso(e["id"], "", "falla", f"NO se pudo revertir: {exc}")
+
+        t0 = time.time()
+        # Tres fases, cada una en su comando SSM, para que la lista avance a la vista: antes era
+        # un solo comando y la consola no mostraba nada hasta el final (05/11: 2 min «pegada»
+        # con el NOC ya en drift, esperando el usuario de fwb).
+        t.paso("lab", f"Lab: {len(lab)} inyecciones con login RADIUS", "pendiente")
+        t.paso("deteccion", "Una corrida del pipeline y detección en el NOC", "pendiente")
+        t.paso("atribucion", "Usuario de cada cambio en el historial del NOC", "pendiente")
+        try:
+            for e, ruta, nuevo, antes, _ids in filas_mk:
+                assert cliente is not None
+                rev = {"metodo": "PUT", "ruta": ruta, "cuerpo": antes}
+                drift._escribir_json(
+                    drift.MERAKI_ANTES, f"{ahora:%Y-%m-%d_%H%M%S}_{e['id']}.json", rev
+                )
+                cliente.put(ruta, nuevo)
+                hechos_mk.append((e, rev, _ids))
+                t.paso(e["id"], "", "corriendo", "PUT hecho por la API; esperando el NOC")
+            t.paso("lab", "", "corriendo", "respaldos, revertir.sh e inyecciones")
+            estado, salida, errores = preauditoria.ssm_ejecutar(
+                ctx,
+                drift.script_lote_inyectar(lab, carpetas, acceso, carpeta_lote),
+                drift.intentos_para(drift.LIMITE_FORZADO_S),
+                f"R4 lote drift {entorno}: inyectar",
+                detener=t.cancelada,
+            )
+        except Exception:
+            revertir_meraki()
+            raise
+        datos, _ = drift.leer_salida(salida)
+        filas = drift.leer_lote(salida)
+        inyectados = {f[1]: f[2] if len(f) > 2 else "" for f in filas if f[0] == "INYECTADO"}
+        fallo = next((f for f in filas if f[0] == "FALLO"), None)
+        if "NO_INYECTADO" in datos or fallo:
+            detalle = f"{fallo[1]}: {' '.join(fallo[2:])}" if fallo else "sin detalle"
+            motivo = datos.get("NO_INYECTADO") or detalle
+            revertir_meraki()
+            revertidos = [f[1] for f in filas if f[0] == "REVERTIDO"]
+            t.paso("lab", "", "falla", f"{motivo} · lab revertido: {len(revertidos)}")
+            registrar("drift en lote CANCELADO (web)", ctx, motivo)
+            raise RuntimeError(f"El lote se canceló y se revirtió: {motivo}")
+        t_remoto = drift.leer_t0(salida)
+        if len(inyectados) != len(lab) or t_remoto is None:
+            # El comando se cortó sin informar (SSM): todo queda en Pendientes con su reversión.
+            t.paso(
+                "lab",
+                "",
+                "falla",
+                f"SSM {estado}: solo {len(inyectados)}/{len(lab)} confirmados; todo queda en "
+                "Pendientes para revertir",
+                cancelable=False,
+            )
+        else:
+            t.paso(
+                "lab",
+                "",
+                "ok",
+                f"{len(lab)} inyectados con login RADIUS {acceso.usuario}",
+                cancelable=False,
+            )
+        for e in lab:
+            if e["id"] in inyectados:
+                lineas = inyectados[e["id"]] or "?"
+                t.paso(
+                    e["id"],
+                    "",
+                    "corriendo",
+                    f"inyectado ({lineas} línea(s) en syslog); esperando el NOC",
+                    cancelable=False,
+                )
+        objetivos = [(e, [e["equipo"]], {"carpeta": carpetas[e["id"]]}) for e in lab] + [
+            (e, ids, rev) for e, rev, ids in hechos_mk
+        ]
+        ids_todos = ids_lab + ids_mk_ya
+        t_lote = t_remoto or int(t0)
+        # Desde aquí lo inyectado ya está en los equipos: un corte (Detener o SSM) no impide
+        # guardar cada drift en Pendientes con su reversión; se informa y se relanza al final.
+        cortado: Exception | None = None
+        filas_det: list[list[str]] = []
+        t.paso("deteccion", "", "corriendo", "esperando que cada equipo quede en drift", False)
+        try:
+            _, salida_det, _ = preauditoria.ssm_ejecutar(
+                ctx,
+                drift.script_lote_detectar(ids_todos, carpeta_lote, t_lote),
+                drift.intentos_para(2 * drift.LIMITE_FORZADO_S),
+                f"R4 lote drift {entorno}: detectar",
+                detener=t.cancelada,
+            )
+            filas_det = drift.leer_lote(salida_det)
+        except Exception as exc:  # noqa: BLE001 — se guarda igual en Pendientes
+            cortado = exc
+            t.paso("deteccion", "", "falla", f"{exc}; todo queda en Pendientes", False)
+        noc = {f[1]: (f[2], f[3] if len(f) > 3 else "") for f in filas_det if f[0] == "NOC"}
+        diffs: dict[str, list[str]] = {}
+        for f in filas_det:
+            if f[0] == "DIFF" and len(f) > 2:
+                diffs.setdefault(f[1], []).append(f[2])
+        en_drift = [i for i in ids_todos if noc.get(i, ("", ""))[0] == "drift"]
+        if cortado is None:
+            seg = [int(noc[i][1]) for i in en_drift if noc[i][1].isdigit()]
+            t.paso(
+                "deteccion",
+                "",
+                "ok" if len(en_drift) == len(ids_todos) else "aviso",
+                f"{len(en_drift)}/{len(ids_todos)} equipos en drift"
+                + (f" en {max(seg)} s" if seg else ""),
+                False,
+            )
+        for e, ids, _ in objetivos:
+            visto = [noc.get(i, ("sin-respuesta", ""))[0] for i in ids]
+            texto = (
+                "NOC: drift; leyendo el usuario en el historial"
+                if all(s == "drift" for s in visto)
+                else f"NOC: {visto[0]}"
+            )
+            t.paso(e["id"], "", "corriendo", texto, cancelable=False)
+        atrib: dict[str, tuple[str, str]] = {}
+        if cortado is None and en_drift:
+            t.paso("atribucion", "", "corriendo", f"hasta {drift.LIMITE_ATRIBUCION_S} s", False)
+            try:
+                _, salida_at, _ = preauditoria.ssm_ejecutar(
+                    ctx,
+                    drift.script_lote_atribucion(en_drift, t_lote),
+                    drift.intentos_para(drift.LIMITE_ATRIBUCION_S),
+                    f"R4 lote drift {entorno}: atribucion",
+                    detener=t.cancelada,
+                )
+                for f in drift.leer_lote(salida_at):
+                    if f[0] == "ATRIB":
+                        atrib[f[1]] = (f[2], f[3] if len(f) > 3 else "")
+                sin = [i for i in en_drift if not atrib.get(i, ("0", ""))[1]]
+                t.paso(
+                    "atribucion",
+                    "",
+                    "aviso" if sin else "ok",
+                    f"SIN usuario: {', '.join(sin)}" if sin else "todos con usuario",
+                    False,
+                )
+            except Exception as exc:  # noqa: BLE001 — se guarda igual en Pendientes
+                cortado = exc
+                t.paso("atribucion", "", "falla", str(exc), False)
+        else:
+            motivo = "corte anterior" if cortado else "ningún equipo quedó en drift"
+            t.paso("atribucion", "", "aviso", f"no se leyó ({motivo})", False)
+        resultados: list[drift.Resultado] = []
+        atribucion: list[dict[str, Any]] = []
+        for e, ids, reversion in objetivos:
+            r = drift.Resultado(e["id"], ids[0], e["titulo"], "drift")
+            r.acceso = acceso.etiqueta if e["tipo"] != "meraki" else "API Meraki (tu API key)"
+            r.carpeta = reversion.get("carpeta") or f"API {reversion.get('ruta')}"
+            estados = [noc.get(i, ("sin-respuesta", ""))[0] for i in ids]
+            r.obtenido = "drift" if all(s == "drift" for s in estados) else estados[0]
+            segundos = [int(noc[i][1]) for i in ids if i in noc and noc[i][1].isdigit()]
+            r.deteccion_s = max(segundos) if segundos else None
+            r.diff = [d for i in ids for d in diffs.get(i, [])]
+            if e.get("linea") and r.obtenido == "drift":
+                r.linea_encontrada = any(e["linea"] in d for d in r.diff)
+            if inyectados.get(e["id"], "").isdigit():
+                r.syslog_lineas = int(inyectados[e["id"]])
+            usuarios = sorted({u for i in ids for u in atrib.get(i, ("0", ""))[1].split(",") if u})
+            eventos = sum(int(atrib.get(i, ("0", ""))[0] or 0) for i in ids)
+            r.pendiente = drift.guardar_pendiente(
+                r,
+                {**e, "equipo": ids[0]},
+                entorno,
+                reversion,
+                extra={"lote": sello, "ids_noc": ids},
+            ).name
+            resultados.append(r)
+            esperado = acceso.usuario if e["tipo"] != "meraki" else None
+            ok_atrib = bool(usuarios) and (esperado is None or esperado in usuarios)
+            atribucion.append(
+                {
+                    "id": e["id"],
+                    "equipos": ids,
+                    "eventos": eventos,
+                    "usuarios": usuarios,
+                    "ok": ok_atrib,
+                }
+            )
+            t.paso(
+                e["id"],
+                "",
+                "ok" if r.obtenido == "drift" and ok_atrib else "aviso",
+                f"NOC: {r.obtenido} en {r.deteccion_s} s · "
+                + (
+                    f"atribuido a {', '.join(usuarios)}"
+                    if usuarios
+                    else f"SIN usuario en la base del NOC ({eventos} evento(s))"
+                )
+                + " · queda abierto para el Rollback",
+                cancelable=False,
+            )
+            registrar(f"drift en lote {e['id']}: {r.obtenido} (web)", ctx, r.carpeta)
+        total = int(time.time() - t0)
+        eventos_noc = _eventos_noc(sesion, t0)
+        carpeta = drift.guardar(
+            resultados,
+            "lote (una corrida del pipeline) · abiertos para el NOC",
+            entorno=entorno,
+            eventos=eventos_noc,
+        )
+        registrar(
+            f"drift en lote: {sum(r.obtenido == 'drift' for r in resultados)}/{len(resultados)} "
+            f"en el NOC en {total} s (web)",
+            ctx,
+            carpeta.name,
+        )
+        if cortado is not None:
+            # Ya quedó todo en Pendientes con su reversión: ahora sí se informa el corte.
+            raise RuntimeError(
+                f"Lote inyectado y guardado en Pendientes, pero la lectura se cortó: {cortado}"
+            ) from cortado
+        return {
+            "metricas": drift.metricas(resultados),
+            "escenarios": [{**asdict(r), "veredicto": r.veredicto} for r in resultados],
+            "carpeta": carpeta.name,
+            "sin_restaurar": [],
+            "pendientes": [r.id for r in resultados],
+            "no_inyectados": [],
+            "no_corridos": [],
+            "atribucion": atribucion,
+            "segundos_total": total,
+            "eventos_noc": eventos_noc or [],
+        }
+
+    return Plan(
+        "drift_lote",
+        f"Drift en lote para el video: {len(lote)} escenarios en {entorno}",
+        Riesgo.COMPARTIDO,
+        entorno,
+        resumen,
+        "Rollback en el NOC (por equipo) o «Revertir el lote» en la consola: cada equipo del lab "
+        "tiene /root/drift/<id>-<fecha>/revertir.sh y Meraki su estado previo en disco.",
+        ejecutar_plan,
+        datos={"escenarios": len(lote)},
+    )
+
+
+def plan_drift_lote_revertir(sesion: Sesion) -> Plan:
+    """Revierte lo que siga abierto del lote (lo que el NOC ya resolvió se cierra como «NOC»)."""
+    entorno = sesion.entorno
+    _exigir_ec2_encendida(sesion)
+    abiertos = [p for p in drift.listar_pendientes() if p["entorno"] == entorno and p.get("lote")]
+    if not abiertos:
+        raise GuardaError("No hay drift del lote abiertos en Pendientes.")
+    hay_meraki = any(p["tipo"] == "meraki" for p in abiertos)
+    cliente = _cliente_meraki() if hay_meraki else None
+
+    def ejecutar_plan(t: Tarea) -> dict[str, Any]:
+        antes = _estado_noc(sesion)
+        ids_todos: list[str] = []
+        lab: dict[str, str] = {}
+        for p in abiertos:
+            ids = p.get("ids_noc") or [p["equipo"]]
+            ids_todos += ids
+            abierto = any(antes.get(i) != "sync" for i in ids)
+            t.paso(
+                p["archivo"],
+                f"{p['id']} · {', '.join(ids)}",
+                "corriendo",
+                "abierto: se revierte" if abierto else "ya en sync (lo resolvió el NOC)",
+            )
+            if p["tipo"] == "meraki":
+                if abierto:
+                    assert cliente is not None
+                    cliente.put(p["reversion"]["ruta"], p["reversion"]["cuerpo"])
+            else:
+                lab[ids[0]] = p["reversion"]["carpeta"]
+        _, salida, _ = preauditoria.ssm_ejecutar(
+            sesion.ctx,
+            drift.script_lote_revertir(
+                lab, ids_todos, f"/root/drift/lote-revertir-{datetime.now():%Y%m%d-%H%M%S}"
+            ),
+            drift.intentos_para(drift.LIMITE_FORZADO_S),
+            f"R4 revertir lote drift {entorno}",
+            None,
+        )
+        despues = {f[1]: f[2] for f in drift.leer_lote(salida) if f[0] == "NOC"}
+        cerrados, siguen = [], []
+        for p in abiertos:
+            ids = p.get("ids_noc") or [p["equipo"]]
+            if all(despues.get(i) == "sync" for i in ids):
+                como = "NOC" if all(antes.get(i) == "sync" for i in ids) else "consola"
+                drift.cerrar_pendiente(p["archivo"], como)
+                registrar(f"drift {p['id']}: cerrado ({como}) (web)", sesion.ctx, p["archivo"])
+                t.paso(p["archivo"], "", "ok", f"sync · cerrado ({como})", cancelable=False)
+                cerrados.append(p["id"])
+            else:
+                estados = ", ".join(f"{i}={despues.get(i, '—')}" for i in ids)
+                t.paso(p["archivo"], "", "falla", f"sigue abierto: {estados}", cancelable=False)
+                siguen.append(p["id"])
+        if siguen:
+            raise RuntimeError("Siguen abiertos: " + ", ".join(siguen) + ". Revisa a mano.")
+        return {"cerrados": cerrados, "abiertos": siguen}
+
+    return Plan(
+        "drift_lote_revertir",
+        f"Revertir el lote de drift en {entorno} ({len(abiertos)} abiertos)",
+        Riesgo.COMPARTIDO,
+        entorno,
+        [f"{p['id']} · {', '.join(p.get('ids_noc') or [p['equipo']])}" for p in abiertos]
+        + [
+            "Primero lee el NOC: lo que ya está en sync (Rollback del NOC) no se toca y se cierra "
+            "como «NOC».",
+            "Lo abierto: Meraki con PUT del estado previo; el lab con su revertir.sh (login "
+            "RADIUS) en un solo comando y una corrida del pipeline; luego espera sync.",
+        ],
+        "Para repetir la prueba, vuelve a inyectar el lote.",
+        ejecutar_plan,
+    )
+
+
 # ================================================================= 9 · ciclo del motor
 
 
@@ -2662,13 +3136,22 @@ def plan_roles(
         f"Crear {', '.join(roles.PREFIJO + r for r in roles.ROLES_PRUEBA)} en el NOC de {entorno} "
         f"con tu cuenta «{admin}» y registrar su MFA.",
         "Medir la matriz de permisos de cada rol (ver, usuarios, Rollback, Actualizar SoT, apagar "
-        "el MFA) con pedidos que la API rechaza antes de tocar nada.",
+        "el MFA, marcar revisado, exportar evidencia, solicitar y rechazar Actualizar SoT) con "
+        "pedidos que la API rechaza antes de tocar nada.",
+        "Los intentos de Rollback y Actualizar SoT quedan en «Eventos de auditoría» del NOC con el "
+        f"equipo {roles.SONDA_ID} y el motivo «{roles.MOTIVO_SONDA}».",
         "Eliminar las 3 cuentas al terminar, aunque algo falle.",
     ]
     if a4:
         resumen.append(
-            "A4: drift QA-L2-01 (acc2) y QA-MRK-03 (primera regla L7 del MX real) con Rollback del "
-            "operador de prueba desde la API del NOC; la consola revierte al final de cada uno."
+            "A4: drift DRIFT-ACC2-L2-01 (acc2, con tu login RADIUS) y DRIFT-MX-MRK-03 (primera "
+            "regla L7 del MX real) con Rollback del operador de prueba desde la API del NOC; la "
+            "consola revierte al final de cada uno."
+        )
+    if verificar_tls:
+        resumen.append(
+            "Certificado: primero revisa que el NOC tenga un certificado de una CA reconocida. Si "
+            "no, lo anota como falla y sigue con todo lo demás sin verificarlo."
         )
     resumen.append(
         "El código MFA vence en alrededor de un minuto: confirma enseguida. La clave y el código "
@@ -2678,26 +3161,32 @@ def plan_roles(
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         ctx = sesion.ctx
         clave_, otp_ = secretos.pop("clave"), secretos.pop("otp")  # se usan una sola vez
+        inicio_prueba = time.time()
         t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)")
-        ip = roles.ip_publica(ctx)
-        if not ip:
+        # Un certificado de CA real se emite para un nombre: si está configurado, se entra por él.
+        dominio = str((sesion.config.get("noc") or {}).get("dominio") or "").strip()
+        host = dominio or roles.ip_publica(ctx)
+        if not host:
             t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "falla", "la EC2 no tiene IP pública")
             t.etiqueta = "falla"
             return {"error": "sin IP pública"}
-        if not verificar_tls:
+        base = f"https://{host}"
+        t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "ok", dominio or "por IP pública")
+        tls_falla = ""
+        if verificar_tls:
+            t.paso("tls", "Certificado de una CA reconocida", "corriendo")
+            tls_falla = roles.revisar_certificado(base)
+            t.paso(
+                "tls",
+                "Certificado de una CA reconocida",
+                "falla" if tls_falla else "ok",
+                tls_falla or "verificado por una CA reconocida",
+            )
+        usar_tls = verificar_tls and not tls_falla  # si falla, se sigue con lo demás sin verificar
+        if not usar_tls:
             import urllib3
 
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-        t.paso(
-            "noc",
-            "Ubicar el NOC (HTTPS de la EC2)",
-            "ok",
-            (
-                "certificado verificado"
-                if verificar_tls
-                else "certificado autofirmado (sin verificar)"
-            ),
-        )
         durante: Any = None
         if a4:
 
@@ -2709,17 +3198,28 @@ def plan_roles(
             except GuardaError:
                 cliente = None
 
+            try:
+                acceso_a4 = _acceso(sesion, "radius")  # el drift del lab, atribuido a la persona
+            except GuardaError:
+                acceso_a4 = None
+
             def a4_web(sesiones: dict[str, roles.Noc]) -> list[dict[str, Any]]:
                 t.paso("a4", "A4: Rollback L2 y L7 como operador", "corriendo")
                 return roles.correr_a4(
-                    sesiones, ssm, cliente, sesion.config["meraki"]["red_id"], t.log
+                    sesiones, ssm, cliente, sesion.config["meraki"]["red_id"], t.log, acceso_a4
                 )
 
             durante = a4_web
 
         t.paso("roles", "Cuentas de prueba y matriz de permisos", "corriendo")
-        inf = roles.prueba(f"https://{ip}", verificar_tls, admin, clave_, otp_, durante=durante)
+        inf = roles.prueba(base, usar_tls, admin, clave_, otp_, durante=durante)
         del clave_, otp_
+        if tls_falla:
+            inf.observaciones.insert(
+                0,
+                f"Certificado del NOC: {tls_falla}. El resto de la prueba siguió sin verificarlo. "
+                "Corrección: certificado de una CA reconocida para el nombre del NOC (R3).",
+            )
         t.paso(
             "roles",
             "Cuentas de prueba y matriz de permisos",
@@ -2740,14 +3240,18 @@ def plan_roles(
             "ok" if inf.limpio else "falla",
             f"creadas {len(inf.creadas)} · eliminadas {len(inf.eliminadas)}",
         )
-        ruta = roles.guardar(inf, entorno)
+        eventos = _eventos_noc(sesion, inicio_prueba)
+        ruta = roles.guardar(inf, entorno, eventos=eventos)
         registrar(
             f"prueba de roles del NOC ({roles.resumen(inf)}, web)",
             ctx,
             ruta.name,
         )
-        t.etiqueta = "falla" if inf.error or inf.fallas or not inf.limpio else "verificada"
+        t.etiqueta = (
+            "falla" if inf.error or inf.fallas or not inf.limpio or tls_falla else "verificada"
+        )
         return {
+            "tls": tls_falla,
             "filas": inf.filas,
             "a4": inf.a4,
             "observaciones": inf.observaciones,

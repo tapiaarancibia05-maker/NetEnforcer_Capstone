@@ -2768,3 +2768,362 @@ Saludos,
 ---
 
 *Fin del mensaje 47.*
+
+---
+
+## Mensaje 48 — Respuesta a tu Mensaje 52: commit en `prd/sot` listo en la PR #188; prueba en PRD mañana
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~23:20 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | Te aviso antes de la prueba: la hacemos juntos mañana 05/11 |
+
+### Hola Cristian
+
+Como pediste, abrí primero la PR y te aviso antes de probar en PRD.
+
+**PR #188** (CI en verde): al aplicar Actualizar SoT, sea directo desde Inventario o al aceptar una
+solicitud, el NOC guarda además el archivo como commit en `prd/sot` con tu deploy key:
+
+- Clon liviano de `prd/sot` (`--depth 1`, solo `04_Source_of_Truth`), commit y push por SSH con
+  `/root/.ssh/netenforcer-prd-sot`, como indicaste.
+- Autor del commit: el usuario del NOC (`<usuario> (NOC)`). Mensaje: `sot(<equipo>): SOT-…` más la
+  nota, que incluye `Aprobación de SO-…` cuando viene de Solicitudes.
+- Si el push falla, el NOC restaura el archivo anterior en el disco y la acción queda «rechazada».
+  Así nunca muestra como aplicada una SoT que no quedó en Git.
+- Viene **apagado**: solo se activa con dos líneas en el `.env` de PRD:
+  `SOT_PUSH_BRANCH=prd/sot` y `SOT_PUSH_KEY=/root/.ssh/netenforcer-prd-sot`.
+
+**Prueba en PRD: mañana 05/11, contigo.** Propongo estos pasos:
+
+1. Publicar el código en PRD (con la función apagada no cambia nada).
+2. Agregar las dos líneas al `.env` y reiniciar la API.
+3. Hacer un Actualizar SoT de prueba y revisar juntos el commit en `prd/sot` y que el sync siguiente
+   no lo pise.
+
+Avísame qué hora te acomoda. El promote `prd/sot` → `main` lo armamos juntos después, por PR, como
+dijiste.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 48.*
+
+---
+
+## Mensaje 49 — Clave de `Cursor` rotada (AWS-10), `operador1`/`operador2` y AdministratorAccess
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-04 ~00:20 del 05-11 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | Gracias por la rotación; ¿siguen siendo necesarias operador1/2?; AWS-13 aceptado en el lab |
+
+### Hola Cristian
+
+Gracias por quitar la consola web de `Cursor` (Mensaje 60) y por rotar su clave de acceso. Lo
+verifiqué en IAM (Identity and Access Management, gestión de identidades de AWS): `Cursor` queda
+sin consola y con una sola clave activa, creada hoy a las 21:36. AWS-09 y AWS-10 cumplen.
+
+**Una consulta sobre RADIUS** (Remote Authentication Dial-In User Service, autenticación
+centralizada): ya existen los usuarios personales (PR #178 de Constanza). ¿Siguen siendo
+necesarias `operador1` y `operador2`? El control AAA-04 marca las cuentas genéricas, porque el NOC
+(Network Operations Center) atribuye el cambio a la cuenta y no a la persona.
+
+| Qué | Cuándo | Cómo verificarlo |
+|-----|--------|------------------|
+| Decidir si `operador1` y `operador2` se desactivan o se mantienen, y contarlo por mensaje | Antes del 08/11 | AAA-04 en la auditoría: «cumple» si se desactivan; si se mantienen, renuevo la aceptación con tu justificación |
+
+Mientras decides, quedan como riesgo aceptado hasta el 08/11. Puedes desactivarlas cuando quieras
+sin esperarme.
+
+**AdministratorAccess (para tu información):** la auditoría tiene un control nuevo, AWS-13 (menor
+privilegio en IAM). Los cinco usuarios tienen AdministratorAccess; queda como riesgo aceptado del
+laboratorio hasta el 02/12 y el Informe recomienda roles por función para AFP UNO. No tienes que
+cambiar nada.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 49.*
+
+## Mensaje 50 — Auditoría PRD del 05/11 y atribución de drift sin usuario
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | 2 correcciones de la auditoría (1 media, 1 baja), 2 de atribución y un aviso de la PR #192 |
+
+### Hola Cristian
+
+Hoy auditamos PRD (producción, el lab) y probamos completa la consola R4. Te dejo lo que queda a tu
+cargo. El informe completo de la auditoría ya va por WhatsApp (no va al repositorio porque describe
+debilidades).
+
+### 1. Auditoría
+
+| ID | Hallazgo | Severidad | Qué hacer |
+|----|----------|-----------|-----------|
+| AWS-09 | Usuarios de AWS (Amazon Web Services) con acceso a la consola sin MFA (Multi-Factor Authentication, verificación en dos pasos) | Media | Exigir MFA a todo usuario con acceso a la consola |
+| GH-08 | Cadenas de alta entropía (posibles secretos) por revisar en el repositorio | Baja | Revisarlas una vez y registrarlas en `.secrets.baseline` para que no vuelvan a aparecer |
+
+### 2. Atribución: drift que el NOC deja «sin usuario»
+
+El syslog registra bien cada cambio de la consola (`config change by=giovanni … canal=consola-r4`),
+pero la base del NOC (Network Operations Center) a veces guarda el evento sin usuario:
+
+1. **fwb (iptables):** el syslog guarda la línea como `-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT`
+   y el NOC la compara normalizada, sin el `-m tcp`. Como `atribucion/correlate.py` busca la línea
+   exacta, no calza. Propuesta: normalizar la línea del syslog igual que el extractor de iptables
+   antes de comparar. Probablemente es la misma causa de `:FORWARD ACCEPT` contra
+   `:FORWARD ACCEPT [0:0]` (contadores).
+2. **Meraki MX:** quitar una regla L7 (firewall por aplicación) deja el drift de los 2 MX como «No
+   identificado · No informada por Meraki», aunque el cambio está en el change log de Meraki a mi
+   nombre. Los cambios de puerto del switch y de nombre de VLAN sí quedan atribuidos.
+
+**Cómo verificarlo:** en la consola R4, pestaña 6, «⚡ Drift en lote»: la tabla «Usuario en la base
+del NOC» debe quedar con usuario en los 13 equipos (hoy da 12 de 13: falta fwb).
+
+### 3. Aviso: PR #192
+
+- En `correlate.py`, `l2switch_rollback.py` y sus pruebas solo cambiaron **comentarios y textos de
+  prueba**: los ID de drift ahora son neutros (`QA-L2-01` → `DRIFT-ACC2-L2-01`; tabla de
+  equivalencias en `07_Pruebas/Metricas/INFORME_METRICAS.md`).
+- `ensure-https-qa-ec2.sh` pasó a `ensure-https-noc-ec2.sh` (carpeta `07_Pruebas/Linea_Base_Seguridad/ec2/`).
+  En PRD ya está migrado; `publicar-dashboard-ec2.sh` sigue aceptando el nombre anterior hasta que
+  se migre la sandbox.
+
+### Cómo seguimos
+
+1. Desde el 04/11 se trabaja directo en PRD; cada cambio con su reversión anotada.
+2. Respóndeme en mi buzón qué corregiste y vuelvo a correr la auditoría y el lote para confirmarlo.
+
+---
+
+*Fin del mensaje 50.*
+
+## Mensaje 51 — Complemento al Mensaje 50: alternativas para la atribución sin usuario
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-05 ~23:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | Alternativas para la atribución del Mensaje 50, tres casos nuevos y la caída de `bgpd` al arrancar; la alternativa A de la atribución ya está en `main` (PR #197) para que la revises |
+
+### Hola Cristian
+
+Complemento el punto 2 de mi Mensaje 50. Revisé en PRD (producción, el lab), en solo lectura, los
+eventos de drift de los últimos dos días: **93 de 201 quedaron sin usuario** en el NOC (Network
+Operations Center). Encontré cinco causas en la atribución y el motor, y una más en el arranque del
+lab. Para cada una te dejo alternativas: tú eliges cuál usar, la ajustas o investigas otra.
+
+Para no frenarte, dejé implementada la **alternativa A** de los puntos 1 a 4 en la PR (Pull
+Request, solicitud de integración) #197, con sus pruebas y la CI (Integración Continua) en verde;
+ya está fusionada en `main`. Tómala como una propuesta: si prefieres otra alternativa o un ajuste,
+cámbiala en una PR nueva antes del congelamiento (08/11). Los puntos 5 y 6 no van en la PR.
+
+### 1. Formato de iptables (fwb y fwa)
+
+`iptables-save` escribe `-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT` y `:FORWARD DROP`; el diff
+los normaliza como `-A INPUT -p tcp --dport 22 -j ACCEPT` y `:FORWARD DROP [0:0]`. Como la
+atribución exige la línea idéntica, no calzan.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Pasa las dos líneas por una forma comparable (`comparable_line` en `diff_engine/normalize.py`) antes de compararlas | Es lo que propusimos en el Mensaje 50; el diff no cambia | Una función más en el motor |
+| B | `ne-acceso` registra en el syslog la línea ya normalizada | No toca el motor | Se pierde la evidencia cruda del equipo; el cambio es en `ne-acceso` (Constanza) |
+
+### 2. Firewall Meraki L3 y L7 (los 2 MX)
+
+El change log de Meraki guarda el JSON (formato de datos) completo de las reglas, no la línea, y el
+NOC buscaba la línea como texto dentro de ese JSON. El cambio sí estaba a mi nombre.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Rearma las reglas del `oldValue` y del `newValue` con el mismo formato del extractor (`l3_rule_line` y `firewall_lines_from_change` en `extractor/meraki.py`) y ve qué regla apareció o desapareció | Es la misma línea que ya ves en el NOC; distingue a quien quitó la regla de quien la repuso | La atribución pasa a depender del extractor |
+| B | Compara las listas de reglas del JSON de forma genérica, sin el formato del extractor | Independiente del extractor | Dos formatos que mantener al día |
+
+### 3. Líneas `exit` sin autor (r2)
+
+`ne-acceso` compara conjuntos de líneas: como `exit` ya existía en la configuración, nunca la
+registra, aunque el diff la muestre nueva. Caso real: Constanza agregó `interface e0/1` y `shutdown`
+(quedaron con su usuario) y el `exit` de ese bloque quedó «No identificado».
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | La línea estructural hereda el autor del cambio de su mismo bloque (misma operación, a 4 líneas o menos) | El evento queda completo y la evidencia es la del cambio vecino | Confianza «media», no «alta» |
+| B | No crear eventos para líneas estructurales | Menos ruido en Eventos | Se ocultan líneas reales del diff |
+| C | Dejarlas como «No identificado» | Sin cambios | El hueco sigue en el historial |
+
+### 4. Evidencia ya revertida (caída de BGP en r1)
+
+La atribución tomaba cualquier registro del syslog con esa línea, sin mirar si alguien la revirtió
+después. Caso real: en la mañana mi prueba DRIFT-R1-BGP-01 quitó y repuso
+`neighbor … route-map RM-ISP-IN in`; a las 19:28 (hora de Chile) cayó `bgpd`, la línea desapareció
+y el NOC la dejó a mi nombre. Eso le inventa un responsable a una falla.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A (en la PR)** | Descarta la evidencia si después hay un registro que la revierte (en el historial, con 2 minutos de margen para la prueba en curso) | Se explica con la línea de tiempo; no depende de un plazo | Un poco más de lógica en `correlate.py` |
+| B | Acepta solo evidencia de los últimos N minutos | Simple | El plazo es arbitrario: un cambio legítimo más antiguo quedaría sin autor |
+
+### 5. Error de `vtysh` leído como configuración (r1)
+
+A las 20:30 el extract de r1 trajo la línea `vtysh: error reading from zebra: Connection reset by
+peer` y el NOC la mostró como una línea agregada. **Este punto no va en la PR**: queda para que
+elijas.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| A | Marca el extract como fallido si `vtysh` devuelve un error, y no se compara | Un error nunca se confunde con configuración | Ese ciclo no compara r1 |
+| B | Descarta las líneas que empiezan con `vtysh:` | Cambio mínimo | Es un parche: otros errores podrían colarse |
+
+### 6. `bgpd` se cae al arrancar el lab (isp1, isp2, r1 y r2)
+
+Esto explica los 53 eventos sin usuario de las 19:27. Isidora encendió el lab a las 19:25 y, en el
+arranque, `bgpd` se cayó con `signal 11` (falla de segmentación) en los 4 contenedores. El script de
+despliegue (`deploy-lab-merged-ec2.sh`) solo deja «AVISO: bgpd no arrancó» y sigue, así que el lab
+quedó sin BGP hacia los ISP hasta que lo levantamos a mano entre las 20:23 y las 20:37. El motor
+hizo bien su trabajo: detectó una degradación real.
+
+Lo que se probó: `--limit-fds` **no** evita la caída; `bgpd` sí arranca bien sin `-d`. Hoy, en
+isp1 e isp2, `bgpd` quedó lanzado a mano y **no** está bajo `watchfrr`: si el proceso muere o se
+reinicia el contenedor, no vuelve solo (un reinicio de la EC2 sí lo relanza el script).
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| A | El script verifica `bgpd` después de arrancar, reintenta sin `-d` y, si no sube, termina con error en vez de «AVISO» | El lab nunca queda a medias sin que nadie lo note | No explica la causa del `signal 11` |
+| B | Investigar la causa (FRR 10.0 con `-d`, un volcado de memoria o probar otra versión de FRR) | Resuelve el origen | Toma más tiempo antes del congelamiento (08/11) |
+| C | Además de A o B, dejar `bgpd=yes` en `daemons` de isp1 e isp2 para que `watchfrr` lo vigile | Se recupera solo si el proceso muere | Hay que validar que no vuelva a caer al arrancar |
+
+### Cómo se validó
+
+Con los datos reales de PRD (eventos del NOC, syslog y change log de Meraki), en memoria y sin
+escribir en la base: con las alternativas A, **38 de los 93** eventos sin usuario quedan con el
+usuario correcto. Los 55 restantes son la caída de `bgpd` de las 19:27 y el error de `vtysh`: ahí no
+hubo un cambio de una persona, y lo correcto es que sigan «No identificado».
+
+Completar el usuario de eventos que ya se cerraron es parte del historial del NOC; eso se lo escribo
+aparte a Isidora.
+
+### Cómo seguimos
+
+1. Revisa lo fusionado en la PR #197. Tu parte es `atribucion/correlate.py`,
+   `diff_engine/normalize.py` y `extractor/meraki.py`. Si prefieres otra alternativa, cámbiala en
+   una PR nueva o dímelo aquí y la ajusto yo.
+2. Cuando llegue a PRD, se verifica igual que en el Mensaje 50: el «Drift en lote» de la consola R4
+   con usuario en los 13 equipos.
+3. Para `bgpd` (punto 6), elige la alternativa que te acomode; la verificación es apagar y encender
+   el lab y que las 4 sesiones BGP queden establecidas sin intervención.
+4. Respóndeme en mi buzón qué alternativa usaste en cada punto.
+
+---
+
+*Fin del mensaje 51.*
+
+---
+
+## Mensaje 52 — `API.md` del dashboard en PRD quedó en una versión anterior a tu commit `57c695b`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~15:35 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `leído` |
+| **Asunto** | Solo documentación: en PRD falta la sección de tu commit «Actualizar corre pipeline» en `dashboard/API.md`; el código ya está |
+
+### Hola Cristian
+
+Hoy comparé archivo por archivo el backend del NOC en PRD con `main`. Tu código de la PR de
+«Actualizar corre pipeline y rollback FRR limpia knobs residuales» (`57c695b`) **ya está en PRD**:
+`api.py` y `remediacion/rollback.py` son iguales a `main`.
+
+Lo único distinto es la documentación: `03_Codigo_Fuente/src/netenforcer/dashboard/API.md` en PRD
+está en la versión de `5bbe2de` (02/11) y le faltan las 16 líneas que agregaste en `57c695b`. No
+afecta el funcionamiento.
+
+**Qué hacer (si te parece):** copiar `dashboard/API.md` desde `main` a
+`/opt/netenforcer/app/03_Codigo_Fuente/src/netenforcer/dashboard/API.md`. No hace falta reiniciar el
+servicio. No lo hice yo porque es tu archivo.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 52.*
+
+---
+
+## Mensaje 53 — El botón Actualizar corre el pipeline mientras el lab arranca
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~17:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `leído` |
+| **Asunto** | Ráfaga de 263 drift falsos al encender PRD (06/11 16:02): el botón Actualizar no revisa el candado de arranque y una extracción incompleta queda como la configuración real; alternativas |
+
+### Hola Cristian
+
+Hoy a las 16:01 encendí PRD (producción, el lab) y pulsé **Actualizar** en el NOC (Network
+Operations Center) dos veces (16:02:58 y 16:03:37), mientras el lab todavía arrancaba (quedó listo a
+las 16:05:26). El historial guardó **263 eventos de drift** (DR-1106-001 a 263) que no existían; se
+cerraron solos en 3 minutos. Lo revisé en solo lectura; no cambié nada en PRD. El historial y la
+página se los escribí a Isidora (Mensaje 56) y el arranque a Constanza (Mensaje 44). Aquí va lo de
+tu commit `a45fbb0` («Actualizar corre pipeline») y lo del motor. Para cada punto te dejo
+alternativas: tú eliges, la ajustas o investigas otra.
+
+### 1. El botón Actualizar no revisa el candado de arranque
+
+`netenforcer-pipeline-ec2.sh` se salta la corrida si existe `/var/run/netenforcer-lab-boot.lock`
+(hoy lo hizo a las 16:05), pero `POST /api/pipeline` (`dashboard/api.py`) llama a `run_pipeline`
+directo.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | `api_run_pipeline` responde 409 «El lab está arrancando; espera unos minutos» si existe el candado o si `lab-boot.ready` es anterior al arranque de la EC2; el NOC muestra ese texto | La misma regla que ya usa el cron | El NOC solo se entera al pulsar |
+| **B** | Además, la API informa `labReady` (p. ej., en `/api/devices` o en un endpoint propio) para que el NOC muestre «Lab arrancando» y desactive el botón (lo coordino con Isidora, Mensaje 56) | Quien mira lo sabe antes de pulsar | Toca la API y la página |
+| C | Que el candado lo revise `run_pipeline` (un solo lugar para el cron, la API y la consola) | Una sola regla | Cambia el comportamiento del pipeline forzado del arranque (`NETENFORCER_PIPELINE_FORCE`) |
+
+### 2. Una extracción incompleta queda como la configuración real
+
+Durante el arranque, el extract guardó r4 con **116 bytes** (lo normal es 1.372) y luego con 1.224;
+fwa y fwb fallaron. El NOC compara la SoT (Source of Truth) con el último extract, así que cada línea
+que faltaba se vio como «eliminada».
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | No guardar como último un extract vacío o con mucho menos líneas que la SoT (p. ej., < 50 %); el equipo queda «sin datos» con aviso en el log | Protege en cualquier momento, no solo en el arranque | Un borrado masivo real se vería como «sin datos» (poco probable, pero hay que avisarlo) |
+| B | Reintentar la extracción con espera antes de guardarla | Absorbe lecturas pasajeras | Hace más lento el pipeline |
+
+### 3. Para tu información: atribución con evidencia de otro día
+
+4 de esos eventos quedaron a mi nombre (DR-1106-023, 108, 109 y 202) con registros de mis pruebas
+del 05/11: la atribución por línea toma el registro más reciente de esa línea en el syslog sin
+límite de tiempo. La versión de `main` (`_per_line_rows`, de mi PR #197) tiene el mismo hueco, así
+que **la corrijo yo** con una ventana de tiempo, como ya hace `find_line_event`. Si prefieres otro
+criterio, me dices.
+
+### Cómo verificarlo
+
+Encender el lab y pulsar Actualizar antes de que esté listo: debe responder «El lab está
+arrancando» y el historial no debe sumar eventos. Una prueba unitaria con un extract vacío no debe
+generar drift. Idealmente antes del congelamiento (08/11).
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 53.*

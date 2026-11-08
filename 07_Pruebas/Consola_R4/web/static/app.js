@@ -45,9 +45,31 @@ async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
   });
   let datos = null;
   try { datos = await r.json(); } catch (e) { datos = null; }
+  if (r.status === 401 && datos && datos.reiniciada) avisarReinicio();
   if (!r.ok) throw new Error((datos && datos.error) || `HTTP ${r.status}`);
   return datos;
 }
+
+/** Esta pestaña es de un arranque anterior (cada arranque abre una pestaña nueva con otra llave). */
+function avisarReinicio(texto = 'La consola se reinició: cierra esta pestaña y usa la nueva.') {
+  if ($('#aviso-reinicio')) return;
+  const d = document.createElement('div');
+  d.id = 'aviso-reinicio';
+  d.className = 'velo';
+  d.innerHTML = `<div class="modal"><h2>Pestaña antigua</h2><p>${esc(texto)}</p>
+    <p class="sub">Cada vez que la consola arranca abre una pestaña nueva con otra llave; esta ya no puede ejecutar nada.</p></div>`;
+  document.body.append(d);
+}
+
+// Cada 20 s: ¿esta pestaña sigue conectada a la consola vigente?
+setInterval(async () => {
+  try {
+    const r = await fetch('/api/sesion', { credentials: 'same-origin' });
+    if (r.status === 401) { const d = await r.json().catch(() => null); if (d && d.reiniciada) avisarReinicio(); }
+  } catch (e) {
+    avisarReinicio('La consola está cerrada o se está reiniciando: usa la pestaña nueva cuando arranque.');
+  }
+}, 20000);
 
 function aviso(texto, tipo = '') {
   const d = document.createElement('div');
@@ -113,6 +135,55 @@ function abrirModal(plan) {
     boton.onclick = () => cerrar(campo.value.trim());
     $('#modal-cancelar').onclick = () => cerrar(null);
   });
+}
+
+/** Al arrancar: pide escribir PRD o QA. No se puede cerrar sin elegir (el servidor tampoco corre nada). */
+function pedirEntorno() {
+  return new Promise(resolver => {
+    $('#modal-titulo').textContent = '¿En qué entorno trabajamos?';
+    $('#modal-sub').textContent = 'Consola recién iniciada: nada corre hasta confirmar el entorno.';
+    const prd = $('#modal-prd');
+    prd.classList.remove('oculto');
+    prd.textContent = 'PRD es el lab canónico: lo usa todo el equipo.';
+    $('#modal-resumen').innerHTML = [
+      '<b>PRD</b>: lab canónico (netenforcer-lab). Desde el 04/11 se trabaja aquí.',
+      '<b>QA</b>: sandbox (netenforcer-sandbox).',
+    ].map(x => `<li>${x}</li>`).join('');
+    $('#modal-reversion').textContent = 'Después se cambia con el chip de entorno de arriba.';
+    $('#modal-pide').innerHTML = 'Para empezar, escribe <b class="mono">PRD</b> o <b class="mono">QA</b>:';
+    const campo = $('#modal-palabra');
+    const boton = $('#modal-ejecutar');
+    const cancelar = $('#modal-cancelar');
+    const valida = () => ['PRD', 'QA'].includes(campo.value.trim());
+    campo.value = '';
+    boton.disabled = true;
+    boton.textContent = 'Confirmar';
+    cancelar.classList.add('oculto');
+    $('#velo').classList.remove('oculto');
+    campo.focus();
+    const cerrar = () => {
+      const valor = campo.value.trim();
+      $('#velo').classList.add('oculto');
+      campo.oninput = null; campo.onkeydown = null; boton.onclick = null;
+      boton.textContent = 'Ejecutar';
+      cancelar.classList.remove('oculto');
+      resolver(valor);
+    };
+    campo.oninput = () => { boton.disabled = !valida(); };
+    campo.onkeydown = ev => { if (ev.key === 'Enter' && valida()) cerrar(); };
+    boton.onclick = () => { if (valida()) cerrar(); };
+  });
+}
+
+async function confirmarEntorno() {
+  for (;;) {
+    const palabra = await pedirEntorno();
+    try {
+      E.sesion = { ...E.sesion, ...(await api('/api/sesion/entorno', { metodo: 'POST', cuerpo: { entorno: palabra, palabra } })) };
+      aviso(`Entorno confirmado: ${palabra}`);
+      return;
+    } catch (e) { aviso(e.message, 'falla'); }
+  }
 }
 
 /** Prepara el plan en el servidor, pide la confirmación y sigue la tarea. */
@@ -332,10 +403,9 @@ const VISTAS = {
       <button class="btn peligro oculto" id="lb-revertir" data-accion="lb-meraki-revertir">↶ Revertir la última carga</button></div></div>
       <div class="resultado" id="lb-meraki-res"></div>${LIMPIAR}<div class="tareas" id="lb-meraki-tareas"></div></div>
       <div class="panel"><div class="panel-cab"><div><div class="panel-titulo"><span class="punto"></span>5 · Línea base del lab (QA o PRD)</div>
-      <p class="sub">Mide, corrige en el lab del entorno elegido reaplicando la SoT (con reversión en la EC2) y genera el paquete para PRD. En PRD pide escribir «PRD».</p></div>
+      <p class="sub">Mide, corrige en el lab del entorno elegido reaplicando la SoT (con reversión en la EC2) y vuelve a medir. En PRD pide escribir «PRD».</p></div>
       <div class="fila-botones"><label class="casilla"><input type="checkbox" id="lb-lab-ec2" checked> Con el lab</label>
-      <button class="btn primario" data-accion="lb-lab-medir">▶ Medir</button>
-      <button class="btn" data-accion="lb-paquete">Paquete para PRD</button></div></div>
+      <button class="btn primario" data-accion="lb-lab-medir">▶ Medir</button></div></div>
       <div class="resultado" id="lb-lab-res"></div>${LIMPIAR}<div class="tareas" id="lb-lab-tareas"></div></div>
       <div class="panel"><div class="panel-cab"><div><div class="panel-titulo"><span class="punto"></span>Historial de cambios (guardado en disco)</div>
       <p class="sub">Cada carga en Meraki o en el lab (QA o PRD), con su estado y su reversión. Sobrevive a reiniciar la consola.</p></div>
@@ -412,7 +482,12 @@ const VISTAS = {
           <p class="sub">1) Preparar grabación revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido. 2) Escenas del video corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto 2 de Perimetral 1), entrando a los equipos con tu login RADIUS; cada una espera tu Rollback en el NOC y anota su tiempo.</p>
           <div class="fila-botones">
             <button class="btn chico primario" data-accion="preparar-grabacion">1 · Preparar grabación</button>
-            <button class="btn chico primario" data-accion="video">2 · 🎬 Escenas del video</button></div></div>
+            <button class="btn chico primario" data-accion="video">2 · 🎬 Escenas del video</button></div>
+          <p class="sub"><b>Drift en lote:</b> inyecta juntos los escenarios marcados «lote» en el catálogo (uno por equipo, con tu login RADIUS) y corre el pipeline una sola vez: todos aparecen en el NOC en segundos y quedan abiertos para el Rollback. Revisa antes que todo el NOC esté en sync; si una inyección falla, revierte todo. Después comprueba que cada evento del NOC tenga tu usuario.</p>
+          <div class="fila-botones">
+            <button class="btn chico primario" data-accion="drift-lote">⚡ Drift en lote</button>
+            <button class="btn chico peligro" data-accion="drift-lote-revertir">↶ Revertir el lote</button></div>
+          <div id="drift-lote-atrib"></div></div>
         <div class="bloque"><h3>D3 · failover de Meraki</h3>
           <p class="sub">Cambia al MX de respaldo y vuelve; mide la conmutación y el túnel en cada cambio. La vuelta al principal corre siempre. Pide escribir «D3».</p>
           <div class="fila-botones">
@@ -474,7 +549,7 @@ const res = id => $(`#vista-${id} .resultado`);
 const tareasDe = id => $(`#vista-${id} .tareas`);
 // Pestaña donde se dibuja cada tarea al volver a engancharse tras recargar la página.
 const PESTANA_DE_TAREA = {
-  drift: 'drift', video: 'drift', d3: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_verificar_todos: 'drift', drift_acceso: 'drift', drift_restos: 'drift',
+  drift: 'drift', video: 'drift', drift_lote: 'drift', drift_lote_revertir: 'drift', d3: 'drift', drift_revertir: 'drift', drift_verificar: 'drift', drift_verificar_todos: 'drift', drift_acceso: 'drift', drift_restos: 'drift',
   pipeline_ahora: 'drift', ciclo_demo: 'drift', ciclo_volver: 'drift', ciclo_estado: 'drift', preparar_grabacion: 'drift',
   inicio: 'inicio', poner_al_dia: 'inicio', ec2: 'ec2', ssid: 'meraki', preauditoria: 'preauditoria',
   auditoria: 'auditoria', auditoria_prd: 'auditoria', revisiones: 'git', commit: 'git', push: 'git', pr: 'git', merge: 'git',
@@ -577,12 +652,8 @@ const ACCIONES = {
     const grupos = $$('.lb-grupo:checked').map(c => c.value);
     if (!grupos.length) return aviso('Elige al menos una corrección.', 'falla');
     const t = await conPlan('lb_lab', { grupos }, $('#lb-lab-tareas'));
-    if (t && t.resultado) aviso(`Paquete PRD: ${t.resultado.paquete}`);
+    if (t && t.resultado) aviso(`Después de la carga: ${t.resultado.totales}`);
     cargarHistorial();  // la carga agrega su reversión al historial
-  },
-  async 'lb-paquete'() {
-    const t = await lectura('lb_paquete', {}, $('#lb-lab-tareas'));
-    if (t && t.resultado) aviso(`Paquete PRD: ${t.resultado.paquete}`);
   },
 
   // 6 · auditoría
@@ -719,6 +790,23 @@ const ACCIONES = {
     marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : t.resultado.pendientes.length ? 'aviso' : 'ok');
   },
   'drift-acceso'() { return lectura('drift_acceso', {}, tareasDe('drift')); },
+  async 'drift-lote'() {
+    marcar('drift', 'corriendo');
+    const t = await conPlan('drift_lote', {}, tareasDe('drift'));
+    cargarPendientes();
+    if (!t || !t.resultado) return marcar('drift', t && t.estado === 'falla' ? 'falla' : 'pendiente');
+    E.resultados.drift = { ...t.resultado, hora: t.fin };
+    pintarDriftResultado(t.resultado);
+    const a = t.resultado.atribucion || [];
+    $('#drift-lote-atrib').innerHTML = `<p class="sub">Lote: ${esc(t.resultado.segundos_total)} s desde la primera inyección hasta leer el NOC.</p>`
+      + tabla(['Escenario', 'Equipos en el NOC', 'Eventos', 'Usuario en la base del NOC'], a.map(x => `<tr><td class="mono">${esc(x.id)}</td><td class="mono">${esc(x.equipos.join(', '))}</td><td>${esc(x.eventos)}</td><td class="${x.ok ? '' : 'error'}">${esc(x.usuarios.join(', ') || 'SIN usuario')}</td></tr>`));
+    marcar('drift', a.every(x => x.ok) ? 'aviso' : 'falla');
+  },
+  async 'drift-lote-revertir'() {
+    const t = await conPlan('drift_lote_revertir', {}, tareasDe('drift'));
+    cargarPendientes();
+    if (t && t.resultado) aviso(`Lote: ${t.resultado.cerrados.length} cerrados, ${t.resultado.abiertos.length} abiertos`);
+  },
   async 'drift-verificar-todos'() { await lectura('drift_verificar_todos', {}, tareasDe('drift')); cargarPendientes(); },
   async 'drift-verificar'(b) { await lectura('drift_verificar', { archivo: b.dataset.archivo }, tareasDe('drift')); cargarPendientes(); },
   async 'drift-revertir'(b) { await conPlan('drift_revertir', { archivo: b.dataset.archivo }, tareasDe('drift')); cargarPendientes(); },
@@ -812,7 +900,8 @@ function pintarInicio(d) {
   ${tabla(['Buzón', 'Mensaje', 'De', 'Asunto'], g.mensajes_en_commits_nuevos.map(m => `<tr><td>${esc(m.buzon)}</td><td>${esc(m.titulo)}</td><td>${esc(m.de)}</td><td>${siglas(m.asunto)}</td></tr>`))}
   <h3 class="panel-titulo">Tu buzón (estado nuevo)</h3>
   ${tabla(['Mensaje', 'Fecha', 'De', 'Asunto'], d.mensajes_nuevos.map(m => `<tr><td>${esc(m.titulo)}</td><td>${esc(m.Fecha)}</td><td>${esc(m.De)}</td><td>${siglas(m.Asunto)}</td></tr>`))}
-  <h3 class="panel-titulo">Tablero · qué toca hoy</h3>
+  ${(nv.pendientes || []).length ? `<h3 class="panel-titulo">Qué toca ahora · pendientes de la nota ${esc(nv.archivo)}</h3><ul class="hoy">${nv.pendientes.map(p => `<li>${enlaces(siglas(p))}</li>`).join('')}</ul>` : ''}
+  <h3 class="panel-titulo">Tablero · foto del último cierre</h3>
   ${nv.tablero_atrasado ? `<p>${ins(`Tablero de las ${nv.tablero_hora}: hay avances más nuevos en la nota ${nv.archivo}`, 'aviso')}</p>` : ''}
   <p class="sub">${siglas(d.tablero.hoy_titulo || '')}${d.tablero.hoy_titulo ? ' · ' : ''}Última actualización: ${siglas(d.tablero.ultima_actualizacion || '—')}</p>
   ${(d.tablero.hoy || []).length ? `<ul class="hoy">${d.tablero.hoy.map(p => `<li>${enlaces(siglas(p))}</li>`).join('')}</ul>` : '<p class="vacio">El tablero no tiene sección «0-hoy».</p>'}
@@ -1114,6 +1203,7 @@ async function iniciar() {
     $('#pagina').innerHTML = `<div class="panel"><p class="error">${esc(e.message)}</p></div>`;
     return;
   }
+  if (!E.sesion.entorno_confirmado) await confirmarEntorno();
   const estudio = $('#modo-estudio');
   estudio.checked = leerPref('r4-estudio') === '1';
   document.body.classList.toggle('modo-estudio', estudio.checked);

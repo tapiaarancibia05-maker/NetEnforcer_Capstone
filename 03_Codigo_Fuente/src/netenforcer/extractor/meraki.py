@@ -823,6 +823,50 @@ def _l7_lines(l7: Any) -> list[str]:
     return lines
 
 
+def l3_rule_line(rule: dict[str, Any]) -> str:
+    """Línea de una regla L3 del MX, tal como queda en el extract y en la SoT."""
+    comment = rule.get("comment") or ""
+    return (
+        "firewall "
+        f"{rule.get('policy')} {rule.get('protocol')} "
+        f"{rule.get('srcCidr')}:{rule.get('srcPort')} -> "
+        f"{rule.get('destCidr')}:{rule.get('destPort')} {comment}".rstrip()
+    )
+
+
+def firewall_lines_from_change(value: Any) -> list[str] | None:
+    """Reglas de firewall de un ``oldValue``/``newValue`` del change log, como líneas SoT.
+
+    El change log guarda el cuerpo completo de la regla (``{"l7FirewallRules": [...]}`` o
+    ``{"l3_firewall_rules": {"rules": [...]}}``), no la línea: comparar las líneas armadas
+    antes y después dice qué regla apareció o desapareció en ese cambio.
+
+    Args:
+        value: Valor del change log (texto JSON o ya decodificado).
+
+    Returns:
+        Líneas ``firewall …`` / ``firewall-l7 …``, o None si el valor no es de firewall.
+    """
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    if not isinstance(value, dict):
+        return None
+    l7 = value.get("l7FirewallRules", value.get("l7_firewall_rules"))
+    if isinstance(l7, list):
+        return _l7_lines({"rules": l7})
+    if isinstance(l7, dict):
+        return _l7_lines(l7)
+    l3 = value.get("l3_firewall_rules", value.get("l3FirewallRules"))
+    if isinstance(l3, dict):
+        l3 = l3.get("rules")
+    if isinstance(l3, list):
+        return [l3_rule_line(r) for r in l3 if isinstance(r, dict)]
+    return None
+
+
 def _onoff(value: Any) -> str:
     return "enabled" if value else "disabled"
 
@@ -974,13 +1018,7 @@ def snapshot_to_text(snapshot: dict[str, Any]) -> str:
             firewall = net.get("l3_firewall_rules")
             rules = firewall.get("rules") if isinstance(firewall, dict) else None
             for rule in rules or []:
-                comment = rule.get("comment") or ""
-                lines.append(
-                    "firewall "
-                    f"{rule.get('policy')} {rule.get('protocol')} "
-                    f"{rule.get('srcCidr')}:{rule.get('srcPort')} -> "
-                    f"{rule.get('destCidr')}:{rule.get('destPort')} {comment}".rstrip()
-                )
+                lines.append(l3_rule_line(rule))
             lines.extend(_l7_lines(net.get("l7_firewall_rules")))
             lines.extend(_appliance_port_lines(net.get("appliance_ports")))
             lines.extend(_switch_lines(net, names))

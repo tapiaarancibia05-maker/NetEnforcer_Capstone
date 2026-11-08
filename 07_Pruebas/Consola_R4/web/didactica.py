@@ -65,8 +65,8 @@ OPCIONES: dict[str, dict[str, Any]] = {
         "titulo": "Línea base de políticas",
         "que": "Compara el equipo real con el estado deseado y aplica solo lo que falta. En "
         "Meraki, por etapas (A, B y C), con respaldo, vigilancia de 4 minutos y reversión "
-        "automática si un equipo se cae. En el lab de QA, reaplicando la SoT con un script de "
-        "reversión en la EC2. Siempre genera el paquete de cambio para PRD.",
+        "automática si un equipo se cae. En el lab (QA o PRD), reaplicando la SoT con un script de "
+        "reversión en la EC2, y vuelve a medir.",
         "por_que": "La línea base se puede perder (reinicios, cambios a mano). Declararla y "
         "aplicar solo las brechas evita repetir cambios y deja evidencia de cada uno.",
         "normas": "NCG 278 (gestión de cambios); CIS 4 (configuración segura); ISO 27002 8.9 "

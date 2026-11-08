@@ -212,6 +212,20 @@ def test_nota_vigente_avisa_si_el_tablero_es_anterior(tmp_path: Path) -> None:
     assert r["tablero_atrasado"] is True
 
 
+def test_nota_vigente_trae_pendientes_y_bloqueos(tmp_path: Path) -> None:
+    tablero = tmp_path / "TABLERO.md"
+    tablero.write_text("x", encoding="utf-8")
+    (tmp_path / "2026-11-04_2054.md").write_text(
+        "# Nota\n\n## Qué se hizo\n- hecho\n\n## Pendientes y bloqueos\n"
+        "- **Auditoría PRD** mañana\n- \n- prueba en `fwa`\n\n"
+        "## Estado de las EC2 al cerrar\n- x\n",
+        encoding="utf-8",
+    )
+    r = inicio.nota_vigente(tmp_path, tablero)
+    assert r["pendientes"] == ["Auditoría PRD mañana", "prueba en fwa"]
+    assert r["puntos"] == ["hecho"]
+
+
 def test_nota_vigente_sin_avisar_si_solo_hay_lineas_de_la_consola(tmp_path: Path) -> None:
     tablero = tmp_path / "TABLERO.md"
     _nota(tmp_path, "2020-01-01_0900.md", ["08:00 inicio (consola R4, QA) · Git: 0"])

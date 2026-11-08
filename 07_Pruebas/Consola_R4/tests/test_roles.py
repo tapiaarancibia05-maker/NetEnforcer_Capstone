@@ -39,6 +39,7 @@ class NocFalso:
         self.sot_pide_mfa = sot_pide_mfa
         self.falla_al_crear = falla_al_crear
         self.rollbacks: list[dict[str, Any]] = []
+        self.sot_refresh: list[str] = []
         self.dispositivos = [{"id": "acc2", "status": "drift", "lastCheck": "t1"}]
 
     def sesion(self) -> SesionFalsa:
@@ -81,6 +82,9 @@ class SesionFalsa:
         if u["temp"]:
             return Resp(403)
         permisos = PERMISOS[u["rol"]]
+        if ruta == "/api/auth/me":
+            sot_step_up = u["rol"] == "admin" and srv.sot_pide_mfa
+            return Resp(200, {"username": self.usuario, "sotStepUp": sot_step_up})
         if ruta.startswith("/api/users"):
             if "usuarios" not in permisos:
                 return Resp(403)
@@ -112,7 +116,20 @@ class SesionFalsa:
         if ruta.endswith("/sot/refresh"):
             if "sot" not in permisos:
                 return Resp(403)
-            return Resp(400, {"detail": "pide otp"} if srv.sot_pide_mfa else {"detail": "x"})
+            srv.sot_refresh.append(self.usuario)
+            if srv.sot_pide_mfa and not cuerpo.get("otp"):
+                # Como verify_step_up: 403 y un intento fallido más para el bloqueo.
+                return Resp(403, {"detail": "Código MFA incorrecto o ya usado"})
+            return Resp(400, {"detail": "x"})
+        # Permisos de la PR #170 (dashboard/auth/routes.py, _RULES).
+        if ruta.endswith("/review"):
+            return Resp(200, {"updated": 0}) if "revisar" in permisos else Resp(403)
+        if ruta.endswith("/evidence"):
+            return Resp(200, "") if "exportar" in permisos else Resp(403)
+        if ruta.endswith("/sot-request"):
+            return Resp(400) if "acciones" in permisos else Resp(403)
+        if ruta.startswith("/api/sot-requests/") and ruta.endswith("/reject"):
+            return Resp(404) if "sot" in permisos else Resp(403)
         if ruta == "/api/devices":
             return Resp(200, srv.dispositivos)
         if ruta.startswith("/api/devices/"):
@@ -137,7 +154,33 @@ def test_matriz_completa_y_cuentas_eliminadas() -> None:
     assert len(inf.filas) == len(roles.MATRIZ) * 4
     assert inf.creadas == ["gio.lector", "gio.auditor", "gio.operador"] and inf.limpio
     assert set(srv.usuarios) == {"giovanni"}  # ninguna cuenta de prueba queda viva
-    assert any("no pide un segundo MFA" in o for o in inf.observaciones)
+    assert any("no tiene activado el segundo MFA" in o for o in inf.observaciones)
+    # La revisión del segundo MFA lee /api/auth/me: solo la fila de la matriz toca sot/refresh.
+    assert srv.sot_refresh == ["giovanni"]
+
+
+def test_matriz_separa_lector_de_auditor() -> None:
+    inf = _prueba(NocFalso())
+    por = {(f["rol"], f["accion"]): f for f in inf.filas}
+    for accion in ("Marcar revisado", "Exportar evidencia"):
+        assert por[("lector", accion)]["esperado"] == "denegado (403)"
+        assert por[("auditor", accion)]["esperado"] == "permitido"
+    assert por[("auditor", "Solicitar Actualizar SoT")]["esperado"] == "denegado (403)"
+    assert por[("operador", "Solicitar Actualizar SoT")]["esperado"] == "permitido"
+    assert por[("operador", "Rechazar solicitud")]["esperado"] == "denegado (403)"
+    assert por[("admin", "Rechazar solicitud")]["ok"]
+    assert all(f["ok"] for f in inf.filas)
+
+
+def test_detecta_permiso_de_mas() -> None:
+    """Si el NOC dejara exportar al lector, la matriz lo marca como falla."""
+    srv = NocFalso()
+    PERMISOS["lector"].add("exportar")
+    try:
+        inf = _prueba(srv)
+    finally:
+        PERMISOS["lector"].discard("exportar")
+    assert [(f["rol"], f["accion"]) for f in inf.fallas] == [("lector", "Exportar evidencia")]
 
 
 def test_sin_observacion_si_actualizar_sot_pide_mfa() -> None:
@@ -147,7 +190,11 @@ def test_sin_observacion_si_actualizar_sot_pide_mfa() -> None:
 def test_un_permiso_de_mas_se_reporta_como_falla(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(PERMISOS, "lector", {"ver", "acciones"})
     fallas = _prueba(NocFalso()).fallas
-    assert [(f["rol"], f["accion"]) for f in fallas] == [("lector", "Rollback")]
+    # «acciones» cubre Rollback y, desde la PR #170, Solicitar Actualizar SoT.
+    assert [(f["rol"], f["accion"]) for f in fallas] == [
+        ("lector", "Rollback"),
+        ("lector", "Solicitar Actualizar SoT"),
+    ]
 
 
 def test_si_falla_a_mitad_se_eliminan_las_ya_creadas() -> None:
@@ -244,7 +291,9 @@ def test_plan_web_corre_y_usa_los_secretos_una_sola_vez(
     plan = acciones.plan_roles(_sesion_web(monkeypatch), "giovanni", "k", otp, False, False)
     t = Tarea("roles", plan.titulo)
     r = plan.ejecutar(t)
-    assert t.etiqueta == "verificada" and not r["error"] and len(r["filas"]) == 24
+    assert (
+        t.etiqueta == "verificada" and not r["error"] and len(r["filas"]) == len(roles.MATRIZ) * 4
+    )
     assert r["creadas"] == r["eliminadas"] and "203.0.113.10" not in str(r)
     with pytest.raises(KeyError):  # la clave y el código ya no existen en el plan
         plan.ejecutar(Tarea("roles", plan.titulo))
@@ -265,3 +314,38 @@ def test_revisar_cuentas_marca_genericas_sin_mfa_y_sin_uso():
     assert any("sin MFA: usuario1." in n for n in notas)
     assert any("nunca han entrado: usuario1." in n for n in notas)
     assert roles.revisar_cuentas([usuarios[2]]) == []
+
+
+def test_las_sondas_llevan_el_motivo_de_la_prueba_r4() -> None:
+    srv = NocFalso()
+    _prueba(srv)
+    cuerpos = [c for c in roles.MATRIZ if c[3] is roles.SONDA]
+    assert cuerpos and all(c[3]["reason"] == roles.MOTIVO_SONDA for c in cuerpos)
+    assert len(roles.MOTIVO_SONDA) >= 10  # el NOC exige notas de al menos 10 caracteres
+
+
+def test_revisar_certificado_no_corta_y_explica_el_motivo():
+    import requests
+
+    def autofirmado(*a, **k):
+        raise requests.exceptions.SSLError("certificate verify failed: self-signed certificate")
+
+    def nombre_distinto(*a, **k):
+        raise requests.exceptions.SSLError("certificate verify failed: IP address mismatch")
+
+    assert roles.revisar_certificado("https://x", autofirmado).startswith("certificado autofirmado")
+    assert "no corresponde" in roles.revisar_certificado("https://x", nombre_distinto)
+    assert roles.revisar_certificado("https://x", lambda *a, **k: None) == ""
+
+
+def test_actualizar_sot_con_segundo_mfa_no_gasta_un_intento() -> None:
+    """05/11 PRD: el admin con segundo MFA recibía 403 y cada corrida sumaba un MFA erróneo."""
+    srv = NocFalso(sot_pide_mfa=True)
+    inf = _prueba(srv)
+    fila = next(f for f in inf.filas if (f["rol"], f["accion"]) == ("admin", "Actualizar SoT"))
+    assert fila["ok"] and fila["esperado"] == "permitido (con segundo MFA)"
+    assert srv.sot_refresh == []  # no se envió la acción sin código
+    assert not inf.fallas
+    # Los demás roles siguen probándose de verdad (403 por rol, no por MFA).
+    otros = [f for f in inf.filas if f["accion"] == "Actualizar SoT" and f["rol"] != "admin"]
+    assert otros and all(f["codigo"] == 403 and f["ok"] for f in otros)

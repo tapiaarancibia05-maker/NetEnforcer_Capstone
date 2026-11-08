@@ -281,7 +281,7 @@ def api_sot_request_reject(
 def api_sot_refresh(request: Request, device_id: str, body: dict[str, Any] = Body(...)) -> dict:
     """Botón Actualizar SoT: incorpora el running actual a la SoT del equipo.
 
-    Al administrador del sitio (``sot_step_up``) le pide antes un segundo código MFA.
+    A todo administrador le pide antes un segundo código MFA (control DSH-04).
     """
     body = session_operator(request, body)
     otp = str(body.pop("otp", "") or "")
@@ -424,10 +424,15 @@ def api_run_pipeline(request: Request) -> dict:
     """Botón Actualizar del NOC: corre extract + Diff Engine (+ atribución).
 
     Requiere permiso ``acciones`` (operador/admin). Si ya hay un pipeline en curso
-    responde **409**.
+    o el lab está arrancando (candado ``lab-boot``) responde **409**.
     """
     # session_operator valida sesión cuando AUTH está activo (body vacío OK).
     session_operator(request, {})
+    from netenforcer.pipeline.boot_guard import lab_boot_block_reason
+
+    boot_block = lab_boot_block_reason()
+    if boot_block:
+        raise HTTPException(status_code=409, detail=boot_block)
     if not _pipeline_lock.acquire(blocking=False):
         raise HTTPException(
             status_code=409,

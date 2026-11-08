@@ -336,7 +336,7 @@ def test_correlate_meraki_matches_change_log_to_line() -> None:
 
 
 def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
-    """Msg 27 / QA-MRK-05: switch-port no hereda un PUT appliance/ports/{n} anterior."""
+    """Msg 27 / DRIFT-AP1-MRK-05: switch-port no hereda un PUT appliance/ports/{n} anterior."""
     from netenforcer.atribucion.correlate import _line_attribution_meraki
     from netenforcer.diff_engine.compare import DiffResult, LineChange
 
@@ -553,3 +553,277 @@ def test_syslog_host_lee_tambien_la_rotacion(tmp_path: Path) -> None:
     text = _read_host_syslog(log) or ""
     assert "NE-PRUEBA" in text and "logout" in text
     assert "no-es-rotacion" not in text and "viejo" not in text  # solo la rotación más reciente
+
+
+# --- Casos del 05/11 (lote de drift en PRD): evidencia presente que el NOC no cruzaba ---------
+
+
+def _ne(host: str, op: str, line: str, at: str = "2026-11-06T01:31:07Z", by: str = "giovanni"):
+    return (
+        f"Nov  6 01:31:07 {host} device-config: config change by={by} host={host} at={at} "
+        f'session=S9 canal=consola-r4 origen=sin-sesion-ssm op={op} line="{line}" '
+        "source=ne-acceso"
+    )
+
+
+def _cambios(host: str, *changes: tuple[str, str]) -> DiffResult:
+    from netenforcer.diff_engine.compare import LineChange
+
+    return DiffResult(
+        host=host,
+        has_drift=True,
+        equal_count=10,
+        changes=[LineChange(operation=o, line=t, severity="high") for o, t in changes],
+    )
+
+
+def test_iptables_calza_aunque_iptables_save_escriba_m_tcp() -> None:
+    """DRIFT-FWB-FW-03: syslog con «-m tcp», diff normalizado sin él."""
+    ev = parse_syslog(_ne("fwb", "added", "-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT"))
+    diff = _cambios("fwb", ("insert", "-A INPUT -p tcp --dport 22 -j ACCEPT"))
+    rows = correlate_host("fwb", diff, ev).attribution["changes"]
+    assert [(r["line"], r["user"], r["confidence"]) for r in rows] == [
+        ("-A INPUT -p tcp --dport 22 -j ACCEPT", "giovanni", "high")
+    ]
+
+
+def test_iptables_politica_de_cadena_sin_contadores() -> None:
+    """fwa: ne-acceso deja «:FORWARD DROP» y el diff «:FORWARD DROP [0:0]»."""
+    ev = parse_syslog(
+        "\n".join([_ne("fwa", "added", ":FORWARD ACCEPT"), _ne("fwa", "removed", ":FORWARD DROP")])
+    )
+    diff = _cambios("fwa", ("delete", ":FORWARD DROP [0:0]"), ("insert", ":FORWARD ACCEPT [0:0]"))
+    rows = correlate_host("fwa", diff, ev).attribution["changes"]
+    assert {(r["operation"], r["user"]) for r in rows} == {
+        ("removed", "giovanni"),
+        ("added", "giovanni"),
+    }
+
+
+def test_comparable_line_no_cambia_lineas_de_frr() -> None:
+    from netenforcer.diff_engine.normalize import comparable_line
+
+    assert comparable_line("  neighbor 10.1.12.2   remote-as 65001 ") == (
+        "neighbor 10.1.12.2 remote-as 65001"
+    )
+    assert comparable_line("-A INPUT -p udp -m udp --dport 53 -j ACCEPT") == (
+        "-A INPUT -p udp --dport 53 -j ACCEPT"
+    )
+
+
+def test_exit_hereda_del_cambio_de_su_bloque() -> None:
+    """r2 (Constanza): ne-acceso registra «interface e0/1» y «shutdown», nunca el «exit»."""
+    ev = parse_syslog(
+        "\n".join(
+            [
+                _ne("r2", "added", "interface e0/1", by="constanza"),
+                _ne("r2", "added", "shutdown", by="constanza"),
+            ]
+        )
+    )
+    diff = _cambios("r2", ("insert", "interface e0/1"), ("insert", "shutdown"), ("insert", "exit"))
+    rows = {r["line"]: r for r in correlate_host("r2", diff, ev).attribution["changes"]}
+    assert rows["exit"]["user"] == "constanza" and rows["exit"]["confidence"] == "medium"
+
+
+def test_exit_sin_cambio_vecino_queda_no_identificado() -> None:
+    ev = parse_syslog(_ne("r1", "added", "ip route 192.0.2.128/25 Null0"))
+    diff = _cambios("r1", ("delete", "exit"), ("delete", "router bgp 65001"))
+    assert correlate_host("r1", diff, ev).attribution["changes"] == []
+
+
+_L7_OLD = json.dumps(
+    {
+        "l7FirewallRules": [
+            {
+                "policy": "deny",
+                "type": "applicationCategory",
+                "value": {"id": "meraki:layer7/category/8", "name": "Peer-to-peer (P2P)"},
+            }
+        ]
+    }
+)
+_L7_NEW = _L7_OLD.replace("category/8", "category/17").replace("Peer-to-peer (P2P)", "Web")
+
+
+def _mk(ts: str, admin: str, old: str, new: str, label: str) -> dict:
+    return {
+        "ts": ts,
+        "adminName": admin,
+        "adminEmail": f"{admin.split()[0].lower()}@example.org",
+        "page": "via API",
+        "label": label,
+        "oldValue": old,
+        "newValue": new,
+    }
+
+
+_L7_LABEL = "PUT /api/v1/networks/N_1/appliance/firewall/l7FirewallRules"
+
+
+def test_meraki_l7_se_atribuye_regla_a_regla() -> None:
+    """Quitar la regla L7 de P2P: el change log trae el JSON, no la línea."""
+    line = "firewall-l7 deny applicationCategory meraki:layer7/category/8"
+    events = [
+        _mk("2026-11-05T04:04:39Z", "Giovanni Borzone", _L7_OLD, _L7_NEW, _L7_LABEL),
+        # Rollback de otra persona: vuelve a agregar la regla; no explica que se quitara.
+        _mk("2026-11-05T04:04:56Z", "Constanza Bravo", _L7_NEW, _L7_OLD, _L7_LABEL),
+    ]
+    diff = _cambios("meraki-mx", ("delete", line))
+    rows = correlate_meraki_host(diff, change_events=events).attribution["changes"]
+    assert rows[0]["user"] == "giovanni@example.org"
+
+
+def test_meraki_l3_agregada_se_atribuye() -> None:
+    rule = {
+        "comment": "DRIFT QA-MRK-01 permitir todo",
+        "policy": "allow",
+        "protocol": "any",
+        "srcPort": "Any",
+        "srcCidr": "Any",
+        "destPort": "Any",
+        "destCidr": "Any",
+    }
+    old = json.dumps({"l3_firewall_rules": {"rules": []}})
+    new = json.dumps({"l3_firewall_rules": {"rules": [rule]}})
+    events = [
+        _mk(
+            "2026-11-05T03:56:51Z",
+            "Giovanni Borzone",
+            old,
+            new,
+            "PUT /api/v1/networks/N_1/appliance/firewall/l3FirewallRules",
+        )
+    ]
+    line = "firewall allow any Any:Any -> Any:Any DRIFT QA-MRK-01 permitir todo"
+    rows = correlate_meraki_host(
+        _cambios("meraki-mx", ("insert", line)), change_events=events
+    ).attribution["changes"]
+    assert rows[0]["user"] == "giovanni@example.org"
+
+
+def test_find_line_event_respeta_la_ventana() -> None:
+    from datetime import datetime, timezone
+
+    from netenforcer.atribucion.correlate import find_line_event
+
+    ev = parse_syslog(_ne("fwb", "added", "-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT"))
+    seen = datetime(2026, 11, 6, 1, 31, 30, tzinfo=timezone.utc)
+    hit = find_line_event("fwb", "added", "-A INPUT -p tcp --dport 22 -j ACCEPT", ev, seen)
+    assert hit is not None and hit["user"] == "giovanni"
+    tarde = datetime(2026, 11, 6, 3, 0, tzinfo=timezone.utc)
+    assert (
+        find_line_event("fwb", "added", "-A INPUT -p tcp --dport 22 -j ACCEPT", ev, tarde) is None
+    )
+    assert find_line_event("fwa", "added", "-A INPUT -p tcp --dport 22 -j ACCEPT", ev, seen) is None
+
+
+def test_quita_ya_revertida_no_explica_que_la_linea_vuelva_a_faltar() -> None:
+    """Caída de BGP en r1 (05/11 19:28): la quita de la mañana se había repuesto."""
+    line = "neighbor 203.0.113.1 route-map RM-ISP-IN in"
+    ev = parse_syslog(
+        "\n".join(
+            [
+                _ne("r1", "removed", line, at="2026-11-05T03:49:20Z"),
+                _ne("r1", "added", line, at="2026-11-05T03:50:40Z"),
+            ]
+        )
+    )
+    diff = _cambios("r1", ("delete", line), ("delete", "exit"))
+    assert correlate_host("r1", diff, ev).attribution["changes"] == []
+
+
+def test_find_line_event_descarta_evidencia_revertida_antes_de_verse() -> None:
+    from datetime import datetime, timezone
+
+    from netenforcer.atribucion.correlate import find_line_event
+
+    line = "neighbor 203.0.113.1 route-map RM-ISP-IN in"
+    ev = parse_syslog(
+        "\n".join(
+            [
+                _ne("r1", "removed", line, at="2026-11-05T22:05:00Z"),
+                _ne("r1", "added", line, at="2026-11-05T22:06:00Z"),
+            ]
+        )
+    )
+    visto = datetime(2026, 11, 5, 22, 28, 27, tzinfo=timezone.utc)
+    assert find_line_event("r1", "removed", line, ev, visto) is None
+    # La reversión DESPUÉS de verse es la resolución normal: la quita sí explica el evento.
+    antes = datetime(2026, 11, 5, 22, 5, 30, tzinfo=timezone.utc)
+    assert find_line_event("r1", "removed", line, ev, antes)["user"] == "giovanni"
+
+
+# --- 06/11: extracción incompleta al arrancar PRD quedaba a nombre de pruebas del 05/11 ------
+
+_SOT_R4 = "hostname r4\ninterface eth2\n vrrp 23 priority 150\n vrrp 23 ip 10.1.23.1\nexit\n"
+_ARRANQUE_R4 = "hostname r4\n"  # lo que entregó r4 a medio cargar (116 bytes en PRD)
+
+
+def _r4(extracts: Path, stamp: str, text: str) -> Path:
+    path = extracts / f"r4_{stamp}.txt"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _lineas_vrrp(running: str) -> tuple[DiffResult, str]:
+    diff = compare_configs("r4", _SOT_R4, running, kind="frr")
+    line = next(c.line for c in diff.changes if "priority" in c.line)
+    return diff, line
+
+
+def test_extract_posterior_con_la_linea_descarta_el_registro_viejo(tmp_path: Path) -> None:
+    """La quita del 05/11 no explica que falte hoy: el extract de las 15:40 todavía la tenía."""
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    _r4(tmp_path, "20261106T184003Z", _SOT_R4)
+    actual = _r4(tmp_path, "20261106T190236Z", _ARRANQUE_R4)
+    diff, line = _lineas_vrrp(_ARRANQUE_R4)
+    ev = parse_syslog(_ne("r4", "removed", line, at="2026-11-05T17:15:30Z"))
+    seen = previous_state_finder(tmp_path, "r4", actual)
+
+    assert correlate_host("r4", diff, ev, seen).attribution["changes"] == []
+    # Sin historial de extract se mantiene el comportamiento anterior.
+    assert correlate_host("r4", diff, ev).attribution["changes"][0]["user"] == "giovanni"
+
+
+def test_drift_vigente_conserva_su_autor(tmp_path: Path) -> None:
+    """Quitada a las 10:02 y vista faltar desde entonces: el registro sí explica el drift."""
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    _r4(tmp_path, "20261106T100000Z", _SOT_R4)
+    sin_linea = _SOT_R4.replace(" vrrp 23 priority 150\n", "")
+    _r4(tmp_path, "20261106T100500Z", sin_linea)
+    actual = _r4(tmp_path, "20261106T120000Z", sin_linea)
+    diff, line = _lineas_vrrp(sin_linea)
+    ev = parse_syslog(_ne("r4", "removed", line, at="2026-11-06T10:02:00Z"))
+
+    changes = correlate_host("r4", diff, ev, previous_state_finder(tmp_path, "r4", actual))
+    assert [c["user"] for c in changes.attribution["changes"]] == ["giovanni"]
+
+
+def test_linea_agregada_que_un_extract_posterior_no_tenia(tmp_path: Path) -> None:
+    """Agregada el 05/11, pero el extract de las 15:40 ya no la tenía: no explica la de hoy."""
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    extra = " vrrp 23 preempt\n"
+    con_extra = _SOT_R4.replace("exit\n", extra + "exit\n")
+    _r4(tmp_path, "20261106T184003Z", _SOT_R4)
+    actual = _r4(tmp_path, "20261106T190318Z", con_extra)
+    diff = compare_configs("r4", _SOT_R4, con_extra, kind="frr")
+    line = diff.changes[0].line
+    seen = previous_state_finder(tmp_path, "r4", actual)
+
+    viejo = parse_syslog(_ne("r4", "added", line, at="2026-11-05T17:15:30Z"))
+    assert correlate_host("r4", diff, viejo, seen).attribution["changes"] == []
+    nuevo = parse_syslog(_ne("r4", "added", line, at="2026-11-06T19:00:00Z"))
+    assert correlate_host("r4", diff, nuevo, seen).attribution["changes"][0]["user"] == "giovanni"
+
+
+def test_previous_state_finder_sin_extract_anteriores(tmp_path: Path) -> None:
+    from netenforcer.atribucion.correlate import previous_state_finder
+
+    actual = _r4(tmp_path, "20261106T190236Z", _ARRANQUE_R4)
+    (tmp_path / "r4_sin-fecha.txt").write_text(_SOT_R4, encoding="utf-8")
+    _r4(tmp_path, "20261106T191000Z", _SOT_R4)  # posterior al actual: no cuenta
+    assert previous_state_finder(tmp_path, "r4", actual)("removed", "vrrp 23 priority 150") is None

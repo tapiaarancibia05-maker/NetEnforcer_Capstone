@@ -223,3 +223,85 @@ def test_contar_accesos_solo_cuenta_lineas_de_ne_acceso():
         "r1": {"logins": 1, "cambios": 1, "usuarios": ["operador1"]},
         "fwa": {"logins": 1, "cambios": 0, "usuarios": ["giovanni"]},
     }
+
+
+def test_noc_usuarios_lee_auth_users_sin_secretos(monkeypatch) -> None:
+    llamadas = []
+
+    def run(cmd, timeout=25):
+        llamadas.append(cmd)
+        return 0, '[{"usuario": "admin", "rol": "admin", "activa": true, "mfa": true}]'
+
+    monkeypatch.setattr(recolector_ec2, "run", run)
+    r = recolector_ec2.noc_usuarios()
+    assert r["ok"] and r["usuarios"][0]["usuario"] == "admin"
+    consulta = llamadas[0][-1]
+    assert consulta.startswith("SELECT") and "sot_step_up" in consulta
+    assert "password_hash" not in consulta and "mfa_secret" not in consulta
+
+
+def test_noc_usuarios_base_sin_segundo_mfa_y_error(monkeypatch) -> None:
+    respuestas = iter(
+        [(1, 'ERROR:  column "sot_step_up" does not exist'), (0, '[{"usuario": "giovanni"}]')]
+    )
+    monkeypatch.setattr(recolector_ec2, "run", lambda cmd, timeout=25: next(respuestas))
+    r = recolector_ec2.noc_usuarios()
+    assert r["ok"] and r["usuarios"][0]["segundo_mfa"] is None
+    monkeypatch.setattr(
+        recolector_ec2, "run", lambda cmd, timeout=25: (1, "Error: No such container")
+    )
+    assert recolector_ec2.noc_usuarios() == {"ok": False, "error": "Error: No such container"}
+
+
+class _AwsFalso:
+    """Responde a los comandos IAM de recolectar_cuenta; lo demás, error."""
+
+    def ejecutar(self, servicio, accion, *args):
+        if (servicio, accion) == ("iam", "list-users"):
+            return True, {"Users": [{"UserName": "Ana"}, {"UserName": "Beto"}]}
+        if accion == "list-attached-user-policies":
+            nombre = args[-1]
+            pol = [{"PolicyName": "AdministratorAccess"}] if nombre == "Ana" else []
+            return True, {"AttachedPolicies": pol}
+        if accion == "list-groups-for-user":
+            return True, {"Groups": [{"GroupName": "lab"}] if args[-1] == "Beto" else []}
+        if accion == "list-attached-group-policies":
+            return True, {"AttachedPolicies": [{"PolicyName": "AdministratorAccess"}]}
+        if accion in ("list-mfa-devices", "list-access-keys"):
+            return True, {}
+        return False, "AccessDenied"
+
+
+def test_recolectar_cuenta_trae_politicas_directas_y_por_grupo() -> None:
+    r = aws.recolectar_cuenta(_AwsFalso())
+    pol = {u["usuario"]: u["politicas"] for u in r["usuarios_detalle"]}
+    assert pol == {"Ana": ["AdministratorAccess"], "Beto": ["AdministratorAccess (grupo lab)"]}
+
+
+def test_sonda_http_80_no_sigue_la_redireccion(monkeypatch) -> None:
+    class Abridor:
+        def open(self, url, timeout=10):
+            if url.endswith("/api/devices"):
+                raise OSError("connection refused")
+            raise urllib.error.HTTPError(url, 301, "Moved", {"Location": "https://lab/"}, None)
+
+    monkeypatch.setattr(recolector_ec2.urllib.request, "build_opener", lambda *_: Abridor())
+    assert recolector_ec2.sonda_http_80() == {"/": [301, "https://lab/"], "/api/devices": None}
+
+
+def test_step_up_por_rol_lee_el_codigo_del_noc(tmp_path) -> None:
+    """v9: PR #194 (needs_step_up por rol) cumple; la versión con sot_step_up por cuenta, no."""
+    nuevo = tmp_path / "routes.py"
+    nuevo.write_text(
+        "def needs_step_up(user: dict | None) -> bool:\n"
+        '    """Segundo MFA por rol."""\n'
+        "    if not user:\n"
+        "        return False\n"
+        '    return user.get("role") == "admin" or bool(user.get("sot_step_up"))\n',
+        encoding="utf-8",
+    )
+    viejo = tmp_path / "viejo.py"
+    viejo.write_text('    if not user.get("sot_step_up"):\n        return None\n', encoding="utf-8")
+    assert recolector_ec2.step_up_por_rol(str(nuevo)) is True
+    assert recolector_ec2.step_up_por_rol(str(viejo)) is False
+    assert recolector_ec2.step_up_por_rol(str(tmp_path / "no-existe.py")) is None

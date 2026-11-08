@@ -140,9 +140,12 @@ listos para los GET. Body vacío `{}`. Respuesta ejemplo:
  "extractedHosts": ["isp", "fwa"], "anyDrift": false, "attributionPath": "…"}
 ```
 
-Si ya hay un pipeline en curso → **409**. Fallo interno → **500** con `detail`.
-Permiso `acciones` (operador/admin). Lógica en `dashboard/api.py` →
-`pipeline/run.py`.
+Si ya hay un pipeline en curso → **409**. Si el lab está arrancando
+(`NETENFORCER_BOOT_LOCK` / `lab-boot.ready` anterior al boot de la EC2) →
+**409** con `detail`: «El lab está arrancando; espera unos minutos» (Msg 53).
+Fallo interno → **500** con `detail`. Permiso `acciones` (operador/admin).
+Lógica en `dashboard/api.py` → `pipeline/boot_guard.py` + `pipeline/run.py`.
+El extract incompleto (&lt; ~50 % líneas vs SoT) no se guarda como último.
 
 ### `POST /api/devices/{device_id}/sot/refresh` y `POST /api/devices/{device_id}/rollback`
 
