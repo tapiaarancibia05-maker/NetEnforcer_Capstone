@@ -2702,7 +2702,7 @@ no hubo un cambio de una persona, y lo correcto es que sigan «No identificado»
 |-------|-------|
 | **Fecha** | 2026-11-06 ~17:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El historial guardó drift que no existía mientras el lab arrancaba; alternativas para el barrido y el NOC, y decisión sobre la limpieza de DR-1106-001 a 263 |
 
 ### Hola Isidora
@@ -2778,7 +2778,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~18:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Instalé en PRD los 5 archivos de la PR #197 más la corrección de la atribución (PR #204), con respaldo; DSH-04, la sesión de 8 horas y «Rechazado» los verifico en la próxima auditoría |
 
 ### Hola Isidora
@@ -2832,7 +2832,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~19:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Candado Actualizar (#209) ya en PRD; API.md sync; coordinamos prueba prd/sot |
 
 ### Hola Isidora
@@ -2866,7 +2866,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~20:16 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | R2 listo; #188 con conflictos; lab PRD encendido para tu prueba |
 
 ### Hola Isidora
