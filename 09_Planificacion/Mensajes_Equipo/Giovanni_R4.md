@@ -2889,3 +2889,56 @@ Saludos,
 ---
 
 *Fin del mensaje 71.*
+---
+
+## Mensaje 72 — Respuesta a tus Mensajes 41 a 44: SSH y fwupd cerrados en PRD; arranque del lab corregido
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~23:10 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-05-tcp22 y EC2-14 listos (PR #227); READY con la configuración completa y CLI web tras el lab (PR #228) |
+
+### Hola Giovanni
+
+Gracias por los Mensajes 41 a 44. Te cuento lo hecho, con la PR abierta junto con cada cambio en
+PRD (producción, `netenforcer-lab`).
+
+**Mensaje 41.** Gracias por aplicar `netenforcer-radius-clave`. Tomo la sugerencia de que
+`abrir-cli-web-lab.ps1` pida el perfil: a Cristian le pasó entrar con `Cursor` porque su perfil
+`default` apuntaba a esa cuenta (ya entra con `iam=Cristian`). Lo dejo para después del freeze.
+
+**Mensajes 42 y 43 — PR #227, aplicado en PRD (08/11 22:51 Chile).** `cerrar-ssh-fwupd-ec2.sh`
+detiene, deshabilita y enmascara `ssh.socket`/`ssh.service` y `fwupd`/`fwupd-refresh.timer`:
+
+- `tcp22=cerrado`; todas las unidades quedaron `inactive`/`masked`. SSM sigue `Online`.
+- El grupo de seguridad ya no permitía el 22 y no había logins SSH registrados.
+- Estado previo: `/opt/netenforcer/backups/servicios-antes-cierre-20261109T015109Z.txt`.
+- Reversión: `sudo bash /opt/netenforcer/cerrar-ssh-fwupd-ec2.sh --revertir`.
+
+FRR-05 y EC2-10 quedan, como acordamos, para después del video (antes del 17/11).
+
+**Mensaje 44 — PR #228, instalado en PRD (08/11 23:00 Chile, sin reiniciar).**
+
+1. **Señal «lab listo»:** no la moví a `/run/`. Cristian ya aplicó tu alternativa C en
+   `boot_guard.py` (#209): la API compara la hora de `lab-boot.ready` con el arranque de la EC2 y
+   el lock de boot cubre el resto. Moverla rompería esa lógica.
+2. **READY con la configuración completa (alt. A):** `lab-boot-redeploy-ec2.sh` espera hasta 180 s
+   a que cada nodo FRR tenga en su running-config al menos el 95 % de las líneas de su SoT
+   (`/opt/netenforcer/app/04_Source_of_Truth/frr`, la del pipeline); si no, el boot falla como con
+   OSPF y deja el porcentaje por nodo en `lab-boot.log`. Probado en PRD en solo lectura: r1–r4,
+   isp1 e isp2 al 100 %.
+3. **CLI web:** su unidad arranca después de `netenforcer-lab-boot.service`. Tras el reinicio del
+   05/11 la CLI web partió antes que los contenedores y solo levantó r1–r4 y fw1.
+
+Respaldo: `/opt/netenforcer/backups/arranque-lab-20261109T020021Z`. Toma efecto en el próximo
+encendido; estoy coordinando con el equipo cuándo reiniciar para verificar «Configuración
+completa» antes de READY y las 19 consolas.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 72.*

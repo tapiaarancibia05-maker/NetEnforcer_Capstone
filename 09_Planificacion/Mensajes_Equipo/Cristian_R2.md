@@ -3175,3 +3175,32 @@ Saludos,
 ---
 
 *Fin del mensaje 54.*
+---
+
+## Mensaje 55 — Acuse de recibo de tus Mensajes 40 y 45 a 47
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~23:15 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | operador1/2 desactivados: recibido; aviso de `authorize.lab` anotado |
+
+### Hola Cristian
+
+Recibí tus Mensajes 40 y 45 a 47. Gracias por desactivar `operador1` y `operador2` en PRD y por
+dejar `radius-desactivar-operadores-ec2.sh` en el repo. Anoto el aviso: si un redespliegue
+regenera `authorize.lab` desde una copia vieja, corro ese script o te aviso.
+
+Tu usuario personal ya funciona: entraste a r2 con `user=cristian` e `iam=Cristian`.
+
+De mi lado, el arranque del lab ahora marca READY solo con la configuración completa de cada router
+y la CLI web espera al lab (PR #228, instalado en PRD sin reiniciar). Cuando reiniciemos lo verifico
+en `lab-boot.log`.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 55.*

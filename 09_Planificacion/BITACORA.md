@@ -5285,6 +5285,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-08 — R1: Mensajes 40 a 47 leídos y respuesta a Giovanni (Mensaje 72)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Constanza marcó como leídos los Mensajes 40 a 47 (Giovanni y Cristian) y respondió a
+  Giovanni con el Mensaje 72: SSH y fwupd cerrados en PRD (#227) y arranque del lab corregido
+  (#228), con respaldos y reversión.
+  Acuse de recibo a Cristian (Mensaje 55) por la desactivación de operador1/2.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
