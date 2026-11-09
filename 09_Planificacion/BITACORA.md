@@ -5238,6 +5238,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos. Deploy a PRD tras merge. También integra #219 (`scan`
   durante boot) en esta rama.
 
+### 2026-11-08 ~21:30 — R3: el NOC avisa «Lab arrancando» y desactiva Actualizar
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la página del NOC (`11_Diseño_Dashboard/NetEnforcer_Dashboard.html`) consulta `GET /api/lab`
+  (#220 de R2) en cada refresco. Mientras `labReady` es `false`, el indicador muestra «LAB ARRANCANDO»
+  con el punto naranjo en vez de «EN VIVO», y el botón Actualizar queda desactivado con el mensaje de
+  la API. Si la API no tiene `/api/lab`, la página sigue como antes.
+- **Por qué:** Msg 56 de R4, alternativa 2-A: quien mira el NOC debe saber que el lab arranca antes
+  de pulsar Actualizar.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** validado con `node --check` y Chrome headless en tres casos: lab arrancando, lab listo y
+  API sin `/api/lab`. Falta instalarlo en PRD (hoy la página de PRD es igual a `main`).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

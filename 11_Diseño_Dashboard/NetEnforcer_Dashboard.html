@@ -212,6 +212,7 @@
   .topbar .btn-icon{background:rgba(0,0,0,0.45); border-color:var(--topbar-btn-border); color:var(--topbar-ink);}
   .topbar .btn-icon:hover{background:var(--topbar-hover); filter:none;}
   .live-dot.bad{background:var(--sev-critico);}
+  .live-dot.warn{background:var(--sev-alto);}
   @keyframes pulse{70%{box-shadow:0 0 0 7px transparent;} 100%{box-shadow:0 0 0 0 transparent;}}
 
   .btn{
@@ -879,7 +880,7 @@
 
   // Datos que vienen del motor.
   // audit: eventos guardados en la base (GET /api/audit-events); sobreviven a recargar la página.
-  const live = { devices:[], topo:null, attrib:[], details:{}, devlog:{}, sot:null, audit:null, auditError:null, history:null, historyError:null, lastOk:null, error:null, loading:false, pipelineBusy:false, sig:'' };
+  const live = { devices:[], topo:null, attrib:[], details:{}, devlog:{}, sot:null, audit:null, auditError:null, history:null, historyError:null, lastOk:null, error:null, loading:false, pipelineBusy:false, lab:null, sig:'' };
   let topoDrag = false;
 
   /* ---- Alertas revisadas: guardadas en la base, todos los usuarios ven lo mismo ----
@@ -1150,7 +1151,9 @@
     if (live.loading) return;
     live.loading = true;
     try {
-    const [dv, tp, at, sv, ae] = await Promise.allSettled([getJSON('/api/devices'), getJSON('/api/topology'), getJSON('/api/attribution'), getJSON('/api/sot'), getJSON('/api/audit-events?limit=500')]);
+    const [dv, tp, at, sv, ae, lb] = await Promise.allSettled([getJSON('/api/devices'), getJSON('/api/topology'), getJSON('/api/attribution'), getJSON('/api/sot'), getJSON('/api/audit-events?limit=500'), getJSON('/api/lab')]);
+    // Arranque del lab (GET /api/lab, #220): sin respuesta (API antigua) se asume listo.
+    live.lab = lb.status === 'fulfilled' ? lb.value : null;
     if (dv.status === 'fulfilled' || tp.status === 'fulfilled') {
       if (dv.status === 'fulfilled') live.devices = dv.value;
       live.sot = sv.status === 'fulfilled' ? sv.value : null;
@@ -1173,7 +1176,7 @@
     } finally {
       live.loading = false;
     }
-    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.devlog, live.sot, live.audit, live.auditError, live.history, live.historyError, live.error, live.pipelineBusy]);
+    const sig = JSON.stringify([live.devices, live.topo && { ...live.topo, generatedAt:0 }, live.attrib, live.details, live.devlog, live.sot, live.audit, live.auditError, live.history, live.historyError, live.error, live.pipelineBusy, live.lab]);
     if (sig !== live.sig) { live.sig = sig; if (!topoDrag) render(); }
   }
 
@@ -1181,7 +1184,7 @@
      Sin permiso acciones (lector/auditor) solo relee la API, como antes. */
   async function runPipelineThenRefresh(){
     if (live.pipelineBusy || live.loading) return;
-    if (auth.enabled && !can('acciones')) {
+    if ((auth.enabled && !can('acciones')) || labBooting()) {
       await refreshAll();
       return;
     }
@@ -1537,10 +1540,13 @@
     if (buscador) { buscador.focus(); try { buscador.setSelectionRange(buscando.pos, buscando.pos); } catch (er) {} }
   }
 
+  // Msg 56 (R4): mientras el lab arranca, la lectura de los equipos no es confiable.
+  const labBooting = () => !!(live.lab && live.lab.labReady === false);
+  const labMessage = () => (live.lab && live.lab.message) || 'El lab está arrancando; espera unos minutos';
   const staleLive = () => live.lastOk && (Date.now() - live.lastOk) / 1000 > (REFRESH_MS / 1000) * 3;
-  const liveText = () => !live.lastOk ? (live.error ? 'SIN CONEXIÓN' : 'CONECTANDO…') : staleLive() ? 'SIN SEÑAL' : 'EN VIVO';
-  const liveDotClass = () => 'live-dot ' + (live.lastOk && !staleLive() && !live.error ? 'on' : 'bad');
-  const liveChip = () => el('span', {class:'live-chip', title:'Estado de la conexión con el motor (API)'}, [el('span', {class:liveDotClass() + ' live-dot-el'}), el('span', {class:'live-clock'}, [liveText()])]);
+  const liveText = () => !live.lastOk ? (live.error ? 'SIN CONEXIÓN' : 'CONECTANDO…') : staleLive() ? 'SIN SEÑAL' : labBooting() ? 'LAB ARRANCANDO' : 'EN VIVO';
+  const liveDotClass = () => 'live-dot ' + (!live.lastOk || staleLive() || live.error ? 'bad' : labBooting() ? 'warn' : 'on');
+  const liveChip = () => el('span', {class:'live-chip', title:labBooting() ? labMessage() : 'Estado de la conexión con el motor (API)'}, [el('span', {class:liveDotClass() + ' live-dot-el'}), el('span', {class:'live-clock'}, [liveText()])]);
 
   function renderTopbar(){
     const all = devicesOnly();
@@ -3152,8 +3158,8 @@
         el('button', {
           class:'btn btn-sm',
           type:'button',
-          disabled: live.pipelineBusy || undefined,
-          title: (!auth.enabled || can('acciones'))
+          disabled: live.pipelineBusy || labBooting() || undefined,
+          title: labBooting() ? labMessage() : (!auth.enabled || can('acciones'))
             ? 'Corre extract + Diff Engine y actualiza la vista'
             : 'Actualiza la vista con los últimos datos de la API',
           onclick:() => { runPipelineThenRefresh(); },
