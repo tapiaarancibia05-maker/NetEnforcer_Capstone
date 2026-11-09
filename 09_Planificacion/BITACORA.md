@@ -5379,6 +5379,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   falló) y B (`lab-boot.failed` escrito por el script, que haría R1).
 - **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
 
+### 2026-11-09 — R1: segundo reinicio de prueba: arranque completo; `pgrep -x` no sirve en los contenedores
+- **Fase:** 7 — Testing y cierre
+- **Qué pasó:** reinicio de PRD a las 03:14 UTC. El arranque terminó bien: SoT aplicada, READY
+  03:17:24 con 12 vecinos OSPF, «Configuración completa», `LAB_BOOT_OK`, r1 con su descripción,
+  19 consolas y ningún drift. Pero `sot aplicar` informó `error` en los 6 routers: el chequeo de
+  zebra de #233 usaba `pgrep -x`, que en estos contenedores no encuentra ningún demonio (tampoco
+  ospfd), así que daba zebra por caído, intentaba levantar copias y fallaba al final.
+- **Corrección:** `_apply_frr_sot` decide si un demonio vive por su pidfile en `/var/run/frr/`
+  (`kill -0`). Probado en PRD en solo lectura: r1, r2 e isp1 con zebra, mgmtd, staticd, ospfd y
+  bgpd vivos. También corrige el `pgrep -x ospfd`/`bgpd` previo, que levantaba copias en cada
+  Rollback.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/rollback.py`,
+  `03_Codigo_Fuente/tests/remediacion/test_rollback_frr_fw.py`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

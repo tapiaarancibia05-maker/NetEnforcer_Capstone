@@ -160,7 +160,8 @@ def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: 
     assert "vtysh -b" in script and "no shutdown" in script
     # zebra (y mgmtd/staticd) se levanta antes de recargar y se verifica al final.
     assert script.index("for d in mgmtd zebra staticd") < script.index("vtysh -b")
-    assert "pgrep -x zebra >/dev/null || { echo 'ERROR: zebra" in script
+    assert "vivo zebra || { echo 'ERROR: zebra" in script
+    assert "pgrep -x" not in script
     assert "no ip ospf cost" in script or "no description" in script
     assert not (tmp_redirect / "ne-rollback-r4.conf").exists()
 
