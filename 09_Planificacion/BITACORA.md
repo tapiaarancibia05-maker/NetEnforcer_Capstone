@@ -5372,6 +5372,13 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/rollback.py`,
   `03_Codigo_Fuente/tests/remediacion/test_rollback_frr_fw.py`, `BITACORA.md`.
 
+### 2026-11-09 — R1: Mensaje 57 a Cristian: «lab listo» tras un arranque fallido
+- **Fase:** 7 — Testing y cierre
+- **Qué:** aviso a R2 de que `boot_guard.py` toma la ausencia de `lab-boot.ready` como listo, así
+  que con el boot en ERROR el NOC permite Actualizar. Alternativas A (bloquear si el servicio
+  falló) y B (`lab-boot.failed` escrito por el script, que haría R1).
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
