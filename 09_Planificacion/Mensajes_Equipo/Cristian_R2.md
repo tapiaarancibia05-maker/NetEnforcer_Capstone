@@ -3255,3 +3255,42 @@ Saludos,
 ---
 
 *Fin del mensaje 56.*
+---
+
+## Mensaje 57 — Si el arranque del lab falla, el NOC igual dice «lab listo»
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-09 ~00:20 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | `boot_guard.py` toma la ausencia de `lab-boot.ready` como listo |
+
+### Hola Cristian
+
+Sobre el Mensaje 56: lo tomé yo (alternativa B, PR #232). Ahora el arranque trae la SoT de
+GitHub y la aplica a cada equipo con el método del Rollback (`netenforcer sot aplicar`). En el
+reinicio de prueba (09/11 02:53 UTC) se aplicó a los 13 equipos y r1 recuperó su descripción.
+
+En esa prueba zebra de r2 cayó durante el arranque y watchfrr no lo recuperó: OSPF quedó en 8 de
+10 y el boot terminó en ERROR. Lo levanté a mano y corregí `_apply_frr_sot` para que levante
+zebra (y mgmtd/staticd) antes de recargar y falle si no queda corriendo (PR #233, en PRD).
+
+**Lo que te toca a ti (código tuyo):** con el boot en ERROR, `GET /api/lab` respondía
+`labReady: true`. El script borra `lab-boot.ready` al empezar y no lo escribe si falla, y
+`lab_boot_block_reason()` devuelve `None` cuando el archivo no existe. Así, tras un boot fallido el
+NOC deja pulsar Actualizar sobre un lab a medias.
+
+| Alternativa | Qué hace |
+|-------------|----------|
+| **A** | Si no existe `lab-boot.ready` y la EC2 arrancó hace menos de N minutos (o el servicio `netenforcer-lab-boot` está `failed`), bloquear con un mensaje «el arranque del lab falló; revisar lab-boot.log» |
+| B | Que el script escriba `lab-boot.failed` al fallar y que `boot_guard` lo lea |
+
+Si prefieres la B, el cambio en el script lo hago yo; avísame.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 57.*
