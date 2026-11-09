@@ -429,3 +429,54 @@ def test_rollback_no_falla_si_no_puede_guardar_extract(tmp_path: Path) -> None:
         result = _call("r4", settings)
     assert result.status == "applied"
     assert result.verification_status == "sync"
+
+
+# --- apply_sot_to_lab (arranque del lab) ------------------------------------
+
+
+def test_apply_sot_to_lab_aplica_cada_tipo_y_sigue_ante_errores(tmp_path: Path) -> None:
+    entries = (
+        SotEntry("r1", "frr", "frr/r1.conf"),
+        SotEntry("r2", "frr", "frr/r2.conf"),
+        SotEntry("fw1", "iptables", "fw1/fw1.rules"),
+        SotEntry("acc1", "l2switch", "l2/acc1.conf"),
+        SotEntry("r3", "frr", "frr/r3.conf"),
+        SotEntry("isp1", "frr", "frr/isp1.conf"),
+        SotEntry("meraki", "meraki", "meraki/x.txt"),
+    )
+    for rel in ("frr/r1.conf", "frr/r2.conf", "fw1/fw1.rules", "l2/acc1.conf", "frr/isp1.conf"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x\n", encoding="utf-8")
+
+    def _frr(host_id: str, _path: Path) -> None:
+        if host_id == "r2":
+            raise RuntimeError("vtysh caído")
+
+    with (
+        patch.object(rb, "iter_entries", return_value=entries),
+        patch.object(rb, "_container_exists", side_effect=lambda h: h != "isp1"),
+        patch.object(rb, "_apply_frr_sot", side_effect=_frr) as frr,
+        patch.object(rb, "_apply_iptables_sot") as ipt,
+        patch.object(rb, "apply_l2_sot") as l2,
+    ):
+        results = rb.apply_sot_to_lab(_settings(tmp_path))
+
+    assert dict(results) == {
+        "r1": "ok",
+        "r2": "error: vtysh caído",
+        "fw1": "ok",
+        "acc1": "ok",
+        "r3": "sin-sot",
+        "isp1": "sin-contenedor",
+    }
+    assert [c.args[0] for c in frr.call_args_list] == ["r1", "r2"]
+    ipt.assert_called_once()
+    l2.assert_called_once_with("acc1", "x\n")
+
+
+def test_container_exists_usa_docker_inspect() -> None:
+    with patch.object(rb.subprocess, "run", return_value=MagicMock(returncode=0)) as run:
+        assert rb._container_exists("r1") is True
+    assert run.call_args[0][0] == ["docker", "inspect", "clab-netenforcer-dev-r1"]
+    with patch.object(rb.subprocess, "run", return_value=MagicMock(returncode=1)):
+        assert rb._container_exists("r9") is False

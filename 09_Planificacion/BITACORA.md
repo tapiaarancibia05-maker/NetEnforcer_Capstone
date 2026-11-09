@@ -5342,6 +5342,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Arreglo inmediato:** Rollback de r1 desde el NOC.
 - **Archivos:** `Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`, `BITACORA.md`.
 
+### 2026-11-09 — R1: el arranque aplica la SoT del NOC tras el redeploy (alt. B del Mensaje 56)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `netenforcer sot aplicar` (`apply_sot_to_lab` en `remediacion/rollback.py`):
+  aplica la SoT a cada equipo del lab (FRR, iptables, L2; Meraki fuera) con las mismas funciones
+  del Rollback, e informa `ok`/`sin-sot`/`sin-contenedor`/`error` por equipo sin detenerse.
+  `lab-boot-redeploy-ec2.sh` lo llama tras el redeploy y `harden-radius`, después de traer la SoT
+  de GitHub (`sync-sot-github-ec2.sh`, como el pipeline) y antes de esperar OSPF.
+- **Por qué:** el redeploy arma los equipos desde los archivos del lab, sin los cambios aceptados en
+  `prd/sot`; el reinicio del 09/11 borró `description Enlace r2` de r1 (Mensajes 56 y 62). R1 lo
+  toma en el arranque, con acuerdo del equipo.
+- **Pruebas:** tests nuevos de `apply_sot_to_lab` y del comando; suite completa 84,49 % de
+  cobertura. En PRD `rollback.py` y `main.py` son iguales a `main`, el venv es editable, existen
+  `sync-sot-github-ec2.sh` y `OSPF_KEY`.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/{remediacion/rollback.py,main.py}`,
+  `03_Codigo_Fuente/tests/{remediacion/test_rollback_frr_fw.py,test_main_cli.py}`,
+  `05_Laboratorio/Scripts_Setup/lab-boot-redeploy-ec2.sh`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

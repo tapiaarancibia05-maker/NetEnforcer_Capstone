@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from netenforcer.config.settings import Settings, get_settings
-from netenforcer.config.sot_registry import get_entry
+from netenforcer.config.sot_registry import get_entry, iter_entries
 from netenforcer.diff_engine.compare import compare_configs
 from netenforcer.extractor.docker_exec import extract_via_docker
 from netenforcer.extractor.l2switch import L2_EXTRACT_SCRIPT
@@ -285,6 +285,57 @@ def _apply_iptables_sot(host_id: str, sot_path: Path) -> None:
         )
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def _container_exists(host_id: str) -> bool:
+    """True si el contenedor del lab existe (``docker inspect``)."""
+    result = subprocess.run(
+        ["docker", "inspect", f"{_CLAB_PREFIX}-{host_id}"],
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def apply_sot_to_lab(settings: Settings | None = None) -> list[tuple[str, str]]:
+    """Aplica la SoT a todos los equipos del lab, como un Rollback sin pasar por el NOC.
+
+    La usa el arranque del lab: el redeploy arma los equipos desde los archivos del lab, que no
+    traen los cambios aceptados en la SoT (``prd/sot``); sin esto, cada reinicio de la EC2 los
+    borra y el NOC muestra drift. Meraki queda fuera: es un equipo real que no se redespliega.
+
+    Args:
+        settings: Settings opcionales (tests).
+
+    Returns:
+        ``(host, resultado)`` por equipo: ``ok``, ``sin-sot``, ``sin-contenedor`` o
+        ``error: <detalle>``. Un fallo en un equipo no detiene a los demás.
+    """
+    settings = settings or get_settings()
+    results: list[tuple[str, str]] = []
+    for entry in iter_entries(settings):
+        if entry.kind not in ("frr", "iptables", "l2switch"):
+            continue
+        sot_path = entry.resolve(settings)
+        if not sot_path.is_file():
+            results.append((entry.host_id, "sin-sot"))
+            continue
+        if not _container_exists(entry.host_id):
+            results.append((entry.host_id, "sin-contenedor"))
+            continue
+        try:
+            if entry.kind == "frr":
+                _apply_frr_sot(entry.host_id, sot_path)
+            elif entry.kind == "iptables":
+                _apply_iptables_sot(entry.host_id, sot_path)
+            else:
+                apply_l2_sot(entry.host_id, sot_path.read_text(encoding="utf-8"))
+            results.append((entry.host_id, "ok"))
+        except Exception as exc:  # noqa: BLE001 — se informa por equipo y se sigue
+            logger.exception("Aplicar SoT falló en %s", entry.host_id)
+            results.append((entry.host_id, f"error: {exc}"))
+    return results
 
 
 def drift_fingerprint(diff_lines: list[Any]) -> str:
