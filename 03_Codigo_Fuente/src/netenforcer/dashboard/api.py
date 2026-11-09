@@ -84,6 +84,23 @@ def _detail(device: DeviceDetail) -> dict:
     }
 
 
+@app.get("/api/lab")
+def api_lab_status() -> dict:
+    """Estado de arranque del lab para el NOC (Msg 54 / alt. B Msg 53).
+
+    ``labReady`` usa la misma señal que el candado de ``POST /api/pipeline``
+    (``pipeline/boot_guard.py``). Sin sesión → 401 si AUTH está activo.
+    """
+    from netenforcer.pipeline.boot_guard import BOOT_BLOCK_MSG, lab_boot_block_reason
+
+    reason = lab_boot_block_reason()
+    ready = reason is None
+    return {
+        "labReady": ready,
+        "message": None if ready else (reason or BOOT_BLOCK_MSG),
+    }
+
+
 @app.get("/api/devices")
 def api_list_devices() -> list[dict]:
     """Lista liviana de equipos (sin diff) para el sidebar y las stats."""
@@ -424,10 +441,15 @@ def api_run_pipeline(request: Request) -> dict:
     """Botón Actualizar del NOC: corre extract + Diff Engine (+ atribución).
 
     Requiere permiso ``acciones`` (operador/admin). Si ya hay un pipeline en curso
-    responde **409**.
+    o el lab está arrancando (candado ``lab-boot``) responde **409**.
     """
     # session_operator valida sesión cuando AUTH está activo (body vacío OK).
     session_operator(request, {})
+    from netenforcer.pipeline.boot_guard import lab_boot_block_reason
+
+    boot_block = lab_boot_block_reason()
+    if boot_block:
+        raise HTTPException(status_code=409, detail=boot_block)
     if not _pipeline_lock.acquire(blocking=False):
         raise HTTPException(
             status_code=409,

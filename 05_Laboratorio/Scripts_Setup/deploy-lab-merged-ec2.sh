@@ -157,6 +157,9 @@ for n in ${SOT_NODES}; do
 done
 
 # Arranque condicional: nunca tumbar el deploy si el daemon ya corre (pid-lock → exit 1).
+# Msg 51 §6 (alt. A): si un nodo con "router bgp" no deja bgpd arriba, el deploy falla
+# (antes solo imprimía AVISO y el lab quedaba a medias hacia los ISP).
+BGP_FAIL=0
 for n in ${FRR_NODES}; do
   C="${CLAB_PREFIX}-${n}"
   if ! frr_daemon_up "${C}" zebra; then
@@ -170,8 +173,16 @@ for n in ${FRR_NODES}; do
   # bgpd / vrrpd solo donde la configuración los usa.
   if docker exec "${C}" grep -q "^router bgp" /etc/frr/frr.conf 2>/dev/null; then
     if ! frr_daemon_up "${C}" bgpd; then
-      docker exec "${C}" /usr/lib/frr/bgpd -d -A 127.0.0.1 \
-        || echo "  AVISO: bgpd no arrancó en ${n}"
+      if ! docker exec "${C}" /usr/lib/frr/bgpd -d -A 127.0.0.1; then
+        echo "  reintento bgpd sin -d en ${n}..."
+        # Segundo intento en foreground-daemon mode (hallazgo Gio: -d a veces segfault).
+        docker exec -d "${C}" /usr/lib/frr/bgpd -A 127.0.0.1 || true
+        sleep 2
+      fi
+      if ! frr_daemon_up "${C}" bgpd; then
+        echo "ERROR: bgpd no arrancó en ${n} (Msg 51 alt. A)" >&2
+        BGP_FAIL=1
+      fi
     fi
   fi
   if docker exec "${C}" grep -q "^ *vrrp [0-9]" /etc/frr/frr.conf 2>/dev/null; then
@@ -181,6 +192,10 @@ for n in ${FRR_NODES}; do
     fi
   fi
 done
+if [ "${BGP_FAIL}" = "1" ]; then
+  echo "ERROR: uno o más bgpd no arrancaron; abortando deploy (lab incompleto)" >&2
+  exit 1
+fi
 
 # Firewalls perimetrales (propuesta HA): política iptables desde la SoT (${SOT_FRR}/../fw).
 # fw1 (módulo AAA) NO se toca aquí: conserva su propio flujo más abajo.

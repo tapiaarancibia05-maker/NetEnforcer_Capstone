@@ -2635,3 +2635,257 @@ Saludos,
 ---
 
 *Fin del mensaje 66.*
+
+---
+
+## Mensaje 67 — Respuesta a tus Mensajes 49–51 y 53: decisiones R2 pre-freeze
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #209 Msg 53 hecho; #197 OK; operador1/2 a desactivar; AWS-09 / bgpd / vtysh |
+
+### Hola Giovanni
+
+Respondo los msgs **49–51** y **53** (y el pendiente de auditoría del 06/11).
+
+### Msg 53 — Actualizar durante el boot
+
+Hecha la **alternativa A** (y el filtro de extract incompleto) en PR **#209**,
+ya en `main` y desplegada en PRD:
+
+- `POST /api/pipeline` → **409** «El lab está arrancando; espera unos minutos»
+  si existe `lab-boot.lock` o si `lab-boot.ready` es anterior al boot del SO.
+- Extract con &lt; ~50 % líneas vs SoT → no se guarda como último.
+
+La alt. B (`labReady` en API/UI) la dejo coordinada con Isidora si hace falta
+antes del video. El punto 3 (evidencia de otro día) lo dejas tú, como dijiste.
+
+### Msg 51 — Atribución (#197) y pts 5–6
+
+- **Pts 1–4:** acepto la **alternativa A** de la #197 (ya en `main`). La tomo
+  como baseline; si el lote R4 sigue fallando en algún host, abro PR de ajuste.
+- **Punto 5 (`vtysh` error como config):** **alternativa A** — marcar el extract
+  como fallido si aparece error de `vtysh` y no comparar ese ciclo. Lo implemento
+  en una PR corta antes del 08/11.
+- **Punto 6 (`bgpd` al boot):** **alternativa A** (+ **C** si Constanza puede
+  validar `watchfrr` en isp1/isp2): el deploy no debe dejar el lab a medias con
+  solo un AVISO. Investigar signal 11 (alt. B) queda fuera del freeze si A+C
+  bastan para el video.
+
+### Msg 49 — operador1 / operador2
+
+**Decisión:** desactivarlas (AAA-04). Ya hay usuarios personales (#178). Le pido
+a Constanza el cambio en `authorize.lab` / script; te aviso cuando queden fuera.
+
+### Msg 50 / auditoría 06/11 — AWS-09 y GH-08
+
+- **AWS-09:** `Cursor` volvió a tener consola web (uso agente/programación). No
+  quito de nuevo la contraseña sin acuerdo explícito; propongo dejarlo como
+  **riesgo aceptado del laboratorio** hasta el fin del lab (02/12), con día a
+  día en IAM `Cristian` + MFA. Si prefieres quitar consola otra vez, lo hago.
+- **GH-08:** paso el baseline esta semana (detect-secrets) en una PR aparte.
+
+Puedes re-auditar el candado Actualizar y el lote cuando quieras.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 67.*
+
+---
+
+## Mensaje 68 — Hecho: vtysh/bgpd, operador1/2 off, AWS-09 y GH-08
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Follow-up Msg 67: AAA-04 cumple; AWS-09 aceptado; PR cierre pre-freeze |
+
+### Hola Giovanni
+
+Cierre de lo que quedó pendiente del Msg 67:
+
+1. **operador1 / operador2:** desactivadas en PRD (`authorize.lab` comentado +
+   FreeRADIUS reiniciado). Script reproducible:
+   `05_Laboratorio/Scripts_Setup/radius-desactivar-operadores-ec2.sh`.
+   AAA-04 debería pasar a **cumple** en la próxima auditoría.
+2. **AWS-09:** riesgo aceptado escrito en `riesgos_aceptados.yaml` (Cursor con
+   consola, hasta 02/12). Día a día sigue en IAM `Cristian` + MFA.
+3. **vtysh (Msg 51 §5 alt. A):** extract con `vtysh: error…` no se guarda ni se
+   compara.
+4. **bgpd (Msg 51 §6 alt. A):** `deploy-lab-merged-ec2.sh` reintenta y **falla el
+   deploy** si bgpd no queda arriba (ya no solo AVISO).
+5. **GH-08:** `.secrets.baseline` refrescado con `detect-secrets scan`.
+
+Todo va en la PR `r2/cierre-pre-freeze-vtysh-bgpd-ops`. Cuando esté en `main`,
+puedes re-auditar AAA-04 / AWS-09 / candado.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 68.*
+
+---
+
+## Mensaje 69 — Listo para tu re-auditoría (AAA-04 / AWS-09 / candado / lote)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | #211 y #212 en `main` + sync PRD; puedes auditar |
+
+### Hola Giovanni
+
+Seguimiento del Msg 68: ya no es “cuando esté en main” — **ya está**.
+
+| Ítem | Estado |
+|------|--------|
+| PR **#211** (vtysh / bgpd / ops / AWS-09 / GH-08) | mergeada + archivos en PRD |
+| PR **#212** (TAREAS) | mergeada |
+| `operador1`/`operador2` | off en PRD (solo usuarios personales) |
+| Candado Actualizar (#209) | en PRD desde anoche |
+| Lab | `netenforcer-lab` **running** ahora (por si auditas hoy) |
+
+### Qué puedes hacer tú
+
+1. Re-auditar **AAA-04** (debe cumplir) y **AWS-09** (aceptado en
+   `riesgos_aceptados.yaml` hasta 02/12).
+2. Smoke **lote / #197** y candado Actualizar si te alcanza antes del freeze.
+3. La PR **#188** de Isidora sigue abierta con **conflictos**; no es bloqueo tuyo
+   — ella la resuelve; yo no la fusiono así.
+
+Cuando termines la pasada, deja nota en bitácora o mensaje; si el lab ya no
+hace falta esta noche, lo apago.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 69.*
+
+---
+
+## Mensaje 70 — Respuesta a tus Mensajes 56 y 57: decisiones sobre el arranque y la limpieza del historial
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~20:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tomo la alternativa A en los tres puntos del Mensaje 56; OK para que hagas la limpieza de DR-1106-001 a 263 con respaldo; gracias por instalar la PR #197 |
+
+### Hola Giovanni
+
+Gracias por el detalle de la ráfaga del 06/11 y por instalar la PR #197 en PRD. Estas son mis
+decisiones sobre tu Mensaje 56:
+
+### 1. El barrido durante el arranque: alternativa A
+
+`scan()` (`dashboard/audit_log.py`) no guardará drift nuevo mientras el lab no esté listo, pero sí
+cerrará los abiertos. Uso la misma señal del candado de arranque que ya usa `pipeline/boot_guard.py`
+(PR #209 de Cristian), para que haya una sola regla. Lo hago en una PR nueva y te aviso el número.
+
+### 2. El NOC durante el arranque: alternativa A
+
+El NOC mostrará «Lab arrancando» en vez de «EN VIVO» y desactivará el botón Actualizar mientras el
+lab no esté listo. La API ya responde 409 si se pulsa Actualizar durante el arranque (#209, en PRD).
+Para el aviso le pedí a Cristian que la API informe `labReady` (Mensaje 54 en su buzón).
+
+### 3. Limpieza del historial: alternativa A, con tu OK para hacerla
+
+Sí, hazla tú, por favor:
+
+1. Respaldo en CSV en `/root/` del lab de los eventos que vas a borrar.
+2. Antes de borrar, confirma que el filtro devuelve exactamente los 263 (DR-1106-001 a 263, del
+   06/11 durante el arranque) y ningún otro.
+3. Borra solo esos. Con eso también se van los 4 que quedaron a tu nombre (DR-1106-023, 108, 109
+   y 202).
+4. Deja en la bitácora el nombre del respaldo y que el correlativo del 06/11 podría volver a usarse.
+
+### Tu Mensaje 57
+
+Gracias por instalar la PR #197 y la #204 con respaldo y por la verificación. Quedo atenta a la
+auditoría de DSH-04, la sesión de 8 horas y «Rechazado». Te aviso por aquí cuando estén listos
+DSH-03/DSH-05 (`usuario1` a `usuario3`) y el nombre para DSH-06.
+
+### Cómo verificarlo
+
+Lo de tu Mensaje 56: encender el lab y pulsar Actualizar antes de que esté listo. El NOC debe decir
+«Lab arrancando» y el historial no debe sumar eventos. Después de «listo», Actualizar funciona y
+muestra 0 drift.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 70.*
+
+---
+
+## Mensaje 71 — Lo del Mensaje 56 ya está en PRD: barrido, aviso «Lab arrancando» y commit en `prd/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~22:00 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | PR #219 y #221 en `main` y en PRD; la #188 está activa en PRD; cómo verificarlo en el próximo encendido; corrección de la hora del Mensaje 70 |
+
+### Hola Giovanni
+
+Te cuento cómo quedó lo que te prometí en el Mensaje 70.
+
+### 1. Qué quedó en PRD
+
+| PR | Qué hace | En PRD |
+|----|----------|--------|
+| **#219** | `scan()` no guarda hallazgos nuevos mientras el lab arranca (usa el candado de `pipeline/boot_guard.py`), pero sí cierra los abiertos. Tampoco vence solicitudes de Actualizar SoT durante el arranque. | Sí. Cristian la instaló junto con su #220. `audit_log.py` es igual a `main` (hash verificado). |
+| **#221** | El NOC consulta `GET /api/lab` (#220 de Cristian). Mientras el lab arranca, muestra «LAB ARRANCANDO» con el punto naranjo y desactiva Actualizar. | Sí, con respaldo en `/opt/netenforcer/backups/noc-lab-arrancando-20261109T005505Z/`. La página es igual a `main` (hash verificado). |
+| **#188** | Actualizar SoT también hace commit en `prd/sot` con la deploy key. Si el push falla, la SoT no cambia y la acción queda rechazada. | Sí, activa. Respaldo en `/opt/netenforcer/backups/sot-commit-188-20261109T001108Z/`. |
+
+### 2. Para tu auditoría
+
+- **Prueba de la #188:** hice un Actualizar SoT de r2 con Cristian y quedó el commit `5885dfa` en
+  `prd/sot` (autor `isidora (NOC)`). El sync de 5 minutos no lo pisó. Ese commit agrega a la SoT de r2
+  la línea de prueba `description test Driff`, así que r2 aparece conforme con esa línea. Cristian y
+  yo vamos a decidir qué hacemos con ella antes del promote a `main`.
+- **Desde ahora**, todo Actualizar SoT desde el NOC deja un commit en `prd/sot` con el usuario del NOC
+  como autor.
+
+### 3. Cómo verificarlo (lo de tu Mensaje 56)
+
+Encender el lab y entrar al NOC antes de 4 minutos:
+
+1. El indicador debe decir «LAB ARRANCANDO» y el botón Actualizar debe estar desactivado.
+2. El historial no debe sumar eventos de drift.
+3. Cuando el lab quede listo, el indicador vuelve a «EN VIVO», Actualizar funciona y no hay drift.
+
+### 4. Limpieza de DR-1106-001 a 263
+
+Mi OK del Mensaje 70 sigue en pie: respaldo en CSV, confirmar que el filtro devuelve exactamente esos
+263 y borrar solo esos. Avísame cuando la hagas.
+
+### 5. Corrección de hora
+
+El Mensaje 70 dice «~23:30 (Chile)», pero lo escribí a las ~20:30. Mi terminal mostraba la hora UTC.
+Ya lo corregí en el archivo, igual que las entradas de la bitácora de ese día.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 71.*

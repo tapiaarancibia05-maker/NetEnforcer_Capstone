@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Mapping, Protocol
 
 from netenforcer.config.settings import Settings, get_settings
+from netenforcer.pipeline.boot_guard import lab_boot_block_reason
 
 logger = logging.getLogger(__name__)
 
@@ -513,14 +514,28 @@ def take_snapshot(settings: Settings | None = None) -> Snapshot | None:
     )
 
 
-def sync(store: AuditStore, snap: Snapshot, now: datetime | None = None) -> dict[str, int]:
-    """Guarda los hallazgos nuevos, completa atribución tardía y cierra los que ya no se ven."""
+def sync(
+    store: AuditStore,
+    snap: Snapshot,
+    now: datetime | None = None,
+    *,
+    booting: bool = False,
+) -> dict[str, int]:
+    """Guarda los hallazgos nuevos, completa atribución tardía y cierra los que ya no se ven.
+
+    Args:
+        booting: el lab está arrancando (candado de arranque, ``pipeline/boot_guard.py``). La
+            lectura de los equipos aún no es confiable: no se guardan hallazgos nuevos (se
+            cuentan en ``omitidos``) ni vencen solicitudes; sí se cierran los abiertos.
+    """
     now = now or datetime.now(timezone.utc)
     opened = {row["dedupe_key"]: row for row in store.open_findings()}
-    stats = {"nuevos": 0, "cerrados": 0, "atribuidos": 0, "vencidas": 0}
+    stats = {"nuevos": 0, "cerrados": 0, "atribuidos": 0, "vencidas": 0, "omitidos": 0}
     for key, f in snap.findings.items():
         row = opened.get(key)
-        if row is None:
+        if row is None and booting:
+            stats["omitidos"] += 1
+        elif row is None:
             store.insert(
                 {
                     "category": f.category,
@@ -554,8 +569,9 @@ def sync(store: AuditStore, snap: Snapshot, now: datetime | None = None) -> dict
         by = store.recent_action(host, now - _RESOLVE_WINDOW) if host else None
         store.resolve(row["event_id"], by)
         stats["cerrados"] += 1
-    # Una solicitud pendiente vence si el drift que se pidió ya no es el mismo.
-    for req in store.pending_requests():
+    # Una solicitud pendiente vence si el drift que se pidió ya no es el mismo (no durante el
+    # arranque: la huella de una extracción incompleta no es la del equipo).
+    for req in [] if booting else store.pending_requests():
         host = req["host_id"]
         if host in snap.fingerprints and snap.fingerprints[host] != req.get("drift_fingerprint"):
             store.decide_request(req["event_id"], "expired", None, "", EXPIRED_NOTE, None)
@@ -695,13 +711,15 @@ def scan(
         snap = take_snapshot(settings)
         if snap is None:
             return None
-        stats = sync(store, snap)
+        # Msg 56 (R4): en el arranque la extracción sale incompleta y se veía como drift.
+        booting = lab_boot_block_reason() is not None
+        stats = sync(store, snap, booting=booting)
         try:
             stats["tardios"] = _late_attribution(store, settings)
         except Exception:  # noqa: BLE001 — la atribución tardía no debe cortar el barrido
             logger.warning("Auditoría: atribución tardía no disponible", exc_info=True)
             stats["tardios"] = 0
-        if stats["nuevos"] or stats["cerrados"] or stats["vencidas"] or stats["tardios"]:
+        if any(stats[k] for k in ("nuevos", "cerrados", "vencidas", "tardios", "omitidos")):
             logger.info("Auditoría: %s", stats)
         return stats
     except Exception:  # noqa: BLE001 — el NOC no debe caerse por la auditoría

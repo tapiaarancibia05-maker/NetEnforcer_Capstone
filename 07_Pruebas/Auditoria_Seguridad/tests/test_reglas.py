@@ -696,3 +696,22 @@ def test_dsh_06_solo_si_hay_tls(datos_lab):
         nginx_tls=True, nginx_cert={"emisor": "CN = x", "vence": "y", "autofirmado": True}
     )
     assert _por_id(evaluar(datos_lab))["DSH-06"].estado == "falla"
+
+
+def test_dsh_04_por_rol_cumple_sin_marca_por_cuenta() -> None:
+    """06/11: con el NOC de la PR #194, la marca sot_step_up de cada cuenta ya no hace falta."""
+    from ne_auditoria import reglas
+
+    admin = {
+        "usuario": "giovanni",
+        "rol": "admin",
+        "activa": True,
+        "mfa": True,
+        "segundo_mfa": False,
+        "ultimo_ingreso": "2026-11-06",
+    }
+    sin_rol = _por_id(reglas.reglas_noc_cuentas(_noc(admin), "x"))
+    assert sin_rol["DSH-04-giovanni"].estado == "falla"
+    h = _por_id(reglas.reglas_noc_cuentas(_noc(admin), "x", por_rol=True))
+    assert h["DSH-04"].estado == "cumple" and "DSH-04-giovanni" not in h
+    assert "PR #194" in h["DSH-04"].evidencia

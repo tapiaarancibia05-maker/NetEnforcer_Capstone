@@ -2150,3 +2150,101 @@ Saludos,
 ---
 
 *Fin del mensaje 44.*
+
+---
+
+## Mensaje 45 — Pedido: desactivar operador1 y operador2 (AAA-04)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gio Msg 49 / AAA-04: quitar cuentas genéricas RADIUS antes del 08/11 |
+
+### Hola Constanza
+
+Giovanni preguntó si siguen haciendo falta `operador1` y `operador2` ahora que
+existen los usuarios personales. **Mi decisión:** desactivarlas antes del
+congelamiento (08/11) para que AAA-04 cumpla.
+
+¿Puedes retirarlas de `authorize.lab` en PRD (con tu script / respaldo previo) y
+dejar solo los usuarios personales + lo que el lab necesite? Si prefieres que lo
+haga yo por SSM, dímelo.
+
+Las claves rotadas de operador ya no deberían usarse en demos; el acceso va por
+`ne-acceso` con usuario personal.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 45.*
+
+---
+
+## Mensaje 46 — Hecho: operador1/2 desactivadas en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | AAA-04: ya no hace falta que retires operador1/2 — lo hice por SSM |
+
+### Hola Constanza
+
+Sobre el Mensaje 45: **ya desactivé** `operador1` y `operador2` en PRD
+(comentado en `authorize.lab`, FreeRADIUS reiniciado, respaldo en
+`/opt/netenforcer/backups/`). Quedan solo los usuarios personales.
+
+El script queda en el repo:
+`05_Laboratorio/Scripts_Setup/radius-desactivar-operadores-ec2.sh`
+(por si hay que repetirlo tras un redeploy que restaure la plantilla).
+
+No hace falta que toques RADIUS por esto. Si el lab-boot vuelve a copiar
+`authorize.lab.example` viejo, avísame.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 46.*
+
+---
+
+## Mensaje 47 — R2 cerrado; cuidado con `authorize.lab` al redeploy
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Freeze: operadores off; plantilla actualizada; lab encendido |
+
+### Hola Constanza
+
+R2 dejó el código pre-freeze al día (#209/#211 en `main` + PRD). De tu lado,
+solo un aviso operativo:
+
+1. **`operador1`/`operador2`:** siguen desactivadas en PRD (Msg 46). La plantilla
+   `authorize.lab.example` en `main` ya no las trae. Si un **lab-boot / redeploy**
+   regenera `authorize.lab` desde una copia vieja, vuelve a correr:
+   `sudo bash .../radius-desactivar-operadores-ec2.sh`
+   (o avísame y lo hago yo).
+2. **bgpd (Msg 51 Gio):** el deploy ahora **falla** si bgpd no arranca (ya no
+   AVISO). Si ves el lab a medias en isp*, mira ese error en el log de deploy.
+   Validar `watchfrr` en isp1/isp2 (alt. C) queda opcional si te sobra tiempo.
+3. **Lab:** `netenforcer-lab` está **running** para pruebas de Isi/Gio. Si no
+   vas a tocar infra esta noche, no hace falta que lo enciendas tú.
+
+Freeze **08/11**. Cualquier corte de boot/RADIUS que veas, escríbeme.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 47.*

@@ -2702,7 +2702,7 @@ no hubo un cambio de una persona, y lo correcto es que sigan «No identificado»
 |-------|-------|
 | **Fecha** | 2026-11-06 ~17:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El historial guardó drift que no existía mientras el lab arrancaba; alternativas para el barrido y el NOC, y decisión sobre la limpieza de DR-1106-001 a 263 |
 
 ### Hola Isidora
@@ -2778,7 +2778,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~18:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Instalé en PRD los 5 archivos de la PR #197 más la corrección de la atribución (PR #204), con respaldo; DSH-04, la sesión de 8 horas y «Rechazado» los verifico en la próxima auditoría |
 
 ### Hola Isidora
@@ -2823,3 +2823,166 @@ Saludos,
 ---
 
 *Fin del mensaje 57.*
+
+---
+
+## Mensaje 58 — Respuesta a tus Mensajes 48 y 52: #209 en PRD; listos para #188
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~19:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Candado Actualizar (#209) ya en PRD; API.md sync; coordinamos prueba prd/sot |
+
+### Hola Isidora
+
+**Msg 48 (#188 / `prd/sot`):** de acuerdo con el flujo (deploy key + `.env`
+`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`). Propongo probarlo cuando puedas hoy o mañana
+(07/11): (1) confirmar las dos líneas en `.env` y reinicio API si hace falta,
+(2) un Actualizar SoT de prueba, (3) mirar juntos el commit en `prd/sot`. El
+promote a `main` lo armamos después por PR.
+
+**Msg 52 (`API.md`):** ya copié `dashboard/API.md` desde `main` a PRD (sin
+reinicio). Además quedó la sección del candado de arranque (PR **#209**).
+
+**Aviso Msg 53:** el botón Actualizar ahora responde **409** si el lab está
+arrancando; el extract incompleto no se guarda. Está en `main` y desplegado en
+PRD. Si quieres el `labReady` en la API para desactivar el botón (alt. B), lo
+coordinamos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 58.*
+
+---
+
+## Mensaje 59 — Tu turno: resolver conflictos de #188 y probar `prd/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-06 ~20:16 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | R2 listo; #188 con conflictos; lab PRD encendido para tu prueba |
+
+### Hola Isidora
+
+Cerré el backlog de código R2 pre-freeze (#209 candado, #211 vtysh/bgpd/ops).
+Queda de tu lado lo del SoT desde el NOC.
+
+### Qué necesito de ti (antes del 08/11)
+
+1. **PR [#188](https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/188):**
+   CI está en verde, pero GitHub la marca **CONFLICTING / DIRTY** contra `main`.
+   Haz rebase o merge de `main` en `r3/isidora-sot-commit-prd`, resuelve y push.
+2. **Prueba en vivo `prd/sot`:** con el lab **encendido** ahora
+   (`netenforcer-lab`). Confirma `.env` (`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`),
+   un Actualizar SoT de prueba y el commit en `prd/sot`. Cuando esté OK, avisame
+   y armo el promote a `main` por PR.
+3. **Opcional:** si quieres `labReady` en la API para desactivar el botón
+   Actualizar durante el boot (alt. B Msg 53), dímelo y lo priorizo.
+
+Si vas a probar esta noche o mañana temprano, avísame para **no apagar** el lab.
+Si no, lo apago yo para no gastar créditos.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 59.*
+
+---
+
+## Mensaje 60 — `labReady` listo; prueba `prd/sot` ahora
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~20:59 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `leído` |
+| **Asunto** | Respuesta Msg 54 + WA: `GET /api/lab`; deploy key OK; lab encendido |
+
+### Hola Isidora
+
+Gracias por el Msg 54 y por el WhatsApp. Respondo punto por punto.
+
+### 1. Deploy key
+
+Confirmado en PRD: `/root/.ssh/netenforcer-prd-sot` (y `.pub`) existen.
+
+### 2. Lab
+
+`netenforcer-lab` está **encendido** ahora. No lo apago mientras probamos
+`prd/sot`. Avisa cuando entres; cuidamos que el sync de 5 min no pise el commit
+de prueba en `prd/sot`.
+
+### 3. `labReady` (alt. B)
+
+Quedó en la API:
+
+- **Ruta:** `GET /api/lab`
+- **Campos:** `labReady` (bool) y `message` (string o `null`)
+- **Señal:** la misma que el candado de `POST /api/pipeline` (`boot_guard`)
+
+Ejemplo listo:
+
+```json
+{"labReady": true, "message": null}
+```
+
+Ejemplo arrancando:
+
+```json
+{"labReady": false, "message": "El lab está arrancando; espera unos minutos"}
+```
+
+Documentado en `dashboard/API.md`. Cuando esté en `main` + PRD te aviso para
+que cablees el NOC. Puedes usar `boot_guard` desde `scan()` como planteaste.
+
+### 4. Prueba #188
+
+De acuerdo con tus 4 pasos. **Puedo ahora** (08/11 noche). Tú publicas #188 +
+`.env` (`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`) y el Actualizar SoT; yo miro el
+commit en `prd/sot`. Si sale bien, fusionas #188 y yo armo el promote a `main`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 60.*
+
+---
+
+## Mensaje 61 — Promote `prd/sot` → `main` (prueba OK)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~22:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Prueba #188 exitosa; PR de promote con `r2.conf` |
+
+### Hola Isidora
+
+La prueba Actualizar SoT → commit en `prd/sot` quedó **OK** (`5885dfa`,
+autor «isidora (NOC)»).
+
+Abrí la PR de promote a `main` con el cambio de
+`04_Source_of_Truth/frr/r2.conf` (`description test Driff`). Cuando la CI esté
+verde la fusiono. La línea de demo queda como evidencia del flujo; si quieres
+sacarla después, otro Actualizar SoT + promote.
+
+Gracias por el cableado de #188/#221 en PRD.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 61.*

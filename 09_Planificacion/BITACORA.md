@@ -4800,6 +4800,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** el Mensaje 52 de R2 no requiere respuesta (confirma el commit al aceptar en `prd/sot`).
 
+### 2026-11-04 — R3: Isidora agrega el commit en `prd/sot` al actualizar la SoT desde el NOC
+- **Fase:** 7 — Testing y cierre
+- **Qué:** al aplicar Actualizar SoT (directo o al aceptar una solicitud), el archivo nuevo también se
+  guarda como commit en la rama `prd/sot` con la deploy key de escritura (`sot/git_push.py`): clon
+  liviano de la rama (solo `04_Source_of_Truth`), commit con el usuario del NOC como autor y la nota,
+  y push. Si el push falla, se restaura el archivo anterior en el disco y la acción queda rechazada.
+  Se activa con `SOT_PUSH_BRANCH=prd/sot` y `SOT_PUSH_KEY=<ruta de la key>` en el `.env`; sin eso no
+  hace nada.
+- **Por qué:** en PRD el sync reemplaza la SoT desde `prd/sot` cada 5 min; sin commit, una
+  actualización aceptada se perdía (Msg 51 y 52 de R2).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/sot/git_push.py`, `config/settings.py`,
+  `dashboard/actions.py`, `tests/sot/test_git_push.py`, `tests/dashboard/test_actions_sot.py`,
+  `BITACORA.md`.
+- **Notas:** PR abierta antes de tocar PRD; la activación y la primera prueba se hacen con R2. El
+  promote `prd/sot` → `main` sigue por PR.
+
 ### 2026-11-04 ~23:20 — R4: consola R4, Inicio con pendientes de la nota y Roles NOC con los permisos de la #170
 
 - **Fase:** 7 — Testing y cierre
@@ -5070,6 +5086,204 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** verificado: hashes iguales a `main`, API `active`, `/api/auth/me` sin sesión = 401,
   sin errores en el journal y pipeline con 0 cambios en los 13 equipos y Meraki. Sin cambios en
   `dashboard/auth/routes.py` ni en la página del NOC. Pendiente: prueba del Mensaje 55, punto 2.
+### 2026-11-06 ~18:10 — R2: plan pre-freeze msgs 48–53 en TAREAS
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Actualizado `TAREAS_R2_Cristian.md` con plan 06/11→08/11 a partir de
+  msgs `nuevo` 48–53 (Isidora/Giovanni): P0 candado Actualizar/extract incompleto;
+  P1 revisar #197, bgpd/vtysh, API.md PRD, prueba #188 `prd/sot`, decisión
+  operador1/2; P2 AWS-09/GH-08.
+- **Por qué:** congelamiento 08/11; backlog 03/11 obsoleto frente a auditoría y
+  ráfaga de drift al boot.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin código de producto; respuestas a buzones pendientes de Cristian.
+
+### 2026-11-06 ~18:30 — R4: auditoría PRD del 06/11 y DSH-04 por rol en la auditoría
+
+- **Fase:** 7 — Testing y cierre / auditoría de seguridad
+- **Qué:** re-auditoría de PRD (producción) antes del congelamiento: **5 fallas (3 medias y 2
+  bajas), sin críticas ni altas** (el 05/11 eran 9). Corregidas: DSH-04 en los 4 administradores
+  (R3, PR #194) y EC2-14 `fwupd` (R1). Siguen: AWS-09 y GH-08 (R2, Mensaje 50) y DSH-03/DSH-05 de
+  `usuario2` (R3, la elimina). Nueva: DSH-06, certificado autofirmado del NOC (R3, DuckDNS + Let's
+  Encrypt en curso). La auditoría (recolector v9) ahora reconoce el segundo MFA por rol: lee
+  `needs_step_up` en el código instalado del NOC en vez de exigir `sot_step_up` cuenta por cuenta.
+- **Por qué:** desde la PR #194 la marca por cuenta ya no se usa; sin este cambio, DSH-04 seguía
+  como falla aunque estaba corregido (falso positivo).
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/ne_auditoria/{recolector_ec2,reglas}.py`,
+  `07_Pruebas/Auditoria_Seguridad/tests/{test_colectores,test_reglas}.py`, `BITACORA.md`.
+- **Notas:** informe completo fuera de Git (`Local_NoGit/auditoria_resultados/2026-11-06_1826_PRD/`),
+  se comparte por WhatsApp. Org Meraki `1799265` verificada en `datos.json`.
+### 2026-11-06 ~19:10 — R4: borrador v5 del Informe, prueba del Mensaje 55 en PRD y `.gitignore`
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se sube el borrador v5 del Informe Final para que el equipo trabaje sobre la última
+  versión (revisado: sin IP públicas ni claves). Resultado de la prueba del Mensaje 55, punto 2,
+  en PRD (producción): un drift hecho por `ne-acceso` con usuario RADIUS y revertido de inmediato
+  quedó con su usuario al abrirse y al cerrarse (DR-1106-264 y 265). `.gitignore` ignora los
+  temporales de Office (`~$*`) y el caché local `03_Codigo_Fuente/var/`.
+- **Por qué:** que todo el equipo tenga los últimos cambios antes del congelamiento (08/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v5_borrador.docx`,
+  `07_Pruebas/Resultados/2026-11-06_drift_PRD_usuario_revertido.md`, `.gitignore`, `BITACORA.md`.
+- **Notas:** la carrera exacta del Mensaje 55 no se reprodujo; queda cubierta por las pruebas
+  automáticas de la PR #197.
+### 2026-11-06 ~19:20 — R4: solo el borrador v5 del Informe queda en el repositorio
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se retira del repositorio el borrador v4 del Informe Final; queda solo el v5, la
+  versión vigente. El v4 sigue en el historial de Git y respaldado fuera del repositorio.
+- **Por qué:** que el equipo trabaje sobre una sola versión del Informe y no edite la anterior.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v4_borrador.docx`
+  (eliminado), `BITACORA.md`.
+
+### 2026-11-06 ~19:35 — R2: pauta sesión noche (P0 Msg 53 primero)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Refinada la sección activa de `TAREAS_R2_Cristian.md` para la noche
+  del 06/11: Bloque 0 higiene/PR plan + WA Isi; Bloque A candado pipeline
+  (Msg 53); Bloque B API.md PRD; Bloque C decisiones msgs 48–53. Lab
+  `running`; freeze 08/11.
+- **Por qué:** arrancar la sesión con un orden único y criterio de éxito.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** WIP local aún sin PR.
+
+### 2026-11-06 ~19:45 — R2: candado Actualizar + extract incompleto (Msg 53)
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** `POST /api/pipeline` responde **409** si existe
+  `netenforcer-lab-boot.lock` o si `lab-boot.ready` es anterior al boot del SO.
+  El extractor no guarda running-config con &lt; ~50 % líneas vs SoT. Tests y
+  `API.md` actualizados. Comandos Cursor `/revisar` y `/guarda`.
+- **Por qué:** ráfaga de 263 drift falsos al pulsar Actualizar durante arranque
+  (Msg 53 Gio).
+- **Archivos:** `pipeline/boot_guard.py`, `dashboard/api.py`, `extractor/runner.py`,
+  `dashboard/API.md`, tests, `TAREAS_R2_Cristian.md`, `.cursor/commands/`.
+- **Notas:** falta merge + sync API en PRD; UI `labReady` (alt. B) queda con Isi.
+
+### 2026-11-06 ~19:50 — R2: msgs 48–53 leídos; respuestas Isi/Gio/Conny
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Marcados leídos Msg 48–53. Mensaje **58** a Isidora (#209 + API.md +
+  prueba #188). Mensaje **67** a Giovanni (decisiones Msg 49–51/53; AWS-09
+  riesgo aceptado propuesto; GH-08 pendiente). Mensaje **45** a Constanza
+  (desactivar operador1/2).
+- **Por qué:** cerrar el bloque C de la pauta pre-freeze tras #209 en PRD.
+- **Archivos:** `Cristian_R2.md`, `Isidora_R3.md`, `Giovanni_R4.md`,
+  `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Implementación vtysh/bgpd queda como PR siguiente.
+
+### 2026-11-06 ~19:55 — R2: cierre pre-freeze vtysh/bgpd/ops/AWS-09/GH-08
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Rama `r2/cierre-pre-freeze-vtysh-bgpd-ops`: filtro `is_vtysh_error_output`
+  (Msg 51 §5); deploy FRR falla si `bgpd` no arranca tras reintento (Msg 51 §6);
+  script `radius-desactivar-operadores-ec2.sh` + desactivación en PRD; plantilla
+  `authorize.lab.example` sin operadores; AWS-09 riesgo aceptado hasta 02/12;
+  AAA-04 retirada de aceptados; refresh `.secrets.baseline` (GH-08).
+- **Por qué:** dejar backlog R2 al día antes del freeze 08/11.
+- **Archivos:** `extractor/quality.py`, `extractor/runner.py`,
+  `tests/extractor/test_quality.py`, `deploy-lab-merged-ec2.sh`,
+  `radius-desactivar-operadores-ec2.sh`, `authorize.lab.example`,
+  `aaa/README.md`, `riesgos_aceptados.yaml`, `.secrets.baseline`,
+  `TAREAS_R2_Cristian.md`, msgs Gio/Conny, `BITACORA.md`.
+- **Notas:** sin secretos ni claves; operadores comentados en `authorize.lab` PRD.
+
+### 2026-11-06 ~20:16 — R2: mensajes de handoff a Isi/Gio/Conny
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Mensaje **59** a Isidora (resolver conflictos #188 + prueba
+  `prd/sot`; lab encendido). Mensaje **69** a Giovanni (re-auditoría AAA-04 /
+  AWS-09 / candado / lote; #211+#212 en `main`+PRD). Mensaje **47** a Constanza
+  (cuidado redeploy `authorize.lab`; bgpd fail-hard; lab running).
+- **Por qué:** R2 terminó su backlog; el equipo necesita pasos claros hasta el
+  freeze 08/11.
+- **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `Constanza_R1.md`,
+  `BITACORA.md`.
+- **Notas:** sin secretos. No se fusionó #188 (conflictos; dueña Isi).
+
+### 2026-11-08 ~20:30 — R3: Isidora resuelve conflictos de la #188 y responde los Mensajes 56 a 59
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Isidora trajo `main` a `r3/isidora-sot-commit-prd` (PR #188) con merge y resolvió el
+  conflicto en `BITACORA.md` (CI en verde, sin fusionar). Marcó como leídos los mensajes 56 y 57
+  (R4) y 58 y 59 (R2). Al Mensaje 56 respondió con la alternativa A en los tres puntos: `scan()` no
+  guarda drift durante el arranque, el NOC muestra «Lab arrancando», y R4 limpia DR-1106-001 a 263
+  con respaldo en CSV. A R2 le pidió `labReady` en la API y coordinar la prueba de `prd/sot`.
+- **Por qué:** R4 y R2 pidieron estas decisiones antes del congelamiento (08/11).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`,
+  `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** pendientes de R3: PR de `scan()` durante el arranque, aviso «Lab arrancando» en el
+  NOC (después del `labReady` de R2) y prueba en vivo de `prd/sot` con R2.
+
+### 2026-11-08 ~20:50 — R3: el historial del NOC no guarda drift mientras el lab arranca
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `scan()` (`dashboard/audit_log.py`) consulta el candado de arranque
+  (`pipeline/boot_guard.py`, el mismo de la #209). Mientras el lab no esté listo, `sync()` no guarda
+  hallazgos nuevos (los cuenta en `omitidos`) ni vence solicitudes de Actualizar SoT, pero sí cierra
+  los abiertos. Tres pruebas nuevas en `tests/dashboard/test_audit_log.py`.
+- **Por qué:** Msg 56 de R4, alternativa 1-A: al encender PRD el 06/11 el historial guardó 263 drift
+  falsos (DR-1106-001 a 263) con una extracción incompleta del arranque.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/audit_log.py`,
+  `03_Codigo_Fuente/tests/dashboard/test_audit_log.py`, `BITACORA.md`.
+- **Notas:** falta instalarlo en PRD. El aviso «Lab arrancando» en el NOC espera el `labReady` de R2.
+
+### 2026-11-08 ~21:05 — R2: `GET /api/lab` (labReady) + respuesta Msg 54 Isi
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** Endpoint `GET /api/lab` con `labReady` / `message` (misma señal que
+  boot_guard / candado #209). Tests + `API.md`. Msg 54 marcado leído; Msg **60**
+  a Isidora (deploy key OK, lab encendido, contrato API, prueba #188 ahora).
+- **Por qué:** Isidora necesita desactivar Actualizar en el NOC mientras el lab
+  arranca (alt. B Msg 53 / Msg 54).
+- **Archivos:** `pipeline/boot_guard.py`, `dashboard/api.py`, `API.md`, tests,
+  `Cristian_R2.md`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Deploy a PRD tras merge. También integra #219 (`scan`
+  durante boot) en esta rama.
+
+### 2026-11-08 ~21:30 — R3: el NOC avisa «Lab arrancando» y desactiva Actualizar
+- **Fase:** 7 — Testing y cierre
+- **Qué:** la página del NOC (`11_Diseño_Dashboard/NetEnforcer_Dashboard.html`) consulta `GET /api/lab`
+  (#220 de R2) en cada refresco. Mientras `labReady` es `false`, el indicador muestra «LAB ARRANCANDO»
+  con el punto naranjo en vez de «EN VIVO», y el botón Actualizar queda desactivado con el mensaje de
+  la API. Si la API no tiene `/api/lab`, la página sigue como antes.
+- **Por qué:** Msg 56 de R4, alternativa 2-A: quien mira el NOC debe saber que el lab arranca antes
+  de pulsar Actualizar.
+- **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** validado con `node --check` y Chrome headless en tres casos: lab arrancando, lab listo y
+  API sin `/api/lab`. Falta instalarlo en PRD (hoy la página de PRD es igual a `main`).
+
+### 2026-11-08 ~22:00 — R3: Isidora avisa a R4 que lo del Msg 56 está en PRD y marca el Msg 60 como leído
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Mensaje 71 a R4: la #219 (barrido en el arranque) y la #221 (aviso «Lab arrancando») están en
+  `main` y en PRD, y la #188 está activa en PRD con la prueba en `prd/sot` (`5885dfa`). También le
+  explica cómo verificarlo en el próximo encendido. Mensaje 60 de R2 marcado como leído; la
+  respuesta fue por WhatsApp. Se corrigen las horas del 08/11 que quedaron en UTC: el Mensaje 70
+  (R4), el Mensaje 54 (R2) y dos entradas de esta bitácora.
+- **Por qué:** en el Mensaje 70, R3 se comprometió a avisar los números de PR. Las horas en UTC se
+  escribieron como si fueran de Chile.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`,
+  `Cristian_R2.md` (solo la hora del Mensaje 54), `BITACORA.md`.
+- **Notas:** queda pendiente qué hacer con la línea de prueba `description test Driff` en la SoT de
+  r2 antes del promote `prd/sot` → `main` (R2 y R3).
+
+### 2026-11-08 ~22:05 — R2: promote `prd/sot` → `main` (prueba #188 OK)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Tras prueba exitosa Actualizar SoT → commit `5885dfa` en `prd/sot`
+  (autor «isidora (NOC)»), se abre PR que trae `04_Source_of_Truth/frr/r2.conf`
+  a `main` (línea `description test Driff` de la demo). Msg **61** a Isidora.
+- **Por qué:** cerrar el circuito GitOps SoT NOC → `prd/sot` → promote a `main`.
+- **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** la línea de prueba queda en SoT a propósito (evidencia del flujo);
+  se puede limpiar después con otro Actualizar SoT + promote.
+
+### 2026-11-08 ~22:10 — R2: limpia línea demo SoT r2 tras prueba #188
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Se quita `description test Driff` de `04_Source_of_Truth/frr/r2.conf`
+  en `main` y en `prd/sot`; sync SoT en PRD.
+- **Por qué:** la demo del flujo NOC→prd/sot→main ya quedó evidenciada; no debe
+  quedar drift permanente de prueba.
+- **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `BITACORA.md`.
+- **Notas:** sin secretos.
 ### 2026-11-06 — R1: manual de operación del laboratorio v2.0 para el docente y la comisión
 - **Fase:** 7 — Testing y cierre
 - **Qué:** nuevo `Manual_Operacion_Laboratorio` (Word y Markdown, 7 páginas) en lenguaje no

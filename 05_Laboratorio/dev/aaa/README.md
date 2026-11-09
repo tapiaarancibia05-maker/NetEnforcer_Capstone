@@ -30,7 +30,8 @@ sincronizar secretos al repo). El script de acceso lee el secreto del cliente
 ### Usuarios personales
 
 Cada integrante entra con su propio usuario RADIUS (`constanza`, `giovanni`, `isidora`,
-`cristian`); `operador1`/`operador2` quedan para pruebas. La clave se genera en el PC de quien la
+`cristian`). `operador1`/`operador2` están **desactivados** (AAA-04, 06/11/2026; script
+`radius-desactivar-operadores-ec2.sh`). La clave se genera en el PC de quien la
 entrega y a la EC2 solo viaja el hash:
 
 ```bash

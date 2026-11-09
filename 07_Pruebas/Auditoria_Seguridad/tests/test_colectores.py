@@ -287,3 +287,21 @@ def test_sonda_http_80_no_sigue_la_redireccion(monkeypatch) -> None:
 
     monkeypatch.setattr(recolector_ec2.urllib.request, "build_opener", lambda *_: Abridor())
     assert recolector_ec2.sonda_http_80() == {"/": [301, "https://lab/"], "/api/devices": None}
+
+
+def test_step_up_por_rol_lee_el_codigo_del_noc(tmp_path) -> None:
+    """v9: PR #194 (needs_step_up por rol) cumple; la versión con sot_step_up por cuenta, no."""
+    nuevo = tmp_path / "routes.py"
+    nuevo.write_text(
+        "def needs_step_up(user: dict | None) -> bool:\n"
+        '    """Segundo MFA por rol."""\n'
+        "    if not user:\n"
+        "        return False\n"
+        '    return user.get("role") == "admin" or bool(user.get("sot_step_up"))\n',
+        encoding="utf-8",
+    )
+    viejo = tmp_path / "viejo.py"
+    viejo.write_text('    if not user.get("sot_step_up"):\n        return None\n', encoding="utf-8")
+    assert recolector_ec2.step_up_por_rol(str(nuevo)) is True
+    assert recolector_ec2.step_up_por_rol(str(viejo)) is False
+    assert recolector_ec2.step_up_por_rol(str(tmp_path / "no-existe.py")) is None

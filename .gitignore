@@ -81,3 +81,9 @@ Claude outputs/
 
 # Trabajo local — no subir a GitHub hasta nuevo aviso
 Local_NoGit/
+
+# Temporales de Office (Word crea ~$archivo.docx mientras el documento está abierto)
+~$*
+
+# Caché local que genera la API al correr en el PC (topología Meraki)
+03_Codigo_Fuente/var/
