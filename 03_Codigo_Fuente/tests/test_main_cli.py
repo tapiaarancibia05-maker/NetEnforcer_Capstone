@@ -484,3 +484,21 @@ def test_meraki_remote_ip_api_error(
     result = runner.invoke(cli_main.cli, ["meraki-remote-ip"])
     assert result.exit_code == 1
     assert "HTTP 401" in result.output
+
+
+# --- sot aplicar ------------------------------------------------------------
+
+
+def test_sot_aplicar_lista_resultados_y_falla_si_hay_error(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from netenforcer.remediacion import rollback as rb
+
+    monkeypatch.setattr(rb, "apply_sot_to_lab", lambda: [("r1", "ok"), ("isp1", "sin-contenedor")])
+    result = runner.invoke(cli_main.cli, ["sot", "aplicar"])
+    assert result.exit_code == 0
+    assert "r1" in result.output and "sin-contenedor" in result.output
+
+    monkeypatch.setattr(rb, "apply_sot_to_lab", lambda: [("r1", "ok"), ("r2", "error: x")])
+    result = runner.invoke(cli_main.cli, ["sot", "aplicar"])
+    assert result.exit_code == 1

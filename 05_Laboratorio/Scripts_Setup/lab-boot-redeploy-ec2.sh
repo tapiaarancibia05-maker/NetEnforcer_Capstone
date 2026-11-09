@@ -119,6 +119,34 @@ else
   log "AVISO: no está harden-radius-ec2.sh; RAD-01 puede quedar abierto tras el boot"
 fi
 
+# El redeploy arma los equipos desde los archivos del lab, que no traen los cambios aceptados en
+# la SoT (prd/sot): sin este paso, cada reinicio de la EC2 los borra y el NOC muestra drift
+# (09/11: r1 perdió «description Enlace r2»). Se trae la SoT de GitHub, como el pipeline, y se
+# aplica a cada equipo con la misma lógica del Rollback (`netenforcer sot aplicar`). Va antes de
+# esperar OSPF porque recarga FRR.
+APP_ROOT="${APP_ROOT:-/opt/netenforcer/app}"
+NE_CLI="${APP_ROOT}/03_Codigo_Fuente/venv/bin/netenforcer"
+SYNC_SOT="${SYNC_SOT_SCRIPT:-/opt/netenforcer/sync-sot-github-ec2.sh}"
+if [ -x "${NE_CLI}" ]; then
+  if [ -x "${SYNC_SOT}" ]; then
+    bash "${SYNC_SOT}" || log "AVISO: sync SoT desde GitHub falló; usa copia local"
+  fi
+  log "Aplicando la SoT del NOC a los equipos"
+  if (
+    set -a
+    # shellcheck disable=SC1091
+    [ -f "${APP_ROOT}/.env" ] && . "${APP_ROOT}/.env"
+    set +a
+    cd "${APP_ROOT}/03_Codigo_Fuente" && "${NE_CLI}" sot aplicar
+  ); then
+    log "SoT aplicada"
+  else
+    log "AVISO: aplicar la SoT falló en algún equipo (ver líneas anteriores)"
+  fi
+else
+  log "AVISO: no está ${NE_CLI}; los cambios aceptados en la SoT no se aplican tras el redeploy"
+fi
+
 ospf_full_count() {
   # QA HA no tiene sw1; solo cuenta nodos cuyo contenedor exista.
   local n total=0 out

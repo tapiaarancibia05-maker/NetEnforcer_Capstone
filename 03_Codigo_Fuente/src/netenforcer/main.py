@@ -366,6 +366,22 @@ def sot_history_cmd(limit: int, host_filter: str | None) -> None:
         )
 
 
+@sot_group.command("aplicar")
+def sot_aplicar_cmd() -> None:
+    """Aplica la SoT a los equipos del lab (FRR, iptables y L2), como un Rollback de todos.
+
+    La llama el arranque del lab tras el redeploy, para que los cambios aceptados en la SoT no se
+    pierdan al reiniciar la EC2. Sale con código 1 si algún equipo falla.
+    """
+    from netenforcer.remediacion.rollback import apply_sot_to_lab
+
+    results = apply_sot_to_lab()
+    for host_id, status in results:
+        click.echo(f"{host_id:16} {status}")
+    if any(status.startswith("error") for _, status in results):
+        raise SystemExit(1)
+
+
 @cli.command("meraki-remote-ip")
 @click.option(
     "--org-id",
