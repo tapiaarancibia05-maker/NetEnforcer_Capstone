@@ -2904,7 +2904,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~20:59 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta Msg 54 + WA: `GET /api/lab`; deploy key OK; lab encendido |
 
 ### Hola Isidora

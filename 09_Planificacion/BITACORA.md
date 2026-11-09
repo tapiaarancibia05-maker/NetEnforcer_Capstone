@@ -5200,7 +5200,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** sin secretos. No se fusionó #188 (conflictos; dueña Isi).
 
-### 2026-11-08 ~23:30 — R3: Isidora resuelve conflictos de la #188 y responde los Mensajes 56 a 59
+### 2026-11-08 ~20:30 — R3: Isidora resuelve conflictos de la #188 y responde los Mensajes 56 a 59
 - **Fase:** 7 — Testing y cierre
 - **Qué:** Isidora trajo `main` a `r3/isidora-sot-commit-prd` (PR #188) con merge y resolvió el
   conflicto en `BITACORA.md` (CI en verde, sin fusionar). Marcó como leídos los mensajes 56 y 57
@@ -5213,7 +5213,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** pendientes de R3: PR de `scan()` durante el arranque, aviso «Lab arrancando» en el
   NOC (después del `labReady` de R2) y prueba en vivo de `prd/sot` con R2.
 
-### 2026-11-08 ~23:50 — R3: el historial del NOC no guarda drift mientras el lab arranca
+### 2026-11-08 ~20:50 — R3: el historial del NOC no guarda drift mientras el lab arranca
 - **Fase:** 7 — Testing y cierre
 - **Qué:** `scan()` (`dashboard/audit_log.py`) consulta el candado de arranque
   (`pipeline/boot_guard.py`, el mismo de la #209). Mientras el lab no esté listo, `sync()` no guarda
@@ -5249,6 +5249,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
 - **Notas:** validado con `node --check` y Chrome headless en tres casos: lab arrancando, lab listo y
   API sin `/api/lab`. Falta instalarlo en PRD (hoy la página de PRD es igual a `main`).
+
+### 2026-11-08 ~22:00 — R3: Isidora avisa a R4 que lo del Msg 56 está en PRD y marca el Msg 60 como leído
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Mensaje 71 a R4: la #219 (barrido en el arranque) y la #221 (aviso «Lab arrancando») están en
+  `main` y en PRD, y la #188 está activa en PRD con la prueba en `prd/sot` (`5885dfa`). También le
+  explica cómo verificarlo en el próximo encendido. Mensaje 60 de R2 marcado como leído; la
+  respuesta fue por WhatsApp. Se corrigen las horas del 08/11 que quedaron en UTC: el Mensaje 70
+  (R4), el Mensaje 54 (R2) y dos entradas de esta bitácora.
+- **Por qué:** en el Mensaje 70, R3 se comprometió a avisar los números de PR. Las horas en UTC se
+  escribieron como si fueran de Chile.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `Giovanni_R4.md`,
+  `Cristian_R2.md` (solo la hora del Mensaje 54), `BITACORA.md`.
+- **Notas:** queda pendiente qué hacer con la línea de prueba `description test Driff` en la SoT de
+  r2 antes del promote `prd/sot` → `main` (R2 y R3).
 
 ## Historial de fases (marcar al completar)
 
