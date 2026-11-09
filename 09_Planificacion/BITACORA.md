@@ -5275,6 +5275,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** la línea de prueba queda en SoT a propósito (evidencia del flujo);
   se puede limpiar después con otro Actualizar SoT + promote.
 
+### 2026-11-08 ~22:10 — R2: limpia línea demo SoT r2 tras prueba #188
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Se quita `description test Driff` de `04_Source_of_Truth/frr/r2.conf`
+  en `main` y en `prd/sot`; sync SoT en PRD.
+- **Por qué:** la demo del flujo NOC→prd/sot→main ya quedó evidenciada; no debe
+  quedar drift permanente de prueba.
+- **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
