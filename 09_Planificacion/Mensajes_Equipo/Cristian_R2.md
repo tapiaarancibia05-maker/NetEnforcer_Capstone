@@ -3136,7 +3136,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~23:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La #188 ya no tiene conflictos y la CI está en verde; coordinemos la prueba de `prd/sot`; sí quiero `labReady` en la API |
 
 ### Hola Cristian

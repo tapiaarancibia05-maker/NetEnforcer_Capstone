@@ -54,6 +54,29 @@ def test_pipeline_lab_arrancando_responde_409(
     assert "arrancando" in response.json()["detail"].lower()
 
 
+def test_lab_status_ready(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    monkeypatch.setenv("NETENFORCER_BOOT_LOCK", str(tmp_path / "no.lock"))
+    monkeypatch.setenv("NETENFORCER_BOOT_READY", str(tmp_path / "no.ready"))
+    response = client.get("/api/lab")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["labReady"] is True
+    assert body["message"] is None
+
+
+def test_lab_status_arrancando(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    lock = tmp_path / "boot.lock"
+    lock.write_text("1\n", encoding="utf-8")
+    monkeypatch.setenv("NETENFORCER_BOOT_LOCK", str(lock))
+    response = client.get("/api/lab")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["labReady"] is False
+    assert "arrancando" in (body["message"] or "").lower()
+
+
 def test_pipeline_ocupado_responde_409(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     acquired = api_module._pipeline_lock.acquire(blocking=False)
     assert acquired is True
