@@ -5197,7 +5197,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** pendientes de R3: PR de `scan()` durante el arranque, aviso «Lab arrancando» en el
   NOC (después del `labReady` de R2) y prueba en vivo de `prd/sot` con R2.
 
-### 2026-11-08 ~21:00 — R2: `GET /api/lab` (labReady) + respuesta Msg 54 Isi
+### 2026-11-08 ~23:50 — R3: el historial del NOC no guarda drift mientras el lab arranca
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `scan()` (`dashboard/audit_log.py`) consulta el candado de arranque
+  (`pipeline/boot_guard.py`, el mismo de la #209). Mientras el lab no esté listo, `sync()` no guarda
+  hallazgos nuevos (los cuenta en `omitidos`) ni vence solicitudes de Actualizar SoT, pero sí cierra
+  los abiertos. Tres pruebas nuevas en `tests/dashboard/test_audit_log.py`.
+- **Por qué:** Msg 56 de R4, alternativa 1-A: al encender PRD el 06/11 el historial guardó 263 drift
+  falsos (DR-1106-001 a 263) con una extracción incompleta del arranque.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/audit_log.py`,
+  `03_Codigo_Fuente/tests/dashboard/test_audit_log.py`, `BITACORA.md`.
+- **Notas:** falta instalarlo en PRD. El aviso «Lab arrancando» en el NOC espera el `labReady` de R2.
+
+### 2026-11-08 ~21:05 — R2: `GET /api/lab` (labReady) + respuesta Msg 54 Isi
 
 - **Fase:** 5/7 — Dashboard / pipeline
 - **Qué:** Endpoint `GET /api/lab` con `labReady` / `message` (misma señal que
@@ -5207,7 +5219,8 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   arranca (alt. B Msg 53 / Msg 54).
 - **Archivos:** `pipeline/boot_guard.py`, `dashboard/api.py`, `API.md`, tests,
   `Cristian_R2.md`, `Isidora_R3.md`, `BITACORA.md`.
-- **Notas:** sin secretos. Deploy a PRD tras merge.
+- **Notas:** sin secretos. Deploy a PRD tras merge. También integra #219 (`scan`
+  durante boot) en esta rama.
 
 ## Historial de fases (marcar al completar)
 
