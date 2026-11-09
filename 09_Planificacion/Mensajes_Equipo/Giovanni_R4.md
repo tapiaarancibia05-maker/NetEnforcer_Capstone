@@ -2781,7 +2781,7 @@ Saludos,
 
 | Campo | Valor |
 |-------|-------|
-| **Fecha** | 2026-11-08 ~23:30 (Chile) |
+| **Fecha** | 2026-11-08 ~20:30 (Chile) |
 | **De** | Isidora (R3) |
 | **Estado** | `nuevo` |
 | **Asunto** | Tomo la alternativa A en los tres puntos del Mensaje 56; OK para que hagas la limpieza de DR-1106-001 a 263 con respaldo; gracias por instalar la PR #197 |
@@ -2832,3 +2832,60 @@ Saludos,
 ---
 
 *Fin del mensaje 70.*
+
+---
+
+## Mensaje 71 — Lo del Mensaje 56 ya está en PRD: barrido, aviso «Lab arrancando» y commit en `prd/sot`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~22:00 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | PR #219 y #221 en `main` y en PRD; la #188 está activa en PRD; cómo verificarlo en el próximo encendido; corrección de la hora del Mensaje 70 |
+
+### Hola Giovanni
+
+Te cuento cómo quedó lo que te prometí en el Mensaje 70.
+
+### 1. Qué quedó en PRD
+
+| PR | Qué hace | En PRD |
+|----|----------|--------|
+| **#219** | `scan()` no guarda hallazgos nuevos mientras el lab arranca (usa el candado de `pipeline/boot_guard.py`), pero sí cierra los abiertos. Tampoco vence solicitudes de Actualizar SoT durante el arranque. | Sí. Cristian la instaló junto con su #220. `audit_log.py` es igual a `main` (hash verificado). |
+| **#221** | El NOC consulta `GET /api/lab` (#220 de Cristian). Mientras el lab arranca, muestra «LAB ARRANCANDO» con el punto naranjo y desactiva Actualizar. | Sí, con respaldo en `/opt/netenforcer/backups/noc-lab-arrancando-20261109T005505Z/`. La página es igual a `main` (hash verificado). |
+| **#188** | Actualizar SoT también hace commit en `prd/sot` con la deploy key. Si el push falla, la SoT no cambia y la acción queda rechazada. | Sí, activa. Respaldo en `/opt/netenforcer/backups/sot-commit-188-20261109T001108Z/`. |
+
+### 2. Para tu auditoría
+
+- **Prueba de la #188:** hice un Actualizar SoT de r2 con Cristian y quedó el commit `5885dfa` en
+  `prd/sot` (autor `isidora (NOC)`). El sync de 5 minutos no lo pisó. Ese commit agrega a la SoT de r2
+  la línea de prueba `description test Driff`, así que r2 aparece conforme con esa línea. Cristian y
+  yo vamos a decidir qué hacemos con ella antes del promote a `main`.
+- **Desde ahora**, todo Actualizar SoT desde el NOC deja un commit en `prd/sot` con el usuario del NOC
+  como autor.
+
+### 3. Cómo verificarlo (lo de tu Mensaje 56)
+
+Encender el lab y entrar al NOC antes de 4 minutos:
+
+1. El indicador debe decir «LAB ARRANCANDO» y el botón Actualizar debe estar desactivado.
+2. El historial no debe sumar eventos de drift.
+3. Cuando el lab quede listo, el indicador vuelve a «EN VIVO», Actualizar funciona y no hay drift.
+
+### 4. Limpieza de DR-1106-001 a 263
+
+Mi OK del Mensaje 70 sigue en pie: respaldo en CSV, confirmar que el filtro devuelve exactamente esos
+263 y borrar solo esos. Avísame cuando la hagas.
+
+### 5. Corrección de hora
+
+El Mensaje 70 dice «~23:30 (Chile)», pero lo escribí a las ~20:30. Mi terminal mostraba la hora UTC.
+Ya lo corregí en el archivo, igual que las entradas de la bitácora de ese día.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 71.*
