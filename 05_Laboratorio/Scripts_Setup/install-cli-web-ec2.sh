@@ -108,7 +108,9 @@ systemctl reload nginx || systemctl restart nginx
 cat > /etc/systemd/system/netenforcer-cli-web.service <<'EOF'
 [Unit]
 Description=NetEnforcer CLI web (ttyd por nodo)
-After=docker.service nginx.service
+# Tras el arranque del lab: si parte antes, los contenedores aún no existen y start-cli-web.sh
+# salta sus consolas (pasó el 05/11: solo quedaron r1–r4 y fw1).
+After=docker.service nginx.service netenforcer-lab-boot.service
 Wants=docker.service
 
 [Service]
