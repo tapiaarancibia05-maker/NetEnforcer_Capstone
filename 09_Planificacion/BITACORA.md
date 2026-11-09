@@ -5359,6 +5359,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `03_Codigo_Fuente/tests/{remediacion/test_rollback_frr_fw.py,test_main_cli.py}`,
   `05_Laboratorio/Scripts_Setup/lab-boot-redeploy-ec2.sh`, `BITACORA.md`.
 
+### 2026-11-09 — R1: reinicio de prueba de #232; r2 sin zebra y corrección del método de Rollback
+- **Fase:** 7 — Testing y cierre
+- **Qué pasó:** reinicio de PRD a las 02:53 UTC. El arranque aplicó la SoT a los 13 equipos (`ok`)
+  y r1 recuperó `description Enlace r2`, pero OSPF quedó en 8 de 10 y el boot terminó en ERROR:
+  zebra de r2 cayó a las 02:55:28 (`read returned EOF`) y watchfrr no lo recuperó; sin zebra,
+  ospfd no ve interfaces. Se levantó zebra en r2 a mano (03:03 UTC): r2 con 3 vecinos y 12 Full.
+- **Corrección:** `_apply_frr_sot` (Rollback del NOC y `sot aplicar` del arranque) levanta
+  mgmtd, zebra y staticd si faltan antes de `vtysh -b`, y falla si zebra no queda corriendo.
+- **Pendiente detectado:** si el boot falla, `labReady` igual queda `true` (no hay
+  `lab-boot.ready` y `boot_guard` lo toma como listo); avisar a R2.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/rollback.py`,
+  `03_Codigo_Fuente/tests/remediacion/test_rollback_frr_fw.py`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
