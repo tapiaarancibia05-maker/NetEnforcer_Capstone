@@ -5284,6 +5284,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   quedar drift permanente de prueba.
 - **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `BITACORA.md`.
 - **Notas:** sin secretos.
+### 2026-11-06 — R1: manual de operación del laboratorio v2.0 para el docente y la comisión
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `Manual_Operacion_Laboratorio` (Word y Markdown, 7 páginas) en lenguaje no
+  técnico: qué es el laboratorio, los dos ambientes, cómo está armado (con la topología de PRD),
+  reglas, encender y apagar desde la consola de AWS, cómo saber si funciona, qué pasa al detectar
+  un cambio (resultados de las pruebas), problemas frecuentes, seguridad y responsables. Los
+  comandos van en el Anexo A y el glosario en el Anexo B. El manual anterior pasa a
+  `Manual_Operacion_Laboratorio_Tecnico.md` (con su historial).
+- **Por qué:** el manual anterior era muy técnico para el docente y la comisión.
+- **Archivos:** `01_Documentacion/Manuales/Manual_Operacion_Laboratorio.{docx,md}`,
+  `01_Documentacion/Manuales/Manual_Operacion_Laboratorio_Tecnico.md`, `BITACORA.md`.
+- **Notas:** sin claves, contraseñas ni IP públicas.
+
+### 2026-11-08 — R1: SSH (puerto 22) y fwupd cerrados en PRD (EC2-05-tcp22, EC2-14)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `05_Laboratorio/Scripts_Setup/cerrar-ssh-fwupd-ec2.sh`. Guarda el estado previo de
+  las unidades, detiene, deshabilita y enmascara `ssh.socket`/`ssh.service` y
+  `fwupd.service`/`fwupd-refresh.timer`/`fwupd-refresh.service`, y verifica que el 22 no escuche.
+  Reversión: `sudo bash cerrar-ssh-fwupd-ec2.sh --revertir`.
+- **Por qué:** pedidos de R4 (Mensaje 42: SSH antes del 08/11; Mensaje 43: fwupd). El acceso a la
+  EC2 es por SSM con MFA; el grupo de seguridad ya no permitía el 22 y no hay logins SSH
+  registrados. fwupd no tiene firmware que actualizar en una EC2.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/cerrar-ssh-fwupd-ec2.sh`, `BITACORA.md`.
 
 ### 2026-11-08 — R1: arranque del lab: READY con la configuración completa y CLI web después del lab
 - **Fase:** 7 — Testing y cierre

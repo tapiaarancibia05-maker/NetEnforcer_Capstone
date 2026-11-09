@@ -1,197 +1,165 @@
 # Manual de operación del laboratorio NetEnforcer
 
-> **Versión:** 1.1 (borrador) — 03/11/2026 (v1.0: 29/10/2026)
-> **Responsable:** María Constanza Bravo (R1, Infraestructura de Red y Laboratorio)
-> **Para quién:** integrantes del equipo y quien deba operar el laboratorio sin depender de R1.
-> **Fuera de este manual:** claves, contraseñas, tokens e IP públicas. Viven solo en las EC2
-> (archivos de root con permisos 600) o se comparten por canal seguro, nunca en Git.
+> **Versión:** 2.0 · 03-11-2026  
+> **Responsable:** María Constanza Bravo Mellado (Rol 1: Infraestructura de red y laboratorio)  
+> **Dirigido a:** Docente guía y comisión evaluadora  
+> **Cliente:** AFP UNO  
+> Documento sin claves, contraseñas ni direcciones IP públicas. Versión con formato:
+> `Manual_Operacion_Laboratorio.docx` (misma carpeta).
 
-## 1. Qué es el laboratorio
+## 1. Propósito de este manual
 
-El laboratorio reproduce la red de AFP UNO para que NetEnforcer detecte desvíos de configuración
-(drift) contra la SoT (Source of Truth, configuración aprobada en Git). Tiene dos partes:
+Este manual explica, en lenguaje simple, qué es el laboratorio de NetEnforcer, cómo está armado, cómo se enciende y se apaga, cómo comprobar que funciona y qué hacer si algo falla. Está pensado para quien no participó en su construcción.
 
-- **Red simulada en AWS** (Amazon Web Services): routers FRR, firewalls, switches, hosts y servicios
-  AAA dentro de Containerlab, en una EC2 (Elastic Compute Cloud).
-- **Equipos Meraki reales** en el DC de AFP UNO: par MX100 (warm spare), dos MS120-24 (Perimetral 1
-  y 2) y dos AP MR42. NetEnforcer los lee por la Dashboard API de Meraki.
+Los comandos técnicos se reúnen en el Anexo A. Las claves, contraseñas y direcciones públicas no aparecen en este documento: se guardan solo en los servidores y se comparten por un canal seguro del equipo.
 
-### 1.1 Los dos ambientes
+## 2. Qué es el laboratorio
 
-| | PRD (producción) | QA (pruebas) |
+NetEnforcer detecta cambios de configuración no autorizados en los equipos de red. Para eso compara, cada 5 minutos, la configuración real de cada equipo con la configuración aprobada, que se guarda en un repositorio versionado (Git) y se conoce como la «fuente de verdad» (SoT). Cuando encuentra una diferencia, la muestra en un panel web e indica qué cambió, cuándo y desde dónde.
+
+Para probar la solución sin intervenir la red productiva de AFP UNO, el equipo construyó un laboratorio con dos partes, unidas por un túnel cifrado (VPN IPsec):
+
+- Red simulada en la nube (Amazon Web Services): 20 equipos virtuales —routers, firewalls, switches y servidores— que reproducen la red de AFP UNO.
+- Equipos Meraki reales en el sitio de AFP UNO: dos firewalls MX100 que se respaldan entre sí, dos switches MS120 y dos puntos de acceso Wi-Fi MR42.
+
+### 2.1 Dos ambientes
+
+|  | Producción (PRD) | Pruebas (QA) |
 |---|---|---|
-| EC2 | `netenforcer-lab` (`i-074bb42f940068d89`) | `netenforcer-sandbox` (`i-030df5c146b501406`) |
-| Uso | Demo, video y operación canónica | Pruebas, auditorías y drift antes de PRD |
-| SoT | Rama `main` | Rama `qa/sot` |
-| Topología | `05_Laboratorio/dev/propuesta_ha/lab.clab.yml` (alta disponibilidad) | `05_Laboratorio/dev/propuesta_ha/lab.clab.yml` (alta disponibilidad) |
-| Acceso a Meraki | Dashboard API + túnel IPsec al MX | Solo Dashboard API (sin túnel) |
-| Dueño de los cambios | Equipo (por PR) | Coordinar antes con R4 (Giovanni) |
+| Servidor | netenforcer-lab | netenforcer-sandbox |
+| Para qué se usa | Demostración, video y operación oficial | Probar cada cambio antes de llevarlo a producción |
+| Configuración aprobada | Rama main del repositorio | Rama qa/sot del repositorio |
+| Conexión con Meraki | Túnel cifrado y consulta por API | Solo consulta por API |
 
-Región: `us-east-1`. Red de la VPC: `10.10.1.0/24`. Red de gestión de Containerlab:
-`172.20.20.0/24` (existe solo dentro de cada EC2). Diagrama de red:
-`02_Arquitectura_Diseno/Diagramas_Red/`. Detalle de la convivencia entre ambientes:
-`05_Laboratorio/Convivencia_QA_PRD.md`.
+> **Regla principal: todo cambio se prueba primero en QA y pasa a PRD solo con acuerdo del equipo.**
 
-### 1.2 Qué corre en cada EC2
+## 3. Cómo está armado
 
-| Componente | Cómo corre | Qué hace |
+La red sigue un diseño jerárquico por capas. Cada capa tiene equipos duplicados: si uno falla, el otro toma su lugar sin cortar el servicio (alta disponibilidad).
+
+| Capa | Equipos | Qué hace |
 |---|---|---|
-| `netenforcer-lab-boot.service` | systemd, al encender | Redespliega Containerlab, aplica la SoT de FRR, espera OSPF Full y lanza el primer pipeline. Puede tardar hasta 15 min |
-| `netenforcer-api.service` | systemd | API FastAPI en `127.0.0.1:8000` (solo local) |
-| nginx | systemd | Publica el dashboard NOC y reenvía `/api` a la API |
-| Pipeline | cron cada 5 min (`/etc/cron.d/netenforcer-pipeline`) | Extrae, compara con la SoT (diff) y atribuye cambios. Log: `/var/log/netenforcer/pipeline.log` |
-| Sincronizador de la SoT | `sync-sot-github-ec2.sh`, antes del pipeline | Trae `04_Source_of_Truth/` desde GitHub (rama según `NETENFORCER_GIT_BRANCH` en `.env`) |
-| Túnel IPsec (solo PRD en uso) | strongSwan `swanctl` + `ike-nfq-proxy.service` | Túnel IKEv2 al MX; ver §5 |
-| Syslog persistente | `install-syslog-persist-ec2.sh` | Logs AAA en el host, rotación 90 días |
+| Borde | 2 routers y 2 proveedores de Internet simulados | Conecta la red con Internet por dos salidas independientes. |
+| Perímetro | 2 firewalls (uno activo y otro de respaldo) | Filtra el tráfico que entra y sale. |
+| Núcleo | 2 routers | Reparte el tráfico interno y comparte la puerta de enlace de los usuarios. |
+| Acceso | 3 switches y 3 equipos de usuario | Red de usuarios y servidores (LAN A, B y C). |
+| Módulo AAA | 1 firewall, servidor RADIUS, servidor de registros y base de datos | Controla quién entra a los equipos y guarda el registro de cada cambio. |
+| Sitio Meraki | 2 MX100, 2 MS120 y 2 MR42 | Equipos reales de AFP UNO, auditados por NetEnforcer. |
 
-## 2. Reglas de operación
+![Topología PRD](../../02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-03.jpg)
 
-1. **Primero QA, después PRD.** Todo cambio se prueba en la sandbox; pasa a PRD solo con acuerdo
-   del equipo.
-2. **Nada directo a `main`.** Cada cambio va en una rama propia y entra por PR (Pull Request) con
-   la CI (Integración Continua) en verde y cobertura de pruebas de al menos 80 %.
-3. **Cada uno con sus credenciales:** su usuario de AWS (con MFA), su clave de API de Meraki y su
-   cuenta de GitHub. Así CloudTrail y el registro de cambios de Meraki muestran quién hizo qué.
-4. **Coordinar antes de tocar QA** (redesplegar, actualizar código o tocar equipos): avisar a R4.
-5. **Cambios en Meraki:** cada cambio en los pares VPN del MX reinicia **todos** los túneles.
-   Avisar al equipo antes. La API admite unas 10 solicitudes por segundo entre las dos EC2.
-6. **Cambios en FRR o firewalls generan drift.** Si el cambio es intencional, se incorpora a la SoT
-   (de común acuerdo con R2) en la rama del ambiente correspondiente.
-7. **Apagar las EC2 al terminar** para no gastar créditos de AWS.
+*Figura 1. Topología del ambiente de producción (PRD). Archivo: 02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-03.jpg*
 
-## 3. Encender y apagar
+El plan de direcciones IP de cada subred está en el diagrama Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg, en la misma carpeta.
 
-Los scripts están en `05_Laboratorio/Scripts_Setup/` y se corren desde PowerShell en el PC.
-Por defecto usan el perfil de AWS `cursor` (usuario compartido, en retiro): **pasar siempre el
-perfil propio** con `-Profile <tu-perfil>`.
+## 4. Reglas de operación
 
-### 3.1 Sandbox (QA)
+- Primero QA, después PRD.
+- Avisar al equipo por WhatsApp antes de encender o modificar PRD, y otra vez al terminar.
+- Cada persona entra con su propio usuario y verificación en dos pasos (MFA). Así cada acción queda registrada con su autor.
+- Ningún cambio se aplica directo: todo pasa por una solicitud revisada en GitHub (Pull Request) con las pruebas automáticas en verde.
+- Apagar el servidor al terminar para cuidar los créditos de AWS, que vencen el 02-12-2026.
+- Cualquier cambio en la VPN de Meraki reinicia el túnel: coordinarlo antes con el equipo.
 
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force
-cd 05_Laboratorio\Scripts_Setup
-.\levantar-sandbox-completo.ps1 -Profile <tu-perfil>   # EC2 + túneles SSM + dashboard local
-.\apagar-sandbox.ps1 -Profile <tu-perfil>              # al terminar
-```
+## 5. Encender y apagar
 
-`levantar-sandbox-completo.ps1` espera a que SSM esté *Online* y deja abiertas dos ventanas de
-túnel: API en `127.0.0.1:8000` y CLI web en `127.0.0.1:17680`. No las cierres mientras trabajas.
+Se hace desde la consola web de AWS, sin instalar nada.
 
-### 3.2 Lab (PRD)
+### 5.1 Encender
 
-```powershell
-aws ec2 start-instances --instance-ids i-074bb42f940068d89 --profile <tu-perfil> --region us-east-1
-aws ec2 wait instance-running --instance-ids i-074bb42f940068d89 --profile <tu-perfil> --region us-east-1
-# ... trabajar ...
-aws ec2 stop-instances --instance-ids i-074bb42f940068d89 --profile <tu-perfil> --region us-east-1
-```
+1. Avisar al equipo por WhatsApp.
+2. Entrar a la consola de AWS con el usuario propio y el código de verificación en dos pasos.
+3. Elegir la región Norte de Virginia (us-east-1).
+4. Ir a EC2 → Instancias y seleccionar netenforcer-lab.
+5. Elegir Estado de la instancia → Iniciar instancia.
+6. Esperar unos 15 minutos. En ese tiempo el laboratorio se arma solo: levanta los 20 equipos, el enrutamiento, el túnel con Meraki y la primera revisión.
 
-### 3.3 Ver el estado
+### 5.2 Apagar
 
-```powershell
-aws ec2 describe-instances --profile <tu-perfil> --region us-east-1 `
-  --instance-ids i-030df5c146b501406 i-074bb42f940068d89 `
-  --query "Reservations[].Instances[].[Tags[?Key=='Name']|[0].Value,State.Name]" --output table
-```
+1. En la misma pantalla, elegir Estado de la instancia → Detener instancia.
+2. Avisar al equipo que el laboratorio quedó apagado.
 
-Después de encender, **esperar a que termine `netenforcer-lab-boot`** (hasta 15 min) antes de
-revisar el dashboard: mientras corre, el pipeline se salta (lock de arranque) y OSPF puede
-aparecer en 0.
+> **Apagar no borra nada: la configuración queda guardada y al encender se vuelve a armar igual.**
 
-## 4. Cómo entrar
+## 6. Cómo saber si funciona
 
-No hay SSH desde Internet (puerto 22 cerrado en el grupo de seguridad). Todo el acceso es por
-**SSM** (AWS Systems Manager) con el usuario IAM propio.
+Abrir el panel web (NOC) en la dirección que comparte el equipo e iniciar sesión con usuario y verificación en dos pasos. En la portada se revisan estos indicadores:
 
-| Para | Cómo |
+| Indicador | Valor esperado | Qué significa |
+|---|---|---|
+| Equipos arriba | 27 de 27 | Todos los equipos (virtuales y Meraki) responden. |
+| Desviaciones (drift) | 0 | Ningún equipo difiere de su configuración aprobada. |
+| Enlaces arriba | 37 de 37 | Todas las conexiones entre equipos funcionan. |
+| Vecinos OSPF | 10 de 10 | Los routers se ven entre sí y comparten rutas. |
+| Túnel con Meraki | Conectado | La nube y el sitio de AFP UNO están unidos. |
+| Última revisión | Hace menos de 5 minutos | NetEnforcer está revisando de forma continua. |
+
+Valores comprobados en producción el 04-11-2026 a las 00:14 UTC.
+
+## 7. Qué pasa cuando NetEnforcer detecta un cambio
+
+1. El equipo afectado aparece en rojo en el panel.
+2. Al abrirlo se ve la línea exacta que cambió, cuándo, desde qué dirección y con qué usuario.
+3. Si el cambio no estaba autorizado, el operador elige Revertir (rollback) y el equipo vuelve a su configuración aprobada.
+4. Si el cambio era legítimo, se incorpora a la configuración aprobada mediante una solicitud revisada, con su número de cambio.
+
+En las pruebas de producción del 03-11-2026, NetEnforcer detectó 19 de 19 cambios no autorizados en unos 15 segundos en promedio, sin falsas alarmas (0 de 3), y restauró los 22 equipos afectados.
+
+## 8. Problemas frecuentes
+
+| Qué se ve | Qué significa | Qué hacer |
+|---|---|---|
+| El panel dice «CONECTANDO…» o faltan equipos justo después de encender | El laboratorio todavía se está armando | Esperar 15 minutos y recargar. Si sigue igual, avisar a Rol 1. |
+| Un equipo aparece en rojo sin que nadie lo haya tocado | Posible cambio no autorizado | Revisar el detalle. Si no estaba autorizado, Revertir y avisar a Rol 4. |
+| El túnel con Meraki aparece desconectado | Cambio en la VPN de Meraki o el MX de respaldo quedó activo | No hacer cambios y avisar a Rol 1. |
+| No se puede iniciar sesión en el panel | Usuario o verificación en dos pasos | Avisar a Rol 3. |
+| La instancia no enciende | Problema de la cuenta o de los créditos de AWS | Avisar a Rol 1 y Rol 4. |
+
+## 9. Seguridad del laboratorio
+
+- No hay acceso remoto abierto a Internet: se entra por AWS Systems Manager con usuario personal y verificación en dos pasos.
+- El servidor tiene su propio firewall y los parches de seguridad al día.
+- Las claves y contraseñas nunca se suben al repositorio.
+- El acceso a los equipos de red pasa por RADIUS y cada cambio queda en el registro central, que se conserva 90 días.
+- El Rol 4 audita la seguridad de forma periódica. La auditoría de producción del 03-11-2026 (20:41) terminó sin fallas.
+
+## 10. Responsables
+
+| Rol | Integrante | Responde por |
+|---|---|---|
+| Rol 1 | María Constanza Bravo | Laboratorio, red, túnel con Meraki y este manual. |
+| Rol 2 | Cristian Tapia | Motor de NetEnforcer y configuración aprobada (SoT). |
+| Rol 3 | Isidora Jaramillo | Panel web (NOC), inicio de sesión y manual de usuario. |
+| Rol 4 | Giovanni Borzone | Seguridad, pruebas, auditorías y coordinación del proyecto. |
+
+## Anexo A. Referencia técnica
+
+Para personal técnico. Los comandos se ejecutan con la herramienta de línea de comandos de AWS y el perfil propio, o dentro del servidor mediante AWS Systems Manager.
+
+| Tarea | Comando o archivo |
 |---|---|
-| Consola de la EC2 | `aws ssm start-session --target <id-instancia> --profile <tu-perfil> --region us-east-1` |
-| API (`/docs`) | `.\abrir-api-sandbox.ps1` o `.\abrir-api-lab.ps1` → `http://127.0.0.1:8000/docs` |
-| CLI web de los equipos | `.\abrir-cli-web-sandbox.ps1` o `.\abrir-cli-web-lab.ps1 -Nodo r1` → `http://127.0.0.1:17680/<nodo>/` |
-| Dashboard NOC | PRD: navegador a la IP elástica del lab (se comparte por canal del equipo). QA: HTTPS con usuario propio, solo mientras esté habilitado |
+| Encender el laboratorio | `aws ec2 start-instances --instance-ids i-074bb42f940068d89 --region us-east-1` |
+| Apagar el laboratorio | `aws ec2 stop-instances --instance-ids i-074bb42f940068d89 --region us-east-1` |
+| Entrar al servidor | `aws ssm start-session --target i-074bb42f940068d89 --region us-east-1` |
+| Ver si terminó el arranque | `systemctl status netenforcer-lab-boot` |
+| Ver los equipos virtuales | `sudo containerlab inspect --all` |
+| Ver el túnel con Meraki | `sudo swanctl --list-sas` |
+| Ver las revisiones del motor | `tail -n 20 /var/log/netenforcer/pipeline.log` |
+| Rearmar el laboratorio | `sudo bash /opt/netenforcer/lab-boot-redeploy-ec2.sh` |
+| Reponer el enlace con RADIUS | `sudo bash /opt/netenforcer/harden-radius-ec2.sh` |
 
-Los túneles del lab y de la sandbox usan **los mismos puertos locales** (8000 y 17680): no abrir
-los dos a la vez.
+El detalle completo para operadores técnicos está en 01_Documentacion/Manuales/Manual_Operacion_Laboratorio_Tecnico.md.
 
-## 5. Túnel IPsec con Meraki (PRD)
+## Anexo B. Glosario
 
-### 5.1 Cómo funciona
-
-- strongSwan (IKEv2, `swanctl`) en la EC2 se conecta al **MX100 primario** del par HA.
-  Configuración: `/etc/swanctl/conf.d/meraki-mx.conf` (plantilla sin clave en
-  `Scripts_Setup/swanctl-meraki-lab.conf`; la clave PSK solo en la EC2).
-- El MX está detrás de **doble NAT** (router del sitio → WAN del MX). El router del sitio reenvía
-  UDP 500/4500 al MX, y `ike-nfq-proxy.service` corrige la diferencia de puertos IKE entre
-  strongSwan y Meraki.
-- `netenforcer-peer-ip` (timer cada 2 min) consulta la API de Meraki y actualiza la IP pública
-  del MX en strongSwan si cambia.
-- `netenforcer-vpn-routes` crea la interfaz `ipsec0` (XFRM, `if_id 42`) y las rutas a las redes
-  del sitio: `192.168.128.0/24` (VLAN 1 Default) y `192.168.100.0/24` (VLAN 100 Gestión).
-- La conexión usa `close_action = start` y `keyingtries = 0`: se reconecta sola y no deja de
-  reintentar.
-- **QA no usa túnel:** el motor de la sandbox lee Meraki solo por la API. Su servicio de túnel
-  sigue habilitado al arranque, por lo que puede intentar conectarse al encender; si eso choca con
-  el túnel del lab, coordinar con R4 para deshabilitarlo.
-
-### 5.2 Cómo verificarlo (en la EC2, por SSM)
-
-```bash
-systemctl is-active strongswan-starter ike-nfq-proxy   # ambos "active"
-sudo swanctl --list-sas            # debe mostrar meraki-mx ESTABLISHED y un CHILD_SA INSTALLED
-ip route | grep ipsec0             # rutas a 192.168.128.0/24 y 192.168.100.0/24
-journalctl -u netenforcer-peer-ip -n 5   # no debe decir "usando fallback"
-ping -c 3 192.168.100.1            # tráfico real por el túnel
-```
-
-En Meraki: *Security & SD-WAN → Site-to-site VPN* muestra el estado del par
-`netenforcer-lab-ec2`, y el registro de eventos indica los bytes de cada CHILD_SA.
-
-## 6. Verificaciones de rutina
-
-| Qué | Comando (en la EC2) | Resultado esperado |
-|---|---|---|
-| Arranque terminado | `systemctl status netenforcer-lab-boot` | `active (exited)` sin error |
-| Contenedores | `sudo containerlab inspect --all` | Todos `running` |
-| OSPF | `sudo docker exec clab-netenforcer-dev-r1 vtysh -c "show ip ospf neighbor"` | Vecinos en `Full` |
-| API | `curl -s 127.0.0.1:8000/api/topology \| head -c 300` | JSON con `summary` |
-| Pipeline | `tail -n 20 /var/log/netenforcer/pipeline.log` | Corridas cada 5 min sin error |
-| SoT al día | `sudo bash /opt/netenforcer/sync-sot-github-ec2.sh` | Trae la rama del ambiente (`main` o `qa/sot`) y lista los archivos de `frr/` y `fw1/` |
-| Dashboard | Abrir el NOC | Equipos arriba y drift solo donde corresponde |
-
-## 7. Problemas frecuentes
-
-| Síntoma | Causa probable | Qué hacer |
-|---|---|---|
-| OSPF en 0 y contenedores sin `eth1` tras encender | Containerlab arrancó sin redesplegar los enlaces | Esperar a `netenforcer-lab-boot`; si falló: `sudo bash /opt/netenforcer/lab-boot-redeploy-ec2.sh` |
-| FRR no levanta tras un redeploy (*pid-lock*) | Daemons reiniciados dos veces | Corregido en el script de despliegue (PR #28); usar el script, no reiniciar FRR a mano |
-| fw1 pierde el enlace con RADIUS tras redesplegar | El despliegue reinicia el contenedor de RADIUS | `harden-radius-ec2.sh` recrea el enlace y repone las IP de fw1 `eth3` y radius `eth1` desde `netns-addr.conf` (PR #154). Si faltan: `sudo bash /opt/netenforcer/harden-radius-ec2.sh` |
-| El túnel cae y no vuelve | Cambio en los pares VPN del MX, o MX de respaldo activo | Revisar §5.2; confirmar en Meraki cuál MX es el primario activo; `sudo swanctl --initiate --child <child>` |
-| `swanctl` descarta la configuración (*invalid value for: auth*) | Bloques `local { ... }` / `remote { ... }` escritos en una línea | Usar la forma multilínea de la plantilla del repo |
-| `netenforcer-peer-ip` siempre dice "usando fallback" | Versión antigua del script | Instalar la versión corregida de `actualizar-ip-peer-meraki-ec2.sh` |
-| Túnel IKE arriba pero no pasa tráfico (0 bytes) | Reenvío UDP 4500 del sitio o proxy IKE. **Al 03/11** el túnel está `ESTABLISHED` y Meraki lo ve *reachable*; falta la prueba de tráfico real desde un equipo detrás del MX (con R3) | No cambiar pares VPN sin coordinar; registrar hallazgos en el buzón de R1 |
-| Pipeline con error 429 | Límite de la API de Meraki compartido entre QA y PRD | El cliente reintenta solo; no agregar consultas sin repartirlas |
-| Dashboard en "CONECTANDO…" o topología incompleta | API caída o boot aún en curso | `systemctl status netenforcer-api`; esperar el boot; avisar a R2 si persiste |
-| No abre `127.0.0.1:8000` | Túnel SSM cerrado u ocupado por el otro ambiente | Cerrar el otro túnel y volver a abrir el script |
-
-## 8. Antes de cerrar la sesión
-
-1. Si hiciste cambios intencionales, confirma que estén en una rama con su PR.
-2. Anota lo hecho en `09_Planificacion/BITACORA.md` y, si afecta a otros, deja un mensaje en su buzón
-   (`09_Planificacion/Mensajes_Equipo/`).
-3. Apaga las EC2 que encendiste (§3), salvo acuerdo distinto (por ejemplo, una auditoría en curso).
-4. Cierra las ventanas de túnel SSM.
-
-## 9. Referencias
-
-- `05_Laboratorio/Convivencia_QA_PRD.md` — reglas QA/PRD, NETMAP y reversión.
-- `05_Laboratorio/Scripts_Setup/` — scripts de instalación, arranque y túnel.
-- `05_Laboratorio/dev/` — topologías Containerlab (PRD y propuesta HA de QA).
-- `04_Source_of_Truth/` y rama `qa/sot` — configuración aprobada por ambiente.
-- `02_Arquitectura_Diseno/Diagramas_Red/` — diagramas de red.
-
-**Siglas:** AAA = Authentication, Authorization and Accounting · AP = Access Point · CI = Integración
-Continua · DC = Data Center · EC2 = Elastic Compute Cloud · FRR = Free Range Routing · HA = alta
-disponibilidad · IKE = Internet Key Exchange · IPsec = Internet Protocol Security · MFA = verificación
-en dos pasos · NAT = Network Address Translation · NOC = Network Operations Center · OSPF = Open Shortest
-Path First · PR = Pull Request · PSK = clave precompartida · SoT = Source of Truth · SSM = AWS Systems
-Manager · VPC = Virtual Private Cloud
+| Término | Significado |
+|---|---|
+| AWS | Amazon Web Services, la nube donde corre la red simulada. |
+| Desviación (drift) | Diferencia entre la configuración real de un equipo y la aprobada. |
+| Fuente de verdad (SoT) | Repositorio con la configuración aprobada de cada equipo. |
+| Meraki | Línea de equipos de red de Cisco que se administra desde la nube. |
+| MFA | Verificación en dos pasos: contraseña más un código del teléfono. |
+| NOC | Panel web de operación donde se ve el estado de la red. |
+| OSPF | Protocolo con el que los routers comparten rutas entre sí. |
+| Revertir (rollback) | Devolver un equipo a su configuración aprobada. |
+| Túnel IPsec (VPN) | Conexión cifrada entre la nube y el sitio de AFP UNO. |
