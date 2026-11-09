@@ -5285,6 +5285,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-08 — R1: SSH (puerto 22) y fwupd cerrados en PRD (EC2-05-tcp22, EC2-14)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** nuevo `05_Laboratorio/Scripts_Setup/cerrar-ssh-fwupd-ec2.sh`. Guarda el estado previo de
+  las unidades, detiene, deshabilita y enmascara `ssh.socket`/`ssh.service` y
+  `fwupd.service`/`fwupd-refresh.timer`/`fwupd-refresh.service`, y verifica que el 22 no escuche.
+  Reversión: `sudo bash cerrar-ssh-fwupd-ec2.sh --revertir`.
+- **Por qué:** pedidos de R4 (Mensaje 42: SSH antes del 08/11; Mensaje 43: fwupd). El acceso a la
+  EC2 es por SSM con MFA; el grupo de seguridad ya no permitía el 22 y no hay logins SSH
+  registrados. fwupd no tiene firmware que actualizar en una EC2.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/cerrar-ssh-fwupd-ec2.sh`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
