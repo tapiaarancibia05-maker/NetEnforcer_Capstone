@@ -5393,6 +5393,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `03_Codigo_Fuente/src/netenforcer/remediacion/rollback.py`,
   `03_Codigo_Fuente/tests/remediacion/test_rollback_frr_fw.py`, `BITACORA.md`.
 
+### 2026-11-09 — R1: túnel Meraki con IP virtual del warm spare y corrección del proxy IKE (datos)
+- **Fase:** 7 — Testing y cierre
+- **Qué pasó:** en la prueba de disponibilidad (desconectar el MX primario), el túnel cayó: el
+  router del ISP reenviaba UDP 500/4500 solo al primario (192.168.1.45) y el respaldo
+  (192.168.1.41) quedaba como master sin recibir el IKE. Se activó en Meraki la IP virtual del
+  warm spare (`uplinkMode: virtual`, WAN 1 = 192.168.1.5) y en el router la DMZ y los mapeos de
+  UDP 500/4500 pasaron a la .5. El túnel subió con el MX identificado como 192.168.1.5.
+- **Hallazgo:** el túnel negociaba pero no pasaban datos (`ipsec0` RX = 0 desde el arranque; ping
+  del MX desde la VLAN 100 a 172.20.20.21 con 100 % de pérdida). El MX manda IKE y ESP por el
+  puerto 500, y `ike_nfq_proxy.py` (21/10) les agregaba a todos el marcador NONESP: el ESP llegaba
+  a strongSwan como IKE y se descartaba.
+- **Corrección:** el proxy agrega el marcador solo a IKE (versión 0x20 en el byte 17 y largo en
+  los bytes 24-27); el ESP pasa sin marcador para que lo descifre el kernel. Prueba local: IKE de
+  80 bytes reconocido; 0 de 200.000 paquetes aleatorios de 136 bytes tomados por IKE.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/ike_nfq_proxy.py`, `BITACORA.md`.
+- **Notas:** la configuración del router del ISP no estaba documentada: DMZ y mapeos UDP 500/4500
+  a 192.168.1.5 (antes DMZ .42 y mapeos a .45).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
