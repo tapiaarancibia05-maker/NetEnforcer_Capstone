@@ -5308,6 +5308,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   registrados. fwupd no tiene firmware que actualizar en una EC2.
 - **Archivos:** `05_Laboratorio/Scripts_Setup/cerrar-ssh-fwupd-ec2.sh`, `BITACORA.md`.
 
+### 2026-11-08 — R1: arranque del lab: READY con la configuración completa y CLI web después del lab
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `lab-boot-redeploy-ec2.sh` ya no marca READY solo con OSPF Full: espera (hasta 180 s) a
+  que cada nodo FRR tenga en su running-config al menos el 95 % de las líneas de su SoT
+  (`/opt/netenforcer/app/04_Source_of_Truth/frr`, la misma del pipeline); si no llega, el boot falla
+  como con OSPF. `netenforcer-cli-web.service` arranca después de `netenforcer-lab-boot.service`.
+- **Por qué:** Mensaje 44 de Giovanni (263 drift falsos al pulsar Actualizar durante el arranque;
+  el 05/11 bgpd cayó y el lab quedó «listo» igual). Tras el reinicio del 05/11 la CLI web partió
+  antes que los contenedores y solo levantó r1–r4 y fw1.
+- **Punto 1 del Mensaje 44 (señal «lab listo» vieja):** ya resuelto por R2 en `boot_guard.py`
+  (#209, alternativa C); no se mueve `lab-boot.ready` para no romper esa lógica.
+- **Prueba en PRD (solo lectura):** con la SoT real, r1–r4, isp1 e isp2 al 100 %; con umbral 101 %
+  la verificación lista los 6 nodos. La SoT de `/opt/netenforcer/lab/sot/frr` es la topología
+  anterior al HA (17/10) y no sirve para esta comparación.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/lab-boot-redeploy-ec2.sh`,
+  `05_Laboratorio/Scripts_Setup/install-cli-web-ec2.sh`, `BITACORA.md`.
 ### 2026-11-08 — R1: Mensajes 40 a 47 leídos y respuesta a Giovanni (Mensaje 72)
 - **Fase:** 7 — Testing y cierre
 - **Qué:** Constanza marcó como leídos los Mensajes 40 a 47 (Giovanni y Cristian) y respondió a

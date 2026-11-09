@@ -149,6 +149,55 @@ if [ "${full}" -lt "${OSPF_FULL_MIN}" ]; then
   exit 1
 fi
 
+# Msg 44 Gio (alt. A): OSPF Full no asegura que cada router haya cargado toda su configuración
+# (VRRP, BGP). READY solo cuando cada nodo FRR tiene en su running-config al menos SOT_MIN_PCT %
+# de las líneas de su SoT (la misma que usa el pipeline); si no, el primer pipeline vería un estado
+# a medias como drift. Las líneas con ${OSPF_KEY} se omiten (en la SoT van sin renderizar).
+SOT_CHECK_DIR="${SOT_CHECK_DIR:-/opt/netenforcer/app/04_Source_of_Truth/frr}"
+SOT_MIN_PCT="${SOT_MIN_PCT:-95}"
+SOT_WAIT_SEC="${SOT_WAIT_SEC:-180}"
+
+normalizar_frr() {
+  sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' \
+    | grep -vE '^($|!|#|frr version|frr defaults|Building configuration|Current configuration|end$)' \
+    | grep -v 'OSPF_KEY' | LC_ALL=C sort -u || true
+}
+
+# Imprime "nodo:pct% " de cada nodo que no llega al mínimo (nada si todos están completos).
+sot_incompletos() {
+  local f n tot ok
+  for f in "${SOT_CHECK_DIR}"/*.conf; do
+    [ -f "${f}" ] || continue
+    n="$(basename "${f}" .conf)"
+    docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 || continue
+    tot="$(normalizar_frr < "${f}" | wc -l)"
+    [ "${tot}" -gt 0 ] || continue
+    ok="$(LC_ALL=C comm -12 <(normalizar_frr < "${f}") \
+      <(docker exec "${CLAB_PREFIX}-${n}" vtysh -c 'show running-config' 2>/dev/null | normalizar_frr) \
+      | wc -l)"
+    [ $((ok * 100 / tot)) -ge "${SOT_MIN_PCT}" ] || printf '%s:%s%% ' "${n}" $((ok * 100 / tot))
+  done
+}
+
+if [ -d "${SOT_CHECK_DIR}" ]; then
+  log "Esperando configuración completa (>= ${SOT_MIN_PCT}% de la SoT por nodo, timeout ${SOT_WAIT_SEC}s)"
+  elapsed=0
+  faltan="$(sot_incompletos)"
+  while [ -n "${faltan}" ] && [ "${elapsed}" -lt "${SOT_WAIT_SEC}" ]; do
+    log "Configuración incompleta: ${faltan}(t=${elapsed}s)"
+    sleep "${OSPF_POLL_SEC}"
+    elapsed=$((elapsed + OSPF_POLL_SEC))
+    faltan="$(sot_incompletos)"
+  done
+  if [ -n "${faltan}" ]; then
+    log "ERROR: configuración incompleta tras ${SOT_WAIT_SEC}s: ${faltan}"
+    exit 1
+  fi
+  log "Configuración completa en todos los nodos FRR"
+else
+  log "AVISO: no está ${SOT_CHECK_DIR}; READY sin verificar la configuración contra la SoT"
+fi
+
 # Chequeo blando: LAN host1->host2 (no falla el boot si aun no hay ruta).
 if docker exec "${CLAB_PREFIX}-host1" ping -c 2 -W 2 10.1.23.10 >/dev/null 2>&1; then
   log "ping host1->host2 OK"
