@@ -17,6 +17,7 @@ from netenforcer.sot.promote import PromoteError
 def _settings(tmp_path: Path) -> MagicMock:
     settings = MagicMock()
     settings.sot_root = tmp_path
+    settings.sot_push_branch = ""  # commit en Git apagado (solo disco)
     return settings
 
 
