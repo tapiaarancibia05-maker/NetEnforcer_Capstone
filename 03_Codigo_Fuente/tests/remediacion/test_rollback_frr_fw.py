@@ -158,6 +158,9 @@ def test_apply_frr_copia_recarga_y_borra_temporal(tmp_path: Path, tmp_redirect: 
     assert cp.call_args[0][0][-1] == "clab-netenforcer-dev-r4:/etc/frr/frr.conf"
     script = ex.call_args[0][1][-1]
     assert "vtysh -b" in script and "no shutdown" in script
+    # zebra (y mgmtd/staticd) se levanta antes de recargar y se verifica al final.
+    assert script.index("for d in mgmtd zebra staticd") < script.index("vtysh -b")
+    assert "pgrep -x zebra >/dev/null || { echo 'ERROR: zebra" in script
     assert "no ip ospf cost" in script or "no description" in script
     assert not (tmp_redirect / "ne-rollback-r4.conf").exists()
 

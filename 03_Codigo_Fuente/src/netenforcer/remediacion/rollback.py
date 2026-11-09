@@ -248,6 +248,11 @@ def _apply_frr_sot(
             [
                 "sh",
                 "-c",
+                # Sin zebra, ospfd no ve interfaces y no arma vecinos (PRD 09/11: r2 quedó sin
+                # vecinos tras el arranque). mgmtd y staticd: base de FRR 10 para vtysh -b.
+                "for d in mgmtd zebra staticd; do [ -x /usr/lib/frr/$d ] || continue; "
+                "pgrep -x $d >/dev/null || /usr/lib/frr/$d -d -A 127.0.0.1; done; "
+                "sleep 1; "
                 "pgrep -x ospfd >/dev/null || /usr/lib/frr/ospfd -d -A 127.0.0.1; "
                 "grep -q '^router bgp' /etc/frr/frr.conf && "
                 "(pgrep -x bgpd >/dev/null || /usr/lib/frr/bgpd -d -A 127.0.0.1) || true; "
@@ -256,6 +261,7 @@ def _apply_frr_sot(
                 f"{purge}; "
                 "for i in /sys/class/net/eth*; do "
                 'n=$(basename "$i"); ip link set "$n" up 2>/dev/null || true; done; '
+                "pgrep -x zebra >/dev/null || { echo 'ERROR: zebra no está corriendo'; exit 1; }; "
                 "echo OK",
             ],
         )
