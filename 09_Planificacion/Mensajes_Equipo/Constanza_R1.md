@@ -1942,7 +1942,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~21:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por los usuarios personales; espero mi clave por WhatsApp |
 
 ### Hola Constanza
@@ -1969,7 +1969,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-04 ~22:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por las dos tareas; `netenforcer-radius-clave` ya está en el rol de las EC2 |
 
 ### Hola Constanza
@@ -2019,7 +2019,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-05 ~00:10 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | SSH (EC2-05) antes del 08/11; FRR 10.0.0 (FRR-05) y contenedores privilegiados (EC2-10) después de grabar |
 
 ### Hola Constanza
@@ -2060,7 +2060,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-05 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por EC2-01 y EC2-15; queda 1 corrección (media) |
 
 ### Hola Constanza
@@ -2101,7 +2101,7 @@ fwupd`, `disabled` o `masked`). La próxima auditoría lo confirma.
 |-------|-------|
 | **Fecha** | 2026-11-06 ~17:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Señal de «lab listo» para la API y espera de la configuración completa antes de READY; alternativas |
 
 ### Hola Constanza
@@ -2159,7 +2159,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~19:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gio Msg 49 / AAA-04: quitar cuentas genéricas RADIUS antes del 08/11 |
 
 ### Hola Constanza
@@ -2190,7 +2190,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | AAA-04: ya no hace falta que retires operador1/2 — lo hice por SSM |
 
 ### Hola Constanza
@@ -2221,7 +2221,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~20:16 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Freeze: operadores off; plantilla actualizada; lab encendido |
 
 ### Hola Constanza
