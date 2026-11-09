@@ -2956,3 +2956,33 @@ Saludos,
 ---
 
 *Fin del mensaje 60.*
+
+---
+
+## Mensaje 61 — Promote `prd/sot` → `main` (prueba OK)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~22:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Prueba #188 exitosa; PR de promote con `r2.conf` |
+
+### Hola Isidora
+
+La prueba Actualizar SoT → commit en `prd/sot` quedó **OK** (`5885dfa`,
+autor «isidora (NOC)»).
+
+Abrí la PR de promote a `main` con el cambio de
+`04_Source_of_Truth/frr/r2.conf` (`description test Driff`). Cuando la CI esté
+verde la fusiono. La línea de demo queda como evidencia del flujo; si quieres
+sacarla después, otro Actualizar SoT + promote.
+
+Gracias por el cableado de #188/#221 en PRD.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 61.*
