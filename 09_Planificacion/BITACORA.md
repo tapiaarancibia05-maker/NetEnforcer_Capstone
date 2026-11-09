@@ -5332,6 +5332,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   Acuse de recibo a Cristian (Mensaje 55) por la desactivación de operador1/2.
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Cristian_R2}.md`, `BITACORA.md`.
 
+### 2026-11-08 — R1: reinicio de PRD para probar #228; el redeploy no usa `prd/sot`
+- **Fase:** 7 — Testing y cierre
+- **Qué:** reinicio de la EC2 a las 02:11 UTC (09/11). El arranque nuevo funcionó: «Configuración
+  completa en todos los nodos FRR» antes de READY (02:13:35), CLI web después del lab con 19
+  consolas, `labReady: true`. Tras el boot, r1 quedó con drift real: perdió `description Enlace r2`,
+  aceptada en `prd/sot` (commit `034cfd0`, 01:31 UTC) porque el redeploy no carga la SoT del NOC.
+  Constanza avisó a Cristian (Mensaje 56, con alternativas) e Isidora (Mensaje 62).
+- **Arreglo inmediato:** Rollback de r1 desde el NOC.
+- **Archivos:** `Mensajes_Equipo/{Cristian_R2,Isidora_R3}.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -3204,3 +3204,54 @@ Saludos,
 ---
 
 *Fin del mensaje 55.*
+---
+
+## Mensaje 56 — Cada reinicio de la EC2 borra los cambios aceptados en la SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~23:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | El redeploy no usa `prd/sot`: tras el reinicio, r1 perdió `description Enlace r2` |
+
+### Hola Cristian
+
+Te escribo porque el despliegue es tuyo.
+
+**Qué pasó (09/11, PRD):**
+
+1. 01:31 UTC — en r1 se agregó `description Enlace r2` y se aceptó en la SoT desde el NOC
+   (commit `034cfd0` en `prd/sot`).
+2. 02:11 UTC — reinicié la EC2 para probar la #228. El arranque redesplegó el lab y r1 volvió
+   **sin** esa línea.
+3. Resultado: el NOC muestra drift real en r1 (la SoT la tiene, el equipo no).
+
+**Causa:** el redeploy (`deploy-lab-merged-ec2.sh`) no carga la SoT del NOC
+(`/opt/netenforcer/app/04_Source_of_Truth`, la de `prd/sot`). Usa los archivos del lab
+(`propuesta_ha` y `SOT_FRR=/opt/netenforcer/lab/sot/frr`, que además es la topología anterior al
+HA, del 17/10). Así, **cada reinicio de la EC2 borra los cambios aceptados en la SoT** desde el
+último despliegue.
+
+**Lo demás del arranque salió bien:** «Configuración completa en todos los nodos FRR» antes de
+READY, la CLI web arrancó después del lab con las 19 consolas y `labReady: true`. A r1 le falta 1
+línea de 59 (98 %), por eso pasó el umbral del 95 %, que busca configuraciones a medias.
+
+**Arreglo inmediato:** Rollback de r1 desde el NOC (aplica la SoT y vuelve la descripción).
+
+**Propuesta (tú eliges):**
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Que el deploy renderice FRR desde `/opt/netenforcer/app/04_Source_of_Truth/frr` (con `OSPF_KEY`) en vez de `lab/sot/frr` | El lab arranca igual a la SoT aprobada | Hay que revisar `daemons`/`vtysh.conf` y los nodos que no tienen SoT FRR |
+| B | Después del deploy y antes de READY, aplicar la SoT del NOC a cada equipo (como un rollback) | No cambia cómo se arma el lab | Arranque un poco más largo |
+| C | Dejarlo y hacer Rollback a mano tras cada reinicio | Sin cambios | Fácil de olvidar; el NOC muestra drift tras cada boot |
+
+Si prefieres que lo prepare yo, avísame y abro la PR antes de tocar PRD.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 56.*
