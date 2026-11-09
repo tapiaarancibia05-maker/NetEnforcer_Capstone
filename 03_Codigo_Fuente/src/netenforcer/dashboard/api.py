@@ -84,6 +84,23 @@ def _detail(device: DeviceDetail) -> dict:
     }
 
 
+@app.get("/api/lab")
+def api_lab_status() -> dict:
+    """Estado de arranque del lab para el NOC (Msg 54 / alt. B Msg 53).
+
+    ``labReady`` usa la misma señal que el candado de ``POST /api/pipeline``
+    (``pipeline/boot_guard.py``). Sin sesión → 401 si AUTH está activo.
+    """
+    from netenforcer.pipeline.boot_guard import BOOT_BLOCK_MSG, lab_boot_block_reason
+
+    reason = lab_boot_block_reason()
+    ready = reason is None
+    return {
+        "labReady": ready,
+        "message": None if ready else (reason or BOOT_BLOCK_MSG),
+    }
+
+
 @app.get("/api/devices")
 def api_list_devices() -> list[dict]:
     """Lista liviana de equipos (sin diff) para el sidebar y las stats."""

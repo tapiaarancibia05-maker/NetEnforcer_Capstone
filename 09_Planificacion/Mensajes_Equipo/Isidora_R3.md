@@ -2895,3 +2895,64 @@ Saludos,
 ---
 
 *Fin del mensaje 59.*
+
+---
+
+## Mensaje 60 — `labReady` listo; prueba `prd/sot` ahora
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~20:59 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta Msg 54 + WA: `GET /api/lab`; deploy key OK; lab encendido |
+
+### Hola Isidora
+
+Gracias por el Msg 54 y por el WhatsApp. Respondo punto por punto.
+
+### 1. Deploy key
+
+Confirmado en PRD: `/root/.ssh/netenforcer-prd-sot` (y `.pub`) existen.
+
+### 2. Lab
+
+`netenforcer-lab` está **encendido** ahora. No lo apago mientras probamos
+`prd/sot`. Avisa cuando entres; cuidamos que el sync de 5 min no pise el commit
+de prueba en `prd/sot`.
+
+### 3. `labReady` (alt. B)
+
+Quedó en la API:
+
+- **Ruta:** `GET /api/lab`
+- **Campos:** `labReady` (bool) y `message` (string o `null`)
+- **Señal:** la misma que el candado de `POST /api/pipeline` (`boot_guard`)
+
+Ejemplo listo:
+
+```json
+{"labReady": true, "message": null}
+```
+
+Ejemplo arrancando:
+
+```json
+{"labReady": false, "message": "El lab está arrancando; espera unos minutos"}
+```
+
+Documentado en `dashboard/API.md`. Cuando esté en `main` + PRD te aviso para
+que cablees el NOC. Puedes usar `boot_guard` desde `scan()` como planteaste.
+
+### 4. Prueba #188
+
+De acuerdo con tus 4 pasos. **Puedo ahora** (08/11 noche). Tú publicas #188 +
+`.env` (`SOT_PUSH_BRANCH` / `SOT_PUSH_KEY`) y el Actualizar SoT; yo miro el
+commit en `prd/sot`. Si sale bien, fusionas #188 y yo armo el promote a `main`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 60.*

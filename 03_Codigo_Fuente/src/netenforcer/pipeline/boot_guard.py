@@ -68,3 +68,14 @@ def lab_boot_block_reason() -> str | None:
         )
         return BOOT_BLOCK_MSG
     return None
+
+
+def is_lab_ready() -> bool:
+    """True si el lab puede recibir Actualizar / pipeline (Msg 53 alt. B / Msg 54 Isi).
+
+    Misma señal que ``lab_boot_block_reason``: listo cuando no hay motivo de bloqueo.
+
+    Returns:
+        ``True`` → el NOC puede habilitar Actualizar; ``False`` → mostrar «Lab arrancando».
+    """
+    return lab_boot_block_reason() is None

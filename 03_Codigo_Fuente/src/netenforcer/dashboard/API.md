@@ -129,6 +129,24 @@ Snapshot para `topologia.html` (auto-refresh ~8s). La API lo cachea 4 s
 
 Último commit de la SoT en Git (`commit`, `message`, `branch`, `author`, `committedAt`).
 
+### `GET /api/lab`
+
+Estado de arranque del lab para el NOC (Msg 54 Isidora / alt. B Msg 53). Misma
+señal que el candado de `POST /api/pipeline` (`pipeline/boot_guard.py`).
+
+```json
+{"labReady": true, "message": null}
+```
+
+Si el lab está arrancando (`lab-boot.lock` o `lab-boot.ready` anterior al boot):
+
+```json
+{"labReady": false, "message": "El lab está arrancando; espera unos minutos"}
+```
+
+El frontend puede desactivar Actualizar y mostrar «Lab arrancando» cuando
+`labReady` es `false`. Con AUTH activo exige sesión (como el resto de `/api/*`).
+
 ### `POST /api/pipeline`
 
 Botón **Actualizar** de la topología del NOC. Corre el ciclo completo
