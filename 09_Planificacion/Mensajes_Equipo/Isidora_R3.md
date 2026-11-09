@@ -2986,3 +2986,48 @@ Saludos,
 ---
 
 *Fin del mensaje 61.*
+---
+
+## Mensaje 62 — Tras reiniciar la EC2, r1 perdió un cambio aceptado en la SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-08 ~23:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | El drift de r1 es real: el redeploy no usa `prd/sot` (le escribí a Cristian, Mensaje 56) |
+
+### Hola Isidora
+
+Te aviso porque el cambio lo aceptaste tú en el NOC.
+
+**Qué pasó (09/11, PRD):**
+
+1. 01:31 UTC — en r1 se agregó `description Enlace r2` y se aceptó en la SoT desde el NOC
+   (commit `034cfd0` en `prd/sot`).
+2. 02:11 UTC — reinicié la EC2 para probar la #228. El arranque redesplegó el lab y r1 volvió
+   **sin** esa línea.
+3. Resultado: el NOC muestra drift real en r1 (la SoT la tiene, el equipo no).
+
+**Causa:** el redeploy (`deploy-lab-merged-ec2.sh`) no carga la SoT del NOC
+(`/opt/netenforcer/app/04_Source_of_Truth`, la de `prd/sot`). Usa los archivos del lab
+(`propuesta_ha` y `SOT_FRR=/opt/netenforcer/lab/sot/frr`, que además es la topología anterior al
+HA, del 17/10). Así, **cada reinicio de la EC2 borra los cambios aceptados en la SoT** desde el
+último despliegue.
+
+**Lo demás del arranque salió bien:** «Configuración completa en todos los nodos FRR» antes de
+READY, la CLI web arrancó después del lab con las 19 consolas y `labReady: true`. A r1 le falta 1
+línea de 59 (98 %), por eso pasó el umbral del 95 %, que busca configuraciones a medias.
+
+**Arreglo inmediato:** Rollback de r1 desde el NOC (aplica la SoT y vuelve la descripción).
+
+Le propuse a Cristian (Mensaje 56) que el deploy cargue la SoT del NOC o que se aplique antes de
+READY. Mientras tanto, si ves drift justo después de un reinicio, revisa si es un cambio aceptado
+en `prd/sot` después del último despliegue.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 62.*
