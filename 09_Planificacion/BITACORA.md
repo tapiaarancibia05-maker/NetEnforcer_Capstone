@@ -5264,6 +5264,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** queda pendiente qué hacer con la línea de prueba `description test Driff` en la SoT de
   r2 antes del promote `prd/sot` → `main` (R2 y R3).
 
+### 2026-11-08 ~22:05 — R2: promote `prd/sot` → `main` (prueba #188 OK)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Tras prueba exitosa Actualizar SoT → commit `5885dfa` en `prd/sot`
+  (autor «isidora (NOC)»), se abre PR que trae `04_Source_of_Truth/frr/r2.conf`
+  a `main` (línea `description test Driff` de la demo). Msg **61** a Isidora.
+- **Por qué:** cerrar el circuito GitOps SoT NOC → `prd/sot` → promote a `main`.
+- **Archivos:** `04_Source_of_Truth/frr/r2.conf`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** la línea de prueba queda en SoT a propósito (evidencia del flujo);
+  se puede limpiar después con otro Actualizar SoT + promote.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
