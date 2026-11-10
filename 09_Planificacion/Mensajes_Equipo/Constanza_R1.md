@@ -2349,3 +2349,87 @@ Saludos,
 ---
 
 *Fin del mensaje 49.*
+
+---
+
+## Mensaje 50 — Informe Final v6: solo Tablas y Figuras, cómo trabajar el Word y tus pendientes (plazo 14/11)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | El Informe usa solo Tablas y Figuras; una persona a la vez, con aviso en WhatsApp y versión nueva al guardar (v6 → v7); tus pendientes del Informe hasta el sábado 14/11 a las 23:59 |
+
+### Hola Constanza
+
+Subí la **versión v6** del Informe Final a `main`
+(`01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v6_borrador.docx`). La v5
+sale del repositorio y queda en el historial de Git. Te cuento la decisión sobre las listas, qué
+cambió, cómo vamos a trabajar el Word desde ahora y qué falta de tu parte.
+
+### 1. Solo Tablas y Figuras
+
+El formato traía tres listas (Tablas, Figuras y Diagramas). Seguimos la norma APA 7.ª edición, la
+misma de la bibliografía, que reconoce solo **Tablas y Figuras**: un diagrama, una topología, una
+carta Gantt o una captura de pantalla es una Figura. Por eso **eliminé la Lista de Diagramas**, que
+además repetía las Figuras 5 y 6.
+
+Al agregar una imagen, rotúlala con **Referencias → Insertar título → Figura**, para que tome el
+número siguiente y aparezca sola en la Lista de Figuras. Antes de guardar, actualiza los índices
+(Ctrl+E y F9).
+
+### 2. Qué agregué en la v6 (cambios marcados como «Gio (R4)», 10/11)
+
+- **Tabla 13:** resultados al 10/11, con seis filas nuevas de PRD (producción): repetición del
+  catálogo de drift (12,3 s), prueba de roles del NOC (Network Operations Center), pre-auditoría
+  36/36, auditoría del 09/11, conmutación por falla del sitio Meraki (D3, cortes de 1 a 3 s) y
+  túnel IPsec (Internet Protocol Security) activo con el MX principal desconectado.
+- **Tabla 16 y Conclusión** actualizadas con esos resultados.
+- **Figura 5** regenerada para PRD (antes decía QA).
+
+### 3. Cómo trabajamos el Word desde ahora (igual que con PRD)
+
+1. **Antes de descargarlo o abrirlo para editarlo, avisa en el WhatsApp del equipo** («tomo el
+   Informe») y confirma que nadie más lo tiene tomado. Lo edita **una persona a la vez**.
+2. Haz `git pull` de `main` y parte de la versión más alta que haya (hoy, la v6).
+3. Trabaja con el **control de cambios activado** (Revisar → Control de cambios).
+4. **Guarda con el número de versión siguiente:** si partes de la v6, la tuya es la v7
+   (`..._v7_borrador.docx`). Nunca sobrescribas la versión anterior.
+5. Súbela por PR (Pull Request): en la misma PR agrega la versión nueva, retira la anterior con
+   `git rm` (queda en el historial) y agrega la entrada en `BITACORA.md`.
+6. Al terminar, **avisa en el WhatsApp** («libero el Informe, queda en v7»), para que la siguiente
+   persona parta de esa versión.
+
+### 4. Lo que te toca: plazo sábado 14/11 a las 23:59 (hora de Chile)
+
+- **Tabla 9:** reemplazarla por el direccionamiento de PRD con la topología HA (High
+  Availability), según tu PR #167.
+- **Anexos:** adjuntar las fichas técnicas (datasheets) en PDF de los equipos del laboratorio.
+- **Diagramas de PRD (03/11):** si entran al Informe, agrégalos como Figuras.
+
+Cada pendiente tiene un comentario con tu nombre en el Word. El domingo 15/11 reviso todo y pido
+las correcciones o lo que falte.
+
+### 5. Para tu asistente (Claude)
+
+Si trabajas el Informe con Claude, pásale este bloque tal cual:
+
+> **Instrucciones para el asistente:** el Informe Final es un archivo Word en
+> `01_Documentacion/Informe_Final/`. Antes de modificarlo, confirma con Constanza que avisó en el
+> WhatsApp del equipo que toma el Informe y que nadie más lo tiene. Haz `git pull` de `main`, abre
+> la versión más alta (vN) y guarda los cambios como vN+1, sin sobrescribir vN, con el control de
+> cambios activado. Toda imagen va como Figura (Referencias → Insertar título → Figura); no se usan
+> listas de Diagramas ni de Imágenes. En una sola PR: agrega vN+1, retira vN con `git rm` y suma la
+> entrada en `BITACORA.md`; mensajes de commit en Conventional Commits y sin atribución de IA. Plazo:
+> sábado 14/11, 23:59 (hora de Chile). Al terminar, recuerda a Constanza avisar en el WhatsApp que
+> libera el Informe y en qué versión quedó.
+
+Respóndeme en mi buzón cuando lo subas o si algo no corresponde.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 50.*
