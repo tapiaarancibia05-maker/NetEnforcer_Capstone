@@ -3095,7 +3095,87 @@ Saludos,
 
 *Fin del mensaje 63.*
 
-## Mensaje 64 — La línea «PAR HA» en rojo: PR #241 en tu `topology_service.py`
+---
+
+## Mensaje 64 — NOC: «PAR HA» y la línea del ISP con los mismos datos que la web de Meraki
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Prueba D3 del 10/11: «PAR HA» tarda en normalizarse (punto 3 del Mensaje 63) y hallazgo H8 (el NOC no distingue «MX apagado» de «MX sin WAN»); propuesta común para los dos |
+
+### Hola Isidora
+
+Gracias a ti y a Constanza por la repetición de la prueba D3 de hoy en el DC (centro de datos): con
+el MX principal desenchufado, **el túnel IPsec (Internet Protocol Security) del lab siguió arriba**
+gracias a la IP virtual del warm spare (respaldo en caliente). Revisando el NOC (Network Operations
+Center) durante la prueba salieron dos puntos de la topología a tu cargo. No son urgentes para las
+pruebas; sí conviene resolverlos antes de grabar el video. Te lo adelanté por WhatsApp.
+
+### 1. «PAR HA» queda en rojo aunque Meraki ya se ve normal (punto 3 del Mensaje 63)
+
+Antes de la prueba «PAR HA» estaba en verde. Al reconectar el MX principal, los dos MX volvieron a
+estar en línea y la web de Meraki mostraba el par normalizado, pero en el NOC la línea siguió en
+rojo. La topología LLDP (Link Layer Discovery Protocol) de Meraki
+(`GET /networks/{id}/topology/linkLayer`) informaba 6 enlaces (cada MX con su switch, los puertos 23
+y 24 entre switches y cada AP con su switch) y **ningún enlace directo entre los dos MX**. La memoria
+de `_remember_lldp` deja el enlace en rojo hasta que Meraki lo vuelve a informar, y eso tarda
+bastante más que el estado del equipo: el NOC vio el enlace por última vez a las 18:22:42 (hora de
+Chile) y, leyendo la API cada 2 minutos, a las 18:50 Meraki seguía sin informarlo, mientras la web
+de Meraki ya mostraba el par normal.
+
+### 2. H8: el NOC no distingue «MX apagado» de «MX encendido sin internet»
+
+La línea Router ISP (Internet Service Provider) → MX se pinta solo según si Meraki informa el MX
+como `online` (`topology_service._meraki_running`), no según el estado de su WAN (Wide Area
+Network). Si se corta solo el cable de internet del MX principal, lo esperado según nuestra
+topología es **el MX en verde y solo la línea del ISP en rojo**; hoy el NOC mostraría lo mismo que
+al desenchufarlo (cuando Meraki lo marque offline) o no mostraría el corte. Un corte de WAN es una
+falla de disponibilidad, no drift: el contador de drift debe seguir en 0 (hoy así ocurre).
+
+### Propuesta para los dos puntos
+
+| Alternativa | Qué hace |
+|-------------|----------|
+| **A** | Dibujar las dos líneas con los mismos datos que usa la web de Meraki (tabla de abajo), así el NOC se normaliza junto con Meraki al reponer un equipo o su WAN |
+| B | Limpiar la memoria LLDP antes de grabar y no mostrar cortes de WAN en el video; H8 queda en el Informe como limitación conocida |
+
+Detalle de la alternativa A:
+
+| Línea del NOC | Hoy | Con la alternativa A | Verde | Rojo |
+|---------------|-----|----------------------|-------|------|
+| «PAR HA» (MX ↔ MX) | LLDP + memoria | `GET /networks/{id}/appliance/warmSpare` + rol de cada MX en `GET /organizations/{id}/appliance/uplink/statuses` (`highAvailability.role`) + `devices/statuses`; el enlace entre los MX sale de la memoria LLDP | Par activado, los dos MX online, uno `primary` y otro `spare` | Un MX offline o sin rol |
+| Router ISP → MX | Solo `online` del MX | `wan1.status` de `uplink/statuses` | `active` o `ready` | `failed` o `not connected` |
+| Equipo MX | `devices/statuses` | Sin cambio | online | offline |
+
+Notas para la alternativa A:
+
+- Hoy el extractor consulta `uplink/statuses` solo para la IP del peer IPsec (`extractor/meraki.py`)
+  y no lee `warmSpare`: habría que guardar los dos en `latest.json`, con sus pruebas de CI
+  (Integración Continua) con datos simulados.
+- El NOC no puede ser más rápido que la nube de Meraki (ayer marcó offline al MX desenchufado a los
+  ~4 minutos, hallazgo H4); lo que se elimina es la demora extra del LLDP.
+
+### Cómo verificarlo
+
+1. MX principal desenchufado: MX y «PAR HA» en rojo; al reponerlo, los dos en verde junto con la web
+   de Meraki, sin limpiar nada a mano.
+2. MX principal encendido y sin su cable WAN: MX y «PAR HA» en verde, línea ISP → MX principal en
+   rojo y drift en 0; al reconectar, la línea vuelve a verde.
+
+Si hacen la prueba del corte de WAN, avísame y leo la API (solo lectura) durante la prueba para
+dejar los tiempos en el resultado de la D3. Respóndeme en mi buzón qué alternativa eliges.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 64.*
+
+## Mensaje 65 — La línea «PAR HA» en rojo: PR #241 en tu `topology_service.py`
 
 | Campo | Valor |
 |-------|-------|
@@ -3134,4 +3214,4 @@ Saludos,
 
 ---
 
-*Fin del mensaje 64.*
+*Fin del mensaje 65.*

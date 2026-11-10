@@ -5468,6 +5468,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   pruebas; `07_Pruebas/Auditoria_Seguridad/ne_auditoria/informe.py`, `tests/test_riesgos.py`;
   `BITACORA.md`.
 
+### 2026-11-10 — R4: Mensaje 64 a Isidora («PAR HA» y la línea del ISP en la topología del NOC)
+- **Fase:** 7 — Testing y cierre (paso QA→PRD, D3)
+- **Qué:** en la repetición de la prueba D3 (Isidora y Constanza en el DC, centro de datos), con el
+  MX principal desenchufado, el túnel IPsec (Internet Protocol Security) del lab siguió arriba con la
+  IP virtual del warm spare. En el NOC (Network Operations Center) se vieron dos puntos: «PAR HA»
+  siguió en rojo después de reponer el MX (la topología LLDP, Link Layer Discovery Protocol, de
+  Meraki no volvió a informar el enlace entre los MX hasta al menos 28 minutos después), y la línea
+  Router ISP (Internet Service Provider) → MX no usa el estado de la WAN (Wide Area Network), así
+  que no distingue un MX apagado de un MX sin internet (hallazgo H8). Se propone dibujar las dos
+  líneas con los mismos datos que usa la web de Meraki (`appliance/warmSpare` y
+  `appliance/uplink/statuses`).
+- **Por qué:** que el NOC se normalice junto con Meraki antes de grabar el video (D6).
+- **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+
 ### 2026-11-10 — R1: el NOC no recuerda enlaces LLDP sin puertos («PAR HA» en rojo)
 - **Fase:** 7 — Testing y cierre
 - **Qué:** `_remember_lldp` guarda solo enlaces LLDP con puerto y no dibuja los ya guardados sin
