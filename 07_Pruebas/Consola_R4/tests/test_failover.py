@@ -93,9 +93,49 @@ def test_esperar_principal_mide_y_respeta_el_limite():
 
 
 def test_script_tunel_solo_lee():
-    s = failover.script_tunel(60)
-    assert "swanctl --list-sas --ike meraki-mx" in s and "TUNEL=" in s
+    s = failover.script_tunel(60, ya_s=15)
+    assert "'swanctl', '--list-sas', '--ike', 'meraki-mx'" in s and "TUNEL=" in s
     assert "--initiate" not in s and "restart" not in s
+    assert "time.time() - T0 + 15" in s and "def evaluar_sas" in s
+
+
+def _sa(hace_s: int, paquetes_in: int, hijo: bool = True) -> str:
+    sa = (
+        "meraki-mx: #4, ESTABLISHED, IKEv2, 1a2b_i* 3c4d_r\n"
+        "  local  'lab' @ 10.0.0.1[4500]\n"
+        "  remote 'mx' @ 192.0.2.1[4500]\n"
+        "  AES_CBC-256/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/MODP_2048\n"
+        f"  established {hace_s}s ago, rekeying in 13000s\n"
+    )
+    if hijo:
+        sa += (
+            "  meraki-mx: #9, reqid 1, INSTALLED, TUNNEL-in-UDP, ESP:AES_CBC-256\n"
+            f"    installed {hace_s}s ago, rekeying in 3000s, expires in 3600s\n"
+            f"    in  c1a2b3c4,   {paquetes_in * 84} bytes,    {paquetes_in} packets,     2s ago\n"
+            "    out c5d6e7f8,   840 bytes,    10 packets,     1s ago\n"
+        )
+    return sa
+
+
+def test_evaluar_sas_no_cuenta_la_sesion_de_antes_del_cambio():
+    # H7 de la D3: la sesión vieja sigue listada como ESTABLISHED justo después del cambio.
+    assert failover.evaluar_sas(_sa(hace_s=900, paquetes_in=50), desde_s=20) == "down"
+
+
+def test_evaluar_sas_sesion_nueva_con_datos():
+    assert failover.evaluar_sas(_sa(hace_s=12, paquetes_in=5), desde_s=20) == "up"
+
+
+def test_evaluar_sas_sesion_nueva_sin_datos_o_sin_hijo():
+    # Hallazgo de la #236: el túnel negociaba pero no pasaban datos.
+    assert failover.evaluar_sas(_sa(hace_s=12, paquetes_in=0), desde_s=20) == "sin_datos"
+    assert failover.evaluar_sas(_sa(hace_s=12, paquetes_in=0, hijo=False), 20) == "down"
+
+
+def test_evaluar_sas_elige_la_nueva_entre_varias():
+    texto = _sa(hace_s=900, paquetes_in=50) + _sa(hace_s=8, paquetes_in=3)
+    assert failover.evaluar_sas(texto, desde_s=20) == "up"
+    assert failover.evaluar_sas("", desde_s=20) == "down"
 
 
 # ------------------------------------------------------------------ plan de la consola
@@ -173,3 +213,22 @@ def test_d3_falla_si_no_puede_volver(sesion, monkeypatch):
     with pytest.raises(RuntimeError, match="Isidora"):
         plan.ejecutar(t)
     assert m.primario == S  # quedó en el respaldo: hay que revisarlo en el DC
+
+
+# ------------------------------------------------------------------ etiqueta de la prueba de roles
+
+
+class _Informe:
+    def __init__(self, error: str = "", fallas: int = 0, limpio: bool = True) -> None:
+        self.error, self.fallas, self.limpio = error, fallas, limpio
+
+
+def test_etiqueta_roles_certificado_no_es_falla():
+    assert acciones.etiqueta_roles(_Informe(), "") == "verificada"
+    assert acciones.etiqueta_roles(_Informe(), "autofirmado") == "verificada · certificado sin CA"
+
+
+def test_etiqueta_roles_falla_por_permisos_error_o_cuentas():
+    assert acciones.etiqueta_roles(_Informe(fallas=1), "") == "falla"
+    assert acciones.etiqueta_roles(_Informe(error="x"), "autofirmado") == "falla"
+    assert acciones.etiqueta_roles(_Informe(limpio=False), "") == "falla"

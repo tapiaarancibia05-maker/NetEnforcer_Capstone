@@ -222,9 +222,12 @@ def test_aceptacion_sin_firma_del_auditor_sigue_en_falla():
     assert h.estado == "riesgo_aceptado"
 
 
-def test_aws09_ya_no_se_acepta():
-    """Desde el 04-11-2026 «Cursor» no tiene consola web (PR #177): AWS-09 no se acepta."""
-    assert "AWS-09" not in _ids(riesgos.cargar())
+def test_aws09_se_acepta_solo_para_cursor_hasta_el_02_12():
+    """06-11-2026 (Msg 67, `7fab9bd`): «Cursor» volvió a tener consola sin MFA y R2 lo propuso
+    como riesgo aceptado hasta el 02-12; cubre solo a «Cursor»."""
+    acept = {a["id"]: a for a in riesgos.cargar() if isinstance(a["id"], str)}
+    assert acept["AWS-09"]["evidencia_igual"] == "Sin MFA: Cursor"
+    assert str(acept["AWS-09"]["revisar_antes"]) == "2026-12-02"
     assert {"AWS-06", "AWS-11"} <= _ids(riesgos.cargar())
 
 
@@ -239,6 +242,17 @@ def test_mensaje_de_r3_va_a_su_buzon_con_el_numero_siguiente(tmp_path) -> None:
     assert list(mensajes) == ["Isidora_R3.md"]
     texto = mensajes["Isidora_R3.md"]
     assert "## Mensaje 3 —" in texto and "1 corrección de seguridad" in texto
+    assert "sandbox (QA)" not in texto and "Se corrige en PRD" in texto
+
+
+def test_numero_siguiente_usa_el_mas_alto_aunque_falte_uno(tmp_path) -> None:
+    """Buzón de Cristian del 09/11: no existe el 37; contar encabezados daba 57, no 58."""
+    from ne_auditoria.informe import siguiente_numero
+
+    buzon = tmp_path / "Cristian_R2.md"
+    buzon.write_text("x\r\n## Mensaje 1 — a\r\n\r\n## Mensaje 3 — c\r\n", encoding="utf-8")
+    assert siguiente_numero(buzon) == 4
+    assert siguiente_numero(tmp_path / "no_existe.md") == 1
 
 
 def test_aceptaciones_del_04_11_calzan_solo_con_lo_aceptado():
@@ -268,10 +282,9 @@ def test_aceptaciones_del_04_11_calzan_solo_con_lo_aceptado():
         det = {"clients_conf": "client x {}", "usuarios": usuarios}
         return [h for h in reglas.reglas_radius("radius", det) if h.id.startswith("AAA-04")]
 
-    assert estados(aaa04(["operador1", "operador2", "giovanni"])) == {
-        "AAA-04-radius": "riesgo_aceptado"
-    }
-    assert estados(aaa04(["operador1", "operador2", "lab1"])) == {"AAA-04-radius": "falla"}
+    # 06-11 (Msg 67): R2 desactivó operador1/2 y se retiró la aceptación de AAA-04.
+    assert estados(aaa04(["operador1", "operador2", "giovanni"])) == {"AAA-04-radius": "falla"}
+    assert estados(aaa04(["giovanni", "cristian"])) == {}
 
     def aws13(nombres):
         us = [{"usuario": n, "politicas": ["AdministratorAccess"]} for n in nombres]

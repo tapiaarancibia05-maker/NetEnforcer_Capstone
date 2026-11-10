@@ -146,6 +146,7 @@ class Resultado:
     )
     acceso: str = ""  # "RADIUS <usuario>", "plataforma (sin usuario)" o "API Meraki"
     syslog_lineas: int | None = None  # líneas device-config que dejó ne-acceso al inyectar
+    evento_noc: str = ""  # lo que quedó en el historial del NOC antes de revertir
 
     @property
     def veredicto(self) -> str:
@@ -714,6 +715,73 @@ def esperar_noc(r: Resultado, dispositivo: str, ssm: Ssm, limite: int = LIMITE_N
     return False
 
 
+# --- Evento en el historial del NOC antes de revertir (09/11: 5 de 19 drift sin evento)
+
+#: El NOC guarda un drift en su historial en el barrido que corre cada 20 s, no en el pipeline que
+#: fuerza la consola. Antes de revertir se espera a ver el evento: sin esto, un drift revertido en
+#: ~12 s a veces no alcanzaba a quedar registrado (prueba del 09/11 en PRD).
+LIMITE_EVENTO_S = 45
+
+
+def script_evento_noc(ids: list[str], t0: float, limite: int = LIMITE_EVENTO_S) -> str:
+    """Solo lectura: espera (hasta ``limite``) un evento de drift nuevo de cada uno de ``ids``."""
+    sondeo = (
+        _api_py("")
+        + f"""
+from datetime import datetime
+T0 = {float(t0)}
+IDS = {ids!r}
+def ts(s):
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return 0.0
+t1 = time.time()
+while True:
+    try:
+        ev = leer("{API_EVENTOS}")
+    except Exception:
+        ev = []
+    n, quien = {{}}, {{}}
+    for e in ev:
+        h = e.get("hostId")
+        if h in IDS and ts(e.get("createdAt")) >= T0 - 5:
+            n[h] = n.get(h, 0) + 1
+            if e.get("user"):
+                quien.setdefault(h, set()).add(str(e["user"]))
+    if all(n.get(i) for i in IDS) or time.time() - t1 > {int(limite)}:
+        break
+    time.sleep(5)
+for i in IDS:
+    print("LOTE|ATRIB|%s|%d|%s" % (i, n.get(i, 0), ",".join(sorted(quien.get(i, [])))))
+"""
+    )
+    return f"python3 - <<'EOP'\n{sondeo.strip()}\nEOP\n"
+
+
+def anotar_evento(r: Resultado, salida: str) -> None:
+    """Resume en ``r.evento_noc`` lo que el historial del NOC registró del drift."""
+    filas = [f for f in leer_lote(salida) if f[0] == "ATRIB" and len(f) >= 4]
+    if not filas:
+        r.evento_noc = "no se pudo leer"
+        return
+    total = sum(int(f[2]) for f in filas if f[2].isdigit())
+    usuarios = sorted({u for f in filas for u in f[3].split(",") if u})
+    if total == 0:
+        r.evento_noc = "sin evento en el NOC"
+    else:
+        r.evento_noc = f"{total} · {', '.join(usuarios) or 'sin usuario'}"
+
+
+def esperar_evento(r: Resultado, ids: list[str], t0: float, ssm: Ssm) -> None:
+    """Tras detectar el drift, espera su evento en el historial del NOC (best-effort)."""
+    try:
+        _, salida, _ = ssm(script_evento_noc(ids, t0), intentos_para(LIMITE_EVENTO_S), False)
+        anotar_evento(r, salida)
+    except Exception as exc:  # noqa: BLE001 — no detiene la reversión
+        r.evento_noc = f"no se pudo leer ({str(exc)[:60]})"
+
+
 def correr_lab(
     e: dict[str, Any],
     ssm: Ssm,
@@ -724,6 +792,7 @@ def correr_lab(
     pendientes: Path = PENDIENTES,
     esperar: bool = True,
     acceso: Acceso | None = None,
+    evento: bool = False,
 ) -> Resultado:
     """Un escenario del lab. La reversión corre siempre que exista la carpeta de respaldo.
 
@@ -743,6 +812,7 @@ def correr_lab(
     no_inyectado = False
     r.acceso = acceso.etiqueta if acceso else "plataforma (sin usuario)"
     try:
+        t_inyeccion = time.time()
         estado, salida, errores = ssm(script_inyectar(e, forzar, tope, r.carpeta, acceso), intentos)
         datos = leer_salida(salida)[0]
         previo = datos.get("PREVIO")
@@ -758,6 +828,8 @@ def correr_lab(
             r.error = f"no se inyectó: {datos['NO_INYECTADO']}"
         else:
             anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
+            if evento and r.obtenido == "drift":
+                esperar_evento(r, [e["equipo"]], t_inyeccion, ssm)
             pausa(r)
             dejar_al_noc = noc and r.obtenido == "drift"
     except Exception as exc:  # noqa: BLE001 — se revierte igual
@@ -792,6 +864,7 @@ def correr_meraki(
     pendientes: Path = PENDIENTES,
     respaldos: Path = MERAKI_ANTES,
     esperar: bool = True,
+    evento: bool = False,
 ) -> Resultado:
     """Un escenario Meraki: PUT por API, espera del NOC por SSM y PUT de reversión.
 
@@ -826,6 +899,9 @@ def correr_meraki(
             script_esperar(e["equipo"], e["esperado"], t0, forzar, tope), intentos
         )
         anotar_deteccion(r, e, salida, errores if estado != "Success" else "")
+        if evento and r.obtenido == "drift":
+            equipos_red = cliente.get(f"/networks/{red}/devices")
+            esperar_evento(r, ids_noc_meraki(ruta, equipos_red), t0, ssm)
         pausa(r)
         dejar_al_noc = noc and r.obtenido == "drift"
     except Exception as exc:  # noqa: BLE001
@@ -902,14 +978,14 @@ def guardar(
         f"restaurados {m['restaurados']} · detección promedio {m['deteccion_prom_s']} s "
         f"(máx. {m['deteccion_max_s']} s) · restauración promedio {m['restauracion_prom_s']} s.",
         "",
-        "| ID | Equipo | Acceso | Esperado | Obtenido | Detección (s) | Restauración (s) "
-        "| Resuelto por | Veredicto |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| ID | Equipo | Acceso | Esperado | Obtenido | Detección (s) | Evento en el NOC "
+        "| Restauración (s) | Resuelto por | Veredicto |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in resultados:
         tabla.append(
             f"| {r.id} | {r.equipo} | {r.acceso or '—'} | {r.esperado} | {r.obtenido or '—'} | "
-            f"{r.deteccion_s if r.deteccion_s is not None else '—'} | "
+            f"{r.deteccion_s if r.deteccion_s is not None else '—'} | {r.evento_noc or '—'} | "
             f"{r.restauracion_s if r.restauracion_s is not None else '—'} | "
             f"{r.resuelto_por or '—'} | {r.veredicto} |"
         )

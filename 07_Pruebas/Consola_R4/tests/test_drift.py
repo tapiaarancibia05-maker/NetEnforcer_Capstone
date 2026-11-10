@@ -410,7 +410,7 @@ def test_metricas_y_resumen(tmp_path: Path) -> None:
     assert m["deteccion_prom_s"] == 15.0 and m["deteccion_max_s"] == 20
     carpeta = drift.guardar(rs, "pipeline forzado", base=tmp_path)
     texto = (carpeta / "resumen.md").read_text(encoding="utf-8")
-    assert "| A | r1 | — | drift | drift | 10 | 8 | — | OK |" in texto
+    assert "| A | r1 | — | drift | drift | 10 | — | 8 | — | OK |" in texto
 
 
 # --- AP: se vigila su estado (offline → online), no su configuración
@@ -572,3 +572,39 @@ def test_qa_mrk_06_lo_restaura_el_noc_y_mrk_05_es_lento(catalogo) -> None:
 def test_espera_del_noc_no_aguarda_otra_corrida_del_pipeline() -> None:
     assert "corrio = True or" in drift.script_esperar_noc("r1", 60)
     assert "corrio = False or" in drift.script_esperar("r1", "drift", 1.0, False, 60)
+
+
+# --------------------------------------------- evento en el historial del NOC antes de revertir
+
+
+def test_correr_lab_con_evento_espera_el_historial_antes_de_revertir(catalogo) -> None:
+    """09/11 en PRD: 5 de 19 drift revertidos en ~12 s no alcanzaron a quedar en el historial."""
+    llamados: list[str] = []
+    ssm = _ssm_falso(
+        [
+            "CARPETA=/root/drift/X\nESTADO=drift\nSEGUNDOS=9\nDIFF:+ -A FORWARD -j ACCEPT\n",
+            "LOTE|ATRIB|fwa|2|giovanni\n",
+            "REVERTIDO=1\nESTADO=sync\nSEGUNDOS=8\n",
+        ],
+        llamados,
+    )
+    r = drift.correr_lab(_por_id(catalogo, "DRIFT-FWA-FW-01"), ssm, evento=True)
+    assert r.evento_noc == "2 · giovanni" and r.restaurado
+    assert "['fwa']" in llamados[1] and "revertir" not in llamados[1].lower()
+    assert len(llamados) == 3  # la reversión corre después de la espera
+
+
+def test_anotar_evento_sin_evento_o_sin_lectura() -> None:
+    r = drift.Resultado("A", "r1", "t", "drift")
+    drift.anotar_evento(r, "LOTE|ATRIB|r1|0|\n")
+    assert r.evento_noc == "sin evento en el NOC"
+    drift.anotar_evento(r, "")
+    assert r.evento_noc == "no se pudo leer"
+    drift.anotar_evento(r, "LOTE|ATRIB|meraki-a|1|\nLOTE|ATRIB|meraki-b|1|gi\n")
+    assert r.evento_noc == "2 · gi"
+
+
+def test_script_evento_noc_solo_lee() -> None:
+    s = drift.script_evento_noc(["r1"], 1000.0, limite=30)
+    assert "IDS = ['r1']" in s and "T0 = 1000.0" in s and "> 30" in s
+    assert "rollback" not in s.lower() and "POST" not in s
