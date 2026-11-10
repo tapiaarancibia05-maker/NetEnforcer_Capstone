@@ -2316,7 +2316,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-09 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-01 (Alta) volvió: 1 parche de seguridad nuevo en la EC2 de PRD; aplicarlo antes o después del video |
 
 ### Hola Constanza
