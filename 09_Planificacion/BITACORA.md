@@ -5425,6 +5425,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Mensajes_Equipo/Giovanni_R4.md`,
   `BITACORA.md`.
 
+### 2026-11-09 — R4: resultado de la prueba D3 (failover Meraki) en PRD
+- **Fase:** 7 — Testing y cierre (paso QA→PRD, D3)
+- **Qué:** se registra el resultado de la prueba D3 (respaldo del par MX100 en warm spare) hecha con
+  Isidora en el DC (centro de datos). Corte medido con ping desde un notebook por cable: 1 s en el
+  cambio de roles por la API, al sacar un enlace entre los switches y al sacar la WAN (Wide Area
+  Network) del MX principal; 3 s con el MX principal desenchufado. Casi imperceptible para los
+  usuarios. D3 queda en verde en el checklist; el túnel IPsec (Internet Protocol Security) del lab
+  queda en corrección por R1 (#236, Mensaje 48).
+- **Por qué:** el checklist exige D3 antes de grabar el video (D6).
+- **Archivos:** `07_Pruebas/Resultados/2026-11-09_D3_failover_Meraki_PRD.md`,
+  `CHECKLIST_QA_A_PRD.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

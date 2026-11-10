@@ -100,7 +100,7 @@ Orden Gio: **D1 → D2** apenas B+C listos; **D3** con Isidora; **D6** solo con 
 |---|-----|-------|--------------|--------|
 | D1 | Smoke drift + Rollback (FRR / fw / L2 / Meraki) en PRD | **R4** + R2 | Catálogo reducido OK | ✅ **FRR r1** 01/11 — `D1_SMOKE PASS`; `RB-r1-20261102T021630Z`; hostname `r1-D1SMOKE`→`r1`. Catálogo fw/L2/Meraki pendiente Gio/demo |
 | D2 | Auditoría seguridad PRD | **R4** | Informe; sin hallazgos críticos abiertos | ✅ 01/11 — **0 Crítica**; GH-05 (Alta) cerrado 01/11 noche (`pragma` en `test_auth.py`; scan keyword=0). Quedan medias/bajas no bloqueantes |
-| D3 | Failover Meraki (DC) | **R4** + **Isidora** (acceso DC) | Criterio Gio | ⬜ aviso Isi+Gio 01/11 — falta ventana DC |
+| D3 | Failover Meraki (DC) | **R4** + **Isidora** (acceso DC) | Criterio Gio | ✅ 09/11: corte de 1 s (pruebas 1–3) y 3 s (MX principal apagado), casi imperceptible para los usuarios; túnel del lab en corrección (R1, #236, Msg 48) |
 | D4 | Capturas Informe R2 (Rollback + expediente) | — | — | ❌ **no aplica** 02/11 — Cristian: fuera de tareas; evidencia JSON D1 en EC2 basta |
 | D5 | Congelamiento código **08/11** | **Equipo** | Solo hotfix + CI verde + OK Gio | ⬜ fecha objetivo intacta |
 | D6 | Guion + video ≤ 4 min en PRD | **R4** coord. | 09–12/11 | ⬜ no grabar hasta D3 (o riesgo aceptado Gio) |
