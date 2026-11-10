@@ -2248,3 +2248,64 @@ Saludos,
 ---
 
 *Fin del mensaje 47.*
+
+## Mensaje 48 — Prueba D3: túnel IPsec tras el cambio de MX (gracias por la #236 y lo que falta)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-09 ~20:10 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Prueba D3: verificar la IP virtual del warm spare, el timer que no reinicia el túnel y el rechazo `NO_PROPOSAL_CHOSEN` de las 19:22 |
+
+### Hola Constanza
+
+Gracias por la #236. Hoy hicimos la prueba D3 con Isidora en el DC (centro de datos = data center).
+El respaldo de Meraki funcionó para los usuarios, pero el túnel IPsec (Internet Protocol Security)
+del lab no. Activaste la IP virtual del warm spare (respaldo en caliente) y corregiste el proxy IKE
+(Internet Key Exchange), con lo que quedan resueltos los dos problemas de fondo. Te dejo lo que
+vimos en la prueba y lo que falta, con alternativas: tú eliges, la ajustas o propones otra.
+
+### 1. Verificar la IP virtual con un cambio de MX
+
+En la prueba 1 (cambio de roles por la API), con el MX100_RESPALDO como principal el túnel quedó en
+`CONNECTING` unos 10 minutos y volvió solo al regresar el PRIMARIO (18:57). Tu cambio debería
+resolverlo. Para comprobarlo propongo repetir esa prueba con Isidora en el DC, contigo de acuerdo
+en la fecha. Debe verse el túnel `ESTABLISHED` con el RESPALDO como principal y con datos
+pasando (`ipsec0` RX > 0).
+
+### 2. El timer no levanta el túnel si la IP no cambió
+
+`actualizar-ip-peer-meraki-ec2.sh` solo reinicia el túnel cuando cambia la IP del peer (el otro
+extremo). Con la IP virtual la IP pública sigue siendo la misma, así que, si el túnel se cae, el
+timer dice «sin cambio» y nunca vuelve a llamar a `swanctl --initiate` (así pasó a las 19:07 y
+19:12).
+
+| Alternativa | Qué hace |
+|-------------|----------|
+| **A** | Si `meraki-mx` no está `ESTABLISHED`, iniciar el túnel aunque la IP no haya cambiado |
+| B | Un timer aparte que solo revise el estado del túnel y lo inicie si está caído |
+
+### 3. El rechazo `NO_PROPOSAL_CHOSEN` de las 19:22
+
+Después de la prueba 4 (PRIMARIO desenchufado ~19:07, de vuelta a las 19:14), a las 19:22 inicié el
+túnel a mano (`swanctl --initiate`, sin cambiar configuración) y el MX respondió
+`NO_PROPOSAL_CHOSEN`: no aceptó la propuesta de cifrado. ¿Coincidió con tu cambio de configuración?
+Si vuelve a aparecer, conviene comparar el par VPN (Virtual Private Network) de terceros del
+Dashboard con `proposals`/`esp_proposals` de `swanctl-meraki-lab.conf`.
+
+### Cómo verificarlo
+
+1. `swanctl --list-sas` muestra `meraki-mx` `ESTABLISHED` y `ipsec0` recibe datos.
+2. Con el punto 2 corregido: si el túnel se cae, vuelve solo en el siguiente ciclo del timer
+   (≤ 5 min).
+3. En la repetición de la prueba 1, el túnel sigue arriba con el RESPALDO como principal.
+
+Respóndeme en mi buzón qué alternativa eliges en el punto 2 y la respuesta del punto 3.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 48.*
