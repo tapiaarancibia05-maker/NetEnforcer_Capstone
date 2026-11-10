@@ -3294,3 +3294,50 @@ Saludos,
 ---
 
 *Fin del mensaje 57.*
+
+## Mensaje 58 — Auditoría PRD 09/11: GH-05 es un falso positivo que volvió; GH-08 con 2 cadenas nuevas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-09 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | GH-05 (Alta) es un falso positivo de la bitácora que se perdió al regenerar `.secrets.baseline`; GH-08 (Baja) por 2 cadenas de pruebas nuevas |
+
+### Hola Cristian
+
+La auditoría automatizada de PRD (producción) del 09/11 a las 22:58 marcó dos puntos del repositorio
+a tu cargo. Ninguno es un secreto real. El informe completo lo comparto por WhatsApp.
+
+### 1. GH-05 (Alta): falso positivo que volvió
+
+detect-secrets (la herramienta que busca claves escritas en el repositorio) marca una línea de
+`BITACORA.md` como «Secret Keyword». **No es un secreto:** es la línea de archivos de una entrada de
+bitácora. Yo la había registrado como falso positivo en `.secrets.baseline` el 29/10 (commit
+`29bb047`). El 06/11, al regenerar el baseline en `7fab9bd` (AWS-09/GH-08), ese registro se perdió y
+el hallazgo volvió.
+
+| Alternativa | Qué hace |
+|-------------|----------|
+| **A** | Actualizar el baseline sin regenerarlo desde cero (`detect-secrets scan --baseline .secrets.baseline`) y marcar la línea de la bitácora como falso positivo con `detect-secrets audit` |
+| B | Que lo registre yo en una PR (Pull Request = solicitud de integración) corta, si prefieres no tocarlo ahora |
+
+### 2. GH-08 (Baja): 2 cadenas nuevas de alta entropía
+
+Son dos cadenas hexadecimales en pruebas nuevas: `tests/dashboard/test_audit_log.py` y
+`tests/sot/test_git_push.py` (agregadas el 04/11 y el 08/11). Parecen datos de prueba. Basta con
+revisarlas una vez y registrarlas en el mismo baseline (puede ir junto con el punto 1).
+
+### Cómo verificarlo
+
+1. `detect-secrets scan --baseline .secrets.baseline` no deja hallazgos sin registrar.
+2. Vuelvo a correr la auditoría de PRD: GH-05 y GH-08 en "cumple".
+
+Respóndeme en mi buzón qué alternativa eliges en el punto 1.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 58.*

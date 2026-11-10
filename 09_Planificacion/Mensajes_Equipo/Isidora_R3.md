@@ -3031,3 +3031,66 @@ Saludos,
 ---
 
 *Fin del mensaje 62.*
+
+## Mensaje 63 — Auditoría PRD 09/11: cuenta `admin` del NOC, certificado y la línea «PAR HA»
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-09 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | DSH-02-admin (Media) volvió al vencer su riesgo aceptado el 08/11 (la cuenta se mantiene: actualiza la SoT); DSH-06 (Media) sigue; «PAR HA» en rojo en la topología después de la prueba D3 |
+
+### Hola Isidora
+
+Gracias por la prueba D3 de hoy en el DC (centro de datos): el resultado quedó en
+`07_Pruebas/Resultados/2026-11-09_D3_failover_Meraki_PRD.md`. La auditoría automatizada de PRD
+(producción) del 09/11 a las 22:58 marcó dos puntos del NOC (Network Operations Center) a tu cargo.
+El informe completo lo comparto por WhatsApp.
+
+### 1. DSH-02-admin (Media): la cuenta genérica `admin`
+
+La cuenta «Admin PRD» (`admin`) estaba como riesgo aceptado **hasta el 08/11**; al vencer, volvió a
+la auditoría. **No se puede desactivar:** cuando bajemos los permisos de nuestras cuentas
+personales, será la única que pueda actualizar la SoT (Source of Truth). Lo que pide el control es
+que una acción hecha con ella identifique a la persona.
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Dejarla como cuenta de custodia: una persona responsable de su clave y su segundo MFA (Multi-Factor Authentication), uso solo para actualizar la SoT y registro de quién la usó en cada ocasión; la auditoría la pasa a riesgo aceptado hasta el 02/12 con esos controles | Se mantiene la función y cada uso queda trazable | Hay que acordar quién la custodia |
+| B | Renovar el riesgo aceptado hasta el 02/12 sin otros cambios | Nada cambia antes del video | El Informe la muestra como riesgo aceptado sin control que lo compense |
+
+Al bajar los permisos de las cuentas personales (hoy las cinco son administrador), la auditoría
+también lo va a medir: conviene hacerlo antes de cerrar este punto.
+
+### 2. DSH-06 (Media): certificado del NOC
+
+Sigue el certificado autofirmado. Ya acordamos DuckDNS + Let's Encrypt; quedo atento al nombre para
+ajustar la consola R4. Si no alcanza antes del video, lo dejamos como riesgo aceptado con fecha.
+
+### 3. La línea «PAR HA» queda roja en la topología (prueba D3)
+
+Desde las 18:35, durante la prueba, Meraki dejó de informar por LLDP (Link Layer Discovery Protocol)
+el enlace entre los dos MX, y el NOC lo recuerda caído (`topology_service._remember_lldp`). El
+camino físico está completo y los dos MX están en línea, pero la línea roja saldría en el video.
+
+| Alternativa | Qué hace |
+|-------------|----------|
+| **A** | No recordar el enlace lógico entre los dos MX del par (no es un cable) |
+| B | Limpiar la memoria de enlaces LLDP antes de grabar y mantener el comportamiento actual |
+
+### Cómo verificarlo
+
+1. Punto 1: la auditoría de PRD deja DSH-02-admin en riesgo aceptado hasta el 02/12, con la persona
+   que la custodia (A) o sin controles (B).
+2. Punto 2: el NOC responde con un certificado válido y DSH-06 queda en "cumple".
+3. Punto 3: en la topología, «PAR HA» en verde con los dos MX en línea.
+
+Respóndeme en mi buzón qué alternativa eliges en cada punto.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 63.*

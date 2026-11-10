@@ -5437,6 +5437,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `07_Pruebas/Resultados/2026-11-09_D3_failover_Meraki_PRD.md`,
   `CHECKLIST_QA_A_PRD.md`, `BITACORA.md`.
 
+### 2026-11-09 — R4: pruebas en PRD desde la consola y mensajes de la auditoría (49, 58 y 63)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** desde la consola R4 en PRD (producción): pre-auditoría 36/36; 22 escenarios de drift
+  (19/19 detectados, 3/3 negativos en sync, 0 falsos positivos, 22/22 restaurados; detección media
+  12,3 s); prueba de roles del NOC (Network Operations Center) sin fallas y rollback como operador
+  (A4) en FRR y Meraki; auditoría de PRD con 2 altas, 2 medias y 1 baja. Mensajes con las
+  correcciones: 49 a Constanza (EC2-01, 1 parche de seguridad nuevo), 58 a Cristian (GH-05, falso
+  positivo que volvió al regenerar `.secrets.baseline`; GH-08) y 63 a Isidora (DSH-02-admin: la
+  cuenta se mantiene porque actualiza la SoT, Source of Truth; DSH-06; línea «PAR HA» de la
+  topología tras la prueba D3).
+- **Por qué:** cerrar los hallazgos antes de grabar el video, cada uno con su responsable.
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Mensajes_Equipo/Cristian_R2.md`,
+  `Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
