@@ -504,3 +504,18 @@ def test_lldp_recordado_mantiene_el_padre_y_se_ve_caido(tmp_path: Path) -> None:
     assert not [lk for lk in sin_lldp if lk["a"] == "meraki" and lk["b"] == ap]  # sin hub
     estado, detalle = topo._link_state(recordado[0], {}, {}, {})
     assert estado == "down" and detalle.startswith("sin LLDP desde ")
+
+
+def test_lldp_sin_puertos_no_se_recuerda(tmp_path: Path) -> None:
+    """El enlace lógico del par HA (sin puertos) no se guarda ni se dibuja caído."""
+    memoria = tmp_path / "meraki_lldp.json"
+    mx1, mx2 = "meraki-q2jn-aaaa-aaaa", "meraki-q2jn-bbbb-bbbb"
+    par_ha = {"id": "meraki-lldp-par", "a": mx1, "b": mx2, "aIf": "", "bIf": ""}
+    ids = {mx1, mx2}
+
+    assert topo._remember_lldp([par_ha], ids, memoria, "t1") == []
+    assert json.loads(memoria.read_text(encoding="utf-8")) == {}
+
+    # Recordado por una versión anterior: tampoco se dibuja caído.
+    memoria.write_text(json.dumps({"meraki-lldp-par": par_ha}), encoding="utf-8")
+    assert topo._remember_lldp([], ids, memoria, "t2") == []

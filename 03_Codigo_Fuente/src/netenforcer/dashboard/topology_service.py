@@ -659,10 +659,20 @@ _MERAKI_DEVICE_RE = re.compile(
 )
 
 
+def _has_port(link: dict) -> bool:
+    """True si el enlace LLDP trae puerto; sin puertos no es un cable físico.
+
+    La API de Meraki informa a ratos un enlace lógico entre los MX del par warm spare, sin
+    puertos. Si se recordara, el NOC lo dibujaría caído cada vez que la API deja de
+    informarlo, aunque no haya ningún cable desconectado.
+    """
+    return bool(link.get("aIf") or link.get("bIf"))
+
+
 def _remember_lldp(
     links: list[dict], node_ids: set[str], memory_path: Path, now: str
 ) -> list[dict]:
-    """Recuerda los enlaces LLDP vistos y devuelve, como caídos, los que dejaron de verse.
+    """Recuerda los enlaces LLDP con puerto y devuelve, como caídos, los que dejaron de verse.
 
     Sin LLDP, un AP o switch perdía su equipo padre: quedaba colgando del hub y se movía de
     lugar en la topología. Con la memoria conserva su lugar y el enlace se dibuja caído.
@@ -682,7 +692,8 @@ def _remember_lldp(
         memory = {}
     seen = {link["id"] for link in links}
     for link in links:
-        memory[link["id"]] = {**link, "lastSeen": now}
+        if _has_port(link):  # sin puertos es un enlace lógico (ej. el par HA de los MX)
+            memory[link["id"]] = {**link, "lastSeen": now}
     try:
         memory_path.parent.mkdir(parents=True, exist_ok=True)
         memory_path.write_text(json.dumps(memory, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -691,6 +702,8 @@ def _remember_lldp(
     out = []
     for link_id, old in memory.items():
         if link_id in seen or old.get("a") not in node_ids or old.get("b") not in node_ids:
+            continue
+        if not _has_port(old):  # recordado antes de este filtro: no se dibuja caído
             continue
         kept = {k: v for k, v in old.items() if k != "portStatus"}
         out.append({**kept, "remembered": True})
