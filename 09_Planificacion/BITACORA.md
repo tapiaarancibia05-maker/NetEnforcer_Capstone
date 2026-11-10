@@ -5411,6 +5411,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** la configuración del router del ISP no estaba documentada: DMZ y mapeos UDP 500/4500
   a 192.168.1.5 (antes DMZ .42 y mapeos a .45).
 
+### 2026-11-09 — R4: prueba D3 (failover Meraki) y Mensaje 48 a Constanza (túnel IPsec)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** prueba D3 (disponibilidad del par MX100 en warm spare, respaldo en caliente) con
+  Isidora en el DC (centro de datos): 1) cambio de roles por la API, 2) un enlace menos entre los
+  switches, 3) WAN (Wide Area Network) del MX principal fuera y 4) MX principal desenchufado. El
+  respaldo de Meraki tomó el tráfico de los usuarios; el túnel IPsec (Internet Protocol Security)
+  del lab no se recuperó con el respaldo como principal (lo corrigió Constanza en la #236). Se le
+  deja el Mensaje 48: verificar la IP virtual repitiendo la prueba 1, el timer que no reinicia el
+  túnel si la IP no cambia y el rechazo `NO_PROPOSAL_CHOSEN` de las 19:22. Mensajes 67 a 72 de R4
+  marcados como leídos.
+- **Por qué:** cerrar la prueba D3 por Git, con alternativas para quien corresponde el túnel (R1).
+- **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Mensajes_Equipo/Giovanni_R4.md`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

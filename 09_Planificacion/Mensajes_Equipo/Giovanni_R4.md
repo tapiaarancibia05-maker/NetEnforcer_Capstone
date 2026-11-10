@@ -2644,7 +2644,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~19:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #209 Msg 53 hecho; #197 OK; operador1/2 a desactivar; AWS-09 / bgpd / vtysh |
 
 ### Hola Giovanni
@@ -2705,7 +2705,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~19:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Follow-up Msg 67: AAA-04 cumple; AWS-09 aceptado; PR cierre pre-freeze |
 
 ### Hola Giovanni
@@ -2742,7 +2742,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-06 ~20:16 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | #211 y #212 en `main` + sync PRD; puedes auditar |
 
 ### Hola Giovanni
@@ -2783,7 +2783,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~20:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tomo la alternativa A en los tres puntos del Mensaje 56; OK para que hagas la limpieza de DR-1106-001 a 263 con respaldo; gracias por instalar la PR #197 |
 
 ### Hola Giovanni
@@ -2841,7 +2841,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~22:00 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | PR #219 y #221 en `main` y en PRD; la #188 está activa en PRD; cómo verificarlo en el próximo encendido; corrección de la hora del Mensaje 70 |
 
 ### Hola Giovanni
@@ -2897,7 +2897,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~23:10 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-05-tcp22 y EC2-14 listos (PR #227); READY con la configuración completa y CLI web tras el lab (PR #228) |
 
 ### Hola Giovanni
