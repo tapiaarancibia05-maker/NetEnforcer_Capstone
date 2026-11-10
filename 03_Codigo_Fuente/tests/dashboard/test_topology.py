@@ -519,3 +519,97 @@ def test_lldp_sin_puertos_no_se_recuerda(tmp_path: Path) -> None:
     # Recordado por una versión anterior: tampoco se dibuja caído.
     memoria.write_text(json.dumps({"meraki-lldp-par": par_ha}), encoding="utf-8")
     assert topo._remember_lldp([], ids, memoria, "t2") == []
+
+
+def _snap_par_ha(roles: tuple[str, str]) -> dict:
+    """latest.json con el par warm spare y el rol de cada MX (como la API de Meraki)."""
+    return {
+        "organizations": [
+            {
+                "warm_spare": [
+                    {
+                        "networkId": "N_1",
+                        "enabled": True,
+                        "primarySerial": "Q2JN-AAAA-AAAA",
+                        "spareSerial": "Q2JN-BBBB-BBBB",
+                    }
+                ],
+                "appliance_uplink_statuses": [
+                    {"serial": "Q2JN-AAAA-AAAA", "highAvailability": {"role": roles[0]}},
+                    {"serial": "Q2JN-BBBB-BBBB", "highAvailability": {"role": roles[1]}},
+                ],
+                "link_layers": [{"networkId": "N_1", "topology": {}}],
+                "devices": [],
+            }
+        ]
+    }
+
+
+def _carga_par_ha(tmp_path: Path, snap: dict, edges: list[dict]) -> list[dict]:
+    meraki = tmp_path / "meraki"
+    meraki.mkdir(exist_ok=True)
+    (meraki / "latest.txt").write_text(
+        "device MX100_PRIMARIO model MX100 serial Q2JN-AAAA-AAAA\n"
+        "device MX100_RESPALDO model MX100 serial Q2JN-BBBB-BBBB\n",
+        encoding="utf-8",
+    )
+    (meraki / "latest.json").write_text(json.dumps(snap), encoding="utf-8")
+    original = topo.parse_link_layer_edges
+    topo.parse_link_layer_edges = lambda *_: edges  # type: ignore[assignment]
+    try:
+        return topo._load_dynamic_meraki_nodes(
+            meraki / "latest.txt", meraki / "latest.json", tmp_path / "meraki_lldp.json"
+        )[1]
+    finally:
+        topo.parse_link_layer_edges = original  # type: ignore[assignment]
+
+
+def test_par_ha_sale_de_warm_spare_y_reemplaza_el_lldp_sin_puertos(tmp_path: Path) -> None:
+    """«Par HA» se dibuja con el rol de Meraki aunque el LLDP no informe el enlace."""
+    logico = {
+        "a_serial": "Q2JN-AAAA-AAAA",
+        "b_serial": "Q2JN-BBBB-BBBB",
+        "a_port": "",
+        "b_port": "",
+    }
+    for edges in ([], [logico]):
+        links = _carga_par_ha(tmp_path, _snap_par_ha(("primary", "spare")), edges)
+        mx_mx = [
+            lk
+            for lk in links
+            if {lk["a"], lk["b"]} == {"meraki-q2jn-aaaa-aaaa", "meraki-q2jn-bbbb-bbbb"}
+        ]
+        assert [lk["source"] for lk in mx_mx] == ["ha"]
+    running = {"meraki-q2jn-aaaa-aaaa": True, "meraki-q2jn-bbbb-bbbb": True}
+    estado, detalle = topo._link_state(mx_mx[0], running, {}, {})
+    assert estado == "up" and "primary" in detalle and "spare" in detalle
+
+
+def test_par_ha_en_rojo_si_un_mx_cae_o_queda_sin_rol(tmp_path: Path) -> None:
+    """Rojo con un MX offline o sin el par primary/spare; verde al normalizarse."""
+    a, b = "meraki-q2jn-aaaa-aaaa", "meraki-q2jn-bbbb-bbbb"
+    ok = {a: True, b: True}
+    (enlace,) = [
+        lk
+        for lk in _carga_par_ha(tmp_path, _snap_par_ha(("primary", "spare")), [])
+        if lk["source"] == "ha"
+    ]
+    assert topo._link_state(enlace, {a: False, b: True}, {}, {})[0] == "down"
+    (sin_rol,) = [
+        lk
+        for lk in _carga_par_ha(tmp_path, _snap_par_ha(("primary", "")), [])
+        if lk["source"] == "ha"
+    ]
+    estado, detalle = topo._link_state(sin_rol, ok, {}, {})
+    assert estado == "down" and detalle.startswith("par HA sin rol")
+    (dos_primary,) = [
+        lk
+        for lk in _carga_par_ha(tmp_path, _snap_par_ha(("primary", "primary")), [])
+        if lk["source"] == "ha"
+    ]
+    assert topo._link_state(dos_primary, ok, {}, {})[0] == "down"
+
+
+def test_par_ha_desactivado_no_dibuja_enlace() -> None:
+    orgs = [{"warm_spare": [{"enabled": False, "primarySerial": "A", "spareSerial": "B"}]}]
+    assert topo._ha_pair_links(orgs, {"A": "meraki-a", "B": "meraki-b"}) == []

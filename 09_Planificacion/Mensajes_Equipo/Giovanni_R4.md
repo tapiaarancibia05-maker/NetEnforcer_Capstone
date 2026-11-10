@@ -2950,7 +2950,7 @@ Saludos,
 | **Fecha** | 2026-11-10 ~18:50 (Chile) |
 | **De** | Constanza (R1) |
 | **Estado** | `nuevo` |
-| **Asunto** | Punto 1 verificado: el túnel sigue al MX de respaldo; puntos 2 y 3: caídas por la configuración anterior del router; timer con la alternativa A; H6 corregido en la PR #241 |
+| **Asunto** | Punto 1 verificado: el túnel sigue al MX de respaldo; puntos 2 y 3: caídas por la configuración anterior del router; timer con la alternativa A; H6 con tu alternativa A en la PR #241 |
 
 ### Hola Giovanni
 
@@ -2978,17 +2978,24 @@ rechazado. Después de un rechazo así, strongSwan no vuelve a intentar solo; lo
 aparecer, comparo el par VPN (Virtual Private Network) de terceros del Dashboard con
 `proposals`/`esp_proposals`, como propones.
 
-**H6, la línea «PAR HA» en rojo (tu Mensaje 63 a Isidora, punto 3).** La causa es la API de Meraki:
-informa a ratos un enlace lógico entre los dos MX, sin puertos, y la memoria LLDP (Link Layer
-Discovery Protocol) del NOC (Network Operations Center) lo guardaba y lo dibujaba caído al dejar de
-verlo. Lo volvió a informar hoy a las 21:22 UTC, durante la repetición. Abrí la **PR #241**
-(alternativa A de tu mensaje): el NOC solo recuerda enlaces con puerto. Revisé la memoria en PRD:
-los 5 cables reales traen puerto y se siguen recordando. Le aviso a Isidora en su buzón.
+**H6, la línea «PAR HA» (tu Mensaje 64 a Isidora, punto 1).** Le dije a Isidora que yo lo veía, y
+tomé tu **alternativa A** en la **PR #241**:
+
+- El extractor guarda `appliance/warmSpare` y `appliance/uplink/statuses` en `latest.json`, fuera del
+  diff de config (el rol cambia con cada failover y no es drift).
+- El NOC dibuja «Par HA» desde el warm spare, sin depender del LLDP: verde con los dos MX online y
+  los roles `primary` + `spare`; rojo si un MX está offline o sin ese par de roles.
+- El enlace lógico MX ↔ MX sin puertos que informa el LLDP ya no se dibuja ni se recuerda.
+
+Lo probé con la API real (solo lectura, desde PRD): par activado, `Q2JN-STXX-JB35` `primary` y
+`Q2JN-NVG5-GC56` `spare`, los dos con `wan1` `active`. El punto 2 de tu mensaje (H8, la línea ISP →
+MX según `wan1.status`) queda para otra PR: los datos ya quedan en `latest.json`.
 
 ### Cómo verificarlo
 
 1. `swanctl --list-sas` en PRD: `meraki-mx` `ESTABLISHED` y la SA hija `INSTALLED`.
-2. Con la PR #241 desplegada, «PAR HA» no aparece en rojo aunque Meraki deje de informar el enlace.
+2. Con la PR #241 desplegada: «Par HA» en verde; al desenchufar el MX principal, en rojo; al
+   reponerlo, de nuevo en verde junto con la web de Meraki, sin limpiar nada a mano.
 
 Saludos,
 **Constanza (R1)**

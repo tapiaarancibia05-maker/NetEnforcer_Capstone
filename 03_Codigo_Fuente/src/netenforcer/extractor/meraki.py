@@ -566,11 +566,25 @@ def collect_snapshot(
             topo = client.get_optional(f"/networks/{net_id}/topology/linkLayer")
             if isinstance(topo, dict):
                 link_layers.append({"networkId": net_id, "topology": topo})
+        # Par HA (warm spare) y rol de cada MX: estado para la topología del NOC; no entra al
+        # diff de config (_config_view los ignora), porque el rol cambia con cada failover.
+        warm_spare: list[dict[str, Any]] = []
+        for network in networks:
+            if "appliance" not in (network.get("productTypes") or []):
+                continue
+            pair = client.get_optional(f"/networks/{network['id']}/appliance/warmSpare")
+            if isinstance(pair, dict):
+                warm_spare.append({"networkId": str(network["id"]), **pair})
+        uplink_statuses = client.get_optional(f"/organizations/{org_id}/appliance/uplink/statuses")
         snapshot_orgs.append(
             {
                 "id": org_id,
                 "name": org.get("name"),
                 "third_party_vpn_peers": third_party_vpn_peers,
+                "warm_spare": warm_spare,
+                "appliance_uplink_statuses": (
+                    uplink_statuses if isinstance(uplink_statuses, list) else []
+                ),
                 "devices": [
                     {
                         "serial": device.get("serial"),
