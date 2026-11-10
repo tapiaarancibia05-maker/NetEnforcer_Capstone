@@ -2883,8 +2883,8 @@
   }
   function merakiLink(l){
     if (l.id === 'meraki-lab') return { ...l, a:'isp', b:'gw' };   // el túnel IPsec entra al sitio por el router ISP
-    // Enlace LLDP real entre dos Meraki: no reescribir al hub.
-    if (l.source === 'lldp' && String(l.a || '').startsWith('meraki-') && String(l.b || '').startsWith('meraki-')) {
+    // Enlace LLDP real, o el par HA (rol de cada MX según Meraki), entre dos Meraki: no reescribir al hub.
+    if ((l.source === 'lldp' || l.source === 'ha') && String(l.a || '').startsWith('meraki-') && String(l.b || '').startsWith('meraki-')) {
       return { ...l, subnet: l.subnet || 'LLDP' };
     }
     const p = l.a === 'meraki' && merakiParent[l.b];

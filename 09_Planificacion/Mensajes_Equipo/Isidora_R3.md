@@ -3174,3 +3174,44 @@ Saludos,
 ---
 
 *Fin del mensaje 64.*
+
+## Mensaje 65 — «Par HA» con los datos de la web de Meraki: PR #241 en tu `topology_service.py`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 ~19:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Punto 1 del Mensaje 64 de Giovanni: tomé la alternativa A para «Par HA» (PR #241); el punto 2 (H8) queda para ti |
+
+### Hola Isidora
+
+Te aviso porque toqué tu código. Como le comenté a Giovanni, yo veía lo de «Par HA» (punto 1 de su
+Mensaje 64) y tomé su **alternativa A** en la **PR #241**:
+
+- `extractor/meraki.py`: guarda `warm_spare` (`appliance/warmSpare`) y
+  `appliance_uplink_statuses` (`appliance/uplink/statuses`) en `latest.json`, fuera de
+  `_config_view` (no son drift).
+- `topology_service.py`: `_ha_pair_links()` arma el enlace `source=ha` entre los dos MX del par, y
+  `_link_state` lo pinta verde con los dos MX online y roles `primary` + `spare`, rojo en otro caso.
+  El enlace LLDP MX ↔ MX sin puertos ya no se dibuja, y `_remember_lldp` solo recuerda enlaces con
+  puerto (`_has_port()`), para que no vuelva a quedar uno lógico en rojo.
+- `NetEnforcer_Dashboard.html`: `merakiLink` deja el enlace `ha` entre los MX (no lo pasa al hub).
+- Pruebas nuevas en `tests/dashboard/test_topology.py` y `tests/test_meraki.py`.
+
+Lo probé con la API real (solo lectura): par activado, MX100_PRIMARIO `primary` y MX100_RESPALDO
+`spare`. El **punto 2 (H8, la línea ISP → MX según `wan1.status`)** no lo toqué: los datos ya quedan
+en `latest.json` por si lo tomas. Si prefieres otra forma, coméntalo en la PR.
+
+### Cómo verificarlo
+
+1. `pytest tests/dashboard/test_topology.py tests/test_meraki.py` en `03_Codigo_Fuente/`.
+2. Con la PR desplegada en PRD: «Par HA» en verde; rojo con un MX desenchufado; verde al reponerlo,
+   junto con la web de Meraki.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 65.*

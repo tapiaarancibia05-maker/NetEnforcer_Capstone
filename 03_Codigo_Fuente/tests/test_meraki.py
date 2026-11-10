@@ -440,6 +440,7 @@ def test_collect_snapshot_filtra_por_organization_id() -> None:
             f"{base}/organizations/222/appliance/vpn/thirdPartyVPNPeers": [
                 _Response({"peers": []})
             ],
+            f"{base}/organizations/222/appliance/uplink/statuses": [_Response([])],
         }
     )
     client = MerakiDashboard("fake-key", session=session)
@@ -737,3 +738,35 @@ def test_vecinos_de_puerto_no_cambian_la_config_comparada_con_la_sot() -> None:
     assert sin["organizations"][0]["switch_port_neighbors"] == []
     assert snapshot_to_text(con) == snapshot_to_text(sin)
     assert text_diff(snapshot_to_text(sin), snapshot_to_text(con)) == ""
+
+
+class _ClienteParHa:
+    """Cliente falso con una red MX en warm spare."""
+
+    def get(self, path: str) -> Any:
+        if path == "/organizations":
+            return [{"id": "1", "name": "Org"}]
+        if path == "/organizations/1/networks":
+            return [{"id": "N_1", "name": "Red", "productTypes": ["appliance"]}]
+        return []
+
+    def get_optional(self, path: str) -> Any:
+        if path == "/networks/N_1/appliance/warmSpare":
+            return {"enabled": True, "primarySerial": "Q2JN-A", "spareSerial": "Q2JN-B"}
+        if path == "/organizations/1/appliance/uplink/statuses":
+            return [{"serial": "Q2JN-A", "highAvailability": {"role": "primary"}}]
+        return None
+
+
+def test_collect_snapshot_guarda_par_ha_fuera_del_diff() -> None:
+    """El par HA y los roles quedan en el snapshot para el NOC, pero no son drift."""
+    from netenforcer.extractor.meraki import _config_view, collect_snapshot
+
+    snap = collect_snapshot(_ClienteParHa())  # type: ignore[arg-type]
+    org = snap["organizations"][0]
+    assert org["warm_spare"] == [
+        {"networkId": "N_1", "enabled": True, "primarySerial": "Q2JN-A", "spareSerial": "Q2JN-B"}
+    ]
+    assert org["appliance_uplink_statuses"][0]["highAvailability"]["role"] == "primary"
+    vista = _config_view(snap)["organizations"][0]
+    assert "warm_spare" not in vista and "appliance_uplink_statuses" not in vista

@@ -2942,3 +2942,64 @@ Saludos,
 ---
 
 *Fin del mensaje 72.*
+
+## Mensaje 73 — Respuesta a tu Mensaje 48: túnel D3 verificado y la línea «PAR HA» (PR #241)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 ~18:50 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Punto 1 verificado: el túnel sigue al MX de respaldo; puntos 2 y 3: caídas por la configuración anterior del router; timer con la alternativa A; H6 con tu alternativa A en la PR #241 |
+
+### Hola Giovanni
+
+Gracias por el Mensaje 48 y por el informe de la prueba D3.
+
+**1. IP virtual con cambio de MX: verificado.** Repetimos el cambio de MX y funcionó: el túnel
+siguió arriba con la IP virtual del warm spare (respaldo en caliente), que el router del ISP
+(Internet Service Provider) reenvía en la DMZ y en los puertos UDP 500/4500. Hoy, tras encender la
+EC2, `swanctl --list-sas` muestra `meraki-mx` `ESTABLISHED` y la SA (Security Association) hija
+`INSTALLED`.
+
+**2. El timer.** Las caídas de las 19:07 y 19:12 fueron por la configuración anterior: el router
+del ISP todavía reenviaba el túnel (DMZ y puertos UDP 500/4500) a la IP fija del MX principal.
+Cuando quisieron levantar el túnel, yo ya había activado la IP virtual en Meraki, pero faltaba
+cambiar esas reglas del router; había que editarlas sí o sí para que el túnel llegara al MX activo.
+Con el router ya apuntando a la IP virtual, el túnel no se cayó en la repetición. Aun así, tomo la
+**alternativa A** como protección extra: si `meraki-mx` no está `ESTABLISHED`, el timer inicia el
+túnel aunque la IP no haya cambiado. La dejo en una PR aparte y te aviso antes de aplicarla en PRD
+(producción).
+
+**3. `NO_PROPOSAL_CHOSEN` de las 19:22.** Fue la misma transición: la IP virtual ya estaba activa y
+el router aún no apuntaba a ella, así que el pedido del túnel no llegó al MX con el rol activo y fue
+rechazado. Después de un rechazo así, strongSwan no vuelve a intentar solo; lo reiniciamos con
+`swanctl --initiate --child meraki-mx`. Con el router actualizado no se ha repetido. Si vuelve a
+aparecer, comparo el par VPN (Virtual Private Network) de terceros del Dashboard con
+`proposals`/`esp_proposals`, como propones.
+
+**H6, la línea «PAR HA» (tu Mensaje 64 a Isidora, punto 1).** Le dije a Isidora que yo lo veía, y
+tomé tu **alternativa A** en la **PR #241**:
+
+- El extractor guarda `appliance/warmSpare` y `appliance/uplink/statuses` en `latest.json`, fuera del
+  diff de config (el rol cambia con cada failover y no es drift).
+- El NOC dibuja «Par HA» desde el warm spare, sin depender del LLDP: verde con los dos MX online y
+  los roles `primary` + `spare`; rojo si un MX está offline o sin ese par de roles.
+- El enlace lógico MX ↔ MX sin puertos que informa el LLDP ya no se dibuja ni se recuerda.
+
+Lo probé con la API real (solo lectura, desde PRD): par activado, `Q2JN-STXX-JB35` `primary` y
+`Q2JN-NVG5-GC56` `spare`, los dos con `wan1` `active`. El punto 2 de tu mensaje (H8, la línea ISP →
+MX según `wan1.status`) queda para otra PR: los datos ya quedan en `latest.json`.
+
+### Cómo verificarlo
+
+1. `swanctl --list-sas` en PRD: `meraki-mx` `ESTABLISHED` y la SA hija `INSTALLED`.
+2. Con la PR #241 desplegada: «Par HA» en verde; al desenchufar el MX principal, en rojo; al
+   reponerlo, de nuevo en verde junto con la web de Meraki, sin limpiar nada a mano.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 73.*

@@ -624,6 +624,14 @@ def _link_state(
     if a_run is None or b_run is None:
         return "unknown", "sin dato de contenedores"
 
+    if link.get("source") == "ha":
+        roles = link.get("haRoles") or {}
+        if sorted(roles.values()) == ["primary", "spare"]:
+            return "up", "par HA: " + ", ".join(f"{n} {r}" for n, r in sorted(roles.items()))
+        return "down", "par HA sin rol: " + ", ".join(
+            f"{n} {r or '—'}" for n, r in sorted(roles.items())
+        )
+
     # Shutdown / cable down: prioriza el estado real de la iface sobre
     # "ambos contenedores Up" (caso típico: eth4 de r1 apagada hacia fw1).
     if iface_map is not None:
@@ -659,10 +667,65 @@ _MERAKI_DEVICE_RE = re.compile(
 )
 
 
+def _ha_pair_links(orgs: list[dict], serial_to_id: dict[str, str]) -> list[dict]:
+    """Enlace «Par HA» entre los dos MX del warm spare, con el rol que informa Meraki.
+
+    Sale de ``appliance/warmSpare`` (qué MX forman el par) y de ``appliance/uplink/statuses``
+    (``highAvailability.role`` de cada MX), los mismos datos que muestra la web de Meraki. Así
+    la línea se ve siempre y se normaliza junto con Meraki, sin depender del LLDP.
+
+    Args:
+        orgs: ``organizations`` de ``latest.json``.
+        serial_to_id: Serial en mayúsculas → id del nodo ``meraki-<serial>``.
+
+    Returns:
+        Un enlace ``source=ha`` por par activado con sus dos MX en el inventario.
+    """
+    out = []
+    for org in orgs:
+        roles: dict[str, str] = {}
+        for item in org.get("appliance_uplink_statuses") or []:
+            if isinstance(item, dict):
+                role = (item.get("highAvailability") or {}).get("role") or ""
+                roles[str(item.get("serial") or "").upper()] = str(role).lower()
+        for pair in org.get("warm_spare") or []:
+            if not isinstance(pair, dict) or not pair.get("enabled"):
+                continue
+            primary = str(pair.get("primarySerial") or "").upper()
+            spare = str(pair.get("spareSerial") or "").upper()
+            a_id, b_id = serial_to_id.get(primary), serial_to_id.get(spare)
+            if not a_id or not b_id or a_id == b_id:
+                continue
+            out.append(
+                {
+                    "id": f"meraki-ha-{'-'.join(sorted((a_id, b_id)))}",
+                    "a": a_id,
+                    "b": b_id,
+                    "kind": "meraki",
+                    "source": "ha",
+                    "aIf": "",
+                    "bIf": "",
+                    "subnet": "HA",
+                    "haRoles": {a_id: roles.get(primary, ""), b_id: roles.get(spare, "")},
+                }
+            )
+    return out
+
+
+def _has_port(link: dict) -> bool:
+    """True si el enlace LLDP trae puerto; sin puertos no es un cable físico.
+
+    La API de Meraki informa a ratos un enlace lógico entre los MX del par warm spare, sin
+    puertos. Si se recordara, el NOC lo dibujaría caído cada vez que la API deja de
+    informarlo, aunque no haya ningún cable desconectado.
+    """
+    return bool(link.get("aIf") or link.get("bIf"))
+
+
 def _remember_lldp(
     links: list[dict], node_ids: set[str], memory_path: Path, now: str
 ) -> list[dict]:
-    """Recuerda los enlaces LLDP vistos y devuelve, como caídos, los que dejaron de verse.
+    """Recuerda los enlaces LLDP con puerto y devuelve, como caídos, los que dejaron de verse.
 
     Sin LLDP, un AP o switch perdía su equipo padre: quedaba colgando del hub y se movía de
     lugar en la topología. Con la memoria conserva su lugar y el enlace se dibuja caído.
@@ -682,7 +745,8 @@ def _remember_lldp(
         memory = {}
     seen = {link["id"] for link in links}
     for link in links:
-        memory[link["id"]] = {**link, "lastSeen": now}
+        if _has_port(link):  # sin puertos es un enlace lógico (ej. el par HA de los MX)
+            memory[link["id"]] = {**link, "lastSeen": now}
     try:
         memory_path.parent.mkdir(parents=True, exist_ok=True)
         memory_path.write_text(json.dumps(memory, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -691,6 +755,8 @@ def _remember_lldp(
     out = []
     for link_id, old in memory.items():
         if link_id in seen or old.get("a") not in node_ids or old.get("b") not in node_ids:
+            continue
+        if not _has_port(old):  # recordado antes de este filtro: no se dibuja caído
             continue
         kept = {k: v for k, v in old.items() if k != "portStatus"}
         out.append({**kept, "remembered": True})
@@ -760,6 +826,7 @@ def _load_dynamic_meraki_nodes(
     lldp_edges: list[dict[str, str]] = []
     try:
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        links.extend(_ha_pair_links(snap.get("organizations") or [], serial_to_id))
         for org in snap.get("organizations") or []:
             # El puerto del switch es la evidencia física del AP: manda sobre linkLayer.
             port_edges = parse_switch_port_edges(
@@ -775,6 +842,7 @@ def _load_dynamic_meraki_nodes(
                 )
     except (OSError, ValueError, TypeError):
         lldp_edges = []
+    ha_pairs = {frozenset((link["a"], link["b"])) for link in links if link["source"] == "ha"}
 
     wired: set[str] = set()
     for edge in lldp_edges:
@@ -783,6 +851,8 @@ def _load_dynamic_meraki_nodes(
         if not a_id or not b_id or a_id == b_id:
             continue
         pair = frozenset((a_id, b_id))
+        if pair in ha_pairs and not (edge.get("a_port") or edge.get("b_port")):
+            continue  # enlace lógico del par HA: ya lo dibuja «Par HA» con el rol de Meraki
         link_id = f"meraki-lldp-{'-'.join(sorted(pair))}"
         if any(link["id"] == link_id for link in links):
             continue

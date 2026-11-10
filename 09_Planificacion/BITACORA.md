@@ -5482,6 +5482,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** que el NOC se normalice junto con Meraki antes de grabar el video (D6).
 - **Archivos:** `Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
 
+### 2026-11-10 — R1: «Par HA» del NOC con los datos de la web de Meraki (warm spare y roles)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** el extractor guarda `appliance/warmSpare` y `appliance/uplink/statuses` en `latest.json`
+  (fuera del diff de config); el NOC dibuja «Par HA» desde el warm spare, verde con los dos MX
+  online y roles `primary` + `spare`, rojo en otro caso; el enlace LLDP MX ↔ MX sin puertos ya no se
+  dibuja ni se recuerda (PR #241, alternativa A del Mensaje 64 de Giovanni a Isidora). Respuesta a
+  Giovanni (Mensaje 73: túnel D3 verificado, caídas por la configuración anterior del router, timer
+  con la alternativa A) y aviso a Isidora (Mensaje 65). Mensaje 48 de Constanza marcado leído.
+- **Por qué:** la API de Meraki informa a ratos el enlace lógico entre los MX; el NOC lo recordaba y
+  lo dibujaba caído aunque el par estuviera normal (hallazgo H6 de la prueba D3).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`,
+  `src/netenforcer/dashboard/topology_service.py`, `tests/dashboard/test_topology.py`,
+  `tests/test_meraki.py`; `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`;
+  `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Isidora_R3}.md`; `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
