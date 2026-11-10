@@ -5451,6 +5451,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/Constanza_R1.md`, `Mensajes_Equipo/Cristian_R2.md`,
   `Mensajes_Equipo/Isidora_R3.md`, `BITACORA.md`.
 
+### 2026-11-09 — R4: consola y auditoría corregidas tras las pruebas del 09/11 en PRD
+- **Fase:** 7 — Testing y cierre
+- **Qué:** (1) Drift: tras detectar cada escenario, la consola espera su evento en el historial del
+  NOC (Network Operations Center) antes de revertir (hasta 45 s) y lo anota en la columna «Evento en
+  el NOC». (2) Prueba de roles: el certificado autofirmado (DSH-06) ya no deja la prueba en
+  «falla»; queda «verificada · certificado sin CA» (Certificate Authority). (3) Mensajes de la
+  auditoría: sin «primero QA» y con el número más alto del buzón + 1. (4) D3: el túnel IPsec
+  (Internet Protocol Security) cuenta como arriba solo con una sesión posterior al cambio de MX,
+  instalada y con datos. Se ajustan 2 pruebas de riesgos aceptados al cambio del 06/11 (`7fab9bd`).
+- **Por qué:** el 09/11, 5 de 19 drift no quedaron en el historial porque la consola revertía en
+  ~12 s y el NOC registra en su barrido de 20 s (diseño de la prueba, no error del NOC); la consola
+  dio el túnel por arriba con la sesión vieja; y la auditoría propuso el Mensaje 57 a Cristian
+  cuando correspondía el 58 (falta el 37 en su buzón).
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/{drift,failover}.py`, `web/acciones.py` y sus
+  pruebas; `07_Pruebas/Auditoria_Seguridad/ne_auditoria/informe.py`, `tests/test_riesgos.py`;
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

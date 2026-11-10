@@ -107,7 +107,7 @@ def test_se_detiene_al_primer_error(sesion, monkeypatch):
     ]
     corridos: list[str] = []
 
-    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None):
+    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None, **_):
         corridos.append(e["id"])
         return _resultado(e, e["id"] != "DRIFT-FWA-FW-01")
 
@@ -130,7 +130,7 @@ def test_acumular_no_espera_al_noc_y_no_se_detiene(sesion, monkeypatch):
     ]
     vistos: list[tuple[str, bool]] = []
 
-    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None):
+    def correr_lab(e, ssm, pausa, forzar, noc=False, entorno="QA", esperar=True, acceso=None, **_):
         vistos.append((e["id"], esperar))
         r = _resultado(e, True)
         r.restaurado, r.restauracion_s, r.pendiente = False, None, f"{e['id']}.json"

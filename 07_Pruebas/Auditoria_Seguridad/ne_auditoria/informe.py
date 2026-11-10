@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import html
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -50,6 +51,18 @@ def escribir_csv(hallazgos: list[Hallazgo], ruta: Path) -> None:
             w.writerow({k: fila.get(k, "") for k in campos})
 
 
+def siguiente_numero(buzon: Path) -> int:
+    """Número del próximo mensaje: el más alto del buzón + 1.
+
+    Contar encabezados falla si falta un número: en el buzón de Cristian no existe el 37, y el
+    09/11 la auditoría propuso el 57 cuando correspondía el 58.
+    """
+    if not buzon.is_file():
+        return 1
+    numeros = re.findall(r"(?m)^## Mensaje (\d+)", buzon.read_text(encoding="utf-8"))
+    return max((int(n) for n in numeros), default=0) + 1
+
+
 def borradores_mensajes(
     hallazgos: list[Hallazgo], fecha: str, entorno: str, buzones: Path | None = None
 ) -> dict[str, str]:
@@ -61,9 +74,7 @@ def borradores_mensajes(
     mensajes = {}
     for resp, lista in por_resp.items():
         archivo = NOMBRE_ARCHIVO_BUZON.get(resp, resp)
-        n = 1
-        if buzones and (buzones / archivo).is_file():
-            n = (buzones / archivo).read_text(encoding="utf-8").count("\n## Mensaje ") + 1
+        n = siguiente_numero(buzones / archivo) if buzones else 1
         conteo = Counter(h.severidad for h in lista)
         resumen = ", ".join(f"{conteo[s]} {s.lower()}" for s in SEVERIDADES if conteo[s])
         lineas = [
@@ -97,7 +108,7 @@ def borradores_mensajes(
             "",
             "### Cómo seguimos",
             "",
-            "1. Primero se prueba en la sandbox (QA) y, cuando funcione, se replica en el lab.",
+            "1. Se corrige en PRD (producción), con aviso previo al equipo por WhatsApp.",
             "2. Cada cambio en el lab actualiza la SoT de común acuerdo (ticket CHG).",
             "3. Cuando termines, vuelvo a correr la auditoría para confirmar el cierre.",
             "",

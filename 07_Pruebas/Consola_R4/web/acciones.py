@@ -1846,6 +1846,7 @@ def _correr_escenarios(
                 noc=noc,
                 entorno=entorno,
                 esperar=esperar,
+                evento=True,
             )
         else:
             r = drift.correr_lab(
@@ -1857,6 +1858,7 @@ def _correr_escenarios(
                 entorno=entorno,
                 esperar=esperar,
                 acceso=acceso,
+                evento=True,
             )
         ok = r.veredicto.startswith("OK") and r.restaurado
         # Al acumular, un drift detectado que queda abierto a propósito no es un error.
@@ -2207,17 +2209,17 @@ def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
         def leer() -> failover.EstadoHA:
             return failover.leer_estado(cliente, org, red)
 
-        def tunel(clave: str) -> tuple[str, int | None]:
+        def tunel(clave: str, desde_cambio: float) -> tuple[str, int | None]:
             t.paso(
                 clave,
                 "Túnel IPsec del lab (meraki-mx)",
                 "corriendo",
-                "esperando ESTABLISHED…",
+                "esperando una sesión nueva, instalada y con datos…",
                 cancelable=False,
             )
             _, salida, _ = preauditoria.ssm_ejecutar(
                 sesion.ctx,
-                failover.script_tunel(),
+                failover.script_tunel(ya_s=int(time.monotonic() - desde_cambio) + 1),
                 failover.LIMITE_TUNEL_S // 3 + 30,
                 f"R4 D3 tunel {sesion.entorno}",
             )
@@ -2228,7 +2230,11 @@ def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
                 clave,
                 "Túnel IPsec del lab (meraki-mx)",
                 "ok" if estado == "up" else "aviso",
-                f"{'ESTABLISHED' if estado == 'up' else estado} en {seg} s",
+                {
+                    "up": f"sesión nueva con datos en {seg} s",
+                    "sin_datos": f"sesión nueva sin datos tras {seg} s",
+                    "down": f"sin sesión nueva tras {seg} s",
+                }.get(estado, estado),
                 cancelable=False,
             )
             return estado, seg
@@ -2237,6 +2243,7 @@ def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
             c = failover.Cambio(nombre_cambio, hacia)
             texto = f"Cambio de roles: {nombre.get(hacia, hacia)} pasa a principal"
             t.paso(nombre_cambio, texto, "corriendo", "POST warmSpare/swap", cancelable=cancelable)
+            inicio_cambio = time.monotonic()
             cliente.post(f"/networks/{red}/appliance/warmSpare/swap", {})
             c.listo, c.conmutacion_s, fin = failover.esperar_principal(
                 leer, hacia, detener=t.cancelada if cancelable else (lambda: False)
@@ -2250,7 +2257,7 @@ def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
                 cancelable=False,
             )
             if c.listo:
-                c.tunel, c.tunel_s = tunel(f"{nombre_cambio}-tunel")
+                c.tunel, c.tunel_s = tunel(f"{nombre_cambio}-tunel", inicio_cambio)
             r.cambios.append(c)
             return c
 
@@ -3120,6 +3127,18 @@ def plan_ciclo_volver(sesion: Sesion) -> Plan:
 # ================================================================= 10 · roles del NOC
 
 
+def etiqueta_roles(inf: Any, tls_falla: str) -> str:
+    """Etiqueta de la prueba de roles en el historial de la consola.
+
+    «falla» queda para permisos mal aplicados, un error de la prueba o cuentas de prueba sin
+    eliminar. El certificado autofirmado del NOC es un hallazgo aparte (DSH-06): se anota en la
+    etiqueta sin convertir en falla una prueba de permisos que salió bien.
+    """
+    if inf.error or inf.fallas or not inf.limpio:
+        return "falla"
+    return "verificada · certificado sin CA" if tls_falla else "verificada"
+
+
 def plan_roles(
     sesion: Sesion, admin: str, clave: str, otp: str, a4: bool, verificar_tls: bool
 ) -> Plan:
@@ -3247,9 +3266,7 @@ def plan_roles(
             ctx,
             ruta.name,
         )
-        t.etiqueta = (
-            "falla" if inf.error or inf.fallas or not inf.limpio or tls_falla else "verificada"
-        )
+        t.etiqueta = etiqueta_roles(inf, tls_falla)
         return {
             "tls": tls_falla,
             "filas": inf.filas,

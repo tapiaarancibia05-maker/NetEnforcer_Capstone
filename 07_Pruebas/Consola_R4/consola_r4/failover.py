@@ -6,8 +6,9 @@ segundo lo devuelve al principal, de modo que la red queda como estaba. En cada 
 
 - conmutación: segundos hasta que el MX que debe quedar como principal reporta el rol `primary`
   con un enlace `active`, y los dos MX siguen `online`;
-- túnel IPsec del lab: segundos hasta que `meraki-mx` vuelve a ESTABLISHED (si la IP pública del
-  MX cambia, el timer `netenforcer-peer-ip` la actualiza cada ~5 min; ver Mensaje 52 de Cristian).
+- túnel IPsec del lab: segundos hasta que `meraki-mx` tiene una sesión nueva (posterior al cambio),
+  instalada y con datos (si la IP pública del MX cambia, el timer `netenforcer-peer-ip` la
+  actualiza cada ~5 min; ver Mensaje 52 de Cristian).
 
 El motor no guarda en la SoT qué MX es el principal (solo lo usa para elegir la IP del peer), así
 que el cambio no debería verse como drift. Primera prueba real: lunes 09/11 18:00, con Isidora en
@@ -103,20 +104,57 @@ def esperar_principal(
     return True, int(reloj() - t0), estado
 
 
-def script_tunel(limite_s: int = LIMITE_TUNEL_S) -> str:
-    """Solo lectura en la EC2: espera a que el túnel `meraki-mx` esté ESTABLISHED.
+def evaluar_sas(texto: str, desde_s: float) -> str:
+    """Estado del túnel `meraki-mx` según `swanctl --list-sas`: up, sin_datos o down.
 
-    Imprime TUNEL=up|down y SEGUNDOS=. No reinicia nada: si la IP del MX cambió, la actualiza el
-    timer `netenforcer-peer-ip` del lab.
+    Cuenta solo una sesión IKE (Internet Key Exchange) establecida hace a lo más ``desde_s``
+    segundos, es decir, después del cambio de MX: justo después del cambio el lab todavía lista la
+    sesión vieja como ESTABLISHED hasta que nota que el otro extremo no responde (H7 de la D3).
+    ``up`` exige además un CHILD_SA instalado que ya recibió paquetes (pasan datos, no solo la
+    negociación: hallazgo de la #236). Se ejecuta en la EC2: solo usa la biblioteca estándar.
     """
+    import re as _re
+
+    mejor = "down"
+    for bloque in _re.split(r"(?m)^(?=\S)", texto):
+        if "ESTABLISHED" not in bloque.split("\n", 1)[0]:
+            continue
+        hace = _re.search(r"established (\d+)s ago", bloque)
+        if not hace or int(hace.group(1)) > desde_s:
+            continue  # la sesión de antes del cambio
+        if "INSTALLED" not in bloque:
+            continue
+        entrada = _re.search(r"(?m)^\s*in\s+\S+,\s*\d+ bytes,\s*(\d+) packets", bloque)
+        if entrada and int(entrada.group(1)) > 0:
+            return "up"
+        mejor = "sin_datos"
+    return mejor
+
+
+def script_tunel(limite_s: int = LIMITE_TUNEL_S, ya_s: int = 0) -> str:
+    """Solo lectura en la EC2: espera una sesión `meraki-mx` nueva, instalada y con datos.
+
+    ``ya_s``: segundos que pasaron desde el cambio de MX hasta que corre este script. Imprime
+    TUNEL=up|sin_datos|down y SEGUNDOS= (desde el inicio del script). No reinicia nada: si la IP
+    del MX cambió, la actualiza el timer `netenforcer-peer-ip` del lab.
+    """
+    import inspect
+
+    fuente = inspect.getsource(evaluar_sas)
     return (
-        "T0=$(date +%s); E=down\n"
-        f"while [ $(( $(date +%s) - T0 )) -le {int(limite_s)} ]; do\n"
-        "  if swanctl --list-sas --ike meraki-mx 2>/dev/null | grep -q ESTABLISHED; then "
-        "E=up; break; fi\n"
-        f"  sleep {INTERVALO_S}\n"
-        "done\n"
-        'echo "TUNEL=$E"; echo "SEGUNDOS=$(( $(date +%s) - T0 ))"\n'
+        "python3 - <<'EOP'\n"
+        "import subprocess, time\n"
+        f"{fuente}\n"
+        "T0 = time.time(); E = 'down'\n"
+        f"while time.time() - T0 <= {int(limite_s)}:\n"
+        "    r = subprocess.run(['swanctl', '--list-sas', '--ike', 'meraki-mx'],\n"
+        "                       capture_output=True, text=True)\n"
+        f"    E = evaluar_sas(r.stdout, time.time() - T0 + {int(ya_s)})\n"
+        "    if E == 'up':\n"
+        "        break\n"
+        f"    time.sleep({INTERVALO_S})\n"
+        "print('TUNEL=' + E); print('SEGUNDOS=%d' % (time.time() - T0))\n"
+        "EOP\n"
     )
 
 
