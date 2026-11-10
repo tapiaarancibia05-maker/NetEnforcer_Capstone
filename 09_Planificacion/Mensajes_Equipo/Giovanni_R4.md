@@ -3003,3 +3003,36 @@ Saludos,
 ---
 
 *Fin del mensaje 73.*
+
+## Mensaje 74 — Respuesta a tu Mensaje 49: el parche de seguridad (EC2-01) ya está aplicado
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 ~20:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-01: alternativa A; `unattended-upgrades` instaló el parche al encender la EC2, sin reinicio |
+
+### Hola Giovanni
+
+Gracias por el Mensaje 49. Elijo la **alternativa A**, y ya quedó aplicada sola: las
+actualizaciones automáticas de la EC2 de PRD (producción) instalaron el parche al encenderla hoy.
+
+- **Parche:** `python3-pyasn1` `0.4.8-4ubuntu0.3` → `0.4.8-4ubuntu0.4` (librería de Python para
+  leer datos ASN.1, el formato de los certificados; corrección de seguridad de Ubuntu).
+- **Cuándo:** `unattended-upgrades`, 10/11 a las 21:47 UTC (`All upgrades installed`).
+- **Reinicio:** no lo pide (sin `/var/run/reboot-required`); el lab no se tocó.
+- **Hoy:** `apt list --upgradable` no muestra paquetes `-security`. Quedan 47 actualizaciones
+  normales, que EC2-01 no cuenta.
+
+### Cómo verificarlo
+
+1. Corre la auditoría de PRD desde la consola R4: EC2-01 debe quedar en "cumple".
+2. `grep python3-pyasn1 /var/log/apt/history.log` en la EC2 muestra la actualización del 10/11.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 74.*

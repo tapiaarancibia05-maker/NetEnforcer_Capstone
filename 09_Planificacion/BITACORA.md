@@ -5497,6 +5497,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `tests/test_meraki.py`; `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`;
   `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Isidora_R3}.md`; `BITACORA.md`.
 
+### 2026-11-10 — R1: EC2-01, parche de seguridad aplicado por actualizaciones automáticas
+- **Fase:** 7 — Testing y cierre
+- **Qué:** respuesta al Mensaje 49 de Giovanni (Mensaje 74): `unattended-upgrades` instaló
+  `python3-pyasn1` (`0.4.8-4ubuntu0.4`) en la EC2 de PRD el 10/11 a las 21:47 UTC, sin reinicio;
+  `apt list --upgradable` ya no muestra paquetes `-security`. Mensaje 49 de Constanza marcado leído.
+- **Por qué:** la auditoría de PRD del 09/11 marcó EC2-01 (Alta) por ese parche nuevo.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`; `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
