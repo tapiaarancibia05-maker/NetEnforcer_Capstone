@@ -2309,3 +2309,43 @@ Saludos,
 ---
 
 *Fin del mensaje 48.*
+
+## Mensaje 49 — Auditoría PRD 09/11: un parche de seguridad nuevo (EC2-01)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-09 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | EC2-01 (Alta) volvió: 1 parche de seguridad nuevo en la EC2 de PRD; aplicarlo antes o después del video |
+
+### Hola Constanza
+
+La auditoría automatizada de PRD (producción) del 09/11 a las 22:58, en solo lectura, volvió a
+marcar **EC2-01 (parches de seguridad pendientes, severidad alta)**. No es un error tuyo: el 03/11
+quedó en "cumple", y desde entonces se publicó **1 parche de seguridad nuevo** (hay 42
+actualizaciones en total; basta con la de seguridad). El informe completo lo comparto por WhatsApp.
+
+### Qué corregir
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Aplicar solo el parche de seguridad ahora, con aviso al equipo y reinicio si lo pide | EC2-01 cerrado antes de grabar | Si pide reinicio, el lab vuelve a arrancar (≈ 3 min hasta READY) |
+| B | Aplicarlo después de grabar el video (12/11) y dejarlo como riesgo aceptado hasta esa fecha | Nada cambia en PRD durante la grabación | Queda una alta abierta unos días |
+
+Tú eliges, la ajustas o propones otra.
+
+### Cómo verificarlo
+
+1. Avisa por WhatsApp antes de aplicarlo (el lab se está usando para el video).
+2. Cuando termines, vuelvo a correr la auditoría de PRD desde la consola R4: EC2-01 debe quedar en
+   "cumple".
+
+Respóndeme en mi buzón qué alternativa eliges.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 49.*
