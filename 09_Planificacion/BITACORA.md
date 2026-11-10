@@ -5505,6 +5505,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** la auditoría de PRD del 09/11 marcó EC2-01 (Alta) por ese parche nuevo.
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`; `BITACORA.md`.
 
+### 2026-11-10 — R4: D3 cerrada como un solo evento, Informe Final v6 y mensajes 50, 59 y 66 al equipo
+- **Fase:** 7 — Testing y cierre (D3 e Informe Final)
+- **Qué:** (1) La prueba D3 (conmutación por falla del par MX100) queda como un solo evento: pruebas
+  del 09/11 y verificación del 10/11, en que el túnel IPsec (Internet Protocol Security) del lab
+  siguió arriba con el MX principal desconectado (H1 corregido; H6 corregido por R1 en la PR #241;
+  sigue H8 en el NOC, Network Operations Center). (2) Informe Final v6: Tabla 13 al 10/11 con seis
+  filas de PRD (producción), Tabla 16, Conclusión, Figura 5 de PRD, revisión 5 del Registro de
+  Control de Cambios, portada de noviembre y solo Tablas y Figuras (se elimina la Lista de
+  Diagramas, según APA 7.ª edición); la v5 sale del repositorio. (3) Mensajes 50 (Constanza),
+  59 (Cristian) y 66 (Isidora): cómo trabajar el Word (aviso en WhatsApp, una persona a la vez,
+  versión nueva al guardar) y pendientes de cada uno hasta el sábado 14/11 a las 23:59. Mensajes 73
+  y 74 de Constanza marcados como leídos.
+- **Por qué:** cerrar la evidencia de la D3 e integrar el Informe antes de la entrega del 18/11.
+- **Archivos:** `07_Pruebas/Resultados/2026-11-09_D3_failover_Meraki_PRD.md`,
+  `CHECKLIST_QA_A_PRD.md`, `01_Documentacion/Informe_Final/` (v6), `Mensajes_Equipo/` (4 buzones),
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -2949,7 +2949,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 ~18:50 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Punto 1 verificado: el túnel sigue al MX de respaldo; puntos 2 y 3: caídas por la configuración anterior del router; timer con la alternativa A; H6 con tu alternativa A en la PR #241 |
 
 ### Hola Giovanni
@@ -3010,7 +3010,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 ~20:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | EC2-01: alternativa A; `unattended-upgrades` instaló el parche al encender la EC2, sin reinicio |
 
 ### Hola Giovanni
