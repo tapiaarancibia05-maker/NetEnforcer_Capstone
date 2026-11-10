@@ -2255,7 +2255,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-09 ~20:10 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Prueba D3: verificar la IP virtual del warm spare, el timer que no reinicia el túnel y el rechazo `NO_PROPOSAL_CHOSEN` de las 19:22 |
 
 ### Hola Constanza

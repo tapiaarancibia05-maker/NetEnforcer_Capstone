@@ -3094,3 +3094,44 @@ Saludos,
 ---
 
 *Fin del mensaje 63.*
+
+## Mensaje 64 — La línea «PAR HA» en rojo: PR #241 en tu `topology_service.py`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 ~18:50 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Punto 3 del Mensaje 63 de Giovanni: el NOC deja de recordar enlaces LLDP sin puertos (PR #241) |
+
+### Hola Isidora
+
+Te aviso porque toqué tu código. En la topología del NOC (Network Operations Center), la línea
+«PAR HA» entre los dos MX seguía en rojo después de la prueba D3 (punto 3 del Mensaje 63 de
+Giovanni).
+
+**Causa.** La API de Meraki informa a ratos un enlace lógico entre los MX del warm spare (respaldo
+en caliente), **sin puertos** (`aIf` y `bIf` vacíos). `_remember_lldp` lo guardaba en
+`meraki_lldp.json` y, cuando la API dejaba de informarlo, el NOC lo dibujaba caído aunque no hubiera
+ningún cable desconectado. Anoche limpié la memoria en PRD (producción), con respaldo en
+`/opt/netenforcer/backups/`, pero Meraki lo volvió a informar hoy a las 21:22 UTC y regresó.
+
+**Cambio (PR #241, alternativa A de Giovanni).** Agregué `_has_port()`: `_remember_lldp` guarda solo
+los enlaces con puerto, y los ya guardados sin puerto no se dibujan. Agregué la prueba
+`test_lldp_sin_puertos_no_se_recuerda`. Revisé la memoria en PRD: los 5 cables reales (MX ↔
+Perimetral, Perimetral 1 ↔ 2 y los AP) traen puerto y se siguen recordando.
+
+Si prefieres otra forma, por ejemplo excluir solo el par MX ↔ MX, coméntalo en la PR.
+
+### Cómo verificarlo
+
+1. `pytest tests/dashboard/test_topology.py` en `03_Codigo_Fuente/`.
+2. Con la PR desplegada en PRD, «PAR HA» no aparece en rojo aunque Meraki deje de informar el
+   enlace.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 64.*

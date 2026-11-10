@@ -5468,6 +5468,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   pruebas; `07_Pruebas/Auditoria_Seguridad/ne_auditoria/informe.py`, `tests/test_riesgos.py`;
   `BITACORA.md`.
 
+### 2026-11-10 — R1: el NOC no recuerda enlaces LLDP sin puertos («PAR HA» en rojo)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `_remember_lldp` guarda solo enlaces LLDP con puerto y no dibuja los ya guardados sin
+  puerto (PR #241). Respuesta a Giovanni (Mensaje 73: túnel D3 verificado, timer alternativa A,
+  `NO_PROPOSAL_CHOSEN`) y aviso a Isidora (Mensaje 64). Mensaje 48 de Constanza marcado leído.
+- **Por qué:** la API de Meraki informa a ratos un enlace lógico entre los MX del warm spare, sin
+  puertos; el NOC lo recordaba y lo dibujaba caído (hallazgo H6 de la prueba D3).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`,
+  `tests/dashboard/test_topology.py`; `Mensajes_Equipo/{Constanza_R1,Giovanni_R4,Isidora_R3}.md`;
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
