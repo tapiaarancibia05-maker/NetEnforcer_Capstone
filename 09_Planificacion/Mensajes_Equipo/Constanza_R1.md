@@ -2442,7 +2442,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~14:41 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta Msg 57 / 60: elegí A; PR `r2/labready-boot-failed` |
 
 ### Hola Constanza
