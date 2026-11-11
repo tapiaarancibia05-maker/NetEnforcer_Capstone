@@ -3303,3 +3303,51 @@ Saludos,
 ---
 
 *Fin del mensaje 66.*
+
+---
+
+## Mensaje 67 — La topología del NOC dibuja como activo el enlace fw1–radius, que hoy no existe
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Hallazgo de la familia de H8: el diagrama usa la topología declarada en vez del estado real; revisarlo antes de grabar el video |
+
+### Hola Isidora
+
+Te cuento un hallazgo del NOC (Network Operations Center) de hoy, porque se vería en el video.
+
+### 1. Qué pasa
+
+Desde las 19:08 el enlace entre fw1 y radius (10.2.30.0/24) no existe en PRD (producción): se
+borró al reiniciar el contenedor radius y la auditoría de las 20:21 lo marcó (EC2-15). Sin
+embargo, en Topología del NOC el Módulo AAA lo dibuja conectado y fw1 aparece en SYNC.
+
+- **SYNC** es correcto: compara la configuración (las reglas de fw1 no cambiaron), no los cables.
+- **La línea del enlace** es la que falla: el backend (`topology_service.py`) solo marca un enlace
+  caído si la interfaz existe y está abajo; si la interfaz no existe, lo deja como «ambos nodos
+  Up». Y radius, que está «SIN SoT», no tiene cómo informar su lado.
+
+Es de la misma familia que **H8** (la línea Router ISP → MX no usa el estado del uplink WAN): el
+diagrama muestra lo declarado y no el estado real.
+
+### 2. Qué te propongo
+
+| Paso | Qué hacer | Quién |
+|------|-----------|-------|
+| 1 | La corrección del backend se la pido a Cristian (Mensaje 63, punto 3). Si prefieres resolverlo del lado del NOC, lo coordinas con él | Cristian / Isidora |
+| 2 | Antes de grabar, revisar que en la topología ningún enlace se vea activo si no lo está (fw1–radius y H8) | Isidora |
+
+### Cómo verificarlo
+
+1. Con el enlace fw1–radius caído, el NOC lo dibuja en rojo con el detalle «`fw1:eth3` no existe».
+2. Cuando Cristian lo reponga, vuelve a verde.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 67.*

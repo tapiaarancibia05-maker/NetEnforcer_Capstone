@@ -30,7 +30,11 @@ radius y syslog (contenedores `clab-netenforcer-dev-*` en las EC2).
 4. `docker exec` queda **solo** para administrar la plataforma (contenedores, arranque,
    diagnóstico de solo lectura como `show running-config`), nunca para cambiar la configuración
    de un equipo.
-5. Nunca muestres, guardes ni commitees la clave RADIUS ni el valor del parámetro.
+5. **Nunca reinicies un contenedor del lab por separado** (`docker restart`, `docker stop`/`start`):
+   containerlab borra sus enlaces virtuales (veth) y el equipo queda desconectado. Para radius usa
+   solo `/opt/netenforcer/harden-radius-ec2.sh`, que recrea `fw1:eth3 ↔ radius:eth1` y repone sus
+   IP; para el resto, el arranque del lab.
+6. Nunca muestres, guardes ni commitees la clave RADIUS ni el valor del parámetro.
 
 ## Verificación
 

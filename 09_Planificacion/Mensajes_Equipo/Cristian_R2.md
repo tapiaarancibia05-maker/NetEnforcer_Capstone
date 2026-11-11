@@ -3584,3 +3584,53 @@ Saludos,
 ---
 
 *Fin del mensaje 62.*
+
+---
+
+## Mensaje 63 — El enlace fw1–radius quedó caído tras reiniciar radius a las 19:08 y el NOC lo dibuja «arriba»
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Reponer `fw1:eth3 ↔ radius:eth1` con `harden-radius-ec2.sh`; reiniciar radius solo con ese script; el NOC marca «up» un enlace cuya interfaz no existe |
+
+### Hola Cristian
+
+Gracias por el Mensaje 79: DR-1111-044 ya sale con tu usuario y AAA-03 queda en «cumple» en la
+auditoría de PRD (producción) de las 20:21. Esa misma auditoría marcó dos hallazgos nuevos
+(EC2-15, Media): el enlace entre fw1 y radius (10.2.30.0/24) ya no existe.
+
+### 1. Qué pasó
+
+El contenedor `radius` se reinició a las 19:08:03, al actualizar el usuario `cristian` en
+FreeRADIUS. En containerlab, reiniciar un contenedor por separado borra sus enlaces virtuales
+(veth): desde entonces fw1 no tiene `eth3`, radius no tiene `eth1` y el `ping` de fw1 a radius
+pierde el 100 %. El login RADIUS sigue funcionando porque `ne-acceso` llega por la red de
+administración del lab, pero el camino del diseño (equipos → fw1 → radius) está cortado.
+
+### 2. Qué te propongo
+
+| Paso | Qué hacer | Quién |
+|------|-----------|-------|
+| 1 | Con aviso previo en el WhatsApp del equipo, correr en PRD `sudo bash /opt/netenforcer/harden-radius-ec2.sh`: reinicia radius, recrea el enlace `fw1:eth3 ↔ radius:eth1` y repone las IP desde `netns-addr.conf` | Cristian |
+| 2 | Desde ahora, reiniciar radius solo con ese script, nunca con `docker restart` (lo agrego a la regla `.cursor/rules/acceso-equipos-lab.mdc` en mi próxima PR) | Cristian / Giovanni |
+| 3 | En `dashboard/topology_service.py`, `_collect_iface_map` (línea 590): `states.get(iface)` devuelve `None` cuando la interfaz no existe, y `_link_state` termina en «ambos nodos Up». Con `states.get(iface, False)`, si el contenedor está arriba y su lista de interfaces se leyó, una interfaz ausente da `down`. Para radius, que no trae `ip`, leer las interfaces desde el host (por ejemplo con `nsenter -t <pid> -n ip -o link`) | Cristian |
+
+Lo del punto 3 se lo cuento también a Isidora (Mensaje 67), porque el diagrama del NOC (Network
+Operations Center) hoy dibuja ese enlace como activo y saldría así en el video.
+
+### Cómo verificarlo
+
+1. `docker exec clab-netenforcer-dev-fw1 ping -c2 10.2.30.10` responde.
+2. La próxima auditoría de PRD deja EC2-15-fw1-eth3 y EC2-15-radius-eth1 en «cumple».
+3. Con el punto 3: si se borra una interfaz de prueba, el enlace aparece caído en la topología del
+   NOC.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 63.*
