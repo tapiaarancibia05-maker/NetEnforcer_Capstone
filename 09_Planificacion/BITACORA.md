@@ -5652,6 +5652,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `capturas_r2/README.md`.
 - **Notas:** sin secretos. PNG Fig.11 pendiente de login MFA del operador.
 
+### 2026-11-11 ~18:50 — R4: Mensaje 61 a Cristian y regla de acceso a los equipos para Cursor
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 61 a Cristian: GH-05 y GH-08 quedan en «cumple» en las dos auditorías de
+  PRD (producción) del 11/11 (16:11 y 18:00), y el drift de r2 de la Figura 11 (DR-1111-043)
+  salió «No identificado» en el NOC (Network Operations Center) porque entró con
+  `docker exec … vtysh` por SSM (Systems Manager), sin login RADIUS (Remote Authentication
+  Dial-In User Service). Regla nueva `.cursor/rules/acceso-equipos-lab.mdc`: todo cambio en los
+  equipos del lab va por `ne-acceso` con el usuario personal y la clave leída en la EC2 desde
+  `/netenforcer/radius/<usuario>`; `docker exec` solo para administrar la plataforma. Msg 75
+  marcado `leído`.
+- **Por qué:** que los cambios hechos con el agente de Cursor queden atribuidos a la persona en
+  el NOC (control AAA-03 = Authentication, Authorization and Accounting) y que la captura de la
+  Figura 11 muestre el usuario.
+- **Archivos:** `.cursor/rules/acceso-equipos-lab.mdc` (nuevo), `Cristian_R2.md`,
+  `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. El informe de la auditoría va por WhatsApp.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

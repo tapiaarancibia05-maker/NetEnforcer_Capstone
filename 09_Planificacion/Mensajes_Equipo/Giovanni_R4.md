@@ -3045,7 +3045,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~15:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | GH-05/GH-08: baseline actualizado sin regenerar desde cero (alt. A) |
 
 ### Hola Giovanni

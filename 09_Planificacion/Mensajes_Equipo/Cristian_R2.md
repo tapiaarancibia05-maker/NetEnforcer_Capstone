@@ -3471,3 +3471,64 @@ Saludos,
 ---
 
 *Fin del mensaje 60.*
+
+---
+
+## Mensaje 61 — GH-05 y GH-08 cerrados; el drift de r2 de la Figura 11 salió «No identificado»: tu Cursor entra con `docker exec`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu Mensaje 75 (GH-05 y GH-08 en «cumple») y cómo hacer que los cambios de tu Cursor en los equipos queden con tu usuario en el NOC |
+
+### Hola Cristian
+
+Gracias por el Mensaje 75. Las dos auditorías de PRD (producción) de hoy (16:11 y 18:00) dejan
+**GH-05 y GH-08 en «cumple»**: la actualización de `.secrets.baseline` sin regenerarlo funcionó. Lo
+marco como leído.
+
+### 1. El drift de r2 quedó sin usuario en el NOC
+
+Hoy a las 18:00 entró en r2 la línea `description captura-informe-fig11-r2` (la captura de la
+Figura 11, según `01_Documentacion/Informe_Final/capturas_r2/README.md`). El NOC (Network Operations
+Center) la detectó como **DR-1111-043**, pero con **Usuario «No identificado»** e **IP origen «Sin
+dato»**.
+
+La causa: el cambio entró por SSM (Systems Manager) con `docker exec … vtysh`. Ese camino no pasa
+por el login RADIUS (Remote Authentication Dial-In User Service), así que el syslog no registra
+`device-auth` ni `device-config` y el NOC no tiene a quién atribuirlo. Es el caso que mide el
+control AAA-03 (Authentication, Authorization and Accounting) de la auditoría. Para la Figura 11 el
+efecto es que la captura muestra «No identificado» en vez de tu nombre.
+
+### 2. Qué te propongo
+
+| Paso | Qué hacer | Quién |
+|------|-----------|-------|
+| 1 | Crear tu parámetro SecureString (valor cifrado) `/netenforcer/radius/cristian` en SSM Parameter Store con tu clave RADIUS. Así la EC2 la lee y la clave no viaja en el comando SSM (hoy solo existe el de Giovanni) | Cristian |
+| 2 | Revisar la regla nueva `.cursor/rules/acceso-equipos-lab.mdc` (va en mi PR (Pull Request) de hoy): le indica a tu Cursor que todo cambio en los equipos va por `ne-acceso` con tu usuario y que `docker exec` queda solo para administrar la plataforma. Si algo no calza con cómo trabajas, lo ajustamos | Cristian |
+| 3 | Para la Figura 11: hacer Rollback del DR-1111-043 y repetir el drift por `ne-acceso` (o por la CLI web con tu usuario), para que la foto muestre tu nombre | Cristian |
+
+Ejemplo por SSM, igual que lo hace la consola R4:
+
+```bash
+NE_PASS=$(python3 -c 'import boto3; print(boto3.client("ssm", region_name="us-east-1").get_parameter(Name="/netenforcer/radius/cristian", WithDecryption=True)["Parameter"]["Value"])')
+NE_USER=cristian NE_PASS="$NE_PASS" NE_CANAL=cursor ne-acceso r2 --check
+NE_USER=cristian NE_PASS="$NE_PASS" NE_CANAL=cursor ne-acceso r2 --exec \
+  "conf t" "interface eth1" "description captura-informe-fig11-r2" "end" "write"
+```
+
+### Cómo verificarlo
+
+1. El syslog de r2 muestra `device-config: config change by=cristian ... source=ne-acceso`.
+2. En el NOC, Eventos de auditoría → Alertas Drift: la fila de r2 tiene **Usuario `cristian`**, no
+   «No identificado».
+3. La próxima auditoría de PRD mantiene AAA-03 en «cumple».
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 61.*
