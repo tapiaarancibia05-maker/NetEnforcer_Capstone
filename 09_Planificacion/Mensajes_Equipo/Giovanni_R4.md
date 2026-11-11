@@ -3076,7 +3076,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 ~21:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | v7 → v8: Tabla 9 reemplazada, `db-sot` y AS de isp2, par de MX con IP virtual, arranque del lab; Anexo G con los datasheets; diagramas en la próxima versión |
 
 ### Hola Giovanni
@@ -3141,7 +3141,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~18:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta Msg 59: v9 en PR — SoT `prd/sot`, limitación atribución vigente, Fig.11 |
 
 ### Hola Giovanni

@@ -224,17 +224,29 @@ riesgos:
     revisar_antes: 2026-11-17
 
   # --- Segunda revisión del 04-11-2026 (R4): cuentas genéricas y menor privilegio ---
-  - id: [DSH-02-admin, DSH-02-usuario1, DSH-02-usuario2, DSH-02-usuario3]
+  - id: [DSH-02-usuario1, DSH-02-usuario2, DSH-02-usuario3]
     justificacion: >-
-      Cuentas genéricas del NOC («Admin PRD» y usuario1 a usuario3). Por acuerdo con Isidora (R3),
-      registrado en su Mensaje 63 (04-11-2026), no se eliminan por ahora. Cada cuenta tiene su
-      propio hallazgo: una genérica nueva aparece como falla.
+      Cuentas genéricas del NOC (usuario1 a usuario3). Por acuerdo con Isidora (R3), registrado en
+      su Mensaje 63 (04-11-2026), no se eliminan por ahora. Cada cuenta tiene su propio hallazgo:
+      una genérica nueva aparece como falla.
     compensacion: >-
       Las cuentas personales del NOC tienen MFA; las acciones quedan en Eventos de auditoría con
       sesión e IP. Se revisan con R3 en el congelamiento del 08-11.
     aprobado_por: Giovanni (R4), acordado con Isidora (R3)
     fecha: 2026-11-04
     revisar_antes: 2026-11-08
+
+  # --- Tercera revisión del 11-11-2026 (R4): «Admin PRD» como cuenta de custodia ---
+  - id: DSH-02-admin
+    justificacion: >-
+      «Admin PRD» (admin) no se elimina: cuando las cuentas personales pasen a Operador, será la
+      única que pueda «Actualizar SoT». Alternativa A del Mensaje 63 a Isidora (09-11-2026).
+    compensacion: >-
+      Cuenta de custodia: Isidora (R3) custodia su clave y su segundo MFA; se usa solo para
+      actualizar la SoT y cada uso queda en Eventos de auditoría con sesión, IP y motivo.
+    aprobado_por: Giovanni (R4), custodia de Isidora (R3)
+    fecha: 2026-11-11
+    revisar_antes: 2026-12-02
 
   # AAA-04 operador1/operador2: R2 decidió desactivarlas (Msg 67 / Msg 45 a Constanza,
   # 06-11-2026). Tras retirarlas de authorize.lab en PRD el control debe pasar a «cumple».

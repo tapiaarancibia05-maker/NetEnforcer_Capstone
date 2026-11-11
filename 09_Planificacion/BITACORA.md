@@ -5723,6 +5723,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`; `BITACORA.md`. En PRD: respaldo en
   `/opt/netenforcer/backups/parche-perl-20261111T224416Z/`.
 
+### 2026-11-11 ~20:10 — R4: Mensajes 52 y 62 (drift sin usuario) y «Admin PRD» como cuenta de custodia
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Revisión del historial del NOC (Network Operations Center) del 09 al 11/11: 13 drift
+  sin usuario con tres causas. Mensaje 52 a Constanza: responde el Mensaje 76 (se publican las VLAN
+  y no hace falta la fila de revisiones en la portada); `ne-acceso` no registra un cambio cuando la
+  misma línea existe en otra interfaz (r3, `ip ospf passive`), y READY no verifica los switches L2
+  (10 drift de acc3 tras el arranque del 09/11). Mensaje 62 a Cristian: la atribución de fwb y del
+  MX funciona en PRD (prueba del 11/11, PR #197), así que el Informe no debe declararla como
+  limitación. `riesgos_aceptados.yaml`: DSH-02-admin («Admin PRD») como cuenta de custodia de
+  Isidora (R3) hasta el 02/12. Mensajes 76 y 77 marcados `leído`.
+- **Por qué:** ningún drift debe quedar sin usuario en el NOC; «Admin PRD» se mantiene porque será
+  la única cuenta que actualice la SoT (Source of Truth) cuando las personales pasen a Operador.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `Mensajes_Equipo/{Constanza_R1,Cristian_R2,Giovanni_R4}.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. Los SSID de los AP siguen fuera del alcance del drift (acuerdo:
+  AP solo en línea o fuera de línea); se declara en el Informe como límite del alcance.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
