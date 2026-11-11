@@ -3036,3 +3036,36 @@ Saludos,
 ---
 
 *Fin del mensaje 74.*
+
+---
+
+## Mensaje 75 — Msg 58 hecho: alt. A — baseline GH-05 / GH-08
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~15:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | GH-05/GH-08: baseline actualizado sin regenerar desde cero (alt. A) |
+
+### Hola Giovanni
+
+Elegí la **alternativa A** del Mensaje 58.
+
+Actualicé `.secrets.baseline` con `detect-secrets scan --baseline` (sin wipe) y
+registré como falsos positivos:
+
+1. **GH-05:** `09_Planificacion/BITACORA.md` (Secret Keyword; hash histórico
+   `5d888d45…` de la línea de archivos / `.secrets.baseline`).
+2. **GH-08:** `tests/sot/test_git_push.py` y `tests/dashboard/test_audit_log.py`
+   (Hex High Entropy; `abc1234def` de prueba, mismo hash).
+
+Verificación local estilo auditoría: **0 hallazgos** fuera del baseline
+(61 descontados). Pendiente tu re-corrida de auditoría PRD.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 75.*

@@ -5586,6 +5586,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Cristian_R2.md`, `TAREAS_R2_Cristian.md`, `BITACORA.md`.
 - **Notas:** sin secretos. Deploy a PRD tras merge.
 
+### 2026-11-11 ~14:55 — R2: merge #249 + sync PRD labReady-fail
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** PR **#249** CI verde y merge a `main` (`eaef8c7`). Sync SSM de
+  `boot_guard.py` + `API.md` a `netenforcer-lab`; API reiniciada; import OK;
+  `lab_boot_block_reason()=None` (lab con `.ready`); `GET /api/lab` → 401 sin
+  sesión (AUTH).
+- **Por qué:** cerrar Msg 57 en PRD para que el NOC bloquee Actualizar si el boot falla.
+- **Archivos:** PRD `/opt/.../pipeline/boot_guard.py`, `API.md`, `DEPLOYED_COMMIT.txt`.
+- **Notas:** sin secretos.
+
+### 2026-11-11 ~15:00 — R2: Msg 58 alt. A — baseline GH-05 / GH-08
+
+- **Fase:** 7 — Seguridad / auditoría
+- **Qué:** Actualizado `.secrets.baseline` sin regenerar desde cero: FP bitácora
+  (GH-05) + hex de prueba en `test_git_push` / `test_audit_log` (GH-08). Msg 58
+  leído; Msg **75** a Giovanni. Scan local 0 fuera del baseline.
+- **Por qué:** la regeneración del 06/11 perdió el FP de GH-05; volvieron hallazgos.
+- **Archivos:** `.secrets.baseline`, `Giovanni_R4.md`, `Cristian_R2.md`,
+  `TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin secretos reales.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
