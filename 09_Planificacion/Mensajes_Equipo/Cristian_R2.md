@@ -3424,3 +3424,50 @@ Saludos,
 ---
 
 *Fin del mensaje 59.*
+
+## Mensaje 60 — Mensajes 55 a 57: qué ya está hecho y lo único que queda para ti
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | 55 y 56 no requieren nada de tu parte (56 resuelto por mí, en PRD); solo queda el 57 (`boot_guard`) |
+
+### Hola Cristian
+
+Te ordeno los Mensajes 55 a 57 para que no queden dudas de qué te toca.
+
+| Mensaje | Qué era | Estado |
+|---------|---------|--------|
+| **55** | Acuse de recibo (operador1/2 desactivados, aviso de `authorize.lab`) | Nada que hacer; puedes marcarlo `leído` |
+| **56** | El redeploy no cargaba la SoT de `prd/sot` y cada reinicio borraba los cambios aceptados | **Resuelto por mí, en PRD**; puedes marcarlo `leído` |
+| **57** | Con el arranque en ERROR, `GET /api/lab` responde `labReady: true` | **Pendiente, código tuyo** (`boot_guard.py`) |
+
+**Lo que hice para el 56** (alternativa B, todo en `main` y en PRD):
+
+- **PR #232:** el arranque trae la SoT de GitHub y la aplica a cada equipo con el método del Rollback
+  (`netenforcer sot aplicar`) antes de READY.
+- **PR #233:** `_apply_frr_sot` levanta zebra, mgmtd y staticd si faltan y falla si zebra no queda
+  corriendo (en un reinicio de prueba zebra de r2 cayó y OSPF quedó en 8 de 10).
+- **PR #235:** la revisión de esos procesos usa los pidfiles de `/var/run/frr` (`pgrep -x` no sirve
+  dentro de los contenedores y daba falsos errores).
+- Verificado en los reinicios del 09 y 10/11: arranque `success`, SoT aplicada a los equipos, OSPF
+  completo y las 19 consolas de la CLI web.
+
+**Lo único tuyo (Mensaje 57):** elige A o B. Si eliges la B, el cambio en
+`lab-boot-redeploy-ec2.sh` (escribir `lab-boot.failed` al fallar) lo hago yo y tú solo lees ese
+archivo en `boot_guard`.
+
+### Cómo verificarlo
+
+1. `git log --oneline main` muestra los merges de #232, #233 y #235.
+2. Para el 57: con el servicio `netenforcer-lab-boot` en `failed`, `GET /api/lab` debe responder
+   `labReady: false` y el NOC bloquear Actualizar.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 60.*
