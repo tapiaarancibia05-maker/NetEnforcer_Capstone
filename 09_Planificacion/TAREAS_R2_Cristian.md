@@ -11,41 +11,76 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Pendientes ajenos** — prueba #188 con Isi; Gio re-audita lote/#197 y AAA-04 |
-| **Estado** | R2 backlog código **al día** (06/11 ~20:05 Chile) — #211 en `main` + sync PRD |
-| **Repo** | `main` = `#211` merge (`561dae3`) |
-| **EC2** | `netenforcer-lab` **running** · sandbox no usar |
-| **Freeze** | **08/11** (domingo) |
-| **Buzón** | 48–53 `leído`; follow-ups Gio/Conny por desactivación ops |
-| **No hacer** | Sandbox · force `main` · secretos en buzón · apagar lab sin avisar si Isi/Gio prueban |
+| **Tarea** | **Sesión 11/11 tarde** — A1/B respaldados y probados en PRD; falta Informe (Msg 59, 14/11) |
+| **Estado** | `en_curso` (11/11 ~15:25 Chile) — verify PRD OK; C espera «tomo el Informe» en WhatsApp |
+| **Repo** | `main` ≈ `9a45cfc` (#249+#250+#251; Informe **v7**) — local = origin, tree limpio |
+| **EC2** | `netenforcer-lab` **running** · smoke pipeline OK · sandbox no usar |
+| **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
+| **Buzón** | Msg **59** Informe (55–58 leídos) |
+| **No hacer** | Sandbox · force `main` · editar Informe sin avisar WhatsApp · secretos en buzón |
 
 ---
 
-## Hecho esta noche (06/11)
+## Pauta de ahora (miércoles 11/11 tarde) — empezar aquí
 
-| # | Qué | Estado |
-|---|-----|--------|
-| A | Candado Actualizar + extract incompleto (Msg 53) | **hecho** #209 + PRD |
-| B | Respuestas msgs 48–53 (Isi/Gio/Conny) | **hecho** #210 |
-| C | vtysh error → no guardar extract (Msg 51 §5 alt. A) | en PR cierre |
-| D | bgpd fail-hard en deploy (Msg 51 §6 alt. A) | en PR cierre |
-| E | Desactivar operador1/2 en PRD (AAA-04) | SSM + script repo |
-| F | AWS-09 riesgo aceptado + GH-08 baseline | en PR cierre |
+### Bloque 0 — Higiene (5 min)
+
+| # | Qué |
+|---|-----|
+| 0.1 | Revisar working tree local (hay diffs en `TAREAS`, `BITACORA`, `Cristian_R2`, `capturas_r2/README`, `NetEnforcer_Dashboard.html`) — stash o commit por PR; no mezclar con el código del plan |
+| 0.2 | Confirmar lab: ¿hace falta encendido para Fig. 11? Si sí, dejar running; si no, apagar al cerrar |
+
+### Bloque A — Código P0 (~45–60 min)
+
+| # | Qué | Criterio de listo | Msg |
+|---|-----|-------------------|-----|
+| A1 | **`boot_guard`:** si no hay `lab-boot.ready` tras boot reciente / servicio `failed` → `labReady: false` + mensaje claro (alt. **A** recomendada; B = archivo `.failed` con Conny) | Tests pytest; `GET /api/lab` coherente | **57** |
+| A2 | PR `r2/labready-boot-failed` → CI verde → merge → sync API en PRD | Conny puede verificar tras un boot fallido | **57** |
+| A3 | Responder Msg 57 (y acuse 55/56) en buzón Conny | Estado `leído` + Msg nuevo | **55–57** |
+
+### Bloque B — Seguridad P1 (~20–30 min)
+
+| # | Qué | Criterio de listo | Msg |
+|---|-----|-------------------|-----|
+| B1 | `detect-secrets scan --baseline .secrets.baseline` + marcar FP bitácora (GH-05) y 2 cadenas tests (GH-08) | Auditoría: GH-05/08 cumplen | **58** |
+| B2 | PR corta + respuesta a Gio en buzón | Msg leído + alternativa A hecha | **58** |
+
+### Bloque C — Informe Final (~60–90 min; plazo 14/11)
+
+| # | Qué | Criterio de listo | Msg |
+|---|-----|-------------------|-----|
+| C0 | WhatsApp: «tomo el Informe» (v7 ya en `main`) | Nadie más editando | **59** |
+| C1 | Confirmar redacción SoT / `prd/sot` (promote #223+#224) | Comentario Gio en Word cerrado | **59** |
+| C2 | Atribución: fwb / MX sin usuario — confirmar limitación o matiz | Texto en Informe | **59** |
+| C3 | **Fig. 11 Rollback** en PRD (paso a paso en `capturas_r2/README.md`) → PNG en carpeta → insertar como Figura | Captura sin IP pública | **59** |
+| C4 | Guardar como **v8** (no pisar v7), control de cambios, PR + bitácora; WhatsApp «libero Informe v8» | PR mergeada | **59** |
+
+### Orden sugerido hoy
+
+```
+0 higiene → A1–A3 labReady-fail → B1–B2 baseline → C0 aviso WA → C3 Fig.11 si lab ON → C1/C2 texto → C4 v8 (o mañana si se corta)
+```
+
+### Criterio de éxito al cerrar hoy
+
+- [ ] Msg 57 resuelto en `main` + PRD (o PR abierta con CI verde).
+- [ ] Msg 58 baseline actualizado (o PR abierta).
+- [ ] Al menos Fig. 11 sacada **o** texto SoT/atribución avanzado en borrador local.
+- [ ] Buzón 55–58 respondido/leído; 59 en progreso.
+- [ ] Lab apagado si nadie más prueba.
 
 ---
 
-## Backlog hasta freeze (07–08/11) — lo que queda
+## Backlog post-freeze (referencia)
 
 | # | Pri | Qué | Origen |
 |---|-----|-----|--------|
-| 1 | P0 | ~~Candado Actualizar + extract incompleto~~ | Msg **53** — **hecho** |
-| 2 | P1 | Validar #197 en PRD (lote 13 equipos) — **Gio** re-audita | Msg **51** |
-| 3 | P1 | ~~vtysh / bgpd boot alt. A~~ | Msg **51** — en PR |
-| 4 | P1 | Prueba #188 `prd/sot` con **Isi** | Msg **48** |
-| 5 | P1 | ~~Desactivar operador1/2~~ | Msg **49** — hecho/PR |
-| 6 | P2 | ~~AWS-09 + GH-08~~ | en PR |
+| 1 | P0 | labReady falso si boot falló | Msg **57** |
+| 2 | P1 | GH-05 / GH-08 baseline | Msg **58** |
+| 3 | P1 | Informe: SoT, atribución, Fig. 11 → v8 | Msg **59** (plazo **14/11**) |
+| 4 | P2 | Acuses Conny 55/56 (SoT-on-boot ya en #232/#233) | Msg **55–56** |
 
-**Dependencias ajenas:** historial NOC (Isi); UI labReady (Isi); atribución “otro día” (**Gio**); boot lab (Conny); smoke lote 13 (**Gio**).
+**Hecho pre-freeze (referencia):** #209 candado · #211 vtysh/bgpd/ops · #188+#223+#224 SoT · #220/#221 labReady UI.
 
 ---
 

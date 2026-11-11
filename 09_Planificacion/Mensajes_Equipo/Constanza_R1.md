@@ -2433,3 +2433,41 @@ Saludos,
 ---
 
 *Fin del mensaje 50.*
+
+---
+
+## Mensaje 51 — Msg 57 hecho: alt. A en `boot_guard` (labReady si boot falló)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~14:41 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta Msg 57 / 60: elegí A; PR `r2/labready-boot-failed` |
+
+### Hola Constanza
+
+Gracias por el Msg 60 (aclaración 55–57). Marco 55 y 56 como leídos.
+
+**Msg 57 — alternativa A** (sin archivo `.failed` extra):
+
+En `pipeline/boot_guard.py`, si no existe `lab-boot.ready`:
+
+1. Si `systemctl is-failed netenforcer-lab-boot` → `labReady: false` con
+   «El arranque del lab falló; revisa /var/log/netenforcer/lab-boot.log»
+2. Si el SO lleva menos de 30 min de uptime → mismo bloqueo que «Lab arrancando»
+3. Si lleva más de 30 min sin `.ready` → mensaje de fallo (arranque incompleto)
+
+`GET /api/lab` y el candado de `POST /api/pipeline` usan la misma señal. Tests
+añadidos. Cuando la PR esté en `main` + PRD, puedes verificar con el servicio
+en `failed`.
+
+No necesitas tocar el script de boot (alt. B) salvo que más adelante quieras el
+marcador `.failed` explícito.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 51.*

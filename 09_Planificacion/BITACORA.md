@@ -5554,6 +5554,76 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v6_borrador.docx`
   (retirada), `BITACORA.md`.
 
+### 2026-11-11 ~14:20 — R2: pauta sesión (msgs 55–59 + labReady + Informe)
+
+- **Fase:** 7 — Testing y cierre
+- **Qué:** Actualizada `TAREAS_R2_Cristian.md` para el 11/11: Bloque A fix
+  `labReady` si boot falló (Msg 57 alt. A); Bloque B baseline GH-05/08 (Msg 58);
+  Bloque C respuestas buzón; Bloque D Informe (Fig. 11, SoT, atribución) plazo
+  14/11. Lab `stopped`; repo en `466a407` (Informe v7 ya en `main`).
+- **Por qué:** ordenar la tarde con los 5 mensajes `nuevo` y el plazo del Word.
+- **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin secretos. No se tocó el Word en esta entrada.
+
+### 2026-11-11 — R1: Mensaje 60 a Cristian (estado de los Mensajes 55 a 57)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se aclara a Cristian que el 55 es un acuse y el 56 quedó resuelto por R1 en PRD (#232,
+  #233 y #235, verificados en los reinicios del 09 y 10/11); solo queda el 57 (`boot_guard`, código de
+  R2), con la oferta de hacer el lado del script si elige la alternativa B.
+- **Por qué:** el resumen del buzón de Cristian mostraba los tres mensajes como pendientes.
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+
+### 2026-11-11 ~14:41 — R2: Msg 57 alt. A — labReady falso si boot falló
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** `boot_guard`: sin `lab-boot.ready`, bloquea si el unit
+  `netenforcer-lab-boot` está `failed`, si el uptime &lt; 30 min (arrancando) o
+  si el uptime es mayor sin `.ready` (fallo). Misma señal en `GET /api/lab` y
+  `POST /api/pipeline`. Tests + `API.md`. Msgs 55/56/57/60 leídos; Msg **51**
+  a Constanza.
+- **Por qué:** tras boot en ERROR el NOC dejaba Actualizar habilitado (Msg 57).
+- **Archivos:** `pipeline/boot_guard.py`, tests, `API.md`, `Constanza_R1.md`,
+  `Cristian_R2.md`, `TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Deploy a PRD tras merge.
+
+### 2026-11-11 ~14:55 — R2: merge #249 + sync PRD labReady-fail
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** PR **#249** CI verde y merge a `main` (`eaef8c7`). Sync SSM de
+  `boot_guard.py` + `API.md` a `netenforcer-lab`; API reiniciada; import OK;
+  `lab_boot_block_reason()=None` (lab con `.ready`); `GET /api/lab` → 401 sin
+  sesión (AUTH).
+- **Por qué:** cerrar Msg 57 en PRD para que el NOC bloquee Actualizar si el boot falla.
+- **Archivos:** PRD `/opt/.../pipeline/boot_guard.py`, `API.md`, `DEPLOYED_COMMIT.txt`.
+- **Notas:** sin secretos.
+
+### 2026-11-11 ~15:00 — R2: Msg 58 alt. A — baseline GH-05 / GH-08
+
+- **Fase:** 7 — Seguridad / auditoría
+- **Qué:** Actualizado `.secrets.baseline` sin regenerar desde cero: FP bitácora
+  (GH-05) + hex de prueba en `test_git_push` / `test_audit_log` (GH-08). Msg 58
+  leído; Msg **75** a Giovanni. Scan local 0 fuera del baseline.
+- **Por qué:** la regeneración del 06/11 perdió el FP de GH-05; volvieron hallazgos.
+- **Archivos:** `.secrets.baseline`, `Giovanni_R4.md`, `Cristian_R2.md`,
+  `TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin secretos reales.
+
+### 2026-11-11 ~15:25 — R2: respaldo + verificación PRD post #249/#250
+
+- **Fase:** 5/7 — cierre operativo antes del Informe
+- **Qué:** Confirmado `main` local = `origin/main` (`9a45cfc`, PRs **#249**
+  labReady-fail, **#250** baseline, **#251** TAREAS). Working tree limpio.
+  En PRD (`netenforcer-lab`): `boot_guard` con `BOOT_FAIL_MSG` /
+  `_systemd_lab_boot_failed`, `DEPLOYED=eaef8c7`, `lab-boot.ready` presente,
+  `is_lab_ready=True`, `GET /api/lab` con token de servicio → `labReady: true`,
+  20 devices, pipeline CLI `rc=0` (todos los hosts 0 cambios; Meraki VPN peers
+  HTTP 404 ya conocido).
+- **Por qué:** respaldar A1/B y probar funcionamiento antes del Informe (Msg 59).
+- **Archivos:** bitácora; PRD `/opt/.../pipeline/boot_guard.py` (sin cambios
+  nuevos en esta verificación).
+- **Notas:** `.secrets.baseline` es solo repo (no requiere sync a EC2). Sin
+  secretos en buzón/bitácora.
+
 ### 2026-11-10 — R1: Informe Final v8 (Tabla 9 de PRD con alta disponibilidad)
 - **Fase:** 7 — Testing y cierre
 - **Qué:** v7 → v8 con control de cambios de «Constanza (R1)»: Tabla 9 reemplazada por el
@@ -5562,7 +5632,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   noviembre de 2026»; competencias con la topología actual; par de MX con IP virtual; párrafo del
   arranque del lab; Perimetral 1 y 2 y los dos MR42 en la topología; VLAN del sitio; Anexo G con los datasheets
   (MX, MS120, MR42 y M7i-flex de AWS) en `Informe_Final/Anexo_G_Datasheets/`. Respuesta al comentario de la Tabla 9. La v7 sale con `git rm`.
-  Mensaje 75 a Giovanni; Mensaje 50 de Constanza marcado leído.
+  Mensaje 76 a Giovanni; Mensaje 50 de Constanza marcado leído.
 - **Por qué:** pendientes del Mensaje 50 (plazo 14/11); datos verificados contra la configuración
   del lab, los contenedores de PRD y la API de Meraki.
 - **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v8_borrador.docx`
