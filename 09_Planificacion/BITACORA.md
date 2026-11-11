@@ -5667,23 +5667,39 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos / sin IP elástica en el collage. Lab quedó sync.
   Recordar WhatsApp «libero el Informe» y apagar EC2 al cerrar.
 
-### 2026-11-11 ~19:10 — R2: AAA-03 — acceso lab con ne-acceso + drift atribuido
+### 2026-11-11 ~19:00 — R4: Mensaje 61 a Cristian y regla de acceso a los equipos para Cursor
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 61 a Cristian: GH-05 y GH-08 quedan en «cumple» en las dos auditorías de
+  PRD (producción) del 11/11 (16:11 y 18:00), y el drift de r2 de la Figura 11 (DR-1111-043)
+  salió «No identificado» en el NOC (Network Operations Center) porque entró con
+  `docker exec … vtysh` por SSM (Systems Manager), sin login RADIUS (Remote Authentication
+  Dial-In User Service). Regla nueva `.cursor/rules/acceso-equipos-lab.mdc`: todo cambio en los
+  equipos del lab va por `ne-acceso` con el usuario personal y la clave leída en la EC2 desde
+  `/netenforcer/radius/<usuario>`; `docker exec` solo para administrar la plataforma. El
+  mensaje responde también el Msg 78 (Figura 11 en la v10: puede liberar el Informe). Msgs 75
+  y 78 marcados `leído`.
+- **Por qué:** ningún cambio en los equipos sin pasar por RADIUS: un ingreso con `docker exec`
+  es lo que NetEnforcer debe detectar como no autorizado, y el NOC lo muestra «No identificado»
+  (control AAA-03 = Authentication, Authorization and Accounting).
+- **Archivos:** `.cursor/rules/acceso-equipos-lab.mdc` (nuevo), `Cristian_R2.md`,
+  `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. El informe de la auditoría va por WhatsApp.
+
+### 2026-11-11 ~19:10 — R2: AAA-03 — ne-acceso + drift atribuido (DR-1111-044)
 
 - **Fase:** 7 — Auditoría / Informe
-- **Qué:** Hallazgo auditor (AAA-03): drifts Fig.11 previos salieron «No
-  identificado» por `docker exec`. Creé regla Cursor
-  `acceso-lab-radius-ne-acceso.mdc`; parámetro SSM SecureString
-  `/netenforcer/radius/cristian` (clave solo ahí; se cambiará después);
-  usuario FreeRADIUS `cristian` actualizado por hash en EC2. Reinyecté
-  drift en `r2` con `ne-acceso` (`NE_CANAL=cursor`): syslog
-  `config change by=cristian`; evento **DR-1111-044** con usuario
-  **cristian**. Capturas `03_drift_atribuido_cristian_*.png`.
-- **Por qué:** repetir la evidencia Fig.11 / auditoría con atribución correcta.
-- **Archivos:** `.cursor/rules/acceso-lab-radius-ne-acceso.mdc`,
-  `capturas_r2/03_*`, `README.md`, `Giovanni_R4.md`, `BITACORA.md`.
-- **Notas:** sin clave en Git/buzón. IP origen puede seguir «Sin dato»
-  hasta CloudTrail (origen SSM). Drift r2 queda abierto para verificación
-  del auditor. Recordar apagar EC2.
+- **Qué:** Apliqué la regla de Gio (`acceso-equipos-lab.mdc`): parámetro SSM
+  SecureString `/netenforcer/radius/cristian` (clave solo ahí; se cambiará
+  después); FreeRADIUS `cristian` con hash en EC2; reinyección en `r2` con
+  `ne-acceso` (`NE_CANAL=cursor`). Syslog `config change by=cristian`; evento
+  **DR-1111-044** con usuario **cristian**. Capturas
+  `03_drift_atribuido_cristian_*.png`. Msg **79** a Giovanni.
+- **Por qué:** repetir evidencia Fig.11 / auditoría con atribución correcta.
+- **Archivos:** `capturas_r2/03_*`, `README.md`, `Giovanni_R4.md`, `BITACORA.md`,
+  `TAREAS_R2_Cristian.md`.
+- **Notas:** sin clave en Git/buzón. IP origen puede seguir «Sin dato» hasta
+  CloudTrail. Drift r2 abierto para verificación del auditor. Apagar EC2 al cerrar.
 
 ## Historial de fases (marcar al completar)
 
