@@ -5565,6 +5565,14 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/TAREAS_R2_Cristian.md`, `BITACORA.md`.
 - **Notas:** sin secretos. No se tocó el Word en esta entrada.
 
+### 2026-11-11 — R1: Mensaje 60 a Cristian (estado de los Mensajes 55 a 57)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** se aclara a Cristian que el 55 es un acuse y el 56 quedó resuelto por R1 en PRD (#232,
+  #233 y #235, verificados en los reinicios del 09 y 10/11); solo queda el 57 (`boot_guard`, código de
+  R2), con la oferta de hacer el lado del script si elige la alternativa B.
+- **Por qué:** el resumen del buzón de Cristian mostraba los tres mensajes como pendientes.
+- **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
