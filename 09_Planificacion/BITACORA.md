@@ -5667,6 +5667,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos / sin IP elástica en el collage. Lab quedó sync.
   Recordar WhatsApp «libero el Informe» y apagar EC2 al cerrar.
 
+### 2026-11-11 ~19:10 — R2: AAA-03 — acceso lab con ne-acceso + drift atribuido
+
+- **Fase:** 7 — Auditoría / Informe
+- **Qué:** Hallazgo auditor (AAA-03): drifts Fig.11 previos salieron «No
+  identificado» por `docker exec`. Creé regla Cursor
+  `acceso-lab-radius-ne-acceso.mdc`; parámetro SSM SecureString
+  `/netenforcer/radius/cristian` (clave solo ahí; se cambiará después);
+  usuario FreeRADIUS `cristian` actualizado por hash en EC2. Reinyecté
+  drift en `r2` con `ne-acceso` (`NE_CANAL=cursor`): syslog
+  `config change by=cristian`; evento **DR-1111-044** con usuario
+  **cristian**. Capturas `03_drift_atribuido_cristian_*.png`.
+- **Por qué:** repetir la evidencia Fig.11 / auditoría con atribución correcta.
+- **Archivos:** `.cursor/rules/acceso-lab-radius-ne-acceso.mdc`,
+  `capturas_r2/03_*`, `README.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin clave en Git/buzón. IP origen puede seguir «Sin dato»
+  hasta CloudTrail (origen SSM). Drift r2 queda abierto para verificación
+  del auditor. Recordar apagar EC2.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
