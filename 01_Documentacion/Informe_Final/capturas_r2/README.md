@@ -22,8 +22,8 @@ para el informe, sacarlas en PRD con la guía de abajo.
 
 | # | Archivo sugerido | Qué mostrar | Ambiente | Estado |
 |---|------------------|-------------|----------|--------|
-| 1 | `01_rollback_prd.png` (+ `01a`/`01b`/`01c`) | Equipo con drift → modal Rollback → post-rollback sincronía | PRD | **listo** (11/11 CL: collage + paneles; r2 sync 26/26) |
-| 2 | `02_expediente_prd.png` | Bitácora / eventos del equipo tras Rollback (u Actualizar SoT) | PRD | **listo** (AC-1111-007 Rollback por cristian) |
+| 1 | `01_rollback_prd.png` (+ `01a`/`01b`/`01c`) | Equipo con drift → modal Rollback → post-rollback sincronía | PRD | **listo** (11/11 ~19:35: pantallazos atribuibles DR-1111-044 · cristian; embebidos en Informe v11) |
+| 2 | `02_expediente_prd.png` | Bitácora / eventos del equipo tras Rollback (u Actualizar SoT) | PRD | **listo** (AC-1111-008 Rollback por cristian) |
 
 ## Complementarias (si sobra tiempo)
 

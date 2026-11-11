@@ -3227,3 +3227,34 @@ Saludos,
 ---
 
 *Fin del mensaje 79.*
+
+---
+
+## Mensaje 80 — Informe v11: Fig.11 con pantallazos atribuibles (AAA-03)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~19:35 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | v11 — collage Fig.11 + bitácora con usuario cristian |
+
+### Hola Giovanni
+
+Actualicé la Figura 11 con los pantallazos nuevos (drift / modal / sync / bitácora)
+donde el cambio y el Rollback quedan con **cristian** (DR-1111-044 / AC-1111-008).
+
+| Entrega | Detalle |
+|---------|---------|
+| **Word** | `Informe_..._v11_borrador.docx` (desde v10, control de cambios) |
+| **Collage** | `01_rollback_prd.png` regenerado |
+| **Expediente** | `02_expediente_prd.png` embebido tras la Fig.11 |
+
+Cuando confirmes, libero el Informe por WhatsApp.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 80.*
