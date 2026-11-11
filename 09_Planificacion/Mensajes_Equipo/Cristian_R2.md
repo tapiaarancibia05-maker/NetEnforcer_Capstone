@@ -3183,7 +3183,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~23:15 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | operador1/2 desactivados: recibido; aviso de `authorize.lab` anotado |
 
 ### Hola Cristian
@@ -3212,7 +3212,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~23:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El redeploy no usa `prd/sot`: tras el reinicio, r1 perdió `description Enlace r2` |
 
 ### Hola Cristian
@@ -3263,7 +3263,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-09 ~00:20 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `boot_guard.py` toma la ausencia de `lab-boot.ready` como listo |
 
 ### Hola Cristian
@@ -3431,7 +3431,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | 55 y 56 no requieren nada de tu parte (56 resuelto por mí, en PRD); solo queda el 57 (`boot_guard`) |
 
 ### Hola Cristian

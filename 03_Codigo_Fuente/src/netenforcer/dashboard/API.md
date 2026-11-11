@@ -138,13 +138,22 @@ señal que el candado de `POST /api/pipeline` (`pipeline/boot_guard.py`).
 {"labReady": true, "message": null}
 ```
 
-Si el lab está arrancando (`lab-boot.lock` o `lab-boot.ready` anterior al boot):
+Si el lab está arrancando (`lab-boot.lock`, `lab-boot.ready` anterior al boot,
+o sin `.ready` con poco uptime):
 
 ```json
 {"labReady": false, "message": "El lab está arrancando; espera unos minutos"}
 ```
 
-El frontend puede desactivar Actualizar y mostrar «Lab arrancando» cuando
+Si el arranque falló (unit `netenforcer-lab-boot` en `failed`, o sin `.ready`
+tras la ventana de gracia, Msg 57):
+
+```json
+{"labReady": false,
+ "message": "El arranque del lab falló; revisa /var/log/netenforcer/lab-boot.log"}
+```
+
+El frontend puede desactivar Actualizar y mostrar el `message` cuando
 `labReady` es `false`. Con AUTH activo exige sesión (como el resto de `/api/*`).
 
 ### `POST /api/pipeline`
