@@ -5701,6 +5701,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin clave en Git/buzón. IP origen puede seguir «Sin dato» hasta
   CloudTrail. Drift r2 abierto para verificación del auditor. Apagar EC2 al cerrar.
 
+### 2026-11-11 ~19:35 — R2: Informe v11 con Fig.11 atribuible (pantallazos nuevos)
+
+- **Fase:** 7 — Informe Final
+- **Qué:** Cristian reemplazó pantallazos en `capturas_r2/` (home/diff/modal/
+  sync/expediente) con atribución **cristian** / DR-1111-044. Regeneré collage
+  `01_rollback_prd.png` e Informe **v11** (desde v10, control de cambios) con
+  Fig.11 + bitácora embebidas. Msg **80** a Giovanni.
+- **Por qué:** cerrar AAA-03 también en la figura del Informe (no solo en el lab).
+- **Archivos:** `Informe_..._v11_borrador.docx`, `capturas_r2/01_*`, `02_*`,
+  `README.md`, `Giovanni_R4.md`, `BITACORA.md` (v10 sale en la PR).
+- **Notas:** sin secretos. Liberar Informe por WhatsApp cuando Gio confirme.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
