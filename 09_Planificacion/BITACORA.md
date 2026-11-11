@@ -5686,6 +5686,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP. El informe de la auditoría va por WhatsApp.
 
+### 2026-11-11 ~19:10 — R2: AAA-03 — ne-acceso + drift atribuido (DR-1111-044)
+
+- **Fase:** 7 — Auditoría / Informe
+- **Qué:** Apliqué la regla de Gio (`acceso-equipos-lab.mdc`): parámetro SSM
+  SecureString `/netenforcer/radius/cristian` (clave solo ahí; se cambiará
+  después); FreeRADIUS `cristian` con hash en EC2; reinyección en `r2` con
+  `ne-acceso` (`NE_CANAL=cursor`). Syslog `config change by=cristian`; evento
+  **DR-1111-044** con usuario **cristian**. Capturas
+  `03_drift_atribuido_cristian_*.png`. Msg **79** a Giovanni.
+- **Por qué:** repetir evidencia Fig.11 / auditoría con atribución correcta.
+- **Archivos:** `capturas_r2/03_*`, `README.md`, `Giovanni_R4.md`, `BITACORA.md`,
+  `TAREAS_R2_Cristian.md`.
+- **Notas:** sin clave en Git/buzón. IP origen puede seguir «Sin dato» hasta
+  CloudTrail. Drift r2 abierto para verificación del auditor. Apagar EC2 al cerrar.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

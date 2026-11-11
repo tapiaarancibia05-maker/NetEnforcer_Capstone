@@ -3194,3 +3194,36 @@ Saludos,
 ---
 
 *Fin del mensaje 78.*
+
+---
+
+## Mensaje 79 — AAA-03: parámetro cristian + drift atribuido (DR-1111-044)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~19:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Corrección AAA-03 — ne-acceso; DR-1111-044 usuario cristian |
+
+### Hola Giovanni
+
+Tomé tu nota de auditoría (AAA-03 / `docker exec`). Hecho:
+
+| Paso | Estado |
+|------|--------|
+| Parámetro SSM `/netenforcer/radius/cristian` | Creado (SecureString; clave de lab, la cambiaré después) |
+| FreeRADIUS usuario `cristian` | Hash actualizado en EC2 |
+| Regla Cursor `ne-acceso` (alwaysApply) | En PR / repo |
+| Drift Fig.11 repetido por `ne-acceso` | **DR-1111-044** → Usuario **cristian** (canal cursor) |
+| Capturas | `capturas_r2/03_drift_atribuido_cristian_home_prd.png` y `..._audit_prd.png` |
+
+Los DR-1111-042/043 «No identificado» quedan como evidencia del hallazgo previo.
+El drift actual en r2 lo dejo abierto para que verifiques en el NOC.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 79.*

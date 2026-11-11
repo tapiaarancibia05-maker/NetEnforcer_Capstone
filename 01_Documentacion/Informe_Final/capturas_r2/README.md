@@ -29,7 +29,7 @@ para el informe, sacarlas en PRD con la guía de abajo.
 
 | # | Archivo sugerido | Notas | Estado |
 |---|------------------|-------|--------|
-| 3 | `03_diff_atribucion_prd.png` | Visor diff + atribución (ocultar IP elástica) | pendiente |
+| 3 | `03_drift_atribuido_cristian_*.png` | Drift r2 vía `ne-acceso` (usuario **cristian**, no «No identificado») | **listo** 11/11 |
 | 4 | `04_meraki_l3_prd.png` | Diff / rollback L3 Meraki (sin API keys) | pendiente |
 | 5 | `03_commit_prd_sot.png` | Commit en GitHub `prd/sot` autor «… (NOC)» — evidencia `#188` | opcional |
 | 6 | — | Catálogo drift: texto en `07_Pruebas/Resultados/` (QA 29/10 + PRD 06/11) | texto OK |
