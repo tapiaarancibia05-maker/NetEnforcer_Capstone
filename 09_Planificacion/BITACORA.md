@@ -5624,6 +5624,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** `.secrets.baseline` es solo repo (no requiere sync a EC2). Sin
   secretos en buzón/bitácora.
 
+### 2026-11-10 — R1: Informe Final v8 (Tabla 9 de PRD con alta disponibilidad)
+- **Fase:** 7 — Testing y cierre
+- **Qué:** v7 → v8 con control de cambios de «Constanza (R1)»: Tabla 9 reemplazada por el
+  direccionamiento de PRD con la topología HA, con `db-sot` (fw1 `eth5` 10.2.50.1 ↔ 10.2.50.10) y el
+  AS de isp2 corregido (65200, también en la Tabla 8); Tabla 8 rotulada «QA, en uso hasta el 2 de
+  noviembre de 2026»; competencias con la topología actual; par de MX con IP virtual; párrafo del
+  arranque del lab; Perimetral 1 y 2 y los dos MR42 en la topología; VLAN del sitio; Anexo G con los datasheets
+  (MX, MS120, MR42 y M7i-flex de AWS) en `Informe_Final/Anexo_G_Datasheets/`. Respuesta al comentario de la Tabla 9. La v7 sale con `git rm`.
+  Mensaje 76 a Giovanni; Mensaje 50 de Constanza marcado leído.
+- **Por qué:** pendientes del Mensaje 50 (plazo 14/11); datos verificados contra la configuración
+  del lab, los contenedores de PRD y la API de Meraki.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v8_borrador.docx`
+  (y retiro de la v7), `Informe_Final/Anexo_G_Datasheets/*.pdf`; `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`; `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
