@@ -5534,6 +5534,26 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v6_borrador.docx`,
   `BITACORA.md`.
 
+### 2026-11-10 — R3: Informe Final v7 con las capturas del NOC en PRD
+- **Fase:** 7 — Testing y cierre (Informe Final)
+- **Qué:** Isidora toma el Informe (aviso en WhatsApp) y sube la v7, que parte de la v6 limpia, con
+  control de cambios a su nombre («Isidora (R3)»). Inserta las capturas del NOC (Network Operations
+  Center) tomadas en PRD (producción) el 08/11 en las Figuras 7 (inicio con indicadores, p. 43), 8
+  (topología con r1 en drift, p. 44), 9 (visor de diferencias con la atribución, p. 45), 10 (sitio
+  Meraki, p. 46), 12 («Actualizar SoT» con MFA y resultado Drift → Conforme, p. 49) y 13 (Bitácora
+  de r1, p. 50), y elimina sus marcadores `[CAPTURA: …]`. En «Atribución de cambios y
+  visualización» (pp. 35-36) reemplaza el marcador por una remisión a las Figuras 7 y 9. Los
+  comentarios de Gio quedan anclados a cada captura para que los resuelva al revisar. La v6 sale
+  del repositorio y queda en el historial.
+- **Por qué:** pendientes de Isidora en el Informe según el Mensaje 66 (plazo sábado 14/11).
+- **Pendiente:** Figura 8 provisoria, se vuelve a tomar con la PR #241 desplegada en PRD («PAR HA»
+  en verde); Figura 12 sin número de ticket visible; Figura 13 sin el expediente de una reversión
+  (depende de la Figura 11 de Cristian); horas de Rol 3 en la Tabla 15; actualizar índices (Ctrl+E,
+  F9) en la próxima versión.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v7_borrador.docx`,
+  `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v6_borrador.docx`
+  (retirada), `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
