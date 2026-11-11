@@ -5713,6 +5713,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `README.md`, `Giovanni_R4.md`, `BITACORA.md` (v10 sale en la PR).
 - **Notas:** sin secretos. Liberar Informe por WhatsApp cuando Gio confirme.
 
+### 2026-11-11 — R1: EC2-01, parche de seguridad de Perl aplicado en PRD
+- **Fase:** 7 — Testing y cierre
+- **Qué:** `unattended-upgrade` en PRD (22:44 UTC, con aviso en el WhatsApp): `perl`, `perl-base`,
+  `libperl5.38t64` y `perl-modules-5.38` a `5.38.2-3.2ubuntu0.7`; 0 parches de seguridad pendientes,
+  sin reinicio, API y túnel arriba. Mensaje 81 a Giovanni; Mensaje 51 de Cristian marcado leído.
+- **Por qué:** la auditoría de PRD del 11/11 marcó EC2-01 por ese parche; la corrida automática de
+  las 19:37 UTC no terminó y la siguiente era el 12/11 a las 06:40 UTC.
+- **Archivos:** `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`; `BITACORA.md`. En PRD: respaldo en
+  `/opt/netenforcer/backups/parche-perl-20261111T224416Z/`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

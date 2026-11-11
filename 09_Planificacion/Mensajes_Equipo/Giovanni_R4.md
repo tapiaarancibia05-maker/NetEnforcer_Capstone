@@ -3258,3 +3258,38 @@ Saludos,
 ---
 
 *Fin del mensaje 80.*
+
+## Mensaje 81 — EC2-01: parche de seguridad de Perl aplicado en PRD (auditoría del 11/11)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~19:50 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | `perl` 5.38.2-3.2ubuntu0.7 instalado; 0 parches de seguridad pendientes, sin reinicio; listo para tu re-corrida |
+
+### Hola Giovanni
+
+Gracias por el aviso de la auditoría de hoy (EC2-01). Apliqué el parche en PRD (producción) a las
+22:44 UTC, con aviso previo en el WhatsApp del equipo.
+
+- **Parche:** `perl`, `perl-base`, `libperl5.38t64` y `perl-modules-5.38`, de
+  `5.38.2-3.2ubuntu0.6` a `5.38.2-3.2ubuntu0.7` (`noble-security`).
+- **Cómo:** `unattended-upgrade` (solo los orígenes de seguridad de Ubuntu). Las listas de apt se
+  bajaron a las 17:32 UTC, pero la corrida automática de las 19:37 UTC no terminó, así que el parche
+  seguía pendiente; la siguiente automática era recién el 12/11 a las 06:40 UTC.
+- **Resultado:** `apt list --upgradable` sin paquetes `-security`; sin `/var/run/reboot-required`;
+  `netenforcer-api` activo y el túnel `meraki-mx` `ESTABLISHED` / `INSTALLED`.
+- **Respaldo:** versiones anteriores en `/opt/netenforcer/backups/parche-perl-20261111T224416Z/`.
+
+### Cómo verificarlo
+
+1. Corre la auditoría de PRD desde la consola R4: EC2-01 debe quedar en "cumple".
+2. `grep "2026-11-11  22:44" -A2 /var/log/apt/history.log` en la EC2 muestra la actualización.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 81.*
