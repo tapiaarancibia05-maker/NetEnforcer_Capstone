@@ -5652,7 +5652,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `capturas_r2/README.md`.
 - **Notas:** sin secretos. PNG Fig.11 pendiente de login MFA del operador.
 
-### 2026-11-11 ~18:50 — R4: Mensaje 61 a Cristian y regla de acceso a los equipos para Cursor
+### 2026-11-11 ~18:50 — R2: Fig.11 capturada + Informe v10
+
+- **Fase:** 7 — Informe Final
+- **Qué:** Tras login MFA en el NOC PRD: captura drift/modal/sync de `r2`
+  (`description captura-informe-fig11-r2`); Rollback UI (AC-1111-007, cristian)
+  + reapply SoT residual hasta `r2: OK (0)`; Sync 26/26. Collage
+  `01_rollback_prd.png` + paneles y `02_expediente_prd.png`. Informe **v10**
+  (desde v9) con control de cambios e imagen embebida; Msg **78** a Giovanni.
+- **Por qué:** cerrar PNG Fig.11 del Msg 59 antes del 14/11.
+- **Archivos:** `Informe_..._v10_borrador.docx`, `capturas_r2/01_*`,
+  `02_expediente_prd.png`, `capturas_r2/README.md`, `Giovanni_R4.md`,
+  `TAREAS_R2_Cristian.md`, `BITACORA.md` (v9 sale al publicar la PR).
+- **Notas:** sin secretos / sin IP elástica en el collage. Lab quedó sync.
+  Recordar WhatsApp «libero el Informe» y apagar EC2 al cerrar.
+
+### 2026-11-11 ~19:00 — R4: Mensaje 61 a Cristian y regla de acceso a los equipos para Cursor
 
 - **Fase:** 7 — Testing + cierre
 - **Qué:** Mensaje 61 a Cristian: GH-05 y GH-08 quedan en «cumple» en las dos auditorías de
@@ -5661,11 +5676,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `docker exec … vtysh` por SSM (Systems Manager), sin login RADIUS (Remote Authentication
   Dial-In User Service). Regla nueva `.cursor/rules/acceso-equipos-lab.mdc`: todo cambio en los
   equipos del lab va por `ne-acceso` con el usuario personal y la clave leída en la EC2 desde
-  `/netenforcer/radius/<usuario>`; `docker exec` solo para administrar la plataforma. Msg 75
-  marcado `leído`.
-- **Por qué:** que los cambios hechos con el agente de Cursor queden atribuidos a la persona en
-  el NOC (control AAA-03 = Authentication, Authorization and Accounting) y que la captura de la
-  Figura 11 muestre el usuario.
+  `/netenforcer/radius/<usuario>`; `docker exec` solo para administrar la plataforma. El
+  mensaje responde también el Msg 78 (Figura 11 en la v10: puede liberar el Informe). Msgs 75
+  y 78 marcados `leído`.
+- **Por qué:** ningún cambio en los equipos sin pasar por RADIUS: un ingreso con `docker exec`
+  es lo que NetEnforcer debe detectar como no autorizado, y el NOC lo muestra «No identificado»
+  (control AAA-03 = Authentication, Authorization and Accounting).
 - **Archivos:** `.cursor/rules/acceso-equipos-lab.mdc` (nuevo), `Cristian_R2.md`,
   `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP. El informe de la auditoría va por WhatsApp.
