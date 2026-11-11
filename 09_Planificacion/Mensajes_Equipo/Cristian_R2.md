@@ -3489,6 +3489,8 @@ Gracias por el Mensaje 75. Las dos auditorías de PRD (producción) de hoy (16:1
 **GH-05 y GH-08 en «cumple»**: la actualización de `.secrets.baseline` sin regenerarlo funcionó. Lo
 marco como leído.
 
+Recibí también el Mensaje 78 con la v10 y la Figura 11: puedes liberar el Informe.
+
 ### 1. El drift de r2 quedó sin usuario en el NOC
 
 Hoy a las 18:00 entró en r2 la línea `description captura-informe-fig11-r2` (la captura de la
@@ -3508,7 +3510,7 @@ efecto es que la captura muestra «No identificado» en vez de tu nombre.
 |------|-----------|-------|
 | 1 | Crear tu parámetro SecureString (valor cifrado) `/netenforcer/radius/cristian` en SSM Parameter Store con tu clave RADIUS. Así la EC2 la lee y la clave no viaja en el comando SSM (hoy solo existe el de Giovanni) | Cristian |
 | 2 | Revisar la regla nueva `.cursor/rules/acceso-equipos-lab.mdc` (va en mi PR (Pull Request) de hoy): le indica a tu Cursor que todo cambio en los equipos va por `ne-acceso` con tu usuario y que `docker exec` queda solo para administrar la plataforma. Si algo no calza con cómo trabajas, lo ajustamos | Cristian |
-| 3 | Para la Figura 11: hacer Rollback del DR-1111-043 y repetir el drift por `ne-acceso` (o por la CLI web con tu usuario), para que la foto muestre tu nombre | Cristian |
+| 3 | La Figura 11 ya quedó en la v10 (Msg 78, gracias). Desde ahora, ningún cambio en los equipos sin pasar por RADIUS: tu Cursor entra solo por `ne-acceso` (o tú por la CLI web) con tu usuario, también para los drift de prueba. Un ingreso forzado con `docker exec` es justamente lo que NetEnforcer debe detectar como no autorizado, y el NOC lo muestra como «No identificado» | Cristian |
 
 Ejemplo por SSM, igual que lo hace la consola R4:
 

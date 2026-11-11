@@ -3172,7 +3172,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~18:50 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Fig.11 cerrada — collage Rollback NOC + expediente; v10 |
 
 ### Hola Giovanni
