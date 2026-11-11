@@ -5608,6 +5608,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `TAREAS_R2_Cristian.md`, `BITACORA.md`.
 - **Notas:** sin secretos reales.
 
+### 2026-11-11 ~15:25 — R2: respaldo + verificación PRD post #249/#250
+
+- **Fase:** 5/7 — cierre operativo antes del Informe
+- **Qué:** Confirmado `main` local = `origin/main` (`9a45cfc`, PRs **#249**
+  labReady-fail, **#250** baseline, **#251** TAREAS). Working tree limpio.
+  En PRD (`netenforcer-lab`): `boot_guard` con `BOOT_FAIL_MSG` /
+  `_systemd_lab_boot_failed`, `DEPLOYED=eaef8c7`, `lab-boot.ready` presente,
+  `is_lab_ready=True`, `GET /api/lab` con token de servicio → `labReady: true`,
+  20 devices, pipeline CLI `rc=0` (todos los hosts 0 cambios; Meraki VPN peers
+  HTTP 404 ya conocido).
+- **Por qué:** respaldar A1/B y probar funcionamiento antes del Informe (Msg 59).
+- **Archivos:** bitácora; PRD `/opt/.../pipeline/boot_guard.py` (sin cambios
+  nuevos en esta verificación).
+- **Notas:** `.secrets.baseline` es solo repo (no requiere sync a EC2). Sin
+  secretos en buzón/bitácora.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
