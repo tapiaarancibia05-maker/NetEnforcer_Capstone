@@ -5522,6 +5522,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `CHECKLIST_QA_A_PRD.md`, `01_Documentacion/Informe_Final/` (v6), `Mensajes_Equipo/` (4 buzones),
   `BITACORA.md`.
 
+### 2026-11-10 — R4: Informe Final v6 limpia para el trabajo del equipo
+- **Fase:** 7 — Testing y cierre (Informe Final)
+- **Qué:** la v6 queda sin cambios marcados (todos aceptados), con los índices actualizados, los
+  comentarios resueltos borrados y solo los 14 pendientes de cada integrante. La Tabla 13 fusiona
+  en una fila por prueba los resultados de PRD (producción) del 05/11 y del 09/11 (catálogo de
+  drift, roles del NOC, pre-auditoría y auditoría): pasa de 27 a 23 filas. El control de cambios
+  queda activado para lo que agregue el equipo. 49 páginas.
+- **Por qué:** que el equipo parta de una versión limpia, según los mensajes 50, 59 y 66 (una persona
+  a la vez, aviso en WhatsApp y versión nueva al guardar; plazo sábado 14/11 a las 23:59).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v6_borrador.docx`,
+  `BITACORA.md`.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
