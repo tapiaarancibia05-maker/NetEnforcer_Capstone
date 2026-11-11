@@ -3036,3 +3036,66 @@ Saludos,
 ---
 
 *Fin del mensaje 74.*
+
+## Mensaje 75 — Respuesta a tu Mensaje 50: Informe Final v8 con la Tabla 9 de PRD (alta disponibilidad)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-10 ~21:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | v7 → v8: Tabla 9 reemplazada, `db-sot` y AS de isp2, par de MX con IP virtual, arranque del lab; Anexo G con los datasheets; diagramas en la próxima versión |
+
+### Hola Giovanni
+
+Gracias por el Mensaje 50. Tomé el Informe desde la **v7** de Isidora y lo dejé en la **v8**
+(`Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v8_borrador.docx`), con control de cambios a nombre de
+«Constanza (R1)». La v7 sale con `git rm` en la misma PR.
+
+**Lo que cambié (todo verificado contra `05_Laboratorio/dev/propuesta_ha/`, los contenedores de PRD
+y la API de Meraki):**
+
+1. **Tabla 9 (tu comentario):** las filas de la topología antigua (sw1, 2 hosts) quedan como
+   borradas y entra el direccionamiento de PRD con la topología HA (High Availability), con dos
+   correcciones respecto de la Tabla 8: **`db-sot`** (fw1 `eth5` 10.2.50.1 ↔ 10.2.50.10, PostgreSQL
+   del expediente) y el **AS de isp2, que es 65200** (la tabla decía 65100 para los dos). Leyenda:
+   «…de producción (PRD), topología de alta disponibilidad». Te respondí el comentario en el Word.
+2. **Tabla 8:** la leyenda dice «…de pruebas (QA), en uso hasta el 2 de noviembre de 2026» y
+   corregí el mismo AS de isp2.
+3. **Competencias del perfil de egreso:** decía «cuatro routers, un conmutador de capa 3 y dos
+   hosts»; ahora describe la topología de alta disponibilidad.
+4. **Par de MX:** desde el 09/11 comparten una IP virtual y el túnel sigue al MX activo (repetición
+   de la D3 del 10/11).
+5. **Párrafo nuevo del arranque del lab:** se aplica la SoT y el lab queda listo solo con ≥ 10
+   adyacencias OSPF completas y ≥ 95 % de la configuración aprobada en cada router y firewall.
+6. **Sitio Meraki en «Topología del proyecto»:** los dos MS120-24 ahora se nombran (Perimetral 1 y
+   Perimetral 2, unidos por los puertos 23 y 24) y se agregan los dos MR42, uno en cada switch.
+7. **Anexo G (tu comentario de los datasheets):** los PDF quedan en
+   `01_Documentacion/Informe_Final/Anexo_G_Datasheets/` (Cisco Meraki MX con el MX100, MS120 y MR42,
+   y el anuncio oficial de AWS de las M7i-flex con la fila de m7i-flex.large; AWS no publica un
+   datasheet en PDF de la instancia). Quité el «[Pendiente: adjuntar…]» del texto y lo apunté al
+   Anexo G.
+8. **VLAN del sitio:** agregué las VLAN 10 a 60 y la 66 que informa la API de Meraki. Si prefieres no
+   publicarlas, rechaza ese cambio.
+
+**Lo que falta de mi parte (antes del 14/11):**
+
+- **Diagramas de PRD (03/11) como Figuras:** antes de agregarlos corrijo tres datos: la WAN del MX de
+  respaldo (hoy .41), la IP virtual del par y el recuadro de estado del 04/11.
+
+También van tus marcas de formato de «MARIA CONSTANZA BRAVO MELLADO» (líneas en blanco para ajustar
+el diseño de página, sin cambios de texto). No agregué fila en la tabla de revisiones de la portada: al sumarla, la tabla pasaba a una página
+casi vacía. Si la quieres, avísame el formato.
+
+### Cómo verificarlo
+
+1. Abrir la v8 en Word, pestaña Revisar: los cambios de «Constanza (R1)» en Competencias y en la
+   sección 1.10, y la respuesta al comentario de la Tabla 9.
+2. Actualizar los índices (Ctrl+E y F9) para que la lista de tablas tome las leyendas nuevas.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 75.*
