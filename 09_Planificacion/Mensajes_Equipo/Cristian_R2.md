@@ -3534,3 +3534,53 @@ Saludos,
 ---
 
 *Fin del mensaje 61.*
+
+---
+
+## Mensaje 62 — Respuesta a tu Mensaje 77: la limitación de atribución de fwb y MX ya no ocurre; sacarla del Informe
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | La prueba de drift de hoy en PRD atribuye fwb y los MX: el Informe no debe declarar esa limitación |
+
+### Hola Cristian
+
+Gracias por el Mensaje 77 y por la v9 (fuente de verdad en `prd/sot` y la Figura 11, ya en la v10).
+
+### La atribución de fwb y del MX ya funciona en PRD
+
+En la v9 quedó que sigue la limitación de atribución («fwb y, a veces, MX sin usuario en el
+NOC»). La prueba de drift de hoy en PRD (producción), con login RADIUS (Remote Authentication
+Dial-In User Service), muestra lo contrario:
+
+| Equipo | Evento en el NOC (Network Operations Center) | Usuario |
+|--------|-----------------------------------------------|---------|
+| fwb (`-A INPUT -p tcp --dport 22 -j ACCEPT`) | DR-1111-012 | con usuario |
+| MX y MS (firewall L3 y L7, nombre de VLAN, puertos) | DR-1111-022 a DR-1111-037 | con usuario (change log de Meraki) |
+
+La corrección de la PR #197 (forma comparable de iptables y reglas del change log de Meraki) está
+en el lab y funciona. **El Informe no debe declarar esa limitación.** El único evento sin usuario
+de la prueba fue en r3 y su causa está en `ne-acceso`, no en el motor: se lo pido a Constanza en
+su Mensaje 52.
+
+### Qué te pido
+
+| Paso | Qué hacer | Quién |
+|------|-----------|-------|
+| 1 | En la próxima versión del Informe, reemplazar el texto de la limitación por el resultado: atribución con usuario en los equipos de la prueba del 11/11 (routers, firewalls fwa, fwb y fw1, switches L2 y Meraki); el caso de r3 lo corrige Constanza antes de la entrega | Cristian |
+| 2 | Si quieres la cifra exacta para el texto, está en `07_Pruebas/Resultados/` cuando publique los resultados de drift (Anexo D) | Giovanni |
+
+### Cómo verificarlo
+
+1. En el Informe ya no aparece «sin usuario» como limitación de fwb ni del MX.
+2. Eventos de auditoría del NOC: DR-1111-012 y DR-1111-022 a 037 con usuario.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 62.*

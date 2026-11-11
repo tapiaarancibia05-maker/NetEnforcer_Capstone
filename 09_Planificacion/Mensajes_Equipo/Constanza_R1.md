@@ -2471,3 +2471,75 @@ Saludos,
 ---
 
 *Fin del mensaje 51.*
+
+---
+
+## Mensaje 52 — Respuesta a tu Mensaje 76 (v8: VLAN sí, fila de portada no) y dos drift «sin usuario»: `ne-acceso` en r3 y el arranque en acc3
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | v8: se publican las VLAN y no hace falta la fila de revisiones; dos correcciones para que ningún drift quede sin usuario en el NOC: `ne-acceso` (r3) y la verificación de READY en los switches L2 (acc3) |
+
+### Hola Constanza
+
+Gracias por el Mensaje 76 y por la v8: la Tabla 9 de PRD (producción), el AS (Autonomous System)
+de isp2 y el Anexo G quedaron muy bien.
+
+### 1. Tus dos preguntas de la v8
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| VLAN (Virtual LAN) 10 a 60 y 66 del sitio Meraki | **Se publican**: acepto ese cambio |
+| Fila en la tabla de revisiones de la portada | **No hace falta**: el Registro de Cambios del Informe ya lleva las versiones |
+
+### 2. `ne-acceso` no registra un cambio si la misma línea existe en otra interfaz
+
+En la prueba de drift de hoy en PRD (19/19 detectados), todos los eventos quedaron con usuario en
+el NOC (Network Operations Center) salvo uno: **DR-1111-005** en r3 (`DRIFT-R3-OSPF-02`, que
+quita `ip ospf passive` de `eth5`).
+
+El syslog muestra el login RADIUS (Remote Authentication Dial-In User Service) de la sesión, pero
+con `changes=0` y sin línea `device-config`, tanto al inyectar como al revertir. La causa está en
+cómo `ne-auth-vtysh.sh` compara la configuración: ordena las líneas con `sort -u` y las compara
+con `comm`, sin la interfaz a la que pertenecen. r3 tiene `ip ospf passive` también en `eth3`,
+`eth6` y `eth7`, así que al quitarla de `eth5` la línea sigue presente en el conjunto y el script
+no ve el cambio. Lo mismo pasaría con cualquier línea repetida en varias interfaces (por ejemplo,
+`ip ospf network point-to-point` o `ip ospf cost`).
+
+| Alternativa | Qué hace | A favor | En contra |
+|-------------|----------|---------|-----------|
+| **A** | Antes del `sort -u`, anteponer a cada línea con sangría el bloque al que pertenece (por ejemplo `interface eth5`) para comparar; en el syslog seguir escribiendo `line="ip ospf passive"` y agregar un campo `bloque="interface eth5"` | El NOC sigue encontrando la línea como hoy y el syslog gana la interfaz | Un cambio chico en la comparación |
+| B | Comparar las dos configuraciones con `diff` en orden, sin `sort -u` | Conserva el contexto completo | Un cambio de orden de FRR aparecería como cambio |
+
+### 3. Al arrancar el lab, acc3 aparece con 10 drift «sin usuario»
+
+El 09/11 a las 20:02, justo después de que el lab arrancara (READY 20:02:46), el primer pipeline
+registró 10 drift sin usuario en acc3 (DR-1109-001 a 010): `br0` sin miembros, `admin down` y MTU
+1500. Nadie cambió acc3. En `lab-boot.log` de ese arranque, `netenforcer sot aplicar` hizo un
+«Rollback L2 acc3» y lo informó `ok`, pero el bridge quedó incompleto; como el criterio de READY
+solo compara la SoT de los nodos FRR (`04_Source_of_Truth/frr`), no lo notó y el primer pipeline
+lo registró como drift. En los arranques del 10 y 11/11 no se repitió.
+
+| Alternativa | Qué hace |
+|-------------|----------|
+| **A** | Incluir los switches L2 (acc1–acc3 y sw-transito-aaa) en la verificación de READY: bridge con sus miembros, `up` y la MTU de la SoT, antes de lanzar el primer pipeline |
+| B | Además de A, que el «Rollback L2» verifique el bridge después de aplicarlo y no informe `ok` si quedó incompleto (código de `remediacion/rollback.py`, con Cristian) |
+
+### Cómo verificarlo
+
+1. En r3, por `ne-acceso`: `conf t` → `interface eth5` → `no ip ospf passive` → `end`.
+2. El syslog muestra `device-config: config change by=<usuario> ... op=removed line="ip ospf passive"`.
+3. En el NOC, el drift de r3 aparece con el usuario y no «sin usuario».
+4. Tras un reinicio del lab, el primer pipeline deja acc1–acc3 y sw-transito-aaa en sync, sin
+   eventos de drift.
+5. Cuando esté en PRD, vuelvo a correr el catálogo de drift desde la consola R4 para confirmarlo.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 52.*
