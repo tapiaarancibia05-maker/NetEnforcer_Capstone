@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from netenforcer.dashboard import api as api_module
+from netenforcer.pipeline import boot_guard
 
 
 @pytest.fixture
@@ -18,7 +20,20 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(api_module.app)
 
 
-def test_pipeline_ok_devuelve_resumen(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def lab_boot_ready(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Lab listo: ``.ready`` presente y epoch de boot anterior (Msg 57)."""
+    ready = tmp_path / "lab-boot.ready"
+    ready.write_text("ok\n", encoding="utf-8")
+    monkeypatch.setenv("NETENFORCER_BOOT_LOCK", str(tmp_path / "no.lock"))
+    monkeypatch.setenv("NETENFORCER_BOOT_READY", str(ready))
+    monkeypatch.setattr(boot_guard, "_ec2_boot_epoch", lambda: ready.stat().st_mtime - 60.0)
+    monkeypatch.setattr(boot_guard, "_systemd_lab_boot_failed", lambda: False)
+
+
+def test_pipeline_ok_devuelve_resumen(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, lab_boot_ready: None
+) -> None:
     def _fake_run(settings: Any, *, include_attribution: bool = True) -> dict[str, Any]:
         assert include_attribution is True
         return {
@@ -39,7 +54,7 @@ def test_pipeline_ok_devuelve_resumen(client: TestClient, monkeypatch: pytest.Mo
 
 
 def test_pipeline_lab_arrancando_responde_409(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     lock = tmp_path / "boot.lock"
     lock.write_text("1\n", encoding="utf-8")
@@ -54,9 +69,9 @@ def test_pipeline_lab_arrancando_responde_409(
     assert "arrancando" in response.json()["detail"].lower()
 
 
-def test_lab_status_ready(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    monkeypatch.setenv("NETENFORCER_BOOT_LOCK", str(tmp_path / "no.lock"))
-    monkeypatch.setenv("NETENFORCER_BOOT_READY", str(tmp_path / "no.ready"))
+def test_lab_status_ready(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, lab_boot_ready: None
+) -> None:
     response = client.get("/api/lab")
     assert response.status_code == 200
     body = response.json()
@@ -65,7 +80,7 @@ def test_lab_status_ready(client: TestClient, monkeypatch: pytest.MonkeyPatch, t
 
 
 def test_lab_status_arrancando(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     lock = tmp_path / "boot.lock"
     lock.write_text("1\n", encoding="utf-8")
@@ -77,7 +92,22 @@ def test_lab_status_arrancando(
     assert "arrancando" in (body["message"] or "").lower()
 
 
-def test_pipeline_ocupado_responde_409(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lab_status_boot_failed(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("NETENFORCER_BOOT_LOCK", str(tmp_path / "no.lock"))
+    monkeypatch.setenv("NETENFORCER_BOOT_READY", str(tmp_path / "no.ready"))
+    monkeypatch.setattr(boot_guard, "_systemd_lab_boot_failed", lambda: True)
+    response = client.get("/api/lab")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["labReady"] is False
+    assert "falló" in (body["message"] or "").lower()
+
+
+def test_pipeline_ocupado_responde_409(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, lab_boot_ready: None
+) -> None:
     acquired = api_module._pipeline_lock.acquire(blocking=False)
     assert acquired is True
     try:
@@ -93,7 +123,9 @@ def test_pipeline_ocupado_responde_409(client: TestClient, monkeypatch: pytest.M
         api_module._pipeline_lock.release()
 
 
-def test_pipeline_falla_responde_500(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_pipeline_falla_responde_500(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, lab_boot_ready: None
+) -> None:
     def _boom(*_a: Any, **_k: Any) -> dict[str, Any]:
         raise RuntimeError("SSH timeout en isp")
 

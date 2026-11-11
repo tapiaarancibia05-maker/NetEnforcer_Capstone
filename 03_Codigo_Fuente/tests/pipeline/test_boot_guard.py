@@ -33,9 +33,7 @@ def test_lab_boot_libre_sin_lock(tmp_path: Path, monkeypatch) -> None:
     assert is_lab_ready() is True
 
 
-def test_lab_boot_sin_ready_uptime_reciente_bloquea(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_lab_boot_sin_ready_uptime_reciente_bloquea(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("NETENFORCER_BOOT_LOCK", str(tmp_path / "no.lock"))
     monkeypatch.setenv("NETENFORCER_BOOT_READY", str(tmp_path / "no.ready"))
     monkeypatch.setenv("NETENFORCER_BOOT_GRACE_SEC", "1800")

@@ -21,9 +21,7 @@ DEFAULT_BOOT_GRACE_SEC = 30 * 60
 DEFAULT_BOOT_UNIT = "netenforcer-lab-boot.service"
 
 BOOT_BLOCK_MSG = "El lab está arrancando; espera unos minutos"
-BOOT_FAIL_MSG = (
-    "El arranque del lab falló; revisa /var/log/netenforcer/lab-boot.log"
-)
+BOOT_FAIL_MSG = "El arranque del lab falló; revisa /var/log/netenforcer/lab-boot.log"
 
 
 def _boot_lock_path() -> Path:
