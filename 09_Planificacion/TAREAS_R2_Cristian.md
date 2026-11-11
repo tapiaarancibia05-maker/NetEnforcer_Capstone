@@ -11,100 +11,77 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Sesión 11/11 tarde** — msgs 55–59 + fix labReady + baseline + Informe |
-| **Estado** | `en_curso` (11/11 ~14:18 Chile) |
-| **Repo** | `main` = `466a407` (Informe v7 ya en repo) |
-| **EC2** | `netenforcer-lab` **stopped** · sandbox no usar |
-| **Plazo duro** | **14/11 23:59** — pendientes Informe (Msg **59** Gio) |
+| **Tarea** | **Sesión 11/11 tarde** — Msg 57 en PR; sigue Msg 58 baseline + Informe (plazo 14/11) |
+| **Estado** | `en_curso` (11/11 ~14:41 Chile) — A1 labReady-fail **implementado** (rama) |
+| **Repo** | `main` ≈ `75ce9b0` (tras pull 11/11; Informe ya en **v7**) |
+| **EC2** | `netenforcer-lab` **running** · sandbox no usar |
+| **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
 | **Buzón** | msgs **55–59** `nuevo` |
-| **No hacer** | Sandbox · force `main` · secretos · editar Informe Word sin avisar WhatsApp |
+| **No hacer** | Sandbox · force `main` · editar Informe sin avisar WhatsApp · secretos en buzón |
 
 ---
 
-## Pauta de hoy (miércoles 11/11) — empezar aquí
+## Pauta de ahora (miércoles 11/11 tarde) — empezar aquí
 
-### Bloque 0 — Higiene (5–10 min)
+### Bloque 0 — Higiene (5 min)
 
-| # | Qué | Detalle |
-|---|-----|---------|
-| 0.1 | `/revisar` | Ya hecho: `466a407`; 5 msgs nuevos |
-| 0.2 | Encender lab solo si hace falta | Fig. 11 Rollback / probar boot fallido → labReady; si no, dejar `stopped` |
+| # | Qué |
+|---|-----|
+| 0.1 | Revisar working tree local (hay diffs en `TAREAS`, `BITACORA`, `Cristian_R2`, `capturas_r2/README`, `NetEnforcer_Dashboard.html`) — stash o commit por PR; no mezclar con el código del plan |
+| 0.2 | Confirmar lab: ¿hace falta encendido para Fig. 11? Si sí, dejar running; si no, apagar al cerrar |
 
 ### Bloque A — Código P0 (~45–60 min)
 
-**Msg 57 (Constanza) — `labReady` tras boot fallido**
+| # | Qué | Criterio de listo | Msg |
+|---|-----|-------------------|-----|
+| A1 | **`boot_guard`:** si no hay `lab-boot.ready` tras boot reciente / servicio `failed` → `labReady: false` + mensaje claro (alt. **A** recomendada; B = archivo `.failed` con Conny) | Tests pytest; `GET /api/lab` coherente | **57** |
+| A2 | PR `r2/labready-boot-failed` → CI verde → merge → sync API en PRD | Conny puede verificar tras un boot fallido | **57** |
+| A3 | Responder Msg 57 (y acuse 55/56) en buzón Conny | Estado `leído` + Msg nuevo | **55–57** |
 
-| Paso | Acción | Criterio de listo |
-|------|--------|-------------------|
-| A1 | Elegir **alt. A** (recomendada): sin `lab-boot.ready` + boot reciente o servicio `failed` → bloquear pipeline/`GET /api/lab` | Tests pytest |
-| A2 | Mensaje claro tipo «el arranque del lab falló; revisar lab-boot.log» | `API.md` + NOC sigue usando `labReady` |
-| A3 | PR → CI verde → merge → sync `boot_guard.py` (+ api si aplica) en PRD | Tras boot ERROR, `labReady: false` |
+### Bloque B — Seguridad P1 (~20–30 min)
 
-*Alt. B (`lab-boot.failed`): solo si prefieres que Conny toque el script; coordinar en buzón.*
+| # | Qué | Criterio de listo | Msg |
+|---|-----|-------------------|-----|
+| B1 | `detect-secrets scan --baseline .secrets.baseline` + marcar FP bitácora (GH-05) y 2 cadenas tests (GH-08) | Auditoría: GH-05/08 cumplen | **58** |
+| B2 | PR corta + respuesta a Gio en buzón | Msg leído + alternativa A hecha | **58** |
 
-**Msg 58 (Giovanni) — GH-05 / GH-08**
+### Bloque C — Informe Final (~60–90 min; plazo 14/11)
 
-| Paso | Acción | Criterio de listo |
-|------|--------|-------------------|
-| B1 | `detect-secrets scan --baseline .secrets.baseline` (no regenerar desde cero) | FP bitácora + 2 hex de tests registrados |
-| B2 | PR corta + avisar a Gio en buzón (alt. A del Msg 58) | Auditoría: GH-05/08 cumplen |
+| # | Qué | Criterio de listo | Msg |
+|---|-----|-------------------|-----|
+| C0 | WhatsApp: «tomo el Informe» (v7 ya en `main`) | Nadie más editando | **59** |
+| C1 | Confirmar redacción SoT / `prd/sot` (promote #223+#224) | Comentario Gio en Word cerrado | **59** |
+| C2 | Atribución: fwb / MX sin usuario — confirmar limitación o matiz | Texto en Informe | **59** |
+| C3 | **Fig. 11 Rollback** en PRD (paso a paso en `capturas_r2/README.md`) → PNG en carpeta → insertar como Figura | Captura sin IP pública | **59** |
+| C4 | Guardar como **v8** (no pisar v7), control de cambios, PR + bitácora; WhatsApp «libero Informe v8» | PR mergeada | **59** |
 
-### Bloque B — Mensajes / decisiones (~20 min)
-
-| # | Qué | Destinatario |
-|---|-----|--------------|
-| C1 | Marcar **55** `leído` (acuse; sin acción) | — |
-| C2 | Marcar **56** `leído` + gracias: Conny ya hizo alt. B (#232/#233) | Constanza (corto) |
-| C3 | Responder **57**: eliges A (o B) + PR cuando esté | Constanza |
-| C4 | Responder **58**: eliges A + PR baseline | Giovanni |
-| C5 | Responder **59**: ack plazo 14/11; Informe en repo ya en **v7** (Isi #246) — partir de v7 | Giovanni |
-
-### Bloque C — Informe Final (Msg 59) — hoy o mañana (~60–90 min)
-
-Plazo **sábado 14/11 23:59**. Antes de tocar el Word: **WhatsApp «tomo el Informe»**.
-
-| # | Pendiente Gio | Cómo cerrarlo |
-|---|---------------|---------------|
-| D1 | Fuente de verdad / `prd/sot` | Revisar redacción en Word; confirmar promote `#223` + limpieza `#224` |
-| D2 | Atribución fwb / MX sin usuario | Confirmar si sigue la limitación (sí/no + una frase en el Word) |
-| D3 | **Figura 11** Rollback PRD | Encender lab → guía `capturas_r2/README.md` → `01a/b/c` (+ expediente de la reversión). Isi ya puso Fig. 7–10/12/13 en **v7**; la Fig. 13 queda incompleta sin tu Fig. 11 |
-
-Flujo Word (obligatorio): WhatsApp «tomo el Informe» → `git pull` → abrir **v7** → control de cambios → guardar **v8** → PR (`git rm` v7) + bitácora → WhatsApp «libero Informe v8».
-
-### Orden de ejecución hoy
+### Orden sugerido hoy
 
 ```
-0.1 ya  →  A1–A3 labReady  →  B1–B2 baseline  →  C msgs  →  D3 capturas si hay tiempo  →  /guarda + apagar lab
+0 higiene → A1–A3 labReady-fail → B1–B2 baseline → C0 aviso WA → C3 Fig.11 si lab ON → C1/C2 texto → C4 v8 (o mañana si se corta)
 ```
 
 ### Criterio de éxito al cerrar hoy
 
-- [ ] Msg 57: PR labReady (o al menos rama con tests) en camino / mergeada.
-- [ ] Msg 58: baseline actualizado en `main` o PR abierta.
-- [ ] Msgs 55–59 respondidos / `leído` donde corresponda.
-- [ ] Fig. 11: capturas hechas **o** agendada mañana con lab.
-- [ ] Lab apagado si nadie prueba.
+- [ ] Msg 57 resuelto en `main` + PRD (o PR abierta con CI verde).
+- [ ] Msg 58 baseline actualizado (o PR abierta).
+- [ ] Al menos Fig. 11 sacada **o** texto SoT/atribución avanzado en borrador local.
+- [ ] Buzón 55–58 respondido/leído; 59 en progreso.
+- [ ] Lab apagado si nadie más prueba.
 
 ---
 
-## Hecho (referencia rápida post-freeze)
-
-| Qué | Estado |
-|-----|--------|
-| Candado Actualizar + extract incompleto | **hecho** #209 |
-| vtysh / bgpd / ops / AWS-09 / GH-08 (06/11) | **hecho** #211 |
-| `GET /api/lab` labReady | **hecho** #220 |
-| Prueba #188 `prd/sot` + promote + limpieza demo | **hecho** #223/#224 |
-| Checklist capturas paso a paso | **hecho** #226/#229 |
-
-## Backlog hasta 14/11
+## Backlog post-freeze (referencia)
 
 | # | Pri | Qué | Origen |
 |---|-----|-----|--------|
-| 1 | P0 | labReady si boot falló | Msg **57** |
-| 2 | P0 | `.secrets.baseline` GH-05/08 | Msg **58** |
-| 3 | P0 | Informe: SoT / atribución / Fig. 11 | Msg **59** |
-| 4 | P2 | Diagramas PNG desactualizados (HA / `prd/sot`) | `capturas_r2` |
+| 1 | P0 | labReady falso si boot falló | Msg **57** |
+| 2 | P1 | GH-05 / GH-08 baseline | Msg **58** |
+| 3 | P1 | Informe: SoT, atribución, Fig. 11 → v8 | Msg **59** (plazo **14/11**) |
+| 4 | P2 | Acuses Conny 55/56 (SoT-on-boot ya en #232/#233) | Msg **55–56** |
+
+**Hecho pre-freeze (referencia):** #209 candado · #211 vtysh/bgpd/ops · #188+#223+#224 SoT · #220/#221 labReady UI.
+
 ---
 
 ## Archivo — plan 03/11 (cierre fino GH/C1)

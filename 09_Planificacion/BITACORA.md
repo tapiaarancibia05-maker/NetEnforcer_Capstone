@@ -5573,6 +5573,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** el resumen del buzón de Cristian mostraba los tres mensajes como pendientes.
 - **Archivos:** `Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
 
+### 2026-11-11 ~14:41 — R2: Msg 57 alt. A — labReady falso si boot falló
+
+- **Fase:** 5/7 — Dashboard / pipeline
+- **Qué:** `boot_guard`: sin `lab-boot.ready`, bloquea si el unit
+  `netenforcer-lab-boot` está `failed`, si el uptime &lt; 30 min (arrancando) o
+  si el uptime es mayor sin `.ready` (fallo). Misma señal en `GET /api/lab` y
+  `POST /api/pipeline`. Tests + `API.md`. Msgs 55/56/57/60 leídos; Msg **51**
+  a Constanza.
+- **Por qué:** tras boot en ERROR el NOC dejaba Actualizar habilitado (Msg 57).
+- **Archivos:** `pipeline/boot_guard.py`, tests, `API.md`, `Constanza_R1.md`,
+  `Cristian_R2.md`, `TAREAS_R2_Cristian.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Deploy a PRD tras merge.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
