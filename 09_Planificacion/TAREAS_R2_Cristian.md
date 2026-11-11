@@ -11,9 +11,9 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Sesión 11/11 tarde** — Msg 57 en PR; sigue Msg 58 baseline + Informe (plazo 14/11) |
-| **Estado** | `en_curso` (11/11 ~14:41 Chile) — A1 labReady-fail **implementado** (rama) |
-| **Repo** | `main` ≈ `75ce9b0` (tras pull 11/11; Informe ya en **v7**) |
+| **Tarea** | **Sesión 11/11 tarde** — Msg 57/58 hechos; queda Informe R2 (plazo 14/11 Msg 59) |
+| **Estado** | `en_curso` (11/11 ~15:00 Chile) — A1+B listos; C Informe pendiente |
+| **Repo** | `main` ≈ `eaef8c7` + PR baseline en curso (Informe **v7**) |
 | **EC2** | `netenforcer-lab` **running** · sandbox no usar |
 | **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
 | **Buzón** | msgs **55–59** `nuevo` |

@@ -3301,7 +3301,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-09 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | GH-05 (Alta) es un falso positivo de la bitácora que se perdió al regenerar `.secrets.baseline`; GH-08 (Baja) por 2 cadenas de pruebas nuevas |
 
 ### Hola Cristian
