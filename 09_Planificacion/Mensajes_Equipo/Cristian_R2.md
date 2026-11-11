@@ -3350,7 +3350,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El Informe usa solo Tablas y Figuras; una persona a la vez, con aviso en WhatsApp y versión nueva al guardar (v6 → v7); tus pendientes del Informe hasta el sábado 14/11 a las 23:59 |
 
 ### Hola Cristian

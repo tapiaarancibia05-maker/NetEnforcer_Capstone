@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Sesión 11/11 tarde** — A1/B respaldados y probados en PRD; falta Informe (Msg 59, 14/11) |
-| **Estado** | `en_curso` (11/11 ~15:25 Chile) — verify PRD OK; C espera «tomo el Informe» en WhatsApp |
-| **Repo** | `main` ≈ `9a45cfc` (#249+#250+#251; Informe **v7**) — local = origin, tree limpio |
-| **EC2** | `netenforcer-lab` **running** · smoke pipeline OK · sandbox no usar |
+| **Tarea** | **Informe v9** — SoT/atribución hechos; falta embeber PNG Fig.11 (drift r2 listo) |
+| **Estado** | `en_curso` (11/11 ~18:05 Chile) — v9 en PR; captura NOC pendiente MFA |
+| **Repo** | Informe **v9** (desde v8); `main` al día antes de la PR |
+| **EC2** | `netenforcer-lab` **running** · r2 con drift Fig.11 · sandbox no usar |
 | **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
-| **Buzón** | Msg **59** Informe (55–58 leídos) |
+| **Buzón** | Msg 59 leído; respuesta Msg 77 a Gio |
 | **No hacer** | Sandbox · force `main` · editar Informe sin avisar WhatsApp · secretos en buzón |
 
 ---

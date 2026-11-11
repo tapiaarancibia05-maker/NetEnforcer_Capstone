@@ -5638,6 +5638,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v8_borrador.docx`
   (y retiro de la v7), `Informe_Final/Anexo_G_Datasheets/*.pdf`; `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`; `BITACORA.md`.
 
+### 2026-11-11 ~18:05 — R2: Informe Final v9 (Msg 59 SoT / atribución / Fig.11)
+
+- **Fase:** 7 — Informe Final
+- **Qué:** WhatsApp «tomo el Informe» confirmado. Partí de **v8** → **v9** con
+  control de cambios. Actualicé Única Fuente de Verdad (`prd/sot` + promote a
+  `main`) y atribución (limitación fwb/MX vigente al 11/11). Figura 11: texto
+  de los tres pasos; en PRD drift en `r2` + pipeline `DRIFT (1)` para captura
+  NOC (MFA). Msg 59 leído; Msg **77** a Giovanni.
+- **Por qué:** cerrar comentarios R2 del Msg 59 antes del 14/11 23:59.
+- **Archivos:** `Informe_..._v9_borrador.docx` (add), `Informe_..._v8_...` (rm),
+  `Giovanni_R4.md`, `Cristian_R2.md`, `TAREAS_R2_Cristian.md`, `BITACORA.md`,
+  `capturas_r2/README.md`.
+- **Notas:** sin secretos. PNG Fig.11 pendiente de login MFA del operador.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
