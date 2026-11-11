@@ -5652,6 +5652,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `capturas_r2/README.md`.
 - **Notas:** sin secretos. PNG Fig.11 pendiente de login MFA del operador.
 
+### 2026-11-11 ~18:50 — R2: Fig.11 capturada + Informe v10
+
+- **Fase:** 7 — Informe Final
+- **Qué:** Tras login MFA en el NOC PRD: captura drift/modal/sync de `r2`
+  (`description captura-informe-fig11-r2`); Rollback UI (AC-1111-007, cristian)
+  + reapply SoT residual hasta `r2: OK (0)`; Sync 26/26. Collage
+  `01_rollback_prd.png` + paneles y `02_expediente_prd.png`. Informe **v10**
+  (desde v9) con control de cambios e imagen embebida; Msg **78** a Giovanni.
+- **Por qué:** cerrar PNG Fig.11 del Msg 59 antes del 14/11.
+- **Archivos:** `Informe_..._v10_borrador.docx`, `capturas_r2/01_*`,
+  `02_expediente_prd.png`, `capturas_r2/README.md`, `Giovanni_R4.md`,
+  `TAREAS_R2_Cristian.md`, `BITACORA.md` (v9 sale al publicar la PR).
+- **Notas:** sin secretos / sin IP elástica en el collage. Lab quedó sync.
+  Recordar WhatsApp «libero el Informe» y apagar EC2 al cerrar.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

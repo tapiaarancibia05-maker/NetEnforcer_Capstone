@@ -3,7 +3,7 @@
 Responsable histórico: Cristian (R2). Coordinación Word/figuras: Giovanni (R4).
 Sin IP públicas, contraseñas ni claves en las imágenes.
 
-**Actualizado:** 2026-11-08 (Chile) — post freeze código / prueba `#188` OK.
+**Actualizado:** 2026-11-11 (Chile) — Fig.11 Rollback NOC PRD capturada y embebida en Informe v10.
 
 ## Qué hay ya en esta carpeta
 
@@ -22,8 +22,8 @@ para el informe, sacarlas en PRD con la guía de abajo.
 
 | # | Archivo sugerido | Qué mostrar | Ambiente | Estado |
 |---|------------------|-------------|----------|--------|
-| 1 | `01_rollback_prd.png` (o `01a`/`01b`/`01c`) | Equipo con drift → modal Rollback → post-rollback sincronía | PRD | **en curso** (11/11: drift `description captura-informe-fig11-r2` en r2; pipeline DRIFT; falta PNG NOC/MFA) |
-| 2 | `02_expediente_prd.png` | Bitácora / eventos del equipo tras Rollback (u Actualizar SoT) | PRD | **pendiente** |
+| 1 | `01_rollback_prd.png` (+ `01a`/`01b`/`01c`) | Equipo con drift → modal Rollback → post-rollback sincronía | PRD | **listo** (11/11 CL: collage + paneles; r2 sync 26/26) |
+| 2 | `02_expediente_prd.png` | Bitácora / eventos del equipo tras Rollback (u Actualizar SoT) | PRD | **listo** (AC-1111-007 Rollback por cristian) |
 
 ## Complementarias (si sobra tiempo)
 

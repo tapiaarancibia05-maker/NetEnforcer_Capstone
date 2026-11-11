@@ -11,13 +11,13 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Informe v9** — SoT/atribución hechos; falta embeber PNG Fig.11 (drift r2 listo) |
-| **Estado** | `en_curso` (11/11 ~18:05 Chile) — v9 en PR; captura NOC pendiente MFA |
-| **Repo** | Informe **v9** (desde v8); `main` al día antes de la PR |
-| **EC2** | `netenforcer-lab` **running** · r2 con drift Fig.11 · sandbox no usar |
+| **Tarea** | **Informe v10** — Fig.11 embebida; liberar por WhatsApp tras PR |
+| **Estado** | `listo_local` (11/11 ~18:50 Chile) — capturas + v10; falta PR / «libero el Informe» |
+| **Repo** | Informe **v10** (desde v9) + `capturas_r2/01_*` / `02_expediente_prd.png` |
+| **EC2** | `netenforcer-lab` **running** · Sync 26/26 · sandbox no usar · **apagar al cerrar** |
 | **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
-| **Buzón** | Msg 59 leído; respuesta Msg 77 a Gio |
-| **No hacer** | Sandbox · force `main` · editar Informe sin avisar WhatsApp · secretos en buzón |
+| **Buzón** | Msg 59 leído; Msg **78** a Gio (Fig.11 cerrada) |
+| **No hacer** | Sandbox · force `main` · secretos en buzón |
 
 ---
 
