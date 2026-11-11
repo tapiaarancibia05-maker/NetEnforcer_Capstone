@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | **Sesión 11/11 tarde** — Msg 57/58 **en main**; falta Informe R2 (Msg 59, plazo 14/11) |
-| **Estado** | `en_curso` (11/11 ~15:05 Chile) — A1+B cerrados; C espera «tomo el Informe» en WhatsApp |
-| **Repo** | `main` ≈ `5c9ea41` (#249+#250; Informe **v7**) |
-| **EC2** | `netenforcer-lab` **running** · sandbox no usar |
+| **Tarea** | **Sesión 11/11 tarde** — A1/B respaldados y probados en PRD; falta Informe (Msg 59, 14/11) |
+| **Estado** | `en_curso` (11/11 ~15:25 Chile) — verify PRD OK; C espera «tomo el Informe» en WhatsApp |
+| **Repo** | `main` ≈ `9a45cfc` (#249+#250+#251; Informe **v7**) — local = origin, tree limpio |
+| **EC2** | `netenforcer-lab` **running** · smoke pipeline OK · sandbox no usar |
 | **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
-| **Buzón** | msgs **55–59** `nuevo` |
+| **Buzón** | Msg **59** Informe (55–58 leídos) |
 | **No hacer** | Sandbox · force `main` · editar Informe sin avisar WhatsApp · secretos en buzón |
 
 ---
