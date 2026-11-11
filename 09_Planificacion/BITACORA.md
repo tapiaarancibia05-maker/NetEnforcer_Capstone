@@ -5741,6 +5741,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos ni IP. Los SSID de los AP siguen fuera del alcance del drift (acuerdo:
   AP solo en línea o fuera de línea); se declara en el Informe como límite del alcance.
 
+### 2026-11-11 ~21:00 — R4: enlace fw1–radius caído (EC2-15), Mensajes 63 y 67 y regla de Cursor
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** La auditoría de PRD (producción) de las 20:21 deja EC2-01, AAA-03 y GH-05 en «cumple» y
+  DSH-02-admin como riesgo aceptado; marca EC2-15 (Media) en fw1 y radius: el contenedor radius se
+  reinició a las 19:08 y containerlab borró el enlace `fw1:eth3 ↔ radius:eth1` (10.2.30.0/24). El
+  NOC (Network Operations Center) lo dibuja activo porque `topology_service.py` trata una interfaz
+  ausente como dato desconocido. Mensaje 63 a Cristian: reponer el enlace con
+  `harden-radius-ec2.sh`, reiniciar radius solo con ese script y corregir la línea 590. Mensaje 67
+  a Isidora: hallazgo de la familia de H8, revisar la topología antes de grabar. Regla de Cursor:
+  no reiniciar contenedores del lab por separado. Mensajes 79, 80 y 81 marcados `leído`.
+- **Por qué:** el camino de diseño hacia RADIUS quedó cortado sin que el NOC lo mostrara.
+- **Archivos:** `.cursor/rules/acceso-equipos-lab.mdc`,
+  `Mensajes_Equipo/{Cristian_R2,Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP públicas. Informe de la auditoría por WhatsApp.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

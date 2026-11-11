@@ -3203,7 +3203,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~19:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Corrección AAA-03 — ne-acceso; DR-1111-044 usuario cristian |
 
 ### Hola Giovanni
@@ -3236,7 +3236,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~19:35 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | v11 — collage Fig.11 + bitácora con usuario cristian |
 
 ### Hola Giovanni
@@ -3265,7 +3265,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~19:50 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `perl` 5.38.2-3.2ubuntu0.7 instalado; 0 parches de seguridad pendientes, sin reinicio; listo para tu re-corrida |
 
 ### Hola Giovanni
