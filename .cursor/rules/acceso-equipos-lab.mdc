@@ -1,0 +1,41 @@
+---
+description: Cómo entrar a los equipos del lab (QA y PRD) para que el NOC atribuya cada cambio a una persona
+alwaysApply: true
+---
+
+# Acceso a los equipos del lab: siempre con usuario personal (RADIUS)
+
+Equipos: r1–r4, isp1/isp2, fw1, fwa/fwb, acc1–acc3, sw-transito-aaa, host1–host3, host-aaa,
+radius y syslog (contenedores `clab-netenforcer-dev-*` en las EC2).
+
+## Regla
+
+1. **Todo cambio de configuración** en un equipo se hace con `/usr/local/bin/ne-acceso` y el
+   usuario RADIUS (Remote Authentication Dial-In User Service) **personal** de quien pide el
+   cambio. **Nunca** con `docker exec … vtysh` ni `docker exec … sh`: ese camino no pasa por el
+   login, el syslog no registra `device-config` y el NOC (Network Operations Center) muestra el
+   drift como «No identificado» (control AAA-03 de la auditoría).
+2. **Por SSM (Systems Manager), sin poner la clave en el comando:** la EC2 la lee del parámetro
+   SecureString `/netenforcer/radius/<usuario>` con el rol de la instancia.
+
+   ```bash
+   NE_PASS=$(python3 -c 'import boto3; print(boto3.client("ssm", region_name="us-east-1").get_parameter(Name="/netenforcer/radius/<usuario>", WithDecryption=True)["Parameter"]["Value"])')
+   NE_USER=<usuario> NE_PASS="$NE_PASS" NE_CANAL=cursor ne-acceso r2 --check
+   NE_USER=<usuario> NE_PASS="$NE_PASS" NE_CANAL=cursor ne-acceso r2 --exec "conf t" "interface eth1" "description ..." "end" "write"
+   NE_USER=<usuario> NE_PASS="$NE_PASS" NE_CANAL=cursor ne-acceso fw1 --sh "iptables -S"
+   ```
+
+3. **Antes de cambiar:** `ne-acceso <equipo> --check` (valida usuario y clave). Si falla, detente
+   y avisa al usuario; no cambies a `docker exec`.
+4. `docker exec` queda **solo** para administrar la plataforma (contenedores, arranque,
+   diagnóstico de solo lectura como `show running-config`), nunca para cambiar la configuración
+   de un equipo.
+5. Nunca muestres, guardes ni commitees la clave RADIUS ni el valor del parámetro.
+
+## Verificación
+
+- El syslog del equipo muestra `device-config: config change by=<usuario> ... source=ne-acceso`.
+- En el NOC, Eventos de auditoría → Alertas Drift: la fila tiene el usuario, no «No identificado».
+
+Referencias: `05_Laboratorio/dev/aaa/README.md` (uso de `ne-acceso`) y
+`07_Pruebas/Consola_R4/consola_r4/drift.py` (misma forma de entrar que la consola R4).

@@ -5667,6 +5667,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos / sin IP elástica en el collage. Lab quedó sync.
   Recordar WhatsApp «libero el Informe» y apagar EC2 al cerrar.
 
+### 2026-11-11 ~19:00 — R4: Mensaje 61 a Cristian y regla de acceso a los equipos para Cursor
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 61 a Cristian: GH-05 y GH-08 quedan en «cumple» en las dos auditorías de
+  PRD (producción) del 11/11 (16:11 y 18:00), y el drift de r2 de la Figura 11 (DR-1111-043)
+  salió «No identificado» en el NOC (Network Operations Center) porque entró con
+  `docker exec … vtysh` por SSM (Systems Manager), sin login RADIUS (Remote Authentication
+  Dial-In User Service). Regla nueva `.cursor/rules/acceso-equipos-lab.mdc`: todo cambio en los
+  equipos del lab va por `ne-acceso` con el usuario personal y la clave leída en la EC2 desde
+  `/netenforcer/radius/<usuario>`; `docker exec` solo para administrar la plataforma. El
+  mensaje responde también el Msg 78 (Figura 11 en la v10: puede liberar el Informe). Msgs 75
+  y 78 marcados `leído`.
+- **Por qué:** ningún cambio en los equipos sin pasar por RADIUS: un ingreso con `docker exec`
+  es lo que NetEnforcer debe detectar como no autorizado, y el NOC lo muestra «No identificado»
+  (control AAA-03 = Authentication, Authorization and Accounting).
+- **Archivos:** `.cursor/rules/acceso-equipos-lab.mdc` (nuevo), `Cristian_R2.md`,
+  `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. El informe de la auditoría va por WhatsApp.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
