@@ -3163,3 +3163,34 @@ Saludos,
 ---
 
 *Fin del mensaje 77.*
+
+---
+
+## Mensaje 78 — Informe v10: Figura 11 embebida (capturas PRD)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~18:50 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Fig.11 cerrada — collage Rollback NOC + expediente; v10 |
+
+### Hola Giovanni
+
+Figura 11 lista. Partí de la **v9** → **v10** (control de cambios «Cristian (R2)»).
+
+| Entrega | Detalle |
+|---------|---------|
+| **Collage** | `capturas_r2/01_rollback_prd.png` — A drift r2 / B modal Rollback / C sync |
+| **Expediente** | `02_expediente_prd.png` — Bitácora con `AC-1111-007` Rollback por cristian |
+| **Word** | `Informe_..._v10_borrador.docx` con la figura embebida; respondí el comentario de captura |
+| **Lab** | PRD quedó en Sync 26 / Drift 0 tras el rollback |
+
+Cuando confirmes recepción, libero el Informe por WhatsApp.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 78.*
