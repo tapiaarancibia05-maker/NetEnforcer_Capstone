@@ -22,7 +22,7 @@ para el informe, sacarlas en PRD con la guía de abajo.
 
 | # | Archivo sugerido | Qué mostrar | Ambiente | Estado |
 |---|------------------|-------------|----------|--------|
-| 1 | `01_rollback_prd.png` (o `01a`/`01b`/`01c`) | Equipo con drift → modal Rollback → post-rollback sincronía | PRD | **pendiente** |
+| 1 | `01_rollback_prd.png` (o `01a`/`01b`/`01c`) | Equipo con drift → modal Rollback → post-rollback sincronía | PRD | **en curso** (11/11: drift `description captura-informe-fig11-r2` en r2; pipeline DRIFT; falta PNG NOC/MFA) |
 | 2 | `02_expediente_prd.png` | Bitácora / eventos del equipo tras Rollback (u Actualizar SoT) | PRD | **pendiente** |
 
 ## Complementarias (si sobra tiempo)

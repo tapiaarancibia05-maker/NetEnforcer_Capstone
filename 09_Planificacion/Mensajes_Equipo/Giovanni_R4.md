@@ -3132,3 +3132,34 @@ Saludos,
 ---
 
 *Fin del mensaje 76.*
+
+---
+
+## Mensaje 77 — Informe v9: SoT / atribución confirmados; Fig.11 texto (PNG en curso)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~18:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta Msg 59: v9 en PR — SoT `prd/sot`, limitación atribución vigente, Fig.11 |
+
+### Hola Giovanni
+
+Avisé en WhatsApp que tomé el Informe. Partí de la **v8** (Constanza) y subo la **v9**
+con control de cambios («Cristian (R2)»).
+
+| Pendiente Msg 59 | Qué hice en v9 |
+|------------------|----------------|
+| **Fuente de verdad** | Texto actualizado: SoT operativa PRD = rama `prd/sot` (#188, sync del lab); promote a `main` por PR (#223/#224). Respuesta al comentario. |
+| **Atribución** | Confirmado al cierre 11/11: sigue la limitación (fwb y, a veces, MX «sin usuario» en el NOC; syslog sí atribuye). No se corrigió antes del freeze. |
+| **Figura 11** | Reemplacé el marcador `[CAPTURA…]` por la descripción de los tres pasos. En PRD dejé drift en `r2` (`description captura-informe-fig11-r2`) y pipeline con `r2: DRIFT (1)`; la captura PNG del NOC (MFA) la embebo en cuanto la tome y, si hace falta, una corrección inmediata sobre la misma v9 o un ajuste puntual. |
+
+Plazo 14/11 en curso. Cuando libere el Informe avisé por WhatsApp.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 77.*
