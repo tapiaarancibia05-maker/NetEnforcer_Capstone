@@ -5894,6 +5894,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** verificado en PRD con lecturas de SSM y CloudTrail (proceso `ssm-document-worker` y
   evento `SendCommand` con `commandId`). Sin IP públicas ni secretos.
 
+### 2026-11-12 ~13:00 — R3: DSH-06, certificado de Let's Encrypt en el NOC de PRD
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** el NOC de PRD queda en `netenforcer.duckdns.org` con un certificado de Let's Encrypt
+  (vence el 10/02/2027), emitido con `certbot` por validación HTTP-01 y renovación automática
+  (`certbot.timer` + hook que recarga nginx; `certbot renew --dry-run` OK). `NOC_DOMINIO` en el
+  `.env`, y `https-noc.sh` toma el certificado solo. El firewall de host (`netenforcer-host-fw.sh`,
+  EC2-09) agrega la regla tcp/80, que faltaba para la validación; la política de INPUT sigue en DROP.
+  Mensaje 86 a Giovanni (R4) con el nombre para su consola y la nueva medición de DSH-06 y EC2-09.
+- **Por qué:** punto 2 del Mensaje 63 (DSH-06, Media): el NOC presentaba un certificado autofirmado.
+- **Archivos:** `05_Laboratorio/Scripts_Setup/netenforcer-host-fw.sh`,
+  `07_Pruebas/Linea_Base_Seguridad/ec2/README.md`, `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`,
+  `BITACORA.md`.
+- **Notas:** respaldo previo en PRD: `/opt/netenforcer/backups/dsh06-certificado-20261112T152723Z/`
+  (`restaurar.sh`). Verificado desde fuera con `curl` sin `-k` (`ssl_verify=0`) y en el navegador. El
+  token de DuckDNS no está en Git. Sin secretos ni IP públicas.
+
 ### 2026-11-12 ~13:10 — R4: dependencias con alertas de seguridad actualizadas (49 alertas de Dependabot)
 
 - **Fase:** 7 — Testing + cierre
