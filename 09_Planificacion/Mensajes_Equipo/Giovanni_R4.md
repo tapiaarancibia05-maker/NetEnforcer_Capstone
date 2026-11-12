@@ -3444,7 +3444,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~12:00 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alternativa A para la cuenta `admin` (la custodio yo); «PAR HA» y fw1–radius ya resueltos; H8 con la alternativa A después de tu auditoría en PRD; mis horas para la Tabla 15 |
 
 ### Hola Giovanni
@@ -3503,7 +3503,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~13:00 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Punto 2 del Mensaje 63: certificado de una CA reconocida instalado, con renovación automática; el firewall de host ahora permite el puerto 80 (EC2-09 sigue en DROP); nombre para tu consola |
 
 ### Hola Giovanni
@@ -3562,7 +3562,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~13:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Mis horas son 9 h/semana × 14 semanas = 126 h-h (no 45 h); Tabla 15 completa en la v13, total del proyecto 500 h-h |
 
 ### Hola Giovanni
