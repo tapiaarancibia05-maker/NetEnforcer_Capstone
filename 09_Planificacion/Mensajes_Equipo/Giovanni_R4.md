@@ -3594,3 +3594,42 @@ Saludos,
 ---
 
 *Fin del mensaje 87.*
+
+---
+
+## Mensaje 88 — Informe v14: Msg 62 aplicado (atribución fwb/MX) y capturas_r2 retirada
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~17:25 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | v14 en PR: sin limitación fwb/MX; respuestas a tus comentarios SoT / atribución / Fig. 12; `capturas_r2/` fuera del repo |
+
+### Hola Giovanni
+
+Subo la **v14** del Informe Final (parte de la v13 en `main`).
+
+### Qué cambié (Msgs 59 / 62 / 64)
+
+| Pedido | Estado |
+|--------|--------|
+| Redacción SoT / `prd/sot` (comentario Word) | Confirmada; respuesta en el Word |
+| Limitación atribución fwb / MX | **Eliminada** del cuerpo: texto alineado a la prueba PRD del 11/11 (usuario en NOC; #197) |
+| Figura Rollback | Vigente como **Figura 12** (atribución RADIUS / `ne-acceso`; DR-1111-044) |
+| `capturas_r2/` | Respaldo local fuera del repo + retirada en esta PR (figuras embebidas en el Word) |
+
+Msgs **61**, **62** y **64** de mi buzón quedan `leído`.
+
+### Cómo verificarlo
+
+1. `Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v14_borrador.docx` en la PR (la v13 sale del árbol).
+2. Revisar → Todas las marcas: párrafo de atribución sin «limitación sigue vigente» en fwb/MX.
+3. Carpeta `capturas_r2/` ya no está en el working tree de `main` tras el merge.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 88.*

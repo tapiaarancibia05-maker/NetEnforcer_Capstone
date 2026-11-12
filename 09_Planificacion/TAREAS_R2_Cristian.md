@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | Informe **v11** (Fig.11 atribuible); liberar por WhatsApp tras PR |
-| **Estado** | `listo_local` (11/11 ~19:35) — v11 con pantallazos DR-1111-044 · cristian |
-| **Repo** | `Informe_..._v11` + collage/expediente actualizados |
+| **Tarea** | Informe **v14** (Msg 62 atribución + Msg 64 proceso) → PR y liberar WA |
+| **Estado** | `en_pr` (12/11 ~17:25) — v14 local; `capturas_r2/` respaldada fuera del repo |
+| **Repo** | `Informe_..._v14` (reemplaza v13); sin `capturas_r2/` |
 | **EC2** | `netenforcer-lab` — **apagar al cerrar** |
 | **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
-| **Buzón** | Msg **80** a Gio; liberar Informe WA cuando confirme |
+| **Buzón** | Msg **88** a Gio; Msgs 61/62/64 `leído` |
 | **No hacer** | `docker exec` para conf · Sandbox · force `main` · secretos en buzón |
 
 ---
