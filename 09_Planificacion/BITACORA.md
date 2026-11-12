@@ -5911,7 +5911,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (`restaurar.sh`). Verificado desde fuera con `curl` sin `-k` (`ssl_verify=0`) y en el navegador. El
   token de DuckDNS no está en Git. Sin secretos ni IP públicas.
 
-### 2026-11-12 ~13:10 — R4: dependencias con alertas de seguridad actualizadas (49 alertas de Dependabot)
+### 2026-11-12 ~13:00 — R4: dependencias con alertas de seguridad actualizadas (49 alertas de Dependabot)
 
 - **Fase:** 7 — Testing + cierre
 - **Qué:** se actualizan a la versión corregida GitPython 3.2.1, deepdiff 8.6.2, black 26.10.1,
@@ -5926,7 +5926,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   cobertura 84,58 %. La EC2 instala las versiones nuevas en el próximo redespliegue; sin cambios en
   PRD por ahora. Sin secretos.
 
-### 2026-11-12 ~13:35 — R4: la consola entra al NOC por su nombre y verifica el certificado (DSH-06)
+### 2026-11-12 ~13:15 — R4: la consola entra al NOC por su nombre y verifica el certificado (DSH-06)
 
 - **Fase:** 7 — Testing + cierre
 - **Qué:** la consola R4 entra al NOC (Network Operations Center) de PRD (producción) por
@@ -5940,6 +5940,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/Consola_R4/tests/test_roles.py`, `BITACORA.md`.
 - **Notas:** 5 pruebas nuevas, 300 en verde; black y flake8 OK. Comprobado en vivo: PRD entra por el
   nombre y el certificado se valida. Sin secretos.
+
+### 2026-11-12 ~13:30 — R3: Informe v13 con la Tabla 15 completa (horas de Rol 3)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la v13 (cambios marcados como «Isidora (R3)»), la fila de Rol 3 de la Tabla 15 queda en
+  9 h/semana × 14 semanas = 126 h-h. Las semanas se cuentan desde el inicio de la fase de Iniciación
+  (03/08) hasta el 12/11. La fila Total queda en 500 h-h, con «—» en horas por semana y semanas, y se
+  agrega una nota de Rol 3 bajo la de Rol 4. Mensaje 87 a Giovanni (R4) que corrige las 45 h del
+  Mensaje 85.
+- **Por qué:** pendiente del Mensaje 66 (Tabla 15, plazo 14/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v13_borrador.docx`
+  (reemplaza a la v12), `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** validado contra la v12 (todo cambio marcado con autor) y revisado en PDF (62 páginas;
+  Tabla 15 en la página 48). El criterio «Acceso seguro al dashboard» sigue en «Parcial» hasta que R4
+  vuelva a medir DSH-06. Informe tomado por WhatsApp; se libera al fusionar.
 
 ## Historial de fases (marcar al completar)
 

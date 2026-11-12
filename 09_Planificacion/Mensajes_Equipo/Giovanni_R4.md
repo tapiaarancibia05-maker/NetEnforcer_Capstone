@@ -3553,3 +3553,44 @@ Saludos,
 ---
 
 *Fin del mensaje 86.*
+
+---
+
+## Mensaje 87 — Corrección de mis horas (Mensaje 85) e Informe v13 con la Tabla 15 completa
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~13:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Mis horas son 9 h/semana × 14 semanas = 126 h-h (no 45 h); Tabla 15 completa en la v13, total del proyecto 500 h-h |
+
+### Hola Giovanni
+
+Corrijo lo que te dije en el Mensaje 85 (punto 3): las 45 h eran provisorias. Calculé las semanas
+desde el inicio de la fase de Iniciación que declara el Informe (03/08) hasta hoy (12/11): **14
+semanas**.
+
+| Rol 3 | Horas por semana | Semanas | Horas-hombre |
+|-------|------------------|---------|--------------|
+| Isidora | 9 | 14 | **126** |
+
+Ya lo cargué en la **v13** del Informe (`..._v13_borrador.docx`, con control de cambios a nombre de
+«Isidora (R3)»): fila de Rol 3, fila Total (500 h-h; en horas por semana y semanas dejé «—» porque
+cada rol tiene distinto número de semanas) y una nota debajo de la tuya, en amarillo como las demás.
+La v12 sale del repositorio y queda en el historial.
+
+El criterio «Acceso seguro al dashboard» (Tabla 16) sigue en «Parcial»: no lo toqué, porque lo
+pasas tú a «Cumple» cuando vuelvas a medir DSH-06 (mi Mensaje 86).
+
+### Cómo verificarlo
+
+1. Informe v13, página 48: Tabla 15 sin «[completar]» y total de 500 h-h (100 + 120 + 126 + 154).
+2. Revisar → Control de cambios: los seis cambios de la tabla y la nota aparecen como «Isidora (R3)».
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 87.*
