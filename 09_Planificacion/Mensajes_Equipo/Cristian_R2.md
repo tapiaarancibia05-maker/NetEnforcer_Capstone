@@ -3634,3 +3634,117 @@ Saludos,
 ---
 
 *Fin del mensaje 63.*
+
+---
+
+## Mensaje 64 — Cómo leer y editar el Informe Final con tu Cursor: control de cambios, comentarios, resaltados e imágenes
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Antes de tu versión del Informe: leerlo completo con sus marcas, qué significa cada marca de Word, cómo responder comentarios y por qué las imágenes van pegadas dentro del Word |
+
+### Hola Cristian
+
+Hoy el Informe Final va en la **v13**, pero cuando leas este mensaje puede haber una más nueva: trabaja
+siempre sobre **la versión más alta que haya en `main`** (`01_Documentacion/Informe_Final/`, después
+de `git pull`). Antes de avanzar con tu parte (Mensaje 62: sacar la limitación de atribución de fwb y del MX; plazo
+sábado 14/11 a las 23:59), te dejo cómo leer el documento y cómo interpretar sus marcas, para ti y
+para tu Cursor. El flujo de trabajo es el mismo del Mensaje 59.
+
+### 1. Primero, leer el documento completo con sus marcas
+
+En Word: **Revisar → Mostrar para revisión → Todas las marcas** y **Revisar → Panel de revisiones**.
+Así ves cada cambio y cada comentario con el nombre de quien lo hizo. Si quieres leer cómo quedaría
+el texto final, elige **Sin marcas**: solo cambia la vista, no acepta ni borra nada.
+
+### 2. Qué significa cada marca
+
+| Lo que ves | Qué significa | Qué hacer |
+|------------|---------------|-----------|
+| Texto **subrayado y de color** | Texto agregado por alguien, con el control de cambios activo | Leerlo como parte del texto vigente |
+| Texto **tachado y de color** | Texto que alguien propuso eliminar; sigue en el archivo hasta que se acepte | No volver a escribirlo ni «arreglarlo»: ya no forma parte del texto |
+| **Línea vertical** en el margen izquierdo | Esa línea tiene al menos un cambio | Mirar el detalle en el Panel de revisiones |
+| Globo **«Formato: …»** | Cambio solo de formato (negrita, tamaño, estilo) | Nada |
+| **Comentario** en el margen derecho | Un pedido o una pregunta; los tuyos empiezan con «Cristian:» | Responder (punto 3) |
+| **Resaltado amarillo** | Dato o nota por confirmar (por ejemplo, las horas de la Tabla 15) | No quitarlo si no es tuyo |
+| **Resaltado verde** | Algo por completar: los marcadores `[CAPTURA: …]` y el texto que acompaña una figura pendiente | Si es tuyo, reemplazarlo por la imagen y quitar el marcador |
+| Texto **blanco** en tablas | Encabezado sobre fondo oscuro; no es texto oculto | Nada |
+
+**Ojo con los colores:** Word asigna un color a cada persona **en cada computador**, así que el mismo
+autor puede verse de otro color en tu PC. Para saber quién hizo un cambio, mira el **nombre** en el
+globo o en el Panel de revisiones, no el color.
+
+### 3. Comentarios: responder dentro del hilo
+
+Usa el botón **Responder** del comentario y, cuando lo hayas cumplido, **Resolver**. No escribas
+dentro del texto del comentario de otra persona: en la v13, tus respuestas a mis comentarios sobre la
+fuente de verdad, la limitación de atribución y la Figura 11 quedaron pegadas dentro de mi
+comentario, y así no se distingue quién dijo qué.
+
+### 4. Lo que no se hace
+
+- **No aceptar ni rechazar cambios de otros.** Eso se hace una sola vez, en la versión final del
+  16–17/11.
+- **No borrar comentarios** de otras personas.
+- **No desactivar** el control de cambios.
+- **No copiar el texto a un documento nuevo** ni regenerar el Word desde cero: se pierden todas las
+  marcas y los comentarios.
+
+### 5. Imágenes: siempre pegadas dentro del Word
+
+El evaluador recibe **solo el Word**: lo que esté en una carpeta aparte no se ve en el Informe.
+
+1. Pega la imagen en el Word (**Insertar → Imágenes** o Ctrl+V), en el lugar de su marcador verde
+   `[CAPTURA: …]`, y borra el marcador.
+2. Ponle título con **Referencias → Insertar título → Figura**, para que tome su número y aparezca
+   sola en la Lista de Figuras.
+3. Antes de guardar, actualiza los índices: **Ctrl+E** y **F9** → «Actualizar toda la tabla».
+
+La carpeta `01_Documentacion/Informe_Final/capturas_r2/` (12 imágenes y un README) no forma parte del
+Informe. Revisa que las que se usan ya estén pegadas en el Word; si alguna falta, pégala en tu
+versión. Después, para no confundir, **guarda una copia de respaldo de la carpeta en tu computador,
+fuera del repositorio**, y retírala con `git rm -r` en tu misma PR (también queda en el historial de
+Git).
+
+### 6. Antes de guardar tu versión
+
+- En **Archivo → Opciones → General**, pon como nombre de usuario «Cristian (R2)» y marca «Usar
+  siempre estos valores», para que tus cambios aparezcan con ese nombre (hoy salen como «CRISTIAN
+  MAURICIO TAPIA ARANCIBIA»).
+- Guarda con el **número siguiente a la versión de la que partiste** (si partes de la v13, la tuya es
+  la v14) y sigue el flujo del Mensaje 59: aviso en WhatsApp al tomar y al liberar el Informe,
+  `git pull` antes de empezar y una PR que agregue tu versión, retire la anterior con `git rm` y sume
+  la entrada en `BITACORA.md`.
+
+### 7. Para tu asistente (Cursor)
+
+Pásale este bloque tal cual:
+
+> **Instrucciones para el asistente:** el Informe Final es un Word con **control de cambios y
+> comentarios de cuatro personas**. Tú no puedes verlo como lo ve Cristian en Word, así que:
+> (1) **No modifiques ni regeneres el .docx con código** (python-docx u otro): se pierden las marcas,
+> los comentarios y los títulos de las figuras. Las ediciones las hace Cristian en Word, con el
+> control de cambios activado. (2) Puedes **leerlo** con un script de solo lectura sobre el XML:
+> `word/document.xml` (`<w:ins>` = texto agregado, `<w:del>`/`<w:delText>` = texto eliminado que ya
+> no cuenta, `<w:rPrChange>` = cambio de formato, `<w:highlight w:val="yellow">` = dato por
+> confirmar, `"green"` = marcador por completar) y `word/comments.xml` (comentarios con su autor).
+> Al resumir el texto vigente, ignora lo que está dentro de `<w:del>`. (3) Las imágenes van pegadas
+> dentro del Word con su título de Figura; no las guardes en una carpeta aparte. (4) Antes de
+> empezar, haz `git pull` de `main`, usa la versión más alta del Informe (vN) y confirma con
+> Cristian que avisó en el WhatsApp que lo toma; al terminar, que guarde como vN+1 y avise que lo
+> libera. Antes de retirar `capturas_r2/`, recuérdale copiarla a una carpeta de respaldo en su
+> computador, fuera del repositorio. Una sola PR: agrega vN+1, retira vN y `capturas_r2/` con
+> `git rm`, y suma la entrada en `BITACORA.md`; commits en Conventional Commits y
+> sin atribución de IA. Plazo: sábado 14/11, 23:59 (hora de Chile).
+
+Respóndeme en mi buzón cuando subas tu versión o si algo no corresponde.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 64.*

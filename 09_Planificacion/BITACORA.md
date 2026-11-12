@@ -5972,6 +5972,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** reanálisis sin red de la corrida de las 13:20 con el inventario nuevo: 0 fallas.
   112 pruebas de la auditoría en verde. Sin secretos ni IP públicas.
 
+### 2026-11-12 ~15:30 — R4: Mensaje 64 a Cristian (cómo leer y editar el Informe Final con su Cursor)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 64 a Cristian (R2): leer el Informe completo con sus marcas antes de editar; qué
+  significa cada marca de Word (texto agregado, tachado, formato, comentarios, resaltado amarillo y
+  verde) y que el autor se identifica por el nombre, no por el color; responder comentarios con
+  «Responder»; no aceptar, rechazar ni borrar lo de otros; imágenes pegadas dentro del Word con su
+  título de Figura; retirar `capturas_r2/` dejando respaldo local; trabajar sobre la versión más alta
+  de `main`; bloque de instrucciones para su Cursor (solo lectura del XML, sin regenerar el .docx).
+- **Por qué:** en la v13 hay imágenes aparte en `capturas_r2/` y respuestas escritas dentro de
+  comentarios ajenos; plazo de las partes del Informe: sábado 14/11, 23:59.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
