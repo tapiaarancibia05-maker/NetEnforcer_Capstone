@@ -5859,6 +5859,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** validado contra la v12 de `main` (mismas 19 imágenes y 15 comentarios). Sin secretos ni IP públicas.
 
+### 2026-11-12 ~12:00 — R3: respuestas a los Mensajes 62 a 67 (cuenta `admin`, H8 y horas)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en el buzón de R3, los Mensajes 61 a 67 pasan a `leído`. Mensaje 85 a Giovanni (R4):
+  alternativa A para DSH-02-admin, con Isidora como custodia; DSH-06 con DuckDNS + Let's Encrypt
+  (en curso); «PAR HA» resuelto con la PR #241;
+  H8 con la alternativa A, a implementar por PR después de la auditoría de R4 en PRD; enlace
+  fw1–radius resuelto con la PR #265; horas para la Tabla 15 (45 h en 5 semanas, provisorio). Mensaje 53 a
+  Constanza (R1): Rollback de r1 aplicado desde el NOC.
+- **Por qué:** responder las propuestas de los Mensajes 63, 64, 66 y 67 y cerrar el aviso del
+  Mensaje 62 antes de las entregas del 14/11.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`,
+  `BITACORA.md`.
+- **Notas:** H8 queda pendiente hasta que R4 avise el término de la auditoría en PRD. Sin secretos ni
+  IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
