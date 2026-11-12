@@ -5846,6 +5846,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP públicas.
 
+### 2026-11-12 ~13:40 — R4: Informe v12 con campos actualizados (índices y numeración de figuras)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la v12 se actualizan los campos de Word (cambios marcados como «Giovanni Borzone»):
+  índice general, lista de tablas y lista de figuras con la paginación vigente, y títulos de las
+  Figuras 7 a 14 con su número nuevo tras la inserción de la Figura 6. Sin cambios de texto ni de
+  imágenes.
+- **Por qué:** dejar al equipo la v12 con referencias y páginas correctas antes de las entregas del
+  14/11.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v12_borrador.docx`,
+  `BITACORA.md`.
+- **Notas:** validado contra la v12 de `main` (mismas 19 imágenes y 15 comentarios). Sin secretos ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
