@@ -7,23 +7,23 @@ nornir-napalm==0.5.0
 nornir-utils==0.2.0
 netmiko==4.3.0
 napalm==5.0.0
-paramiko==3.4.0
+paramiko==5.0.0
 
 # --- Manejo de configuración e inventario ---
 pyyaml==6.0.1
-jinja2==3.1.4
+jinja2==3.1.6
 ruamel.yaml==0.18.6
 pydantic-settings==2.15.0
 
 # --- Diff engine (LCS y análisis textual) ---
-deepdiff==7.0.1
+deepdiff==8.6.2
 difflib2==0.1.0  ; python_version < "3"
 
 # --- API / Dashboard web ---
 fastapi==0.111.0
 uvicorn[standard]==0.30.1
 httpx>=0.27.0
-jinja2==3.1.4
+jinja2==3.1.6
 
 # --- Acceso al dashboard (clave, MFA y QR) ---
 argon2-cffi==23.1.0
@@ -33,10 +33,10 @@ segno==1.6.1
 
 # --- Notificaciones ---
 slack-sdk==3.27.1
-requests==2.32.3
+requests==2.33.0
 
 # --- Git (para interactuar con el SoT) ---
-GitPython==3.1.43
+GitPython==3.2.1
 
 # --- Historial auxiliar de promotes (Postgres db-sot detrás de fw1; SoT = Git) ---
 psycopg[binary]==3.2.3
@@ -45,17 +45,17 @@ psycopg[binary]==3.2.3
 meraki==4.5.0
 
 # --- Utilidades ---
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 rich==13.7.1
 click==8.1.7
 setuptools>=69,<70  # Nornir 3.x requiere pkg_resources
 
 # --- Testing ---
-pytest==8.2.2
+pytest==9.0.3
 pytest-cov==5.0.0
 pytest-mock==3.14.0
 
 # --- Lint / formato ---
-black==24.4.2
+black==26.10.1
 flake8==7.1.0
 mypy==1.10.0
