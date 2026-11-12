@@ -6038,6 +6038,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (no pasan por la API). Falta instalar en PRD y la prueba de R4 desde la consola. Sin secretos ni
   IP reales.
 
+### 2026-11-12 ~20:20 — R1: PR #282 instalada en PRD; IP también en puertos de switch Meraki
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) PR #282 instalada en PRD (2 scripts de `ne-acceso` y 3 módulos del NOC; respaldo
+  `/opt/netenforcer/backups/msg54-origen-ip-20261112T230729Z`, con `REVERSA.txt`; reinicio solo de
+  `netenforcer-api`). Probado en PRD: `ssm_session_id` devuelve `cmd:<id>` exacto bajo Run Command y
+  `ne-origen-ssm.py` encuentra la IP en `SendCommand`. (2) Primer snapshot con `api_requests`:
+  11 de 17 cambios Meraki con IP; los 6 restantes eran puertos de switch, cuyo label es
+  «<switch> / <puerto>» y no la ruta. Se unen ahora por serial (lista `devices` del snapshot):
+  17 de 17 en una prueba sobre el snapshot real de PRD.
+- **Por qué:** Mensaje 54 de R4 (usuario e IP en el historial del NOC).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/atribucion/correlate.py`,
+  `03_Codigo_Fuente/tests/atribucion/test_correlate.py`, `BITACORA.md`.
+- **Notas:** falta instalar este ajuste en PRD y la prueba de R4 desde la consola. Sin secretos ni
+  IP reales.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
