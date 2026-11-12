@@ -5776,6 +5776,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   despliegue en PRD va después de fusionar, con aviso por WhatsApp. La alternativa B
   (`rollback.py`) queda con Cristian (R2).
 
+### 2026-11-11 ~21:40 — R1: PR #262 desplegada en PRD y probada en r3 (Mensaje 83)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** `ne-auth-vtysh.sh` y `lab-boot-redeploy-ec2.sh` de la PR #262 desplegados en PRD (12/11
+  00:20 UTC) con respaldo y nota de reversa. Prueba en r3: quitar `ip ospf passive` de `eth5` por
+  `ne-acceso` queda en el syslog con `bloque="interface eth5"` y en el NOC con usuario `constanza`
+  y confianza alta; luego Rollback desde el NOC y r3 en sync. Mensaje 83 a Giovanni.
+- **Por qué:** cerrar el Mensaje 52 (ningún drift «sin usuario»).
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. Sin reinicios. Pendiente: re-corrida del catálogo de drift (R4).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
