@@ -5846,7 +5846,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP públicas.
 
-### 2026-11-12 ~13:40 — R4: Informe v12 con campos actualizados (índices y numeración de figuras)
+### 2026-11-12 ~10:40 — R4: Informe v12 con campos actualizados (índices y numeración de figuras)
 
 - **Fase:** 7 — Testing + cierre
 - **Qué:** en la v12 se actualizan los campos de Word (cambios marcados como «Giovanni Borzone»):
@@ -5858,6 +5858,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v12_borrador.docx`,
   `BITACORA.md`.
 - **Notas:** validado contra la v12 de `main` (mismas 19 imágenes y 15 comentarios). Sin secretos ni IP públicas.
+
+### 2026-11-12 ~12:40 — R4: catálogo de drift en PRD (19/19, 0 sin usuario) y Mensaje 53 a Constanza
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** registro del catálogo completo de drift en PRD (producción) corrido desde la consola R4
+  (11:44–12:01): 19/19 detectados con la línea exacta, 0/3 falsos positivos, 22/22 restaurados,
+  detección promedio 12,4 s y 40 eventos del NOC (Network Operations Center), todos con usuario.
+  Incluye las pruebas del mismo día: lote del video 11/11, ciclo desde el NOC, roles del NOC 40/40,
+  línea base 36/36 y auditoría PRD de las 12:07 (0 altas, 1 media: DSH-06). Mensaje 53 a Constanza
+  (R1): confirma sus correcciones del 11/11 y pide que `ne-acceso` registre la IP de origen de los
+  cambios hechos por AWS Systems Manager Run Command (hoy «Sin dato» en el NOC). Se corrige la hora
+  de la entrada anterior (~10:40, no ~13:40).
+- **Por qué:** evidencia para el Anexo D del Informe Final; atribución completa (usuario e IP) antes
+  de grabar el video (13–15/11).
+- **Archivos:** `07_Pruebas/Resultados/2026-11-12_drift_PRD_catalogo_completo.md`,
+  `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** verificado en PRD con lecturas de SSM y CloudTrail (proceso `ssm-document-worker` y
+  evento `SendCommand` con `commandId`). Sin IP públicas ni secretos.
 
 ## Historial de fases (marcar al completar)
 
