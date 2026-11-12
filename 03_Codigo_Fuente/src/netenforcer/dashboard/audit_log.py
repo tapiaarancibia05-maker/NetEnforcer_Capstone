@@ -39,6 +39,24 @@ _RESOLVE_WINDOW = timedelta(minutes=15)
 _REVIEW_RECENT_MIN = 30
 MERAKI_NET = "meraki"
 
+
+def is_meraki_audit_host(host_id: str) -> bool:
+    """True si el id es la red Meraki o un equipo ``meraki-<serial>`` del sitio."""
+    return host_id == MERAKI_NET or host_id.startswith("meraki-")
+
+
+def action_matches_host(action_host: str, drift_host: str) -> bool:
+    """True si una acción sobre ``action_host`` puede cerrar drift de ``drift_host``.
+
+    En Meraki el Rollback (o Actualizar SoT) de un hijo o del agregado ``meraki`` reaplica
+    la SoT del sitio entero; la acción puede quedar registrada en otro id del mismo sitio.
+    Sin este emparejamiento, «Resuelto por» queda vacío en la bitácora del NOC.
+    """
+    if action_host == drift_host:
+        return True
+    return is_meraki_audit_host(action_host) and is_meraki_audit_host(drift_host)
+
+
 try:
     from zoneinfo import ZoneInfo
 
@@ -198,11 +216,21 @@ class PgAuditStore:
         )
 
     def recent_action(self, host_id: str, since: datetime) -> str | None:
-        rows = self._run(
-            "SELECT event_id FROM audit_events WHERE category = 'accion' AND host_id = %s"
-            " AND status = 'applied' AND created_at >= %s ORDER BY id DESC LIMIT 1",
-            (host_id, since),
-        )
+        # Meraki: cualquier acción applied del sitio (agregado o hijo) puede cerrar el drift.
+        if is_meraki_audit_host(host_id):
+            rows = self._run(
+                "SELECT event_id FROM audit_events WHERE category = 'accion'"
+                " AND status = 'applied' AND created_at >= %s"
+                " AND (host_id = %s OR host_id LIKE 'meraki-%%')"
+                " ORDER BY id DESC LIMIT 1",
+                (since, MERAKI_NET),
+            )
+        else:
+            rows = self._run(
+                "SELECT event_id FROM audit_events WHERE category = 'accion' AND host_id = %s"
+                " AND status = 'applied' AND created_at >= %s ORDER BY id DESC LIMIT 1",
+                (host_id, since),
+            )
         return rows[0]["event_id"] if rows else None
 
     def review(self, host_id: str, username: str | None, source_ip: str, reviewed: bool) -> int:

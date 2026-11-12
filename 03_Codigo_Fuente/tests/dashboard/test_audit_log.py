@@ -61,7 +61,9 @@ class FakeStore:
         hits = [
             r
             for r in self.rows
-            if r["category"] == "accion" and r["host_id"] == host_id and r["status"] == "applied"
+            if r["category"] == "accion"
+            and r["status"] == "applied"
+            and audit_log.action_matches_host(r["host_id"], host_id)
         ]
         return hits[-1]["event_id"] if hits else None
 
@@ -227,6 +229,30 @@ def test_sync_no_repite_y_cierra_con_la_accion() -> None:
     after = Snapshot(findings={}, known_hosts={SW}, topology_ok=True)
     assert audit_log.sync(store, after)["cerrados"] == 2
     assert all(r["resolved_by"] == action for r in store.rows if r["category"] == "drift")
+
+
+def test_sync_meraki_resuelto_por_con_accion_en_otro_hijo() -> None:
+    """Rollback registrado en el MX debe cerrar drift del MS con «Resuelto por»."""
+    store = FakeStore()
+    found, known = audit_log.drift_findings(_meraki_devices(), {})
+    audit_log.sync(store, Snapshot(found, known, True))
+    mx = "meraki-q2kx-aaaa-1111"
+    action = audit_log.record_action(
+        action="rollback",
+        host_id=mx,
+        username="cristian",
+        source_ip="10.0.0.8",
+        reason="Rollback sitio Meraki",
+        status="applied",
+        ref="RB-MRK",
+        description="Rollback",
+        store=store,
+    )
+    after = Snapshot(findings={}, known_hosts={SW, mx}, topology_ok=True)
+    assert audit_log.sync(store, after)["cerrados"] == 2
+    drifts = [r for r in store.rows if r["category"] == "drift"]
+    assert all(r["host_id"] == SW for r in drifts)
+    assert all(r["resolved_by"] == action for r in drifts)
 
 
 def test_sync_no_cierra_lo_que_no_pudo_revisar() -> None:
