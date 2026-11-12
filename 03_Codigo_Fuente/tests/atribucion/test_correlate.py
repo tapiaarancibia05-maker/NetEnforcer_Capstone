@@ -577,6 +577,22 @@ def _cambios(host: str, *changes: tuple[str, str]) -> DiffResult:
     )
 
 
+def test_linea_repetida_en_varias_interfaces_se_atribuye_con_su_bloque() -> None:
+    """DR-1111-005 (Msg 52 de R4): ne-acceso agrega ``bloque=`` y el NOC sigue cruzando ``line``."""
+    raw = _ne("r3", "removed", "ip ospf passive").replace(
+        " source=ne-acceso", ' bloque="interface eth5" source=ne-acceso'
+    )
+    ev = parse_syslog(raw)
+    assert ev[0].fields["line"] == "ip ospf passive"
+    assert ev[0].fields["bloque"] == "interface eth5"
+    rows = correlate_host("r3", _cambios("r3", ("delete", "ip ospf passive")), ev).attribution[
+        "changes"
+    ]
+    assert [(r["line"], r["user"], r["confidence"]) for r in rows] == [
+        ("ip ospf passive", "giovanni", "high")
+    ]
+
+
 def test_iptables_calza_aunque_iptables_save_escriba_m_tcp() -> None:
     """DRIFT-FWB-FW-03: syslog con «-m tcp», diff normalizado sin él."""
     ev = parse_syslog(_ne("fwb", "added", "-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT"))

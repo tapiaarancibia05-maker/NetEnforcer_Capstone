@@ -216,8 +216,24 @@ EOS
         ;;
       *) : ;;
     esac
-  } 2>/dev/null | sed -E 's/[[:space:]]+\[[0-9]+:[0-9]+\]$//; s/^[[:space:]]+//; s/[[:space:]]+$//' \
+  } 2>/dev/null | con_bloque \
+    | sed -E 's/[[:space:]]+\[[0-9]+:[0-9]+\]$//; s/^[[:space:]]+//; s/[[:space:]]+$//' \
     | grep -vE '^($|!|#|Building configuration|Current configuration)' | LC_ALL=C sort -u || true
+}
+
+# Msg 52 de Gio (alt. A): antepone a cada línea con sangría su bloque y un tabulador
+# («interface eth5<TAB>ip ospf passive»). Sin esto, quitar una línea repetida en varias
+# interfaces no se veía como cambio (sort -u la dejaba igual). Un segundo nivel de sangría
+# (address-family) lleva los dos encabezados: «router bgp 65001 / address-family ipv4 unicast».
+con_bloque() {
+  awk '{
+    sub(/\r$/, "")
+    match($0, /^[ \t]*/); d = RLENGTH; s = substr($0, d + 1)
+    if (s == "" || s ~ /^!/) next
+    if (d == 0) { top = s; sub1 = ""; print; next }
+    if (d == 1 || sub1 == "") { sub1 = s; print top "\t" s; next }
+    print top " / " sub1 "\t" s
+  }'
 }
 
 campos_origen() {
@@ -233,7 +249,7 @@ campos_origen() {
 
 # Registra cada línea agregada o quitada durante la sesión.
 registrar_cambios() {
-  local antes="$1" despues="$2" ts n=0 total op linea
+  local antes="$1" despues="$2" ts n=0 total op linea bloque
   ts="$(ts_iso)"
   total="$( { LC_ALL=C comm -13 "$antes" "$despues"; LC_ALL=C comm -23 "$antes" "$despues"; } | wc -l)"
   CAMBIOS="$total"
@@ -245,8 +261,14 @@ registrar_cambios() {
       log_syslog "device-config" "config change by=${USERNAME} host=${NODE} at=${ts} $(campos_origen) op=truncado line=\"$((total - MAX_LINEAS)) lineas mas\" source=ne-acceso"
       break
     fi
+    bloque=""
+    if [[ "$linea" == *$'\t'* ]]; then
+      bloque="${linea%%$'\t'*}"
+      linea="${linea#*$'\t'}"
+      bloque="$(printf '%s' "$bloque" | tr -d '"[:cntrl:]' | cut -c1-120)"
+    fi
     linea="$(printf '%s' "$linea" | tr -d '"[:cntrl:]' | cut -c1-200)"
-    log_syslog "device-config" "config change by=${USERNAME} host=${NODE} at=${ts} $(campos_origen) op=${op} line=\"${linea}\" source=ne-acceso"
+    log_syslog "device-config" "config change by=${USERNAME} host=${NODE} at=${ts} $(campos_origen) op=${op} line=\"${linea}\"${bloque:+ bloque=\"${bloque}\"} source=ne-acceso"
   done < <(LC_ALL=C comm -13 "$antes" "$despues" | sed 's/^/added|/'
     LC_ALL=C comm -23 "$antes" "$despues" | sed 's/^/removed|/')
 }

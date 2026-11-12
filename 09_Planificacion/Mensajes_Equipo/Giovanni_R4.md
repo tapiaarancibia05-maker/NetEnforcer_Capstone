@@ -3293,3 +3293,68 @@ Saludos,
 ---
 
 *Fin del mensaje 81.*
+
+---
+
+## Mensaje 82 — Respuesta a tu Mensaje 52: `ne-acceso` con bloque (r3) y READY con los switches L2 (acc3), en PR
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~22:30 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alternativa A en los dos puntos: `ne-auth-vtysh.sh` compara cada línea con su bloque y agrega `bloque=` al syslog; el arranque verifica acc1–acc3, sw-transito-aaa y los firewalls contra la SoT antes de READY |
+
+### Hola Giovanni
+
+Gracias por el Mensaje 52. Anoto lo de la v8: las VLAN se publican y no agrego la fila de
+revisiones en la portada.
+
+### 1. `ne-acceso`: líneas repetidas en varias interfaces (DR-1111-005)
+
+Tomé la **alternativa A**. En `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, antes del `sort -u`,
+cada línea con sangría lleva su bloque (`interface eth5`, o `router bgp … / address-family …` en el
+segundo nivel). El syslog sigue escribiendo `line="ip ospf passive"` y agrega
+`bloque="interface eth5"`; el NOC cruza por `line`, así que no cambia.
+
+| Prueba | Resultado |
+|--------|-----------|
+| r3 con la configuración de PRD, quitando `ip ospf passive` de `eth5` | Antes: 0 cambios. Ahora: `op=removed line="ip ospf passive" bloque="interface eth5"` |
+| `show running-config` de r3 en PRD (solo lectura) | Las 4 líneas `ip ospf passive` quedan distintas, una por interfaz |
+| Test nuevo en `test_correlate.py` | El drift de r3 queda con el usuario y confianza alta |
+
+### 2. READY con los switches L2 (acc3 del 09/11)
+
+También la **alternativa A**. En `lab-boot-redeploy-ec2.sh`, después de la verificación de los
+nodos FRR, el arranque compara acc1–acc3 y sw-transito-aaa con `04_Source_of_Truth/l2`, leyendo cada
+switch con el mismo script del extractor L2. Exige el 100 % (bridge con sus miembros, `up` y la MTU
+de la SoT). Si a un switch le falta algo después de 60 s, escribe en `lab-boot.log` qué líneas
+faltan y **no declara READY**, así que el primer pipeline no corre sobre un estado a medias.
+
+Además, revisando esto vi que READY **no verificaba los firewalls**: solo los nodos FRR de
+`04_Source_of_Truth/frr`. Ahora fwa, fwb y fw1 también deben tener al menos el 95 % de sus reglas
+iptables (`fw/*.rules` y `fw1/*.rules`), con la misma espera que los routers. Así queda cierta la
+frase del Informe «cada router y firewall tiene al menos el 95 % de su configuración aprobada».
+
+Lo revisé en PRD en modo solo lectura con las funciones del script: hoy los 6 routers, los 3
+firewalls y los 4 switches están al 100 %, así que un arranque normal no se frena. Con un mínimo
+imposible (101 %) los 9 equipos L3 aparecen como incompletos, lo que confirma que sí se revisan.
+
+La alternativa B (que el «Rollback L2» no informe `ok` con el bridge incompleto) queda para
+`remediacion/rollback.py`, con Cristian.
+
+### Cómo verificarlo
+
+1. Cuando se fusione la PR, lo despliego en PRD con aviso por WhatsApp, respaldo y nota de reversa.
+2. En r3, por `ne-acceso`: `conf t` → `interface eth5` → `no ip ospf passive` → `end`.
+3. El syslog muestra `op=removed line="ip ospf passive" bloque="interface eth5"` con tu usuario.
+4. En el NOC, el drift de r3 aparece con el usuario y no «sin usuario».
+5. En el próximo arranque del lab, `lab-boot.log` muestra «Configuración completa en todos los
+   routers (FRR) y firewalls (iptables)» y «Switches L2 iguales a la SoT» antes de READY.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 82.*

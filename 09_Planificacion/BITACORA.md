@@ -5757,6 +5757,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Mensajes_Equipo/{Cristian_R2,Isidora_R3,Giovanni_R4}.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP públicas. Informe de la auditoría por WhatsApp.
 
+### 2026-11-11 ~22:30 — R1: `ne-acceso` compara cada línea con su bloque y READY verifica los switches L2 (Mensaje 82)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Respuesta al Mensaje 52 de R4 (alternativa A en los dos puntos).
+  `ne-auth-vtysh.sh`: cada línea con sangría se compara junto con su bloque, así que quitar una
+  línea repetida en varias interfaces (DR-1111-005, `ip ospf passive` en r3 eth5) ya se registra;
+  el syslog agrega `bloque=` y mantiene `line=`. `lab-boot-redeploy-ec2.sh`: antes de READY,
+  acc1–acc3 y sw-transito-aaa deben tener el 100 % de su SoT L2, y fwa, fwb y fw1 al menos el 95 %
+  de sus reglas iptables (antes READY no revisaba los firewalls); si no, no hay READY ni pipeline.
+  Test nuevo en `test_correlate.py`. Mensaje 52 marcado `leído`.
+- **Por qué:** ningún drift debe quedar «sin usuario» en el NOC (r3 el 11/11 y acc3 el 09/11).
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`,
+  `05_Laboratorio/Scripts_Setup/lab-boot-redeploy-ec2.sh`,
+  `03_Codigo_Fuente/tests/atribucion/test_correlate.py`,
+  `Mensajes_Equipo/{Constanza_R1,Giovanni_R4}.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. Revisado en PRD en modo solo lectura (routers, firewalls y switches al 100 %). El
+  despliegue en PRD va después de fusionar, con aviso por WhatsApp. La alternativa B
+  (`rollback.py`) queda con Cristian (R2).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
