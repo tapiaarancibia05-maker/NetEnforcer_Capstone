@@ -3386,12 +3386,16 @@ toma el script nuevo en cada sesión y el arranque lo usará en el próximo ence
 | NOC (pipeline de las 00:25 UTC) | Drift de r3 con usuario `constanza`, confianza alta (antes, DR-1111-005 quedaba «sin usuario») |
 | Rollback desde el NOC | r3 `eth5` de vuelta con `ip ospf passive`, OSPF arriba y la topología en sync |
 
-### Arranque
+### Arranque (reinicio del lab de PRD, 12/11 00:40–00:43 UTC, con aviso por WhatsApp)
 
-Las funciones nuevas de READY se probaron en PRD en modo solo lectura: hoy los 6 routers, los 3
-firewalls y los 4 switches están al 100 % de su SoT. En el próximo encendido, `lab-boot.log` debe
-mostrar «Configuración completa en todos los routers (FRR) y firewalls (iptables)» y «Switches L2
-iguales a la SoT» antes de READY.
+Se volvió a correr `netenforcer-lab-boot.service` para probar el arranque completo:
+
+| Paso | Resultado |
+|------|-----------|
+| `lab-boot.log` | «Configuración completa en todos los routers (FRR) y firewalls (iptables)» y «Switches L2 iguales a la SoT» |
+| READY | `ospf_full=12`, `pipeline=ok`, `LAB_BOOT_OK` en 3 minutos |
+| Primer pipeline | 0 drift en los 14 equipos (incluido acc3): ningún evento «sin usuario» |
+| Después | Enlace fw1–radius arriba (ping OK), 20 contenedores, API y túnel Meraki activos |
 
 Queda para ti la re-corrida del catálogo de drift desde la consola R4 (tu paso 5).
 

@@ -5782,10 +5782,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Qué:** `ne-auth-vtysh.sh` y `lab-boot-redeploy-ec2.sh` de la PR #262 desplegados en PRD (12/11
   00:20 UTC) con respaldo y nota de reversa. Prueba en r3: quitar `ip ospf passive` de `eth5` por
   `ne-acceso` queda en el syslog con `bloque="interface eth5"` y en el NOC con usuario `constanza`
-  y confianza alta; luego Rollback desde el NOC y r3 en sync. Mensaje 83 a Giovanni.
+  y confianza alta; luego Rollback desde el NOC y r3 en sync. Reinicio del lab (00:40–00:43 UTC, con aviso): READY
+  con firewalls y switches L2 verificados y primer pipeline con 0 drift en los 14 equipos. Mensaje
+  83 a Giovanni.
 - **Por qué:** cerrar el Mensaje 52 (ningún drift «sin usuario»).
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
-- **Notas:** sin secretos ni IP. Sin reinicios. Pendiente: re-corrida del catálogo de drift (R4).
+- **Notas:** sin secretos ni IP. Solo se reinició el lab con su servicio de arranque. Pendiente: re-corrida del catálogo de drift (R4).
 
 ## Historial de fases (marcar al completar)
 
