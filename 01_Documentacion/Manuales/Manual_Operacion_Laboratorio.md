@@ -46,11 +46,11 @@ La red sigue un diseño jerárquico por capas. Cada capa tiene equipos duplicado
 | Módulo AAA | 1 firewall, servidor RADIUS, servidor de registros y base de datos | Controla quién entra a los equipos y guarda el registro de cada cambio. |
 | Sitio Meraki | 2 MX100, 2 MS120 y 2 MR42 | Equipos reales de AFP UNO, auditados por NetEnforcer. |
 
-![Topología PRD](../../02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-03.jpg)
+![Topología PRD](../../02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-12.jpg)
 
-*Figura 1. Topología del ambiente de producción (PRD). Archivo: 02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-03.jpg*
+*Figura 1. Topología del ambiente de producción (PRD). Archivo: 02_Arquitectura_Diseno/Diagramas_Red/Topologia_NetEnforcer_PRD_2026-11-12.jpg*
 
-El plan de direcciones IP de cada subred está en el diagrama Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-03.jpg, en la misma carpeta.
+El plan de direcciones IP de cada subred está en el diagrama Direccionamiento_IP_Capa3_NetEnforcer_PRD_2026-11-12.jpg, en la misma carpeta.
 
 ## 4. Reglas de operación
 
