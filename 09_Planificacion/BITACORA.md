@@ -5956,6 +5956,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   Tabla 15 en la página 48). El criterio «Acceso seguro al dashboard» sigue en «Parcial» hasta que R4
   vuelva a medir DSH-06. Informe tomado por WhatsApp; se libera al fusionar.
 
+### 2026-11-12 ~13:30 — R4: auditoría PRD sin fallas (DSH-06 cerrado) y certbot declarado en el inventario
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** auditoría de PRD (producción) de las 13:20: DSH-06 cumple (certificado de Let's Encrypt
+  del NOC, Network Operations Center) y EC2-09 cumple (firewall de host con INPUT en DROP). Aparecían
+  dos EC2-14 (tareas programadas no declaradas): `certbot.timer` y `/etc/cron.d/certbot`, que
+  renuevan el certificado; se declaran en `inventario_prd.yaml` y la auditoría queda en 0 fallas.
+  Mensajes 85, 86 y 87 de Isidora marcados `leído`.
+- **Por qué:** las tareas son necesarias para que DSH-06 siga cumpliendo (sin ellas el certificado
+  vence el 10/02/2027). Acuerdo R1–R4 del inventario: R4 lo declara y avisa a R1 (Constanza) en la
+  PR y por WhatsApp; se revierte quitando las 4 líneas.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/inventario_prd.yaml`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** reanálisis sin red de la corrida de las 13:20 con el inventario nuevo: 0 fallas.
+  112 pruebas de la auditoría en verde. Sin secretos ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

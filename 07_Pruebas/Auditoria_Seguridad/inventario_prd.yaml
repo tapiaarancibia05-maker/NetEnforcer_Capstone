@@ -97,6 +97,8 @@ servicios:
 timers:
   proyecto:
     - netenforcer-peer-ip.timer
+    # Renovación del certificado de Let's Encrypt del NOC (DSH-06, R3, 12-11-2026).
+    - certbot.timer
   base:
     - apport-autoreport.timer
     - apt-daily-upgrade.timer
@@ -119,6 +121,8 @@ timers:
 cron:
   - netenforcer-meraki-eventos
   - netenforcer-pipeline
+  # Respaldo de certbot para renovar el certificado del NOC (DSH-06, R3, 12-11-2026).
+  - certbot
   - e2scrub_all
   - sysstat
 
