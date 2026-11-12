@@ -5801,6 +5801,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Cristian_R2.md`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin secretos. Desplegar API en PRD tras merge.
 
+### 2026-11-11 ~22:30 — R1: diagramas de PRD corregidos (par de MX con IP virtual, sin recuadro de QA)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Los dos diagramas de PRD del 03/11 se corrigen sobre la misma imagen y pasan a llevar
+  fecha 12-11. Topología: MX100 Respaldo con WAN .41 (decía .43); IP virtual .5 del par en la
+  barra del par HA, en el reenvío del router del ISP y en la etiqueta del túnel IPsec; recuadro
+  «Estado» con el NOC del 12-11 00:56 UTC (enlaces 38/38 por el enlace del par HA); se quita el
+  recuadro de la EC2 de QA. Direccionamiento: WAN del sitio con MX1 .45, MX2 .41 y VIP .5, y la
+  fuente de ese dato. El Manual de Operación apunta a los archivos nuevos.
+- **Por qué:** los diagramas irán como Figuras en el Informe y deben coincidir con PRD (warm spare
+  en modo virtual desde el 09/11).
+- **Archivos:** `02_Arquitectura_Diseno/Diagramas_Red/{Topologia,Direccionamiento_IP_Capa3}_NetEnforcer_PRD_2026-11-12.jpg`
+  (reemplazan a los del 03-11), `01_Documentacion/Manuales/Manual_Operacion_Laboratorio.md`,
+  `BITACORA.md`.
+- **Notas:** IP privadas del sitio y rangos de documentación; sin IP públicas ni secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
