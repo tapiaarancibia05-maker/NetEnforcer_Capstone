@@ -374,6 +374,31 @@ def test_meraki_cambio_por_api_toma_la_ip_de_apirequests() -> None:
     assert n == 1 and cambio["sourceIp"] == "198.51.100.7"
 
 
+def test_meraki_puerto_de_switch_por_api_toma_la_ip_por_serial() -> None:
+    """El label de un puerto de switch es «Perimetral 2 / 15», no la ruta (PRD 12/11, 6 casos)."""
+    cambio = {
+        "ts": "2026-11-12T14:57:27.255Z",
+        "adminId": "A1",
+        "page": "via API",
+        "label": "Perimetral 2 / 15",
+    }
+    otro_puerto = {**cambio, "label": "Perimetral 2 / 16"}
+    solicitud = {
+        **_solicitud("2026-11-12T14:57:27.325Z", "198.51.100.7"),
+        "path": "/api/v1/devices/Q2XX-AAAA-0002/switch/ports/15",
+    }
+    devices = [
+        {"serial": "Q2XX-AAAA-0001", "name": "Perimetral 1"},
+        {"serial": "Q2XX-AAAA-0002", "name": "Perimetral 2"},
+    ]
+    assert attach_api_source_ips([cambio, otro_puerto], [solicitud], devices) == 1
+    assert cambio["sourceIp"] == "198.51.100.7" and "sourceIp" not in otro_puerto
+    # Sin la lista de equipos no hay cómo saber qué switch es: sin IP.
+    sin_equipos = {**cambio}
+    sin_equipos.pop("sourceIp")
+    assert attach_api_source_ips([sin_equipos], [solicitud]) == 0
+
+
 def test_meraki_sin_solicitud_que_calce_queda_sin_ip() -> None:
     """Otro admin, error HTTP, más de 10 s o cambio en el Dashboard web: nunca se adivina."""
     otro_admin = _cambio_api("2026-11-12T15:04:45Z", admin="A2")

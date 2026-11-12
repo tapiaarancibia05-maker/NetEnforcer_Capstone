@@ -697,7 +697,7 @@ def load_meraki_change_events(extract_dir: Path) -> list[dict]:
         if not isinstance(org, dict):
             continue
         changes = [i for i in org.get("configuration_changes") or [] if isinstance(i, dict)]
-        attach_api_source_ips(changes, org.get("api_requests") or [])
+        attach_api_source_ips(changes, org.get("api_requests") or [], org.get("devices") or [])
         events.extend(changes)
     return events
 
@@ -707,14 +707,29 @@ def load_meraki_change_events(extract_dir: Path) -> list[dict]:
 _API_MATCH_WINDOW_S = 10.0
 
 
-def attach_api_source_ips(changes: list[dict], api_requests: list[dict]) -> int:
+_SWITCH_PORT_PATH_RE = re.compile(
+    r"^/api/v1/devices/(?P<serial>[^/]+)/switch/ports/(?P<port>[^/]+)$"
+)
+
+
+def attach_api_source_ips(
+    changes: list[dict], api_requests: list[dict], devices: Optional[list[dict]] = None
+) -> int:
     """Pone ``sourceIp`` a cada cambio del change log hecho por API. Devuelve cuántos.
 
     Un cambio «via API» trae en ``label`` el método y la ruta (``PUT /api/v1/...``); su
     solicitud en ``apiRequests`` tiene el mismo admin, la misma ruta y una hora casi igual.
-    Se toma la más cercana dentro de :data:`_API_MATCH_WINDOW_S`. Sin solicitud que calce
-    (p. ej. cambios en el Dashboard web), el cambio queda sin IP: nunca se adivina.
+    Los puertos de switch son la excepción: el label dice «<switch> / <puerto>» (p. ej.
+    «Perimetral 2 / 15») y la solicitud ``PUT /api/v1/devices/<serial>/switch/ports/<puerto>``;
+    el serial se traduce al nombre con ``devices`` del mismo snapshot. Se toma la solicitud más
+    cercana dentro de :data:`_API_MATCH_WINDOW_S`. Sin solicitud que calce (p. ej. cambios en
+    el Dashboard web), el cambio queda sin IP: nunca se adivina.
     """
+    name_by_serial = {
+        str(d.get("serial")): " ".join(str(d.get("name") or "").split())
+        for d in devices or []
+        if isinstance(d, dict) and d.get("serial") and d.get("name")
+    }
     by_key: dict[tuple[str, str], list[tuple[datetime, str]]] = {}
     for req in api_requests:
         if not isinstance(req, dict):
@@ -726,8 +741,12 @@ def attach_api_source_ips(changes: list[dict], api_requests: list[dict]) -> int:
         ip = _valid_ip(req.get("sourceIp"))
         if ts is None or ip is None:
             continue
-        key = (str(req.get("adminId") or ""), f"{req.get('method')} {req.get('path')}")
-        by_key.setdefault(key, []).append((ts, ip))
+        admin = str(req.get("adminId") or "")
+        by_key.setdefault((admin, f"{req.get('method')} {req.get('path')}"), []).append((ts, ip))
+        port = _SWITCH_PORT_PATH_RE.match(str(req.get("path") or ""))
+        name = name_by_serial.get(port.group("serial")) if port else None
+        if port and name and req.get("method") == "PUT":
+            by_key.setdefault((admin, f"{name} / {port.group('port')}"), []).append((ts, ip))
 
     filled = 0
     for change in changes:
