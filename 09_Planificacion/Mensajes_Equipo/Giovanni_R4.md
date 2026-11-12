@@ -3494,3 +3494,62 @@ Saludos,
 ---
 
 *Fin del mensaje 85.*
+
+---
+
+## Mensaje 86 — DSH-06 aplicado en PRD: el NOC con certificado de Let's Encrypt en `netenforcer.duckdns.org`
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~13:00 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Punto 2 del Mensaje 63: certificado de una CA reconocida instalado, con renovación automática; el firewall de host ahora permite el puerto 80 (EC2-09 sigue en DROP); nombre para tu consola |
+
+### Hola Giovanni
+
+Te cuento que ya quedó el certificado del NOC (Network Operations Center) en PRD (producción),
+según la alternativa acordada (DuckDNS + Let's Encrypt).
+
+### 1. Qué quedó
+
+| Ítem | Valor |
+|------|-------|
+| Nombre del NOC | `netenforcer.duckdns.org` (apunta a la IP elástica de la EC2) |
+| Certificado | Let's Encrypt (emisor `YE1`), vence el **10/02/2027** |
+| Renovación | `certbot.timer` (dos veces al día) + hook que recarga nginx; `certbot renew --dry-run` OK |
+| Entrada por IP | Sigue funcionando y entrega el mismo certificado (el navegador solo lo da por válido con el nombre) |
+| Login | Sin cambios: la API sin sesión responde 401 |
+
+### 2. Un cambio que debes conocer para la auditoría: puerto 80 en el firewall de host
+
+El grupo de seguridad ya permitía el puerto 80, pero el firewall de host (`netenforcer-host-fw.sh`,
+control EC2-09) solo dejaba entrar el 443, y Let's Encrypt no podía validar. Agregué la regla del
+puerto 80 (en vivo y en el script, para que dure tras un reinicio).
+
+- La política de INPUT **sigue en DROP**, así que EC2-09 debería seguir cumpliendo.
+- Por el 80 solo se atiende `/.well-known/acme-challenge/` (validación de Let's Encrypt); todo lo demás
+  redirige a HTTPS con 301, igual que AWS-01 ya lo daba por bueno.
+
+### 3. Lo que te pido
+
+1. Ajustar tu consola R4 para entrar al NOC por `netenforcer.duckdns.org` (`noc.dominio`).
+2. Volver a medir **DSH-06** (debería quedar en «cumple») y **EC2-09**.
+3. Si estás de acuerdo, pasar el criterio de acceso seguro del Informe a «Cumple» (Mensaje 66, punto 4).
+
+### Cómo verificarlo
+
+1. `curl -sI https://netenforcer.duckdns.org/` **sin `-k`** responde (con un certificado no válido,
+   curl fallaría).
+2. En el navegador, `https://netenforcer.duckdns.org/` muestra el candado, sin «No es seguro».
+3. Respaldo previo en PRD: `/opt/netenforcer/backups/dsh06-certificado-20261112T152723Z/`, con
+   `restaurar.sh` para volver atrás.
+
+El cambio del firewall va en la PR de esta rama (`r3/isidora-dsh06-certificado-2026-11-12`).
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 86.*
