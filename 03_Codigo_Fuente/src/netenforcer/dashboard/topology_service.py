@@ -538,7 +538,9 @@ def _container_ifaces(node_id: str) -> dict[str, bool] | None:
     """Estado UP/DOWN de las ifaces del contenedor; None si no se pudo leer.
 
     Intenta ``ip -br`` (iproute2 en FRR) y cae a ``ip -o link`` / ``ip link``
-    para BusyBox (hosts, fw1), que no soporta ``-br``.
+    para BusyBox (hosts, fw1), que no soporta ``-br``. Si el contenedor no trae
+    ``ip`` (p. ej. radius), lee el netns desde el host con ``nsenter`` (Msg 63 /
+    EC2-15).
     """
     if node_id == "meraki" or node_id.startswith("meraki-"):
         return None
@@ -557,6 +559,23 @@ def _container_ifaces(node_id: str) -> dict[str, bool] | None:
             parsed = parse_ip_link(out)
             if parsed:
                 return parsed
+    # Contenedores sin binario ``ip``: netns del host (nsenter).
+    code, pid_out = _run(
+        [docker_bin, "inspect", "-f", "{{.State.Pid}}", container],
+        timeout=6,
+    )
+    if code != 0 or not pid_out.strip().isdigit():
+        return None
+    pid = pid_out.strip()
+    nsenter_bin = shutil.which("nsenter")
+    if not nsenter_bin or pid == "0":
+        return None
+    for args in (("ip", "-o", "link"), ("ip", "link")):
+        code, out = _run([nsenter_bin, "-t", pid, "-n", *args], timeout=6)
+        if code == 0 and out.strip():
+            parsed = parse_ip_link(out)
+            if parsed:
+                return parsed
     return None
 
 
@@ -564,7 +583,12 @@ def _collect_iface_map(
     running_map: dict[str, bool | None],
     links: list[dict[str, str]] | None = None,
 ) -> dict[tuple[str, str], bool | None]:
-    """(node, iface) → UP para los extremos de cada enlace dibujado."""
+    """(node, iface) → UP para los extremos de cada enlace dibujado.
+
+    Si el mapa de ifaces del contenedor se leyó y la interfaz no aparece,
+    se marca ``False`` (caída / ausente). Así el NOC no dibuja «up» un enlace
+    cuya veth ya no existe tras un ``docker restart`` (EC2-15 / Msg 63).
+    """
     needed: dict[str, set[str]] = {}
     for link in _TOPOLOGY_LINKS if links is None else links:
         # Meraki LLDP no vive en docker: no consultar ifaces de contenedor.
@@ -587,7 +611,8 @@ def _collect_iface_map(
             if states is None:
                 result[(node_id, iface)] = None
             else:
-                result[(node_id, iface)] = states.get(iface)
+                # Ausente en el mapa leído → down (no None: evita falso «ambos Up»).
+                result[(node_id, iface)] = states.get(iface, False)
     return result
 
 
@@ -641,7 +666,7 @@ def _link_state(
                 continue
             up = iface_map.get((link[side], iface))
             if up is False:
-                return "down", f"{link[side]}:{iface} down"
+                return "down", f"{link[side]}:{iface} no existe o down"
 
     if link["kind"] == "bgp":
         if link.get("bgpState") == "Established":
