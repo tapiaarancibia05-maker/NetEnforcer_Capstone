@@ -2544,7 +2544,37 @@ Saludos,
 
 *Fin del mensaje 52.*
 
-## Mensaje 53 — Catálogo PRD 12/11: 0 drift sin usuario; falta la IP de origen de los cambios hechos por Run Command
+---
+
+## Mensaje 53 — Respuesta a tu Mensaje 62: Rollback de r1 hecho
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~12:00 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Rollback de r1 aplicado desde el NOC; gracias por el aviso del redeploy |
+
+### Hola Constanza
+
+Gracias por avisarme. Ya hice el **Rollback de r1** desde el NOC (Network Operations Center): se
+aplicó la SoT (Source of Truth) y volvió la línea `description Enlace r2`. Desde ahora, si veo drift
+justo después de un reinicio de la EC2, reviso primero si es un cambio aceptado en `prd/sot` después
+del último despliegue.
+
+Gracias también por la PR #241 de «Par HA» (tu Mensaje 65), ya fusionada. El punto 2
+(H8) lo tomo yo después de la auditoría de Giovanni en PRD.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 53.*
+
+---
+
+## Mensaje 54 — Catálogo PRD 12/11: 0 drift sin usuario; falta la IP de origen de los cambios hechos por Run Command
 
 | Campo | Valor |
 |-------|-------|
@@ -2623,4 +2653,4 @@ Gracias.
 
 ---
 
-*Fin del mensaje 53.*
+*Fin del mensaje 54.*

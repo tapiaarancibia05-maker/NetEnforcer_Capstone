@@ -79,7 +79,7 @@ en los dos MX del par en alta disponibilidad).
 - La corrida confirma las correcciones del 11/11: el arranque deja los switches de capa 2 (L2) y
   los firewalls listos antes del primer pipeline, y `ne-acceso` registra cada línea con su usuario
   (Mensajes 82 y 83). No hubo eventos «sin usuario».
-- **IP de origen (corrección en curso, Mensaje 53 a R1):** los cambios hechos por la consola R4
+- **IP de origen (corrección en curso, Mensaje 54 a R1):** los cambios hechos por la consola R4
   llegan al equipo por AWS Systems Manager Run Command (ejecución remota de comandos, sin sesión
   interactiva); el NOC los atribuye al usuario RADIUS, pero sin IP de origen («Sin dato»), porque
   `ne-acceso` solo busca la IP de las sesiones interactivas. En Meraki, la API de cambios de

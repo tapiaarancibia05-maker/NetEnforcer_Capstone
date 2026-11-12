@@ -2965,7 +2965,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~22:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Prueba #188 exitosa; PR de promote con `r2.conf` |
 
 ### Hola Isidora
@@ -2994,7 +2994,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-08 ~23:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El drift de r1 es real: el redeploy no usa `prd/sot` (le escribí a Cristian, Mensaje 56) |
 
 ### Hola Isidora
@@ -3038,7 +3038,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-09 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | DSH-02-admin (Media) volvió al vencer su riesgo aceptado el 08/11 (la cuenta se mantiene: actualiza la SoT); DSH-06 (Media) sigue; «PAR HA» en rojo en la topología después de la prueba D3 |
 
 ### Hola Isidora
@@ -3103,7 +3103,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Prueba D3 del 10/11: «PAR HA» tarda en normalizarse (punto 3 del Mensaje 63) y hallazgo H8 (el NOC no distingue «MX apagado» de «MX sin WAN»); propuesta común para los dos |
 
 ### Hola Isidora
@@ -3181,7 +3181,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 ~19:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Punto 1 del Mensaje 64 de Giovanni: tomé la alternativa A para «Par HA» (PR #241); el punto 2 (H8) queda para ti |
 
 ### Hola Isidora
@@ -3224,7 +3224,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-10 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El Informe usa solo Tablas y Figuras; una persona a la vez, con aviso en WhatsApp y versión nueva al guardar (v6 → v7); tus pendientes del Informe hasta el sábado 14/11 a las 23:59 |
 
 ### Hola Isidora
@@ -3312,7 +3312,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Hallazgo de la familia de H8: el diagrama usa la topología declarada en vez del estado real; revisarlo antes de grabar el video |
 
 ### Hola Isidora
