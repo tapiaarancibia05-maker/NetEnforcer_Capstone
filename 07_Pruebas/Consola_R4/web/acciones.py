@@ -3167,7 +3167,13 @@ def plan_roles(
             "regla L7 del MX real) con Rollback del operador de prueba desde la API del NOC; la "
             "consola revierte al final de cada uno."
         )
-    if verificar_tls:
+    nombre = roles.dominio_noc(sesion.ctx)
+    if nombre:
+        resumen.append(
+            f"Entra al NOC por su nombre ({nombre}) si apunta a la EC2 de {entorno}; si no, por la "
+            "IP pública."
+        )
+    if verificar_tls or nombre:
         resumen.append(
             "Certificado: primero revisa que el NOC tenga un certificado de una CA reconocida. Si "
             "no, lo anota como falla y sigue con todo lo demás sin verificarlo."
@@ -3182,17 +3188,18 @@ def plan_roles(
         clave_, otp_ = secretos.pop("clave"), secretos.pop("otp")  # se usan una sola vez
         inicio_prueba = time.time()
         t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)")
-        # Un certificado de CA real se emite para un nombre: si está configurado, se entra por él.
-        dominio = str((sesion.config.get("noc") or {}).get("dominio") or "").strip()
-        host = dominio or roles.ip_publica(ctx)
+        # Un certificado de CA real se emite para un nombre (DSH-06): con nombre del entorno que
+        # apunta a su EC2 se entra por él y el certificado se verifica siempre.
+        host, como = roles.host_noc(ctx)
         if not host:
-            t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "falla", "la EC2 no tiene IP pública")
+            t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "falla", como)
             t.etiqueta = "falla"
             return {"error": "sin IP pública"}
         base = f"https://{host}"
-        t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "ok", dominio or "por IP pública")
+        t.paso("noc", "Ubicar el NOC (HTTPS de la EC2)", "ok", como)
+        verificar = verificar_tls or host == roles.dominio_noc(ctx)
         tls_falla = ""
-        if verificar_tls:
+        if verificar:
             t.paso("tls", "Certificado de una CA reconocida", "corriendo")
             tls_falla = roles.revisar_certificado(base)
             t.paso(
@@ -3201,7 +3208,7 @@ def plan_roles(
                 "falla" if tls_falla else "ok",
                 tls_falla or "verificado por una CA reconocida",
             )
-        usar_tls = verificar_tls and not tls_falla  # si falla, se sigue con lo demás sin verificar
+        usar_tls = verificar and not tls_falla  # si falla, se sigue con lo demás sin verificar
         if not usar_tls:
             import urllib3
 

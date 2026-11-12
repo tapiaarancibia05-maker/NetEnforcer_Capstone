@@ -349,3 +349,48 @@ def test_actualizar_sot_con_segundo_mfa_no_gasta_un_intento() -> None:
     # Los demás roles siguen probándose de verdad (403 por rol, no por MFA).
     otros = [f for f in inf.filas if f["accion"] == "Actualizar SoT" and f["rol"] != "admin"]
     assert otros and all(f["codigo"] == 403 and f["ok"] for f in otros)
+
+
+def _ctx(entorno: str, dominio: str = "") -> Any:
+    from consola_r4.nucleo import Contexto
+
+    ec2 = {"QA": {"id": "i-qa"}, "PRD": {"id": "i-prd"}}
+    if dominio:
+        ec2["PRD"]["noc_dominio"] = dominio
+    return Contexto(entorno, {"ec2": ec2})
+
+
+def test_host_noc_entra_por_el_nombre_si_apunta_a_la_ec2() -> None:
+    ctx = _ctx("PRD", " NOC.Ejemplo.org ")
+    host, como = roles.host_noc(ctx, lambda c: "203.0.113.10", lambda n: {"203.0.113.10"})
+    assert host == "noc.ejemplo.org" and "por nombre" in como
+
+
+def test_host_noc_vuelve_a_la_ip_si_el_nombre_no_apunta_a_la_ec2() -> None:
+    ctx = _ctx("PRD", "noc.ejemplo.org")
+    host, como = roles.host_noc(ctx, lambda c: "203.0.113.10", lambda n: {"198.51.100.7"})
+    assert host == "203.0.113.10" and "no apunta" in como
+
+
+def test_host_noc_nunca_usa_el_nombre_de_prd_en_qa() -> None:
+    ctx = _ctx("QA", "noc.ejemplo.org")
+    resolvio: list[str] = []
+    host, como = roles.host_noc(
+        ctx, lambda c: "203.0.113.20", lambda n: resolvio.append(n) or {"203.0.113.20"}
+    )
+    assert roles.dominio_noc(ctx) == "" and host == "203.0.113.20" and not resolvio
+
+
+def test_host_noc_sin_ip_publica() -> None:
+    host, como = roles.host_noc(_ctx("PRD", "noc.ejemplo.org"), lambda c: "", lambda n: set())
+    assert host == "" and "IP pública" in como
+
+
+def test_plan_web_con_nombre_verifica_el_certificado(monkeypatch: pytest.MonkeyPatch) -> None:
+    from web import acciones
+
+    sesion = _sesion_web(monkeypatch, "PRD")
+    sesion.ctx.config["ec2"]["PRD"]["noc_dominio"] = "noc.ejemplo.org"
+    plan = acciones.plan_roles(sesion, "giovanni", "k", "123456", False, False)
+    texto = " ".join(plan.resumen)
+    assert "noc.ejemplo.org" in texto and "CA reconocida" in texto

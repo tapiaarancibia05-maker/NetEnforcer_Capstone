@@ -5911,7 +5911,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (`restaurar.sh`). Verificado desde fuera con `curl` sin `-k` (`ssl_verify=0`) y en el navegador. El
   token de DuckDNS no está en Git. Sin secretos ni IP públicas.
 
-### 2026-11-12 ~13:10 — R4: dependencias con alertas de seguridad actualizadas (49 alertas de Dependabot)
+### 2026-11-12 ~13:00 — R4: dependencias con alertas de seguridad actualizadas (49 alertas de Dependabot)
 
 - **Fase:** 7 — Testing + cierre
 - **Qué:** se actualizan a la versión corregida GitPython 3.2.1, deepdiff 8.6.2, black 26.10.1,
@@ -5925,6 +5925,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** probado con Python 3.11: `pip check` sin conflictos, black y flake8 OK, 380 pruebas,
   cobertura 84,58 %. La EC2 instala las versiones nuevas en el próximo redespliegue; sin cambios en
   PRD por ahora. Sin secretos.
+
+### 2026-11-12 ~13:15 — R4: la consola entra al NOC por su nombre y verifica el certificado (DSH-06)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** la consola R4 entra al NOC (Network Operations Center) de PRD (producción) por
+  `netenforcer.duckdns.org` (Mensaje 86 de Isidora), solo si el nombre apunta a la IP de la EC2
+  del entorno, y en ese caso verifica siempre el certificado de Let's Encrypt. El nombre se
+  configura por entorno (`ec2.<entorno>.noc_dominio`), para que QA (ambiente de pruebas) nunca use
+  el de PRD; antes era un solo valor para los dos. Aplica a la web y a la terminal.
+- **Por qué:** pedido de R3 tras cerrar DSH-06 (certificado de una CA reconocida).
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/roles.py`, `07_Pruebas/Consola_R4/web/acciones.py`,
+  `07_Pruebas/Consola_R4/r4.py`, `07_Pruebas/Consola_R4/web/static/app.js`,
+  `07_Pruebas/Consola_R4/tests/test_roles.py`, `BITACORA.md`.
+- **Notas:** 5 pruebas nuevas, 300 en verde; black y flake8 OK. Comprobado en vivo: PRD entra por el
+  nombre y el certificado se valida. Sin secretos.
 
 ### 2026-11-12 ~13:30 — R3: Informe v13 con la Tabla 15 completa (horas de Rol 3)
 

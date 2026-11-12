@@ -595,11 +595,13 @@ def _roles(ctx: Contexto) -> None:
             f"[yellow]Se necesita la EC2 de {ctx.entorno} encendida (ahí vive el NOC).[/]"
         )
         return
-    ip = roles.ip_publica(ctx)
-    if not ip:
-        consola.print("[red]La EC2 no tiene IP pública: no se llega al NOC.[/]")
+    host, como = roles.host_noc(ctx)
+    if not host:
+        consola.print(f"[red]No se llega al NOC: {como}.[/]")
         return
-    verificar = (
+    consola.print(f"NOC de {ctx.entorno}: https://{host} ({como})")
+    # Entrando por el nombre del NOC (DSH-06) el certificado es de una CA reconocida: se verifica.
+    verificar = host == roles.dominio_noc(ctx) or (
         Prompt.ask(
             "¿El certificado del NOC es de una CA real? (s = verificarlo · n = autofirmado de QA)",
             choices=["s", "n"],
@@ -632,7 +634,7 @@ def _roles(ctx: Contexto) -> None:
     ):
         return
     inf = roles.prueba(
-        f"https://{ip}", verificar, admin, clave, otp, durante=_a4(ctx) if hacer_a4 else None
+        f"https://{host}", verificar, admin, clave, otp, durante=_a4(ctx) if hacer_a4 else None
     )
     del clave, otp
     t = Table(title=f"Roles del NOC · {ctx.entorno}")

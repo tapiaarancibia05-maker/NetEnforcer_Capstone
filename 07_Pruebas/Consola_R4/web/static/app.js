@@ -517,7 +517,7 @@ const VISTAS = {
         <div class="bloque"><h3>Alcance de la prueba</h3>
           <div class="fila-botones">
             <label class="casilla" title="Cambia el lab (acc2) y el MX (regla L7) unos minutos; avisa por WhatsApp antes"><input type="checkbox" id="roles-a4"> Incluir A4 (L2 y L7)</label>
-            <label class="casilla" title="En QA el certificado es autofirmado"><input type="checkbox" id="roles-tls"> Certificado de una CA real</label>
+            <label class="casilla" title="En QA el certificado es autofirmado. Si el entorno tiene nombre del NOC (noc_dominio) y apunta a su EC2, se verifica siempre"><input type="checkbox" id="roles-tls"> Certificado de una CA real</label>
             <button class="btn primario" data-accion="roles">▶ Preparar prueba</button></div></div>
       </div><div class="resultado"></div>${LIMPIAR}<div class="tareas"></div></div>`;
     },
