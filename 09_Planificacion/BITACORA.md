@@ -5926,6 +5926,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   cobertura 84,58 %. La EC2 instala las versiones nuevas en el próximo redespliegue; sin cambios en
   PRD por ahora. Sin secretos.
 
+### 2026-11-12 ~13:35 — R4: la consola entra al NOC por su nombre y verifica el certificado (DSH-06)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** la consola R4 entra al NOC (Network Operations Center) de PRD (producción) por
+  `netenforcer.duckdns.org` (Mensaje 86 de Isidora), solo si el nombre apunta a la IP de la EC2
+  del entorno, y en ese caso verifica siempre el certificado de Let's Encrypt. El nombre se
+  configura por entorno (`ec2.<entorno>.noc_dominio`), para que QA (ambiente de pruebas) nunca use
+  el de PRD; antes era un solo valor para los dos. Aplica a la web y a la terminal.
+- **Por qué:** pedido de R3 tras cerrar DSH-06 (certificado de una CA reconocida).
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/roles.py`, `07_Pruebas/Consola_R4/web/acciones.py`,
+  `07_Pruebas/Consola_R4/r4.py`, `07_Pruebas/Consola_R4/web/static/app.js`,
+  `07_Pruebas/Consola_R4/tests/test_roles.py`, `BITACORA.md`.
+- **Notas:** 5 pruebas nuevas, 300 en verde; black y flake8 OK. Comprobado en vivo: PRD entra por el
+  nombre y el certificado se valida. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

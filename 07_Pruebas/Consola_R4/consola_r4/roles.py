@@ -411,6 +411,48 @@ def ip_publica(ctx: Contexto) -> str:
     return out.strip() if out.strip() not in ("", "None") else ""
 
 
+def dominio_noc(ctx: Contexto) -> str:
+    """Nombre del NOC del entorno (``ec2.<entorno>.noc_dominio`` en la configuración); "" si no hay.
+
+    Va por entorno: un certificado de una CA reconocida se emite para un nombre (DSH-06), y el
+    nombre de PRD no debe usarse nunca en QA.
+    """
+    return str(ctx.ec2.get("noc_dominio") or "").strip().lower()
+
+
+def resolver_ip(nombre: str) -> set[str]:
+    """IPv4 a las que resuelve ``nombre`` (conjunto vacío si no resuelve)."""
+    import socket
+
+    try:
+        return {str(info[4][0]) for info in socket.getaddrinfo(nombre, 443, socket.AF_INET)}
+    except OSError:
+        return set()
+
+
+def host_noc(
+    ctx: Contexto,
+    ip_de: Callable[[Contexto], str] | None = None,
+    resolver: Callable[[str], set[str]] | None = None,
+) -> tuple[str, str]:
+    """Host por el que se entra al NOC del entorno y una nota de cómo se eligió.
+
+    Con nombre configurado, se usa solo si resuelve a la IP pública de la EC2 de ese entorno (así
+    un nombre mal escrito o desactualizado nunca lleva al NOC de otro entorno). Sin nombre, o si
+    no coincide, se entra por la IP pública. Devuelve ("", motivo) si la EC2 no tiene IP pública.
+    """
+    ip = (ip_de or ip_publica)(ctx)
+    if not ip:
+        return "", "la EC2 no tiene IP pública"
+    nombre = dominio_noc(ctx)
+    if not nombre:
+        return ip, "por IP pública"
+    ips = (resolver or resolver_ip)(nombre)
+    if ip in ips:
+        return nombre, f"por nombre ({nombre})"
+    return ip, f"por IP pública: {nombre} no apunta a la EC2 de {ctx.entorno}"
+
+
 def correr_a4(
     sesiones: dict[str, Noc],
     ssm: Ssm,
