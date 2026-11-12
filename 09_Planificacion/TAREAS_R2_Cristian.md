@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | Informe **v14** (Msg 62 atribución + Msg 64 proceso) → PR y liberar WA |
-| **Estado** | `en_pr` (12/11 ~17:25) — v14 local; `capturas_r2/` respaldada fuera del repo |
-| **Repo** | `Informe_..._v14` (reemplaza v13); sin `capturas_r2/` |
-| **EC2** | `netenforcer-lab` — **apagar al cerrar** |
+| **Tarea** | Pendientes equipo cerrados: Informe v14 + Meraki «Resuelto por» + deps #273 en PRD |
+| **Estado** | `hecho` (12/11 ~18:05) — #278/#279/#280 en `main`; app redesplegada en lab |
+| **Repo** | Informe v14; fix `audit_log` Meraki |
+| **EC2** | `netenforcer-lab` **running** — **apagar al cerrar** |
 | **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
 | **Buzón** | Msg **88** a Gio; Msgs 61/62/64 `leído` |
 | **No hacer** | `docker exec` para conf · Sandbox · force `main` · secretos en buzón |

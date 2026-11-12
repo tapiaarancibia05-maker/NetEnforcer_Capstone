@@ -6003,6 +6003,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** control de cambios activo; autor de marcas «CRISTIAN MAURICIO…» (ajustar a
   «Cristian (R2)» en Word si hace falta). Sin secretos ni IP públicas.
 
+### 2026-11-12 ~18:05 — R2: «Resuelto por» Meraki + redespliegue deps #273 en PRD
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) Fix en `audit_log`: al cerrar drift Meraki, `resolved_by` busca acciones
+  `applied` de cualquier id del sitio (`meraki` / `meraki-*`), no solo el mismo `host_id`
+  (PR #280). (2) Redespliegue app en `netenforcer-lab` con `deploy-ec2-app.ps1`: dependencias
+  de #273 instaladas en el venv (GitPython 3.2.1, deepdiff 8.6.2, paramiko 5.0.0, jinja2 3.1.6,
+  requests 2.33.0, etc.) y código del fix Meraki.
+- **Por qué:** pendientes del equipo (peso 0,5 + 0,5) tras el Informe v14.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/audit_log.py`,
+  `03_Codigo_Fuente/tests/dashboard/test_audit_log.py`, `BITACORA.md`,
+  `09_Planificacion/TAREAS_R2_Cristian.md`.
+- **Notas:** API activa tras el deploy. Contenedores del lab arriba; `lab-boot.ready` no apareció
+  en esta corrida (servicio oneshot ciclando en journal) — vigilar candado de arranque si el NOC
+  bloquea Actualizar. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
