@@ -2571,3 +2571,86 @@ Saludos,
 ---
 
 *Fin del mensaje 53.*
+
+---
+
+## Mensaje 54 — Catálogo PRD 12/11: 0 drift sin usuario; falta la IP de origen de los cambios hechos por Run Command
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tus correcciones del 11/11 funcionan (catálogo PRD 19/19, 0 drift sin usuario); `ne-acceso` no registra la IP de origen cuando el cambio llega por AWS Systems Manager Run Command: corrección chica antes de grabar |
+
+### Hola Constanza
+
+Gracias por los Mensajes 82 y 83. Hoy corrí en PRD (producción) el catálogo completo de drift
+desde la consola R4, después del reinicio del lab de la mañana:
+
+| Indicador | Resultado |
+|-----------|-----------|
+| Drift detectados | 19/19, con la línea exacta |
+| Falsos positivos | 0/3 |
+| Restaurados | 22/22 |
+| Eventos en el NOC (Network Operations Center) | 40, **todos con usuario** |
+
+El arranque y `ne-acceso` con el bloque de cada línea quedaron confirmados: ningún drift «sin
+usuario». El registro está en `07_Pruebas/Resultados/2026-11-12_drift_PRD_catalogo_completo.md`.
+
+### 1. Qué falta: la IP de origen en los cambios hechos por Run Command
+
+En el historial del NOC, los drift hechos con `ne-acceso` desde la consola R4 muestran el usuario
+(`giovanni`), pero la columna «IP origen» dice **«Sin dato»**. Los cambios hechos desde el NOC por
+HTTPS sí la muestran.
+
+La causa: `ssm_session_id()` en `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh` busca el proceso
+`ssm-session-worker`, que solo existe en las sesiones interactivas (`aws ssm start-session`) y en
+la CLI web (Command Line Interface). La consola R4 no abre una sesión: manda un comando con
+AWS Systems Manager Run Command (`SendCommand`), y ese comando lo ejecuta otro proceso. El script
+no encuentra sesión y anota `origen=sin-sesion-ssm`.
+
+Lo verifiqué hoy en PRD con una lectura:
+
+| Canal | Proceso padre en la EC2 | Evento en CloudTrail con la IP |
+|-------|--------------------------|--------------------------------|
+| Sesión interactiva y CLI web (ya funciona) | `ssm-session-worker <session-id>` | `StartSession` → `responseElements.sessionId` |
+| Run Command (falta) | `ssm-document-worker <command-id>` | `SendCommand` → `responseElements.command.commandId` |
+
+### 2. Qué corregir (el mismo mecanismo, una segunda vía)
+
+| Archivo | Cambio |
+|---------|--------|
+| `ne-auth-vtysh.sh` → `ssm_session_id()` | Si no hay `ssm-session-worker` en la cadena de procesos, buscar `ssm-document-worker` y tomar su primer argumento (el ID del comando), con un prefijo que distinga el tipo, por ejemplo `cmd:<command-id>` |
+| `ne-origen-ssm.py` → `origen()` | Si el ID trae ese prefijo, buscar en CloudTrail el evento `SendCommand` (en vez de `StartSession`) y comparar `responseElements.command.commandId`. Los `SendCommand` con error vienen sin `responseElements`: saltarlos |
+
+El resto ya existe y no cambia: el registro tardío (`--origen-tardio`), que espera a que CloudTrail
+publique el evento (unos 5 minutos); la línea `origin … from=` en el syslog; la lectura del NOC, y
+el permiso `cloudtrail:LookupEvents` del rol de la EC2. En el campo `iam=` se puede dejar el
+usuario IAM (Identity and Access Management) que trae el evento de CloudTrail.
+
+Fuera de alcance: en Meraki la columna dice «No informada por Meraki», porque la API
+(Application Programming Interface) de Cisco no entrega la IP. Eso no se puede corregir.
+
+### 3. Cómo verificarlo
+
+1. Instalar los dos scripts en PRD como lo hiciste con la PR #262.
+2. Correr un escenario desde la consola R4 (lo hago yo si me avisas) o un `ne-acceso … --sh` por
+   `aws ssm send-command`.
+3. Esperar unos 5 a 15 minutos y revisar:
+   - en el syslog, una línea `device-auth: origin … from=<IP>` con el mismo `session=` del cambio;
+   - en el historial del NOC, el evento con la «IP origen» llena.
+4. Confirmar que una sesión interactiva (`start-session`) sigue registrando su IP igual que hoy.
+
+### 4. Plazo
+
+Es una corrección (cabe dentro del congelamiento del 08/11) y conviene tenerla **antes de grabar
+el video (13–15/11)**, para que el historial del NOC muestre usuario e IP en todas las escenas
+hechas por SSH. Lo comento en la reunión de hoy a las 19:00. Cuando la tengas instalada en PRD,
+avísame y corro el escenario de prueba desde la consola.
+
+Gracias.
+
+---
+
+*Fin del mensaje 54.*
