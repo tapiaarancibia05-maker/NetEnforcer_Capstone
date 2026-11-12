@@ -5789,6 +5789,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP. Solo se reinició el lab con su servicio de arranque. Pendiente: re-corrida del catálogo de drift (R4).
 
+### 2026-11-11 ~21:55 — R2: EC2-15 enlace fw1–radius + topología iface ausente
+
+- **Fase:** 7 — Lab PRD / dashboard
+- **Qué:** Msg 63: restauré `fw1:eth3 ↔ radius:eth1` con
+  `/opt/netenforcer/harden-radius-ec2.sh` (ping 10.2.30.10 2/2). Fix
+  `topology_service.py`: `states.get(iface, False)` + `nsenter` si el contenedor
+  no trae `ip` (radius); tests nuevos. Msg 63 leído; Msg **84** a Gio.
+- **Por qué:** hallazgo EC2-15 tras `docker restart` al actualizar usuario RADIUS.
+- **Archivos:** `topology_service.py`, `tests/dashboard/test_topology.py`,
+  `Cristian_R2.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Desplegar API en PRD tras merge.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

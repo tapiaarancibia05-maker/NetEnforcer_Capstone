@@ -179,6 +179,40 @@ def test_link_state_iface_down_aaa() -> None:
     assert topo._link_state(links["fw1-r1"], running, {}, {}, iface_ok)[0] == "up"
 
 
+def test_link_state_iface_ausente_fw1_radius() -> None:
+    """EC2-15 / Msg 63: veth borrada → enlace down (no «ambos nodos Up»)."""
+    links = {link["id"]: link for link in topo._TOPOLOGY_LINKS}
+    running = {"fw1": True, "radius": True}
+    # eth3 ausente en fw1 (False vía states.get(iface, False))
+    iface_map = {("fw1", "eth3"): False, ("radius", "eth1"): True}
+    state, detail = topo._link_state(links["fw1-radius"], running, {}, {}, iface_map)
+    assert state == "down"
+    assert "fw1:eth3" in detail
+
+
+def test_collect_iface_map_marca_ausente_como_false(monkeypatch) -> None:
+    """Si el mapa de ifaces se leyó y falta la iface, el valor es False."""
+    monkeypatch.setattr(
+        topo,
+        "_container_ifaces",
+        lambda node_id: {"eth1": True} if node_id == "radius" else {"eth2": True},
+    )
+    running = {"fw1": True, "radius": True}
+    links = [
+        {
+            "id": "fw1-radius",
+            "a": "fw1",
+            "b": "radius",
+            "kind": "aaa",
+            "aIf": "eth3",
+            "bIf": "eth1",
+        }
+    ]
+    result = topo._collect_iface_map(running, links)
+    assert result[("fw1", "eth3")] is False
+    assert result[("radius", "eth1")] is True
+
+
 def test_links_tienen_interfaces_y_subred() -> None:
     """Cada enlace de datos declara interfaces para dibujarlas en la topología."""
     for link in topo._TOPOLOGY_LINKS:
