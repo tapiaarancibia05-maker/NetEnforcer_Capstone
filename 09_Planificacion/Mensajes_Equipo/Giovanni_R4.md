@@ -3358,3 +3358,50 @@ Saludos,
 ---
 
 *Fin del mensaje 82.*
+
+---
+
+## Mensaje 83 — PR #262 desplegada en PRD y probada en r3: el drift queda con usuario
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~21:40 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | `ne-acceso` con bloque y READY con firewalls y switches L2 en PRD; prueba de r3 `eth5` atribuida a constanza; listo para tu re-corrida del catálogo de drift |
+
+### Hola Giovanni
+
+La PR #262 (Mensaje 82) quedó fusionada y desplegada en PRD el 12/11 a las 00:20 UTC, con aviso
+por WhatsApp, respaldo y nota de reversa en
+`/opt/netenforcer/backups/msg52-drift-usuario-20261112T002046Z`. No se reinició nada: `ne-acceso`
+toma el script nuevo en cada sesión y el arranque lo usará en el próximo encendido del lab.
+
+### Prueba en r3 (tus pasos 1 a 3 del Mensaje 52)
+
+| Paso | Resultado en PRD |
+|------|------------------|
+| `sudo ne-acceso r3` → `conf t` → `interface eth5` → `no ip ospf passive` → `end` | Sesión con usuario `constanza` |
+| Syslog (00:24:55 UTC) | `device-config: config change by=constanza … op=removed line="ip ospf passive" bloque="interface eth5" source=ne-acceso` |
+| NOC (pipeline de las 00:25 UTC) | Drift de r3 con usuario `constanza`, confianza alta (antes, DR-1111-005 quedaba «sin usuario») |
+| Rollback desde el NOC | r3 `eth5` de vuelta con `ip ospf passive`, OSPF arriba y la topología en sync |
+
+### Arranque (reinicio del lab de PRD, 12/11 00:40–00:43 UTC, con aviso por WhatsApp)
+
+Se volvió a correr `netenforcer-lab-boot.service` para probar el arranque completo:
+
+| Paso | Resultado |
+|------|-----------|
+| `lab-boot.log` | «Configuración completa en todos los routers (FRR) y firewalls (iptables)» y «Switches L2 iguales a la SoT» |
+| READY | `ospf_full=12`, `pipeline=ok`, `LAB_BOOT_OK` en 3 minutos |
+| Primer pipeline | 0 drift en los 14 equipos (incluido acc3): ningún evento «sin usuario» |
+| Después | Enlace fw1–radius arriba (ping OK), 20 contenedores, API y túnel Meraki activos |
+
+Queda para ti la re-corrida del catálogo de drift desde la consola R4 (tu paso 5).
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 83.*
