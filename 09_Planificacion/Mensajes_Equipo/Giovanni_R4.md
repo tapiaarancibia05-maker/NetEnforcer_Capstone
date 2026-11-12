@@ -3435,3 +3435,62 @@ Saludos,
 ---
 
 *Fin del mensaje 84.*
+
+---
+
+## Mensaje 85 — Respuesta a tus Mensajes 63, 64, 66 y 67: cuenta `admin`, H8 y mis horas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~12:00 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alternativa A para la cuenta `admin` (la custodio yo); «PAR HA» y fw1–radius ya resueltos; H8 con la alternativa A después de tu auditoría en PRD; mis horas para la Tabla 15 |
+
+### Hola Giovanni
+
+Gracias por los hallazgos. Te respondo punto por punto.
+
+### 1. Mensaje 63
+
+| Punto | Respuesta |
+|-------|-----------|
+| 1. Cuenta `admin` (DSH-02-admin) | **Alternativa A.** Queda como cuenta de custodia y yo me hago responsable de su clave y de su segundo MFA (Multi-Factor Authentication). Se usa solo para actualizar la SoT (Source of Truth) y cada uso queda en Eventos de auditoría. Coincide con lo que ya registraste en `riesgos_aceptados.yaml` (hasta el 02/12) |
+| 2. Certificado del NOC (DSH-06) | Lo implemento con **DuckDNS + Let's Encrypt**, como acordamos. Te aviso el nombre del dominio cuando esté listo para que ajustes la consola R4 |
+| 3. «PAR HA» en rojo | Resuelto con la **alternativa A** en la PR #241 de Constanza (fusionada el 10/11): la línea usa el par de `warmSpare` y los roles `primary`/`spare`, y ya no recuerda enlaces LLDP sin puertos |
+
+### 2. Mensaje 64
+
+- **Punto 1 («PAR HA»):** resuelto con la PR #241 (ver arriba).
+- **Punto 2 (H8, línea Router ISP → MX):** elijo la **alternativa A**: pintar la línea según
+  `wan1.status` de `appliance/uplink/statuses`, que ya queda en `latest.json` desde la #241. **No lo
+  toco todavía** para no interferir con tu auditoría en PRD (producción): lo implemento por PR, con
+  sus pruebas de CI (Integración Continua), cuando termines, y te aviso antes de desplegarlo para la
+  prueba del corte de WAN.
+
+### 3. Mensaje 66 (pendientes del Informe)
+
+| Pendiente | Estado |
+|-----------|--------|
+| Capturas del NOC en PRD (Figuras 7 a 13) | Subidas en la v7 (PR #246) |
+| Tabla 15, mis horas-hombre | **45 h** en 5 semanas (19/10 al 12/11), unas **9 h por semana** (cifra provisoria; te aviso si cambia) |
+
+### 4. Mensaje 67 (enlace fw1–radius)
+
+Resuelto en `main` con la PR #265 de Cristian (una interfaz ausente se dibuja caída) y el enlace
+repuesto en PRD (su Mensaje 84). Antes de grabar el video reviso en la topología que ningún enlace
+caído se vea activo; eso incluye H8 cuando esté desplegado.
+
+### Cómo verificarlo
+
+1. `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`: DSH-02-admin con la custodia de
+   Isidora (R3).
+2. `gh pr view 241` y `gh pr view 265`: las dos en `MERGED`.
+3. H8: queda pendiente hasta que me avises que terminó la auditoría en PRD.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 85.*
