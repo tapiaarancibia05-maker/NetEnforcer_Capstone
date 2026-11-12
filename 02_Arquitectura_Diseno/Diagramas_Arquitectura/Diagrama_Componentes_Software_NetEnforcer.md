@@ -1,7 +1,7 @@
 # Diagrama de Componentes — Software NetEnforcer
 
 Ubicación: `02_Arquitectura_Diseno/Diagramas_Arquitectura/Diagrama_Componentes_Software_NetEnforcer.md`
-Estado del repositorio: 03-11-2026 (ambiente PRD `netenforcer-lab`, topología HA desde el promote A2, PR #130).
+Estado del repositorio: 11-11-2026 (ambiente PRD `netenforcer-lab`, topología HA desde el promote A2, PR #130; SoT de PRD en la rama `prd/sot` desde el PR #188).
 
 ![Diagrama de componentes](Diagrama_Componentes_Software_NetEnforcer.png)
 
@@ -12,17 +12,18 @@ Versión para la comisión: `NetEnforcer_Diagrama_Comision_16x9.png`.
 | Grupo | Componente | Detalle |
 |---|---|---|
 | Cliente | Dashboard NOC | React 19 + Vite, publicado con nginx (HTTPS); nginx reenvía `/api` a la API |
-| API | `dashboard/` | FastAPI en `127.0.0.1:8000` (systemd `netenforcer-api`): devices, diff, attribution, topology, sot, change-control, rollback; login Argon2 + MFA TOTP para todos los roles; roles lector, auditor, operador y administrador |
-| Motor | `pipeline/` | cron cada 5 min (`netenforcer-pipeline-ec2.sh`): sync SoT → extract → diff → atribución |
+| API | `dashboard/` | FastAPI en `127.0.0.1:8000` (systemd `netenforcer-api`): devices, diff, attribution, topology, sot, change-control, rollback; login Argon2 + MFA TOTP para todos los roles, sesión de 8 h, segundo MFA para actualizar la SoT y eventos de auditoría en `db-sot`; roles lector, auditor, operador y administrador |
+| Motor | `pipeline/` | cron cada 5 min (`netenforcer-pipeline-ec2.sh`): sync SoT → extract → diff → atribución; `boot_guard` no corre el ciclo ni marca `labReady` mientras el lab arranca o si el arranque falló |
 | Motor | `extractor/` | Nornir; `docker exec` para FRR, iptables y switches L2 (bridge Linux); Meraki Dashboard API |
 | Motor | `diff_engine/` | normalize, LCS, classify; `meraki_devices` separa MX/MS por serial |
-| Motor | `atribucion/` | cruza el drift con syslog AAA (FreeRADIUS) y con el change log de Meraki (`configurationChanges`) |
-| Motor | `sot/` y `remediacion/` | acciones manuales desde el dashboard: actualizar SoT / `promote` (solo administrador, cambio aprobado → Git) y `rollback` (operador, SoT → equipo) |
+| Motor | `atribucion/` | cruza el drift con syslog AAA por usuario (FreeRADIUS, `device-auth` / `device-config`) y con el change log de Meraki (`configurationChanges`) |
+| Motor | `sot/` y `remediacion/` | acciones manuales desde el dashboard: actualizar SoT / `promote` (solo administrador con segundo MFA; commit en `prd/sot`, que pasa a `main` por PR) y `rollback` (operador, SoT → equipo) |
 | Motor | `alertas/` | notificación por webhook (OE4), prevista y sin implementar |
 | Persistencia | Estado local | clon de la SoT, extracts y resultados JSON en la EC2 |
-| Persistencia | `db-sot` | PostgreSQL 16 en el lab: historial de control de cambios (promote / rollback) y tablas de usuarios |
+| Persistencia | `db-sot` | PostgreSQL 16 en el lab: historial de control de cambios (promote / rollback), usuarios, eventos, revisiones y evidencia de auditoría |
 | Lab | Containerlab (HA) | isp1, isp2, r1–r4 (FRR 10, VRRP en r3/r4), fw1, fwa, fwb (iptables), acc1–acc3 y sw-transito-aaa (L2), hosts, FreeRADIUS, syslog-ng, db-sot |
-| Externo | GitHub | SoT en `04_Source_of_Truth/` (rama `main` = PRD, `qa/sot` = QA); GitHub Actions con black, flake8 y pytest (cobertura mínima 80 %) |
+| Acceso | Técnico de red | CLI web (ttyd) y `ne-acceso` en la EC2: login RADIUS con usuario personal antes de abrir la consola del equipo; cada línea cambiada queda en syslog con el usuario (AAA-03). El arranque del lab aplica la SoT del NOC |
+| Externo | GitHub | código y SoT aprobada en `main`; SoT de PRD en `prd/sot` (pasa a `main` por PR); `qa/sot` = QA; GitHub Actions con black, flake8 y pytest (cobertura mínima 80 %) |
 | Externo | Cisco Meraki | Sitio AFP UNO: 2 MX100 en HA y 2 MS120; lectura y rollback por Dashboard API; túnel IPsec IKEv2 (strongSwan) solo entre la EC2 PRD y el MX |
 
 ## 2. Rollback (remediación manual)
@@ -37,9 +38,10 @@ Versión para la comisión: `NetEnforcer_Diagrama_Comision_16x9.png`.
 ## 3. Límites del alcance
 
 - El rollback es manual (lo inicia el operador desde el dashboard); no hay remediación automática.
-- Actualizar SoT: el flujo acordado es MFA → revisar la solicitud → bitácora → segundo MFA, solo administrador. Hoy la API exige el rol administrador; el segundo MFA está pendiente (hallazgo DSH-01).
+- Actualizar SoT: MFA → revisar la solicitud → bitácora → segundo MFA, solo administrador (DSH-04 implementado).
 - La notificación por webhook (OE4) está prevista, no implementada.
-- La autenticación del dashboard usa usuarios locales (Argon2 + MFA); el proveedor RADIUS está reservado y todavía no concede acceso.
+- La autenticación del dashboard usa usuarios locales (Argon2 + MFA); el proveedor RADIUS del dashboard está reservado. El acceso a los equipos del lab sí pasa por RADIUS.
+- Un cambio hecho con `docker exec` (sin RADIUS) se detecta igual, pero queda «No identificado» en la atribución.
 - La red evaluada es un laboratorio virtualizado más la infraestructura Meraki del cliente; no se interviene producción.
 - QA (`netenforcer-sandbox`) usa la misma pila con SoT en la rama `qa/sot` y se conecta a Meraki solo por Dashboard API (sin túnel IPsec, plan C). Solo PRD usa el túnel.
 - GitHub Actions solo valida el código; la detección de drift la ejecuta el pipeline en la EC2.
