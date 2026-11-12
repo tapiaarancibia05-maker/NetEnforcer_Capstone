@@ -5833,6 +5833,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** validado contra la v11 (todos los cambios marcados) y revisado en PDF (62 páginas).
   Informe tomado por WhatsApp; se libera al fusionar.
 
+### 2026-11-11 ~23:20 — R4: Mensajes 82 a 84 leídos (correcciones de Constanza y Cristian verificadas)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** los Mensajes 82 y 83 (Constanza, R1) y 84 (Cristian, R2) pasan a `leído` en el buzón de R4.
+  R4 verificó en el historial de comandos de Systems Manager (SSM) del lab de producción (PRD) que el
+  enlace fw1–radius quedó repuesto, que la topología del NOC (Network Operations Center) instalada
+  marca caída una interfaz ausente y que el arranque llegó a READY revisando routers, firewalls y
+  switches de capa 2 (L2).
+- **Por qué:** respuestas a los Mensajes 52 y 63; no requieren respuesta. La confirmación final es la
+  re-corrida del catálogo de drift en PRD desde la consola R4 (12/11).
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

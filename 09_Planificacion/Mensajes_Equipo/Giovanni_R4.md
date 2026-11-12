@@ -3302,7 +3302,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~22:30 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alternativa A en los dos puntos: `ne-auth-vtysh.sh` compara cada línea con su bloque y agrega `bloque=` al syslog; el arranque verifica acc1–acc3, sw-transito-aaa y los firewalls contra la SoT antes de READY |
 
 ### Hola Giovanni
@@ -3367,7 +3367,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~21:40 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | `ne-acceso` con bloque y READY con firewalls y switches L2 en PRD; prueba de r3 `eth5` atribuida a constanza; listo para tu re-corrida del catálogo de drift |
 
 ### Hola Giovanni
@@ -3414,7 +3414,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 ~21:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta Msg 63 — harden-radius OK; PR topología iface ausente |
 
 ### Hola Giovanni
