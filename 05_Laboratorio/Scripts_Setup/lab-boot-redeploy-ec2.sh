@@ -207,23 +207,124 @@ sot_incompletos() {
   done
 }
 
+# Firewalls (fwa, fwb, fw1): mismo mínimo con sus reglas iptables (fw/*.rules, fw1/*.rules). Antes
+# READY no los revisaba. Se quitan los contadores [n:n] y «-m tcp|udp|icmp», que iptables-save
+# agrega y la SoT no trae.
+FW_CHECK_DIRS="${FW_CHECK_DIRS:-$(dirname "${SOT_CHECK_DIR}")/fw $(dirname "${SOT_CHECK_DIR}")/fw1}"
+
+normalizar_fw() {
+  sed -E 's/\r$//; s/[[:space:]]+\[[0-9]+:[0-9]+\]$//; s/ -m (tcp|udp|icmp)( |$)/ /' \
+    | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | grep -vE '^($|#)' | LC_ALL=C sort -u || true
+}
+
+fw_incompletos() {
+  local d f n tot ok
+  for d in ${FW_CHECK_DIRS}; do
+    for f in "${d}"/*.rules; do
+      [ -f "${f}" ] || continue
+      n="$(basename "${f}" .rules)"
+      docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 || continue
+      tot="$(normalizar_fw < "${f}" | wc -l)"
+      [ "${tot}" -gt 0 ] || continue
+      ok="$(LC_ALL=C comm -12 <(normalizar_fw < "${f}") \
+        <(docker exec "${CLAB_PREFIX}-${n}" iptables-save -t filter 2>/dev/null | normalizar_fw) \
+        | wc -l)"
+      [ $((ok * 100 / tot)) -ge "${SOT_MIN_PCT}" ] || printf '%s:%s%% ' "${n}" $((ok * 100 / tot))
+    done
+  done
+}
+
 if [ -d "${SOT_CHECK_DIR}" ]; then
-  log "Esperando configuración completa (>= ${SOT_MIN_PCT}% de la SoT por nodo, timeout ${SOT_WAIT_SEC}s)"
+  log "Esperando configuración completa (>= ${SOT_MIN_PCT}% de la SoT por router y firewall, timeout ${SOT_WAIT_SEC}s)"
   elapsed=0
-  faltan="$(sot_incompletos)"
+  faltan="$(sot_incompletos)$(fw_incompletos)"
   while [ -n "${faltan}" ] && [ "${elapsed}" -lt "${SOT_WAIT_SEC}" ]; do
     log "Configuración incompleta: ${faltan}(t=${elapsed}s)"
     sleep "${OSPF_POLL_SEC}"
     elapsed=$((elapsed + OSPF_POLL_SEC))
-    faltan="$(sot_incompletos)"
+    faltan="$(sot_incompletos)$(fw_incompletos)"
   done
   if [ -n "${faltan}" ]; then
     log "ERROR: configuración incompleta tras ${SOT_WAIT_SEC}s: ${faltan}"
     exit 1
   fi
-  log "Configuración completa en todos los nodos FRR"
+  log "Configuración completa en todos los routers (FRR) y firewalls (iptables)"
 else
   log "AVISO: no está ${SOT_CHECK_DIR}; READY sin verificar la configuración contra la SoT"
+fi
+
+# Msg 52 de Gio (alt. A): los switches L2 (acc1–acc3, sw-transito-aaa) también deben coincidir
+# con su SoT antes de READY. El 09/11 el «Rollback L2 acc3» dijo ok con br0 sin miembros, admin
+# down y MTU 1500, y el primer pipeline lo registró como 10 drift «sin usuario». Se exige el 100 %
+# de las líneas de la SoT, leídas con el mismo script que el extractor L2 del pipeline.
+L2_CHECK_DIR="${L2_CHECK_DIR:-$(dirname "${SOT_CHECK_DIR}")/l2}"
+L2_WAIT_SEC="${L2_WAIT_SEC:-60}"
+
+# Mismo script que netenforcer.extractor.l2switch.L2_EXTRACT_SCRIPT.
+L2_EXTRACT='echo "hostname $(hostname)"
+for b in /sys/class/net/*/bridge; do
+  [ -d "$b" ] || continue
+  br=$(basename "$(dirname "$b")")
+  echo "bridge $br stp_state $(cat "$b/stp_state")"
+  echo "bridge $br vlan_filtering $(cat "$b/vlan_filtering" 2>/dev/null || echo 0)"
+  for m in /sys/class/net/"$br"/brif/*; do
+    [ -e "$m" ] && echo "bridge $br member $(basename "$m")"
+  done
+done
+for i in /sys/class/net/*; do
+  n=$(basename "$i")
+  case "$n" in lo|eth0) continue ;; esac
+  if [ $(( $(cat "$i/flags") & 1 )) -eq 1 ]; then st=up; else st=down; fi
+  echo "interface $n admin $st"
+  echo "interface $n mtu $(cat "$i/mtu")"
+  [ -e "$i/master" ] && echo "interface $n master $(basename "$(readlink "$i/master")")"
+  ip -o -4 addr show dev "$n" 2>/dev/null | while read -r _ _ _ cidr _; do
+    echo "interface $n ip address $cidr"
+  done
+done'
+
+normalizar_l2() {
+  sed -E 's/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//' | grep -vE '^($|#)' | LC_ALL=C sort -u || true
+}
+
+# Imprime "nodo:faltan=N " de cada switch L2 al que le falta alguna línea de su SoT.
+l2_incompletos() {
+  local f n falta
+  for f in "${L2_CHECK_DIR}"/*.conf; do
+    [ -f "${f}" ] || continue
+    n="$(basename "${f}" .conf)"
+    docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 || continue
+    falta="$(LC_ALL=C comm -23 <(normalizar_l2 < "${f}") \
+      <(docker exec "${CLAB_PREFIX}-${n}" sh -c "${L2_EXTRACT}" 2>/dev/null | normalizar_l2) \
+      | wc -l)"
+    [ "${falta}" -eq 0 ] || printf '%s:faltan=%s ' "${n}" "${falta}"
+  done
+}
+
+if [ -d "${L2_CHECK_DIR}" ]; then
+  log "Verificando switches L2 contra la SoT (100 %, timeout ${L2_WAIT_SEC}s)"
+  elapsed=0
+  faltan="$(l2_incompletos)"
+  while [ -n "${faltan}" ] && [ "${elapsed}" -lt "${L2_WAIT_SEC}" ]; do
+    log "Switch L2 incompleto: ${faltan}(t=${elapsed}s)"
+    sleep "${OSPF_POLL_SEC}"
+    elapsed=$((elapsed + OSPF_POLL_SEC))
+    faltan="$(l2_incompletos)"
+  done
+  if [ -n "${faltan}" ]; then
+    log "ERROR: switches L2 distintos de la SoT tras ${L2_WAIT_SEC}s: ${faltan}"
+    for f in "${L2_CHECK_DIR}"/*.conf; do
+      n="$(basename "${f}" .conf)"
+      docker inspect "${CLAB_PREFIX}-${n}" >/dev/null 2>&1 || continue
+      LC_ALL=C comm -23 <(normalizar_l2 < "${f}") \
+        <(docker exec "${CLAB_PREFIX}-${n}" sh -c "${L2_EXTRACT}" 2>/dev/null | normalizar_l2) \
+        | sed "s/^/${LOG_TAG} falta en ${n}: /"
+    done
+    exit 1
+  fi
+  log "Switches L2 iguales a la SoT"
+else
+  log "AVISO: no está ${L2_CHECK_DIR}; READY sin verificar los switches L2"
 fi
 
 # Chequeo blando: LAN host1->host2 (no falla el boot si aun no hay ruta).

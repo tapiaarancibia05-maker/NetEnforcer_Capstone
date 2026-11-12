@@ -2480,7 +2480,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | v8: se publican las VLAN y no hace falta la fila de revisiones; dos correcciones para que ningún drift quede sin usuario en el NOC: `ne-acceso` (r3) y la verificación de READY en los switches L2 (acc3) |
 
 ### Hola Constanza
