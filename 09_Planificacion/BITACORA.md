@@ -5817,6 +5817,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** IP privadas del sitio y rangos de documentación; sin IP públicas ni secretos.
 
+### 2026-11-11 ~23:00 — R1: Informe v12, diagramas de PRD como Figuras 5 y 6
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** v11 → v12 con cambios marcados («Constanza (R1)»). Figura 5: el diagrama de topología
+  de PRD de la v8 (03-11) se reemplaza por el corregido del 12-11 (WAN .41 del MX de respaldo, IP
+  virtual .5 del par, sin la EC2 de QA). Figura 6 nueva después de la Tabla 9: direccionamiento IP
+  de capa 3 de PRD, con un párrafo que la presenta. Las Figuras 6 a 13 pasan a 7 a 14 (títulos,
+  lista de figuras y referencias del texto, incluidas las de Cristian, que quedan dentro de su
+  inserción).
+- **Por qué:** Mensaje 50 de Giovanni: los diagramas van al Informe solo como Figuras (plazo
+  14/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v12_borrador.docx`
+  (reemplaza a la v11), `BITACORA.md`.
+- **Notas:** validado contra la v11 (todos los cambios marcados) y revisado en PDF (62 páginas).
+  Informe tomado por WhatsApp; se libera al fusionar.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
