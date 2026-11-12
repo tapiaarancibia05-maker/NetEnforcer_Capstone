@@ -24,6 +24,8 @@ aplicar() {
   iptables -A "$CH" -p esp -j ACCEPT
   iptables -A "$CH" -i ipsec0 -j ACCEPT
   # Dashboard (nginx)
+  # HTTP: solo validación HTTP-01 de Let's Encrypt y redirección a HTTPS (DSH-06)
+  iptables -A "$CH" -p tcp --dport 80 -j ACCEPT
   iptables -A "$CH" -p tcp --dport 443 -j ACCEPT
   # Contenedores del lab hacia el host
   iptables -A "$CH" -i docker0 -j ACCEPT

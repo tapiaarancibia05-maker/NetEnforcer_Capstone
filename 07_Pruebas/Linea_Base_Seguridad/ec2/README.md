@@ -45,8 +45,9 @@ un **nombre**, no para una IP. Pasos (R3, en la EC2 del lab, como root):
    redirigiendo a HTTPS).
 3. **Emitir:** `apt-get install -y certbot` y luego
    `certbot certonly --webroot -w /var/www/certbot -d <nombre> -m <correo del equipo> --agree-tos -n`.
-   El grupo de seguridad debe permitir el puerto 80 desde internet (Let's Encrypt valida desde
-   varios lugares).
+   El grupo de seguridad **y el firewall de host** (`netenforcer-host-fw.sh`, EC2-09) deben
+   permitir el puerto 80 desde internet (Let's Encrypt valida desde varios lugares). Antes de emitir,
+   probar con `--dry-run` (servidor de pruebas, no gasta el límite de solicitudes).
 4. **Usarlo:** correr `https-noc.sh`; la última línea debe decir `certificado: letsencrypt`.
 5. **Renovación automática:** el temporizador `certbot.timer` renueva solo; para que nginx tome el
    certificado nuevo: `echo 'systemctl reload nginx' > /etc/letsencrypt/renewal-hooks/deploy/nginx.sh`
