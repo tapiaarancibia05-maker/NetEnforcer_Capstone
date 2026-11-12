@@ -449,6 +449,47 @@ def parse_switch_port_edges(neighbors: Any, devices: Any) -> list[dict[str, str]
     return list(edges.values())
 
 
+#: Métodos que cambian configuración (los GET del NOC y de la consola no interesan).
+_API_WRITE_METHODS = ("PUT", "POST", "DELETE")
+#: Campos de ``apiRequests`` que se guardan: lo justo para unir con el change log.
+_API_REQUEST_KEYS = ("ts", "adminId", "method", "path", "responseCode", "sourceIp")
+
+
+def collect_api_writes(
+    client: MerakiDashboard, org_id: str, timespan_seconds: int
+) -> list[dict[str, Any]]:
+    """Escrituras por API de la organización, con la IP de origen de cada una.
+
+    El change log (``configurationChanges``) no trae la IP; ``apiRequests`` sí, y cada cambio
+    hecho por API («via API», label ``PUT /api/v1/...``) tiene ahí su solicitud con el mismo
+    admin y la misma ruta. Los cambios hechos en el Dashboard web no pasan por la API: para
+    ellos Meraki no entrega la IP.
+
+    Args:
+        client: Cliente ya autenticado.
+        org_id: Organización.
+        timespan_seconds: Misma ventana que el change log.
+
+    Returns:
+        Lista de solicitudes (solo los campos de ``_API_REQUEST_KEYS``); vacía si la API no
+        responde, porque la IP es un dato extra y no debe cortar la extracción.
+    """
+    writes: list[dict[str, Any]] = []
+    for method in _API_WRITE_METHODS:
+        try:
+            rows = client.get(
+                f"/organizations/{org_id}/apiRequests"
+                f"?timespan={timespan_seconds}&perPage=1000&method={method}"
+            )
+        except MerakiApiError as exc:
+            logger.warning("Meraki apiRequests %s no disponible (HTTP %s)", method, exc.status)
+            continue
+        for row in rows if isinstance(rows, list) else []:
+            if isinstance(row, dict):
+                writes.append({k: row.get(k) for k in _API_REQUEST_KEYS})
+    return writes
+
+
 def collect_snapshot(
     client: MerakiDashboard, timespan_seconds: int = 86400, organization_id: str = ""
 ) -> dict[str, Any]:
@@ -549,6 +590,7 @@ def collect_snapshot(
             raw_changes = None
         change_log_available = isinstance(raw_changes, list)
         changes = raw_changes if change_log_available else []
+        api_writes = collect_api_writes(client, org_id, timespan_seconds)
         third_party_vpn_peers = client.get_optional(
             f"/organizations/{org_id}/appliance/vpn/thirdPartyVPNPeers"
         )
@@ -608,6 +650,7 @@ def collect_snapshot(
                 ),
                 "configuration_changes": changes,
                 "change_log_available": change_log_available,
+                "api_requests": api_writes,
             }
         )
     return {

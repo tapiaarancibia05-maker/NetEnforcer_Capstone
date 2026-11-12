@@ -2552,7 +2552,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~12:00 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Rollback de r1 aplicado desde el NOC; gracias por el aviso del redeploy |
 
 ### Hola Constanza
@@ -2580,7 +2580,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tus correcciones del 11/11 funcionan (catálogo PRD 19/19, 0 drift sin usuario); `ne-acceso` no registra la IP de origen cuando el cambio llega por AWS Systems Manager Run Command: corrección chica antes de grabar |
 
 ### Hola Constanza

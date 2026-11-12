@@ -102,6 +102,8 @@ class AuditStore(Protocol):
 
     def fill_attribution(self, event_id: str, finding: Finding) -> None: ...
 
+    def fill_source_ip(self, event_id: str, source_ip: str) -> None: ...
+
     def resolve(self, event_id: str, resolved_by: str | None) -> None: ...
 
     def recent_action(self, host_id: str, since: datetime) -> str | None: ...
@@ -206,6 +208,12 @@ class PgAuditStore:
             "UPDATE audit_events SET username = %s, source_ip = %s, channel = %s,"
             " changed_at = %s WHERE event_id = %s AND username IS NULL",
             (finding.username, finding.source_ip, finding.channel, finding.changed_at, event_id),
+        )
+
+    def fill_source_ip(self, event_id: str, source_ip: str) -> None:
+        self._run(
+            "UPDATE audit_events SET source_ip = %s WHERE event_id = %s AND source_ip IS NULL",
+            (source_ip, event_id),
         )
 
     def resolve(self, event_id: str, resolved_by: str | None) -> None:
@@ -674,6 +682,29 @@ def fill_late(
             row.update(username=finding.username, source_ip=finding.source_ip)
             row.update(channel=finding.channel, changed_at=finding.changed_at)
             filled += 1
+    # Con usuario pero sin IP: la IP de un acceso por Run Command (consola R4) llega minutos
+    # después, cuando CloudTrail publica el evento (línea «origin … from=» del syslog). Solo se
+    # completa si la evidencia de la misma línea es del mismo usuario (Msg 54 de R4).
+    for row in rows:
+        seen = _aware(row.get("created_at"))
+        if (
+            not row.get("username")
+            or row.get("source_ip")
+            or not row.get("operation")
+            or not row.get("line")
+            or seen is None
+            or is_structural(row.get("line"))
+        ):
+            continue
+        op, line = str(row["operation"]), str(row["line"])
+        if str(row["host_id"]).startswith("meraki-"):
+            change = find_meraki_change(op, line, meraki_events, seen)
+        else:
+            change = find_line_event(str(row["host_id"]), op, line, syslog_events, seen)
+        if change and change.get("sourceIp") and change.get("user") == row["username"]:
+            store.fill_source_ip(row["event_id"], str(change["sourceIp"]))
+            row.update(source_ip=change["sourceIp"])
+            filled += 1
     # «exit» y similares: el autor del cambio que el NOC vio con ellos (mismo equipo y barrido).
     for row in pending:
         seen = _aware(row.get("created_at"))
@@ -709,7 +740,7 @@ def fill_late(
 def _late_attribution(store: AuditStore, settings: Settings | None) -> int:
     """Lee la evidencia solo si hay drift reciente sin usuario (barato el resto del tiempo)."""
     rows = store.recent_drift(datetime.now(timezone.utc) - LATE_WINDOW)
-    if not any(not r.get("username") for r in rows):
+    if not any(not r.get("username") or not r.get("source_ip") for r in rows):
         return 0
     from netenforcer.atribucion.correlate import load_meraki_change_events, parse_syslog
     from netenforcer.atribucion.syslog_lab import fetch_lab_syslog

@@ -6019,6 +6019,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   en esta corrida (servicio oneshot ciclando en journal) — vigilar candado de arranque si el NOC
   bloquea Actualizar. Sin secretos.
 
+### 2026-11-12 ~20:00 — R1: IP de origen en el historial del NOC (Run Command y Meraki por API)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) `ne-acceso` reconoce los accesos por Run Command (`ssm-document-worker`) y busca su
+  IP en el evento `SendCommand` de CloudTrail. (2) El extractor de Meraki guarda las escrituras
+  por API de `apiRequests` (traen `sourceIp`) y la atribución las une con `configurationChanges`
+  (mismo admin, misma ruta, ≤10 s). (3) El NOC completa la IP tardía de eventos que ya tienen
+  usuario (antes solo completaba eventos sin usuario). Respuestas a Giovanni (Msg 89) e Isidora
+  (Msg 68); Mensajes 53 y 54 de R1 leídos.
+- **Por qué:** Mensaje 54 de R4: en el catálogo PRD del 12/11 los cambios de la consola R4 salían
+  con «IP origen: Sin dato»; se quiere usuario e IP en el lab y en Meraki antes del video.
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`, `ne-origen-ssm.py`,
+  `03_Codigo_Fuente/src/netenforcer/{extractor/meraki.py,atribucion/correlate.py,dashboard/audit_log.py}`,
+  tests de los tres, buzones de R1, R3 y R4, `BITACORA.md`.
+- **Notas:** verificado en PRD con lecturas (cadena de procesos de Run Command, `SendCommand` en
+  CloudTrail, `apiRequests` de Meraki). Cambios hechos a mano en la web de Meraki siguen sin IP
+  (no pasan por la API). Falta instalar en PRD y la prueba de R4 desde la consola. Sin secretos ni
+  IP reales.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

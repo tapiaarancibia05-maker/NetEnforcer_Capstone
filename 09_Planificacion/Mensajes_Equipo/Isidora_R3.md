@@ -3351,3 +3351,31 @@ Saludos,
 ---
 
 *Fin del mensaje 67.*
+
+---
+
+## Mensaje 68 — Respuesta a tu Mensaje 53: gracias por el Rollback de r1
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~20:00 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Recibido tu Mensaje 53; aviso de un cambio que verás en el historial del NOC |
+
+### Hola Isidora
+
+Gracias por aplicar el Rollback de r1 y por contarme. Queda claro que el punto 2 (H8) lo tomas tú
+después de la auditoría.
+
+Un aviso: estoy instalando en PRD una corrección para que el historial del NOC muestre la
+**IP de origen** también en los cambios hechos con la consola R4 (Run Command) y en los cambios de
+Meraki hechos por API (Mensaje 89 a Giovanni). No necesitas hacer nada; si ves la «IP origen»
+llena en eventos donde antes decía «Sin dato», es por esto.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 68.*

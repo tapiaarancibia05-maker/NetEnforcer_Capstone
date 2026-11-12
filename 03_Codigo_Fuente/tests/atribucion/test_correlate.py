@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from netenforcer.atribucion.correlate import (
+    attach_api_source_ips,
     build_reports,
     correlate_host,
     correlate_meraki_host,
@@ -333,6 +334,89 @@ def test_correlate_meraki_matches_change_log_to_line() -> None:
     assert hit["confidence"] == "high"
     assert hit["sourceIp"] is None
     assert hit["ts"] == "2026-10-28 20:00:00"
+
+
+_L7_PATH = "/api/v1/networks/N_1/appliance/firewall/l7FirewallRules"
+
+
+def _cambio_api(ts: str, admin: str = "A1") -> dict:
+    """Cambio «via API» tal como lo trae configurationChanges en PRD (12/11)."""
+    return {
+        "ts": ts,
+        "adminId": admin,
+        "adminEmail": "r4@example.org",
+        "page": "via API",
+        "label": f"PUT {_L7_PATH}",
+    }
+
+
+def _solicitud(ts: str, ip: str, admin: str = "A1", code: int = 200) -> dict:
+    return {
+        "ts": ts,
+        "adminId": admin,
+        "method": "PUT",
+        "path": _L7_PATH,
+        "responseCode": code,
+        "sourceIp": ip,
+    }
+
+
+def test_meraki_cambio_por_api_toma_la_ip_de_apirequests() -> None:
+    """Msg 54 de R4: el change log no trae la IP; su solicitud en apiRequests sí (~15 ms)."""
+    cambio = _cambio_api("2026-11-12T15:04:45.850301Z")
+    n = attach_api_source_ips(
+        [cambio],
+        [
+            _solicitud("2026-11-12T15:04:31.904654Z", "203.0.113.50"),  # otro cambio, 14 s antes
+            _solicitud("2026-11-12T15:04:45.864782Z", "198.51.100.7"),
+        ],
+    )
+    assert n == 1 and cambio["sourceIp"] == "198.51.100.7"
+
+
+def test_meraki_sin_solicitud_que_calce_queda_sin_ip() -> None:
+    """Otro admin, error HTTP, más de 10 s o cambio en el Dashboard web: nunca se adivina."""
+    otro_admin = _cambio_api("2026-11-12T15:04:45Z", admin="A2")
+    lejos = _cambio_api("2026-11-12T15:10:00Z")
+    web = {"ts": "2026-11-12T15:04:45Z", "adminId": "A1", "page": "VLANs", "label": "Edited VLAN"}
+    fallida = _cambio_api("2026-11-12T16:00:00Z")
+    solicitudes = [
+        _solicitud("2026-11-12T15:04:45.010Z", "198.51.100.7"),
+        _solicitud("2026-11-12T16:00:00.010Z", "198.51.100.8", code=400),
+    ]
+    assert attach_api_source_ips([otro_admin, lejos, web, fallida], solicitudes) == 0
+    assert not any("sourceIp" in c for c in (otro_admin, lejos, web, fallida))
+
+
+def test_meraki_ip_llega_a_la_fila_y_al_informe(tmp_path: Path) -> None:
+    """El snapshot guarda api_requests; la fila de drift y el informe muestran la IP."""
+    old = (
+        '{"l7FirewallRules":[{"policy":"deny","type":"applicationCategory",'
+        '"value":{"id":"meraki:layer7/category/8"}}]}'
+    )
+    cambio = {
+        **_cambio_api("2026-11-12T15:04:45.850301Z"),
+        "oldValue": old,
+        "newValue": '{"l7FirewallRules":[]}',
+    }
+    snap = {
+        "organizations": [
+            {
+                "configuration_changes": [cambio],
+                "api_requests": [_solicitud("2026-11-12T15:04:45.864782Z", "198.51.100.7")],
+            }
+        ]
+    }
+    (tmp_path / "meraki").mkdir()
+    (tmp_path / "meraki" / "latest.json").write_text(json.dumps(snap), encoding="utf-8")
+    sot = "firewall-l7 deny applicationCategory meraki:layer7/category/8\n"
+    diff = compare_configs("meraki", sot, "", kind="meraki")
+
+    report = correlate_meraki_host(diff, extract_dir=tmp_path)
+
+    hit = next(c for c in report.attribution["changes"] if c["user"])
+    assert hit["user"] == "r4@example.org" and hit["sourceIp"] == "198.51.100.7"
+    assert report.attribution["source_ip"] == "198.51.100.7"
 
 
 def test_meraki_switch_port_no_cruza_appliance_ports() -> None:
