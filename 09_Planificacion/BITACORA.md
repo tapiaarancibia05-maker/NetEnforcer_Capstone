@@ -5911,6 +5911,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (`restaurar.sh`). Verificado desde fuera con `curl` sin `-k` (`ssl_verify=0`) y en el navegador. El
   token de DuckDNS no está en Git. Sin secretos ni IP públicas.
 
+### 2026-11-12 ~13:30 — R3: Informe v13 con la Tabla 15 completa (horas de Rol 3)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la v13 (cambios marcados como «Isidora (R3)»), la fila de Rol 3 de la Tabla 15 queda en
+  9 h/semana × 14 semanas = 126 h-h. Las semanas se cuentan desde el inicio de la fase de Iniciación
+  (03/08) hasta el 12/11. La fila Total queda en 500 h-h, con «—» en horas por semana y semanas, y se
+  agrega una nota de Rol 3 bajo la de Rol 4. Mensaje 87 a Giovanni (R4) que corrige las 45 h del
+  Mensaje 85.
+- **Por qué:** pendiente del Mensaje 66 (Tabla 15, plazo 14/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v13_borrador.docx`
+  (reemplaza a la v12), `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** validado contra la v12 (todo cambio marcado con autor) y revisado en PDF (62 páginas;
+  Tabla 15 en la página 48). El criterio «Acceso seguro al dashboard» sigue en «Parcial» hasta que R4
+  vuelva a medir DSH-06. Informe tomado por WhatsApp; se libera al fusionar.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
