@@ -53,6 +53,11 @@ class FakeStore:
         row = next(r for r in self.rows if r["event_id"] == event_id)
         row.update(username=finding.username, source_ip=finding.source_ip)
 
+    def fill_source_ip(self, event_id: str, source_ip: str) -> None:
+        row = next(r for r in self.rows if r["event_id"] == event_id)
+        if not row.get("source_ip"):
+            row.update(source_ip=source_ip)
+
     def resolve(self, event_id: str, resolved_by: str | None) -> None:
         row = next(r for r in self.rows if r["event_id"] == event_id)
         row.update(resolved_at=datetime.now(timezone.utc), resolved_by=resolved_by)
@@ -666,6 +671,37 @@ def test_fill_late_exit_hereda_del_mismo_barrido() -> None:
     audit_log.fill_late(store, list(store.rows), _syslog(_CRISTIAN), [])
     assert linea["username"] == "cristian" and salida["username"] == "cristian"
     assert aislada["username"] is None
+
+
+_GIO_RUN_COMMAND = (
+    "Nov  5 23:47:10 r3 device-config: config change by=giovanni host=r3 "
+    "at=2026-11-05T23:47:08Z session=S2 canal=consola ssm=cmd:1e3ac8a9-7067 origen=pendiente "
+    'op=added line="ip route 10.99.0.0/16 Null0" source=ne-acceso'
+)
+_GIO_ORIGEN = (
+    "Nov  5 23:48:30 r3 device-auth: origin user=giovanni host=r3 at=2026-11-05T23:48:30Z "
+    "session=S2 ssm=cmd:1e3ac8a9-7067 from=198.51.100.7 source=ne-acceso"
+)
+
+
+def test_fill_late_ip_de_run_command_llega_despues_del_usuario() -> None:
+    """Msg 54 de R4: el evento ya tiene usuario; la IP (CloudTrail) llega minutos después."""
+    store = FakeStore()
+    row = _drift_row(store, "r3", "added", "ip route 10.99.0.0/16 Null0", _SEEN)
+    row["username"] = "giovanni"
+    syslog = _syslog(_GIO_RUN_COMMAND)
+    assert audit_log.fill_late(store, [row], syslog, []) == 0
+    assert row.get("source_ip") is None  # todavía sin la línea «origin»
+    assert audit_log.fill_late(store, [row], _syslog(_GIO_RUN_COMMAND, _GIO_ORIGEN), []) == 1
+    assert row["username"] == "giovanni" and row["source_ip"] == "198.51.100.7"
+
+
+def test_fill_late_ip_no_se_toma_de_otro_usuario() -> None:
+    store = FakeStore()
+    row = _drift_row(store, "r3", "added", "ip route 10.99.0.0/16 Null0", _SEEN)
+    row["username"] = "cristian"
+    assert audit_log.fill_late(store, [row], _syslog(_GIO_RUN_COMMAND, _GIO_ORIGEN), []) == 0
+    assert row.get("source_ip") is None
 
 
 def test_fill_late_meraki_con_change_log() -> None:

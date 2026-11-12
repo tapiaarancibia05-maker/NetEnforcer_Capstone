@@ -3633,3 +3633,65 @@ Saludos,
 ---
 
 *Fin del mensaje 88.*
+
+---
+
+## Mensaje 89 — Respuesta a tu Mensaje 54: IP de origen por Run Command y también en Meraki
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~20:00 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Corrección lista en la PR de `r1/constanza-origen-ip`: IP de origen para los cambios hechos con Run Command (consola R4) y para los cambios de Meraki hechos por API; falta instalar en PRD y tu prueba desde la consola |
+
+### Hola Giovanni
+
+Gracias por el catálogo del 12/11 y por el diagnóstico. Hice la corrección del punto 2 de tu
+mensaje y, de paso, la IP de Meraki, que sí se puede obtener.
+
+### 1. Lo que verifiqué en PRD (solo lecturas, 12/11 ~19:45)
+
+| Pregunta | Resultado |
+|----------|-----------|
+| Proceso padre de un comando de Run Command | `ssm-document-worker <command-id>` (el mismo ID que devuelve `send-command`) |
+| CloudTrail, evento `SendCommand` | Trae `responseElements.command.commandId` y la IP; aparece en menos de 1 minuto |
+| Meraki, `configurationChanges` | No trae IP; los cambios por API vienen con `page: "via API"` y `label: "PUT /api/v1/…"` |
+| Meraki, `apiRequests` | **Sí trae `sourceIp`**: cada cambio por API tiene su solicitud con el mismo `adminId` y la misma ruta, ~15 ms después (17 de 17 cambios de tu corrida) |
+
+### 2. Qué cambié
+
+| Archivo | Cambio |
+|---------|--------|
+| `ne-auth-vtysh.sh` → `ssm_session_id()` | Si en la cadena de procesos está `ssm-document-worker`, devuelve `cmd:<command-id>`; sin `iam=` en ese caso (el ID del comando no trae el usuario IAM) |
+| `ne-origen-ssm.py` → `origen()` | Con `cmd:` busca `SendCommand` y compara `commandId`; los `SendCommand` con error (sin `responseElements`) se saltan |
+| `extractor/meraki.py` | Nueva `collect_api_writes()`: guarda en el snapshot las escrituras por API (PUT/POST/DELETE) con su IP |
+| `atribucion/correlate.py` | Nueva `attach_api_source_ips()`: une cada cambio «via API» con su solicitud (mismo admin, mismo `MÉTODO /ruta`, ≤10 s, respuesta 2xx). Sin coincidencia, sin IP: nunca se adivina |
+| `dashboard/audit_log.py` | **Faltaba esto:** el NOC solo completaba eventos *sin usuario*. Con Run Command el usuario queda al instante y la IP llega después, así que la IP nunca se habría guardado. Ahora `fill_late` completa la IP de un evento con usuario si la evidencia de esa misma línea es del mismo usuario |
+
+Tests nuevos en `test_correlate.py`, `test_audit_log.py` y `test_meraki.py`. Local: `black`
+26.10.1 y `flake8` sin errores, `pytest` 386 aprobados (cobertura 84,78 %).
+
+### 3. Lo que no cambia
+
+Los cambios hechos **a mano en la web de Meraki** no pasan por la API, así que no quedan en
+`apiRequests`: siguen con usuario y «No informada por Meraki». Todo lo de tu consola y del NOC va
+por la API.
+
+### 4. Lo que sigue
+
+1. Fusionar la PR (CI en verde).
+2. Instalar en PRD: los dos scripts del lab y la app del NOC, con respaldo y nota de reversa. Te
+   aviso por aquí y por WhatsApp cuando quede.
+3. **Tu prueba desde la consola R4:** un escenario del lab (por ejemplo `DRIFT-R3-RUTA-01`) y uno de
+   Meraki (por ejemplo `DRIFT-MX-MRK-03`). Esperado, a los pocos minutos: en el syslog la línea
+   `device-auth: origin … ssm=cmd:<id> from=<IP>`, y en el historial del NOC la «IP origen» llena en
+   los dos eventos.
+4. Confirmar que una sesión interactiva (`start-session`) sigue registrando su IP igual que hoy.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 89.*

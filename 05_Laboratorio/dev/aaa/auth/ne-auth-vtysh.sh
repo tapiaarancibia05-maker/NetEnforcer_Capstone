@@ -122,6 +122,8 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$CTR"; then
 fi
 
 # ID de la sesión SSM que abrió este acceso. No se le pregunta al usuario: se lee del sistema.
+# Sesión interactiva o CLI web: ssm-session-worker <session-id>. Run Command (consola R4,
+# Msg 54 de Gio): ssm-document-worker <command-id>, que se devuelve como «cmd:<command-id>».
 ssm_session_id() {
   local pid="" port args
   if [[ "$CANAL" == "cli-web" ]]; then
@@ -134,15 +136,23 @@ ssm_session_id() {
   else
     pid=$$
     while [[ -n "$pid" && "$pid" -gt 1 ]]; do
-      grep -qa 'ssm-session-worker' "/proc/${pid}/cmdline" 2>/dev/null && break
+      grep -qaE 'ssm-(session|document)-worker' "/proc/${pid}/cmdline" 2>/dev/null && break
       pid="$(awk '{print $4}' "/proc/${pid}/stat" 2>/dev/null || true)"
     done
   fi
   [[ -n "$pid" && -r "/proc/${pid}/cmdline" ]] || return 1
   mapfile -d '' args < "/proc/${pid}/cmdline"
-  [[ "${args[0]:-}" == *ssm-session-worker ]] || return 1
-  [[ "${args[1]:-}" =~ ^[A-Za-z0-9._@+=,-]{1,96}$ ]] || return 1
-  printf '%s' "${args[1]}"
+  case "${args[0]:-}" in
+    *ssm-session-worker)
+      [[ "${args[1]:-}" =~ ^[A-Za-z0-9._@+=,-]{1,96}$ ]] || return 1
+      printf '%s' "${args[1]}"
+      ;;
+    *ssm-document-worker)
+      [[ "${args[1]:-}" =~ ^[A-Za-z0-9-]{1,64}$ ]] || return 1
+      printf 'cmd:%s' "${args[1]}"
+      ;;
+    *) return 1 ;;
+  esac
 }
 
 prompt_creds() {
@@ -239,7 +249,9 @@ con_bloque() {
 campos_origen() {
   local c="session=${NS} canal=${CANAL}"
   if [[ -n "$SID" ]]; then
-    c+=" ssm=${SID} iam=${SID%-*}"
+    c+=" ssm=${SID}"
+    # El ID de sesión trae el usuario IAM («giovanni-0abc…»); el de Run Command no.
+    [[ "$SID" == cmd:* ]] || c+=" iam=${SID%-*}"
     if [[ -n "$IP" ]]; then c+=" from=${IP}"; else c+=" origen=pendiente"; fi
   else
     c+=" origen=sin-sesion-ssm"

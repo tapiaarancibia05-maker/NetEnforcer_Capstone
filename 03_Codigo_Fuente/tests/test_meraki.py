@@ -426,6 +426,18 @@ def test_texto_incluye_ip_vpn_y_omite_la_psk() -> None:
 def test_collect_snapshot_filtra_por_organization_id() -> None:
     """Con MERAKI_ORG_ID solo se consulta esa organización (QA/PRD aislados)."""
     base = "https://api.meraki.com/api/v1"
+    api = [
+        {
+            "ts": "2026-11-12T15:04:45.864782Z",
+            "adminId": "A1",
+            "method": "PUT",
+            "path": "/api/v1/networks/N_1/appliance/firewall/l7FirewallRules",
+            "queryString": "",
+            "userAgent": "consola-r4",
+            "responseCode": 200,
+            "sourceIp": "198.51.100.7",
+        }
+    ]
     session = _Session(
         {
             f"{base}/organizations": [
@@ -441,12 +453,29 @@ def test_collect_snapshot_filtra_por_organization_id() -> None:
                 _Response({"peers": []})
             ],
             f"{base}/organizations/222/appliance/uplink/statuses": [_Response([])],
+            **{
+                f"{base}/organizations/222/apiRequests?timespan=60&perPage=1000&method={m}": [
+                    _Response(api if m == "PUT" else [])
+                ]
+                for m in ("PUT", "POST", "DELETE")
+            },
         }
     )
     client = MerakiDashboard("fake-key", session=session)
     snap = collect_snapshot(client, timespan_seconds=60, organization_id="222")
     assert [o["id"] for o in snap["organizations"]] == ["222"]
     assert all("/organizations/111/" not in url for url in session.calls)
+    # Msg 54 de R4: las escrituras por API se guardan con su IP, solo con los campos útiles.
+    assert snap["organizations"][0]["api_requests"] == [
+        {
+            "ts": "2026-11-12T15:04:45.864782Z",
+            "adminId": "A1",
+            "method": "PUT",
+            "path": "/api/v1/networks/N_1/appliance/firewall/l7FirewallRules",
+            "responseCode": 200,
+            "sourceIp": "198.51.100.7",
+        }
+    ]
 
 
 class _ClienteDosOrgs:

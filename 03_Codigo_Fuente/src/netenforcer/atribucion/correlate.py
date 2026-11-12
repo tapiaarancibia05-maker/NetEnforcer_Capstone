@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import re
@@ -695,10 +696,58 @@ def load_meraki_change_events(extract_dir: Path) -> list[dict]:
     for org in payload.get("organizations") or []:
         if not isinstance(org, dict):
             continue
-        for item in org.get("configuration_changes") or []:
-            if isinstance(item, dict):
-                events.append(item)
+        changes = [i for i in org.get("configuration_changes") or [] if isinstance(i, dict)]
+        attach_api_source_ips(changes, org.get("api_requests") or [])
+        events.extend(changes)
     return events
+
+
+#: Distancia máxima entre un cambio «via API» y su solicitud en ``apiRequests`` (en PRD,
+#: 12/11, la solicitud quedó ~15 ms después del cambio).
+_API_MATCH_WINDOW_S = 10.0
+
+
+def attach_api_source_ips(changes: list[dict], api_requests: list[dict]) -> int:
+    """Pone ``sourceIp`` a cada cambio del change log hecho por API. Devuelve cuántos.
+
+    Un cambio «via API» trae en ``label`` el método y la ruta (``PUT /api/v1/...``); su
+    solicitud en ``apiRequests`` tiene el mismo admin, la misma ruta y una hora casi igual.
+    Se toma la más cercana dentro de :data:`_API_MATCH_WINDOW_S`. Sin solicitud que calce
+    (p. ej. cambios en el Dashboard web), el cambio queda sin IP: nunca se adivina.
+    """
+    by_key: dict[tuple[str, str], list[tuple[datetime, str]]] = {}
+    for req in api_requests:
+        if not isinstance(req, dict):
+            continue
+        code = req.get("responseCode")
+        if isinstance(code, int) and not 200 <= code < 300:
+            continue
+        ts = _parse_iso(str(req.get("ts") or "") or None)
+        ip = _valid_ip(req.get("sourceIp"))
+        if ts is None or ip is None:
+            continue
+        key = (str(req.get("adminId") or ""), f"{req.get('method')} {req.get('path')}")
+        by_key.setdefault(key, []).append((ts, ip))
+
+    filled = 0
+    for change in changes:
+        label = " ".join(str(change.get("label") or "").split())
+        ts = _parse_iso(str(change.get("ts") or "") or None)
+        candidates = by_key.get((str(change.get("adminId") or ""), label))
+        if ts is None or not candidates:
+            continue
+        gap, ip = min((abs((t - ts).total_seconds()), ip) for t, ip in candidates)
+        if gap <= _API_MATCH_WINDOW_S:
+            change["sourceIp"] = ip
+            filled += 1
+    return filled
+
+
+def _valid_ip(value: object) -> Optional[str]:
+    try:
+        return str(ipaddress.ip_address(str(value or "")))
+    except ValueError:
+        return None
 
 
 def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]:
@@ -741,12 +790,15 @@ def _line_attribution_meraki(diff: DiffResult, events: list[dict]) -> list[dict]
 def _meraki_row(op: str, line: str, matched: dict) -> dict:
     """Fila ``changes[]`` (canal meraki) desde un ítem del change log."""
     admin = matched.get("adminEmail") or matched.get("adminName")
+    ip = matched.get("sourceIp") or None
     evidence = f"{matched.get('ts')} {admin} {matched.get('page')} — {matched.get('label')}"
+    if ip:
+        evidence += f" (IP {ip}, apiRequests)"
     return {
         "operation": op,
         "line": line,
         "user": str(admin) if admin else None,
-        "sourceIp": None,
+        "sourceIp": ip,
         "ts": _ts_display(str(matched.get("ts") or "") or None),
         "channel": "meraki",
         "confidence": "high" if admin else "medium",
@@ -885,6 +937,7 @@ def correlate_meraki_host(
 
     line_changes = _line_attribution_meraki(diff, events)
     user: Optional[str] = None
+    source_ip: Optional[str] = None
     confidence = "none"
     evidence: Optional[str] = None
     if line_changes:
@@ -896,6 +949,7 @@ def correlate_meraki_host(
         pick = high or next((c for c in line_changes if c.get("user")), None)
         if pick is not None:
             user = pick.get("user")
+            source_ip = pick.get("sourceIp")
             confidence = str(pick.get("confidence") or "medium")
             evidence = pick.get("evidence")
 
@@ -913,7 +967,7 @@ def correlate_meraki_host(
             "method": "meraki_configuration_changes",
             "login_log": None,
             "config_log": evidence,
-            "source_ip": None,
+            "source_ip": source_ip,
             "failed_logins_recent": 0,
             "changes": line_changes,
             "notes": (
