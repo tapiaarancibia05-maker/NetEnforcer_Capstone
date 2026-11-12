@@ -5986,6 +5986,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP públicas.
 
+### 2026-11-12 ~17:25 — R2: Informe v14 (Msg 62 atribución fwb/MX) y retiro de capturas_r2
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Informe Final **v14** a partir de la v13: se elimina la limitación de atribución en
+  fwb/MX (prueba PRD 11/11; Msg 62) y se dejan respuestas a los comentarios de Gio sobre SoT
+  (`prd/sot`), atribución y Figura 12 (Rollback con `ne-acceso` / DR-1111-044). Se retira
+  `capturas_r2/` del repo (respaldo local fuera de Git) porque las figuras usadas van embebidas
+  en el Word (Msg 64). Mensajes 61, 62 y 64 del buzón R2 quedan `leído`; aviso a Giovanni (Msg 88).
+- **Por qué:** plazo Informe R2 sábado 14/11 23:59 (Msgs 59/62/64).
+- **Archivos:**
+  `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v14_borrador.docx`
+  (reemplaza v13), retiro de `capturas_r2/`, `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`,
+  `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `09_Planificacion/TAREAS_R2_Cristian.md`,
+  `BITACORA.md`.
+- **Notas:** control de cambios activo; autor de marcas «CRISTIAN MAURICIO…» (ajustar a
+  «Cristian (R2)» en Word si hace falta). Sin secretos ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

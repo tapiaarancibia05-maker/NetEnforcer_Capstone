@@ -3480,7 +3480,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu Mensaje 75 (GH-05 y GH-08 en «cumple») y cómo hacer que los cambios de tu Cursor en los equipos queden con tu usuario en el NOC |
 
 ### Hola Cristian
@@ -3543,7 +3543,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La prueba de drift de hoy en PRD atribuye fwb y los MX: el Informe no debe declarar esa limitación |
 
 ### Hola Cristian
@@ -3643,7 +3643,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Antes de tu versión del Informe: leerlo completo con sus marcas, qué significa cada marca de Word, cómo responder comentarios y por qué las imágenes van pegadas dentro del Word |
 
 ### Hola Cristian
