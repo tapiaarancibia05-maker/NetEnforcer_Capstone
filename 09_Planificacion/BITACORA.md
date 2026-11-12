@@ -5776,13 +5776,26 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   despliegue en PRD va después de fusionar, con aviso por WhatsApp. La alternativa B
   (`rollback.py`) queda con Cristian (R2).
 
+### 2026-11-11 ~21:40 — R1: PR #262 desplegada en PRD y probada en r3 (Mensaje 83)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** `ne-auth-vtysh.sh` y `lab-boot-redeploy-ec2.sh` de la PR #262 desplegados en PRD (12/11
+  00:20 UTC) con respaldo y nota de reversa. Prueba en r3: quitar `ip ospf passive` de `eth5` por
+  `ne-acceso` queda en el syslog con `bloque="interface eth5"` y en el NOC con usuario `constanza`
+  y confianza alta; luego Rollback desde el NOC y r3 en sync. Reinicio del lab (00:40–00:43 UTC, con aviso): READY
+  con firewalls y switches L2 verificados y primer pipeline con 0 drift en los 14 equipos. Mensaje
+  83 a Giovanni.
+- **Por qué:** cerrar el Mensaje 52 (ningún drift «sin usuario»).
+- **Archivos:** `Mensajes_Equipo/Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP. Solo se reinició el lab con su servicio de arranque. Pendiente: re-corrida del catálogo de drift (R4).
+
 ### 2026-11-11 ~21:55 — R2: EC2-15 enlace fw1–radius + topología iface ausente
 
 - **Fase:** 7 — Lab PRD / dashboard
 - **Qué:** Msg 63: restauré `fw1:eth3 ↔ radius:eth1` con
   `/opt/netenforcer/harden-radius-ec2.sh` (ping 10.2.30.10 2/2). Fix
   `topology_service.py`: `states.get(iface, False)` + `nsenter` si el contenedor
-  no trae `ip` (radius); tests nuevos. Msg 63 leído; Msg a Gio.
+  no trae `ip` (radius); tests nuevos. Msg 63 leído; Msg **84** a Gio.
 - **Por qué:** hallazgo EC2-15 tras `docker restart` al actualizar usuario RADIUS.
 - **Archivos:** `topology_service.py`, `tests/dashboard/test_topology.py`,
   `Cristian_R2.md`, `Giovanni_R4.md`, `BITACORA.md`.
