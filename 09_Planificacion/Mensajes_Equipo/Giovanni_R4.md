@@ -3358,3 +3358,33 @@ Saludos,
 ---
 
 *Fin del mensaje 82.*
+
+---
+
+## Mensaje 83 — EC2-15: enlace fw1–radius restaurado + fix topología (Msg 63)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-11 ~21:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta Msg 63 — harden-radius OK; PR topología iface ausente |
+
+### Hola Giovanni
+
+Msg 63 aplicado:
+
+| Paso | Estado |
+|------|--------|
+| 1 | `harden-radius-ec2.sh` en PRD → enlace recreado; `ping` fw1→10.2.30.10 **2/2** |
+| 2 | Regla Cursor ya prohíbe `docker restart` suelto (tu §5) |
+| 3 | PR: `states.get(iface, False)` + `nsenter` para radius sin `ip`; tests |
+
+Msg 63 marcado `leído`. Tras el merge despliego el `topology_service` en la API de PRD.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 83.*

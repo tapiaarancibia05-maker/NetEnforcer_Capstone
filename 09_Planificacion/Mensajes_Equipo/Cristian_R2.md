@@ -3593,7 +3593,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-11 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Reponer `fw1:eth3 ↔ radius:eth1` con `harden-radius-ec2.sh`; reiniciar radius solo con ese script; el NOC marca «up» un enlace cuya interfaz no existe |
 
 ### Hola Cristian
