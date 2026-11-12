@@ -47,16 +47,14 @@ class AuthStore:
         return rows[0] if rows else None
 
     def list_users(self) -> list[dict[str, Any]]:
-        return self._run(
-            """
+        return self._run("""
             SELECT u.*,
                 (SELECT count(*) FROM auth_sessions s
                   WHERE s.username = u.username AND s.expires_at > now()) AS sessions,
                 (SELECT count(*) FROM auth_trusted_devices d
                   WHERE d.username = u.username AND d.expires_at > now()) AS trusted_devices
             FROM auth_users u ORDER BY u.username
-            """
-        )
+            """)
 
     def create_user(self, username: str, name: str, role: str, password_hash: str) -> None:
         self._run(

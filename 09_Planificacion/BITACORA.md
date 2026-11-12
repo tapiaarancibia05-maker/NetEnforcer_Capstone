@@ -5894,6 +5894,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** verificado en PRD con lecturas de SSM y CloudTrail (proceso `ssm-document-worker` y
   evento `SendCommand` con `commandId`). Sin IP públicas ni secretos.
 
+### 2026-11-12 ~13:10 — R4: dependencias con alertas de seguridad actualizadas (49 alertas de Dependabot)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se actualizan a la versión corregida GitPython 3.2.1, deepdiff 8.6.2, black 26.10.1,
+  jinja2 3.1.6, requests 2.33.0, pytest 9.0.3, python-dotenv 1.2.2 y paramiko 5.0.0
+  (`requirements.txt`, `pyproject.toml` y `ci.yml`); `store.py` toma el formato de black 26 (sin
+  cambio de comportamiento). Se cierran sin fusionar las PR #158 y #214–#217 de Dependabot.
+- **Por qué:** 49 alertas abiertas (3 críticas, 37 altas): parte del endurecimiento de la
+  Integración Continua (CI = Continuous Integration) a cargo de R4.
+- **Archivos:** `03_Codigo_Fuente/requirements.txt`, `03_Codigo_Fuente/pyproject.toml`,
+  `.github/workflows/ci.yml`, `03_Codigo_Fuente/src/netenforcer/dashboard/auth/store.py`, `BITACORA.md`.
+- **Notas:** probado con Python 3.11: `pip check` sin conflictos, black y flake8 OK, 380 pruebas,
+  cobertura 84,58 %. La EC2 instala las versiones nuevas en el próximo redespliegue; sin cambios en
+  PRD por ahora. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
