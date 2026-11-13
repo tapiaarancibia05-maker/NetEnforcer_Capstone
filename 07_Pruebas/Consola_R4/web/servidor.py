@@ -147,7 +147,7 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
             raise GuardaError("Entorno inválido.")
         palabra = str(datos.get("palabra", "")).strip()
         if entorno == "PRD" and palabra != "PRD":
-            raise PermissionError("PRD es el lab canónico: escribe PRD para confirmar.")
+            raise PermissionError("PRD es el Laboratorio Productivo: escribe PRD para confirmar.")
         if not sesion.entorno_confirmado and palabra != entorno:
             raise PermissionError(f"Escribe {entorno} para confirmar el entorno de trabajo.")
         primera = not sesion.entorno_confirmado

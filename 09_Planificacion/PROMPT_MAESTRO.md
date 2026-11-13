@@ -107,7 +107,7 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   funcionando en el video** (acuerdo del equipo, reunión del 29/10); llega a
   PRD con el paso de QA a PRD (05–08/11). Ver `TAREAS_R2_Cristian.md`.
 - **R1 Infraestructura:** **Constanza**. **R3 Full-Stack:** **Isidora**.
-- **Lab canónico:** EC2 `netenforcer-lab` (`i-074bb42f940068d89`), Containerlab
+- **Laboratorio Productivo (PRD):** EC2 `netenforcer-lab` (`i-074bb42f940068d89`), Containerlab
   `clab-netenforcer-dev-*`, región `us-east-1`, perfil AWS `cursor`. PC =
   código + Git + scripts; no Docker Desktop como lab del equipo.
 - **SoT GitOps:** `04_Source_of_Truth/` en GitHub `main` (FRR r1–r4, sw1, fw1).

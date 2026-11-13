@@ -1,9 +1,9 @@
 # Laboratorio Containerlab (YAML compartido)
 
-**Lab canónico del equipo (desde 25 ago 2026):** EC2 AWS (`netenforcer-lab`, Containerlab nativo).  
+**Laboratorio Productivo (PRD) del equipo (desde 25 ago 2026):** EC2 AWS (`netenforcer-lab`, Containerlab nativo).  
 Ahí se actualiza topología, configs en vivo, nodos nuevos y demos. El PC = Cursor/Git/`netenforcer diff` o `07_Pruebas/probar-r2-aws.ps1`.
 
-**Desde 2026-09-01:** el lab canónico incluye el **módulo AAA** (fw1, RADIUS, syslog, host-aaa) integrado en la misma topología — antes vivía solo en `netenforcer-sandbox`.
+**Desde 2026-09-01:** el Laboratorio Productivo (PRD) incluye el **módulo AAA** (fw1, RADIUS, syslog, host-aaa) integrado en la misma topología — antes vivía solo en `netenforcer-sandbox`.
 
 **Esta carpeta:** el mismo `lab.clab.yml` / SoT FRR + `aaa/` para firewall/auth. El deploy en Docker Desktop abajo es **opcional** (respaldo offline), no la fuente de verdad del lab.
 

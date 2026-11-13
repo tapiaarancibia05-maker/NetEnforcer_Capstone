@@ -1,6 +1,6 @@
 # NetEnforcer — Prueba por CLI (paso a paso)
 
-Guía para probar **extract + diff** contra el lab canónico AWS (`netenforcer-lab`)
+Guía para probar **extract + diff** contra el Laboratorio Productivo (PRD) AWS (`netenforcer-lab`)
 desde tu PC con PowerShell.
 
 **Hosts monitoreados:** `r1`, `r2`, `r3`, `r4`, `sw1`, `fw1`  

@@ -1275,7 +1275,7 @@ def plan_auditoria_prd(sesion: Sesion, con_ec2: bool) -> Plan:
         Riesgo.LECTURA,
         "PRD",
         [
-            "Auditoría de solo lectura del lab canónico (PRD), con --permitir-prd.",
+            "Auditoría de solo lectura del Laboratorio Productivo (PRD), con --permitir-prd.",
             "No cambia nada, pero PRD lo usa todo el equipo: se confirma escribiendo PRD.",
         ],
         "No aplica (solo lectura).",
@@ -2061,7 +2061,7 @@ def plan_drift(
     if hay_meraki:
         resumen.append("Incluye Meraki: el sitio real (no tiene QA).")
     if entorno == "PRD":
-        resumen.append("PRD: el lab canónico (fase D del paso QA→PRD y el video).")
+        resumen.append("PRD: el Laboratorio Productivo (fase D del paso QA→PRD y el video).")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         return _correr_escenarios(
@@ -2754,7 +2754,7 @@ def plan_drift_lote(sesion: Sesion, ids: tuple[str, ...] | list[str] | None = No
         "resuélvelos con Rollback y «Verificar todos en el NOC», o «Revertir el lote».",
     ]
     if entorno == "PRD":
-        resumen.append("PRD: el lab canónico. Avísale al equipo antes (NOC con drift abiertos).")
+        resumen.append("PRD: el Laboratorio Productivo. Avísale al equipo antes (NOC con drift abiertos).")
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         ctx = sesion.ctx

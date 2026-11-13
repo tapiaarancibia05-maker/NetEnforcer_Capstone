@@ -1,4 +1,4 @@
-# Lab canónico NetEnforcer — EC2 netenforcer-lab
+# Laboratorio Productivo (PRD) NetEnforcer — EC2 netenforcer-lab
 # Core FRR (r1–r4, sw1, host1/2) + módulo AAA (fw1, radius, syslog, host-aaa)
 # Mgmt: 172.20.20.0/24
 

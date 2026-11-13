@@ -1,4 +1,4 @@
-# NetEnforcer - informe drift + atribucion (lab canonico EC2)
+# NetEnforcer - informe drift + atribucion (Laboratorio Productivo PRD, EC2)
 # Uso:
 #   .\probar-atribucion.ps1
 #   .\probar-atribucion.ps1 -SoloInforme   # syslog ya en atribucion\_syslog-last.txt

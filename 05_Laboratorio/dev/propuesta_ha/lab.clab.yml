@@ -1,4 +1,4 @@
-# Propuesta HA (R4, solo QA): lab canónico + BGP de borde + par de firewalls + VRRP/acceso.
+# Propuesta HA (R4, solo QA): Laboratorio Productivo (PRD) + BGP de borde + par de firewalls + VRRP/acceso.
 # Módulo AAA detrás del núcleo (reglas de fw1 sin cambios); sw1 reconvertido en acc3 (LAN C).
 # Rutas de datos solo a prefijos del lab (10.1/16, 10.2/16, 10.3/16): 10.0.0.0/8 tapaba el DNS de la VPC (10.10.0.2).
 # Borde r1–r2 · firewalls fwa–fwb · núcleo r3–r4 · acceso acc1–acc3 · AAA (fw1, radius, syslog, db-sot, host-aaa, sw-transito-aaa)

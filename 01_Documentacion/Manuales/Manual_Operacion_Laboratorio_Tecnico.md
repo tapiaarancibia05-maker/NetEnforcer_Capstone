@@ -21,7 +21,7 @@ El laboratorio reproduce la red de AFP UNO para que NetEnforcer detecte desvíos
 | | PRD (producción) | QA (pruebas) |
 |---|---|---|
 | EC2 | `netenforcer-lab` (`i-074bb42f940068d89`) | `netenforcer-sandbox` (`i-030df5c146b501406`) |
-| Uso | Demo, video y operación canónica | Pruebas, auditorías y drift antes de PRD |
+| Uso | Demo, video y operación productiva | Pruebas, auditorías y drift antes de PRD |
 | SoT | Rama `main` | Rama `qa/sot` |
 | Topología | `05_Laboratorio/dev/propuesta_ha/lab.clab.yml` (alta disponibilidad) | `05_Laboratorio/dev/propuesta_ha/lab.clab.yml` (alta disponibilidad) |
 | Acceso a Meraki | Dashboard API + túnel IPsec al MX | Solo Dashboard API (sin túnel) |

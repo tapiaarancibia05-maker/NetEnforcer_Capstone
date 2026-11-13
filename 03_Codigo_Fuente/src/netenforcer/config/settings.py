@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     # Ritmo y tope del cliente Meraki: la org admite 10 req/s compartidas por todas las apps.
     meraki_max_rps: float = 5.0
     meraki_max_requests: int = 500
-    # "qa" = sandbox (topo HA, SoT rama qa/sot); vacío/"prd" = lab canónico.
+    # "qa" = sandbox (topo HA, SoT rama qa/sot); vacío/"prd" = Laboratorio Productivo (PRD).
     netenforcer_ambiente: str = ""
     # DSN Postgres del historial auxiliar de promotes (db-sot detrás de fw1).
     # Vacío = no registrar. Ejemplo lab: postgresql://netenforcer:...@172.20.20.42:5432/sot_history
