@@ -3807,3 +3807,37 @@ Saludos,
 ---
 
 *Fin del mensaje 65.*
+
+---
+
+## Mensaje 66 — Aviso: ajuste en el extractor de Meraki (`apiRequests`) instalado en PRD
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Para recuperar el tiempo de detección, `collect_snapshot()` consulta `apiRequests` solo cuando hay cambios «via API»; respaldo y reversa en PRD |
+
+### Hola Cristian
+
+Gracias por la v15 con tus horas hasta la semana 17 (Mensaje 91, queda leído).
+
+Un aviso porque toca el motor: en `extractor/meraki.py`, `collect_snapshot()` ahora llama a
+`collect_api_writes()` solo con los métodos que aparecen en los cambios «via API» del change log
+(función nueva `api_write_methods_needed()`). Antes hacía tres consultas a `apiRequests` en cada
+ciclo y sumaba ~2 s a la detección. La IP de origen se sigue uniendo igual (detalle en el
+Mensaje 56 a Constanza).
+
+- Instalado en PRD (producción) con respaldo y `REVERSA.txt` en
+  `/opt/netenforcer/backups/meraki-apirequests-20261113T200647Z`. El pipeline lo carga en cada
+  ciclo: no se reinició el NOC (centro de operaciones de red).
+- Pruebas en `tests/test_meraki.py`; `black` 26.10.1, `flake8` y `pytest` en verde.
+- Si redespliegas la app desde `main`, este cambio ya va incluido.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 66.*

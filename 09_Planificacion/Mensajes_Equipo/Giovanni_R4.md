@@ -3746,7 +3746,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 ~17:05 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tabla 15 Rol 2: 12 h/semana × 15 semanas = 180 h-h (19/08 → 29/11); v15 en PR |
 
 ### Hola Giovanni

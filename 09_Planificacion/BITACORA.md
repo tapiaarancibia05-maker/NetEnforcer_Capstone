@@ -6126,6 +6126,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** control de cambios activo. Sin secretos ni IP públicas.
 
+### 2026-11-13 ~19:00 — R4: detección de vuelta a ~15 s, consola con el video v4 y ping en vivo
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) La detección en PRD (producción) subió de 12,4 s (12/11) a 17,2 s tras la IP de
+  origen (#282). Causas medidas tramo por tramo y corregidas con respaldo y reversa en PRD:
+  `ne-acceso` consultaba CloudTrail en el momento con Run Command (~3 s por cambio, siempre vacío)
+  y el extractor de Meraki consultaba `apiRequests` tres veces por ciclo; ahora solo con cambios
+  «via API» (`api_write_methods_needed`). Catálogo de las 17:30: 19/19, 0/3 falsos positivos,
+  22/22 restaurados, detección 15,5 s (máx. 18 s), todos los eventos con usuario e IP de origen;
+  auditoría de las 17:51 con 0 fallas. (2) Consola R4: «Video v4» (lote reducido de 5 equipos con
+  Meraki por la API y su reversión; caída de enlace en acc2 con Rollback del NOC; cambio
+  autorizado en r4 con «Actualizar SoT»; espera del historial completo con usuario e IP) y
+  «Ping en vivo» host1 → host2 (sesión interactiva de SSM, Systems Manager, de solo lectura).
+  (3) Mensajes 56 (Constanza), 66 (Cristian) y 70 (Isidora); Mensaje 91 de R4 leído.
+- **Por qué:** recuperar el tiempo de detección antes de grabar y ajustar el video a lo pedido por
+  el docente el 12/11 (ping ante la caída de un enlace; historial con usuario e IP).
+- **Archivos:** `05_Laboratorio/dev/aaa/auth/ne-auth-vtysh.sh`,
+  `03_Codigo_Fuente/src/netenforcer/extractor/meraki.py`, `03_Codigo_Fuente/tests/test_meraki.py`,
+  `07_Pruebas/Consola_R4/{consola_r4/drift.py,web/acciones.py,web/servidor.py,web/static/app.js,tests/test_video.py}`,
+  buzones de R1, R2, R3 y R4, `BITACORA.md`.
+- **Notas:** DR-1106-001..263 no se borran (la base del NOC no lo permite: historial inmutable).
+  El tramo de atribución (2–4 s) queda para después de la entrega. Sin secretos ni IP reales.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
