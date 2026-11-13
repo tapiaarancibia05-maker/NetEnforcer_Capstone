@@ -6054,6 +6054,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** falta instalar este ajuste en PRD y la prueba de R4 desde la consola. Sin secretos ni
   IP reales.
 
+### 2026-11-12 — R3: H8, la línea Router ISP → MX sigue el estado de la WAN (alternativa A)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** `topology_service.py` lee el estado de `wan1` de cada MX en `appliance_uplink_statuses`
+  (ya guardado en `latest.json` desde la PR #241) y lo usa en la línea Router ISP → MX: verde con
+  `active` o `ready`, roja con `failed` o `not connected` y degradada con `connecting`. Un MX offline
+  sigue mandando (línea roja por el equipo), y sin dato de WAN se conserva el criterio anterior.
+  Cuatro pruebas nuevas en `tests/dashboard/test_topology.py`.
+- **Por qué:** hallazgo H8 (Mensaje 64 de R4): el NOC no distinguía «MX apagado» de «MX encendido
+  sin internet». Alternativa A elegida en el Mensaje 85.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/topology_service.py`,
+  `03_Codigo_Fuente/tests/dashboard/test_topology.py`, `BITACORA.md`.
+- **Notas:** sin cambios en el front (pinta el `state` del backend) ni en el contador de drift.
+  black 26.10.1, flake8 y pytest (84,81 %) en verde. El `topology_service.py` de PRD es igual al de
+  `main`; el despliegue en PRD va después, con respaldo. Sin secretos ni IP reales.
 ### 2026-11-12 ~21:10 — R1: túnel IPsec revisado; peer VPN de QA quitado de Meraki y de la SoT
 
 - **Fase:** 7 — Testing + cierre

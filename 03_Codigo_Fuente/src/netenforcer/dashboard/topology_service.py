@@ -649,6 +649,10 @@ def _link_state(
     if a_run is None or b_run is None:
         return "unknown", "sin dato de contenedores"
 
+    # Router ISP → MX (H8): con el MX online, la línea sigue el estado de su WAN en Meraki.
+    if link.get("source") == "wan" and link.get("wanStatus"):
+        return _wan_link_state(link["wanStatus"])
+
     if link.get("source") == "ha":
         roles = link.get("haRoles") or {}
         if sorted(roles.values()) == ["primary", "spare"]:
@@ -735,6 +739,51 @@ def _ha_pair_links(orgs: list[dict], serial_to_id: dict[str, str]) -> list[dict]
                 }
             )
     return out
+
+
+_WAN_UPLINK = "wan1"
+_WAN_UP = ("active", "ready")
+_WAN_DOWN = ("failed", "not connected")
+
+
+def _wan_status_by_serial(orgs: list[dict]) -> dict[str, str]:
+    """Estado de la WAN principal (``wan1``) de cada MX, según ``appliance/uplink/statuses``.
+
+    Es el mismo dato que muestra la web de Meraki en el uplink del MX. Distingue un MX
+    encendido y sin internet (WAN ``failed``) de un MX apagado (offline en ``devices/statuses``).
+
+    Args:
+        orgs: ``organizations`` de ``latest.json``.
+
+    Returns:
+        Serial en mayúsculas → estado en minúsculas (``active``, ``ready``, ``failed``…).
+        Un MX sin ``wan1`` informado no aparece.
+    """
+    out: dict[str, str] = {}
+    for org in orgs:
+        for item in org.get("appliance_uplink_statuses") or []:
+            if not isinstance(item, dict):
+                continue
+            for uplink in item.get("uplinks") or []:
+                if isinstance(uplink, dict) and uplink.get("interface") == _WAN_UPLINK:
+                    status = str(uplink.get("status") or "").strip().lower()
+                    if status:
+                        out[str(item.get("serial") or "").upper()] = status
+    return out
+
+
+def _wan_link_state(status: str) -> tuple[str, str]:
+    """Estado de la línea Router ISP → MX según el estado de su WAN en Meraki.
+
+    Verde con ``active`` (en uso) o ``ready`` (lista, p. ej. el MX de respaldo del par);
+    rojo con ``failed`` o ``not connected``; cualquier otro (``connecting``) queda degradado.
+    """
+    detail = f"WAN {_WAN_UPLINK}: {status}"
+    if status in _WAN_UP:
+        return "up", detail
+    if status in _WAN_DOWN:
+        return "down", detail
+    return "degraded", detail
 
 
 def _has_port(link: dict) -> bool:
@@ -849,9 +898,11 @@ def _load_dynamic_meraki_nodes(
         )
 
     lldp_edges: list[dict[str, str]] = []
+    wan_status: dict[str, str] = {}
     try:
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
         links.extend(_ha_pair_links(snap.get("organizations") or [], serial_to_id))
+        wan_status = _wan_status_by_serial(snap.get("organizations") or [])
         for org in snap.get("organizations") or []:
             # El puerto del switch es la evidencia física del AP: manda sobre linkLayer.
             port_edges = parse_switch_port_edges(
@@ -912,18 +963,20 @@ def _load_dynamic_meraki_nodes(
         if (lldp_edges or wired) and not is_mx and node_id in wired:
             continue
         source = "wan" if is_mx else "hub"
-        links.append(
-            {
-                "id": f"{node_id}-{'wan' if is_mx else 'link'}",
-                "a": "meraki",
-                "b": node_id,
-                "kind": "meraki",
-                "source": source,
-                "aIf": "",
-                "bIf": "",
-                "subnet": node.get("role") or "",
-            }
-        )
+        link = {
+            "id": f"{node_id}-{'wan' if is_mx else 'link'}",
+            "a": "meraki",
+            "b": node_id,
+            "kind": "meraki",
+            "source": source,
+            "aIf": "",
+            "bIf": "",
+            "subnet": node.get("role") or "",
+        }
+        status = wan_status.get(node_id.removeprefix("meraki-").upper()) if is_mx else None
+        if status:
+            link["wanStatus"] = status  # H8: la línea del ISP sigue la WAN del MX
+        links.append(link)
     return nodes, links
 
 
