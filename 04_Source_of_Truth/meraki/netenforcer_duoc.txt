@@ -216,6 +216,3 @@ vpn peer netenforcer-lab-ec2 public-ip 54.166.12.174
 vpn peer netenforcer-lab-ec2 private-subnet 10.10.1.0/24
 vpn peer netenforcer-lab-ec2 private-subnet 172.20.20.0/24
 vpn peer netenforcer-lab-ec2 ike-version 2
-vpn peer netenforcer-qa public-ip 32.195.162.133
-vpn peer netenforcer-qa private-subnet 172.21.20.0/24
-vpn peer netenforcer-qa ike-version 2
