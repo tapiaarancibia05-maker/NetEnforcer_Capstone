@@ -3695,3 +3695,45 @@ Saludos,
 ---
 
 *Fin del mensaje 89.*
+
+---
+
+## Mensaje 90 — Túnel IPsec: no hubo caídas en PRD; quité de Meraki el peer de QA
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-12 ~21:10 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Revisión de las caídas del túnel IPsec que viste: en PRD no las hay; el peer `netenforcer-qa` (sandbox apagado) salía `unreachable` en Meraki y ya lo quité de Meraki y de la SoT |
+
+### Hola Giovanni
+
+Me contaron que viste el túnel IPsec caer y volver. Lo revisé en PRD (solo lecturas, 12/11):
+
+| Fuente | Resultado |
+|--------|-----------|
+| strongSwan, 4 encendidos del 12/11 | Sin caídas: solo los rekeys programados (CHILD_SA cada ~55 min, IKE cada ~4 h), todos sin corte |
+| Historial del NOC, últimos 4 días | 4 caídas, todas el 09/11 entre 21:29 y 22:32 UTC (trabajo del par HA e IKE proxy, #236); ninguna desde el 10/11 |
+| Revisión del túnel que hace el NOC (`_vpn_summary`) | 0,01 s, ESTABLISHED en 5 de 5 |
+| `appliance/vpn/statuses` de Meraki | `netenforcer-lab-ec2` **reachable**, `netenforcer-qa` **unreachable** |
+
+Lo más probable es que lo que se veía caído fuera el peer **`netenforcer-qa`**. El sandbox está apagado desde el 02/11, así que en la web de Meraki aparecía rojo al lado del de PRD. También se ve caído el de PRD cada vez que se apaga la instancia. Si tú lo viste en otro lugar o a una hora concreta, cuéntame y lo cruzo.
+
+### Qué cambié (con aviso por WhatsApp)
+
+1. **Meraki:** quité el peer `netenforcer-qa` el 13/11 a las 00:06 UTC.
+   - Respaldo en la EC2 de PRD: `/opt/netenforcer/backups/qa-peer-20261113T000626Z`, con `REVERSA.txt`. Tiene la PSK, así que no sale de la EC2.
+   - El peer de PRD quedó sin ningún campo cambiado. Meraki renegoció el túnel y strongSwan lo levantó en el mismo segundo.
+   - Meraki lo muestra `reachable`.
+2. **SoT:** quité las mismas 3 líneas `vpn peer netenforcer-qa …` de `04_Source_of_Truth/meraki/netenforcer_duoc.txt`, en dos PR: #285 hacia `prd/sot` y otra hacia `main`.
+3. **`qa/sot` no la toqué**, porque es tuya. Si algún día se vuelve a encender el sandbox, habría que volver a crear el peer (está el respaldo).
+
+Mientras no se fusione la #285, el NOC va a mostrar esas 3 líneas como drift de Meraki. **No hagas Rollback**, porque volvería a crear el peer de QA.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 90.*

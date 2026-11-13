@@ -6069,6 +6069,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin cambios en el front (pinta el `state` del backend) ni en el contador de drift.
   black 26.10.1, flake8 y pytest (84,81 %) en verde. El `topology_service.py` de PRD es igual al de
   `main`; el despliegue en PRD va después, con respaldo. Sin secretos ni IP reales.
+### 2026-11-12 ~21:10 — R1: túnel IPsec revisado; peer VPN de QA quitado de Meraki y de la SoT
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) Revisión de las caídas del túnel que vio R4. En strongSwan (12/11) no hubo caídas,
+  solo rekeys sin corte. El NOC registró caídas solo el 09/11 (trabajo HA/#236). Meraki mostraba
+  `netenforcer-qa` como `unreachable`, porque el sandbox está apagado desde el 02/11.
+  (2) Peer `netenforcer-qa` quitado de Meraki el 13/11 a las 00:06 UTC, con respaldo y
+  `REVERSA.txt` en `/opt/netenforcer/backups/qa-peer-20261113T000626Z` (en la EC2, con la PSK).
+  El peer de PRD quedó sin cambios y su túnel se re-negoció en menos de 1 s (`reachable`).
+  (3) Las 3 líneas `vpn peer netenforcer-qa` quitadas de la SoT Meraki en `prd/sot` (#285) y en
+  `main` (esta PR). `qa/sot` sin cambios. Mensaje 90 a R4.
+- **Por qué:** el peer de QA rojo en Meraki se confundía con caídas del túnel de PRD.
+- **Archivos:** `04_Source_of_Truth/meraki/netenforcer_duoc.txt`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** cambio en PRD con aviso por WhatsApp. Sin secretos ni IP reales en el repo.
 
 ## Historial de fases (marcar al completar)
 
