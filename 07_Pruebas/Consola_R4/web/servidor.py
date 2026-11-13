@@ -197,6 +197,11 @@ def crear_app(sesion: acciones.Sesion, llave: str, puerto: int) -> FastAPI:
     def api_catalogo() -> list[dict[str, Any]]:
         return acciones.catalogo_drift()
 
+    @app.post("/api/drift/ping-vivo")
+    def api_ping_vivo() -> dict[str, Any]:
+        # Solo lectura (un ping por segundo); abre una ventana local con la sesión de SSM.
+        return acciones.abrir_ping_vivo(sesion)
+
     @app.get("/api/auditoria/ultima")
     def api_ultima() -> dict[str, Any]:
         return acciones.ultima_auditoria(sesion) or {}

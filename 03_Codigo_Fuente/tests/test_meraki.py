@@ -445,7 +445,16 @@ def test_collect_snapshot_filtra_por_organization_id() -> None:
             ],
             f"{base}/organizations/222/networks": [_Response([])],
             f"{base}/organizations/222/configurationChanges?timespan=60&perPage=100": [
-                _Response([])
+                _Response(
+                    [
+                        {
+                            "ts": "2026-11-12T15:04:45.849Z",
+                            "adminId": "A1",
+                            "page": "via API",
+                            "label": "PUT /api/v1/networks/N_1/appliance/firewall/l7FirewallRules",
+                        }
+                    ]
+                )
             ],
             f"{base}/organizations/222/devices": [_Response([])],
             f"{base}/organizations/222/devices/statuses": [_Response([])],
@@ -453,18 +462,17 @@ def test_collect_snapshot_filtra_por_organization_id() -> None:
                 _Response({"peers": []})
             ],
             f"{base}/organizations/222/appliance/uplink/statuses": [_Response([])],
-            **{
-                f"{base}/organizations/222/apiRequests?timespan=60&perPage=1000&method={m}": [
-                    _Response(api if m == "PUT" else [])
-                ]
-                for m in ("PUT", "POST", "DELETE")
-            },
+            f"{base}/organizations/222/apiRequests?timespan=60&perPage=1000&method=PUT": [
+                _Response(api)
+            ],
         }
     )
     client = MerakiDashboard("fake-key", session=session)
     snap = collect_snapshot(client, timespan_seconds=60, organization_id="222")
     assert [o["id"] for o in snap["organizations"]] == ["222"]
     assert all("/organizations/111/" not in url for url in session.calls)
+    # 13/11: solo se consulta el método que aparece en los cambios «via API» (PUT).
+    assert not any("method=POST" in url or "method=DELETE" in url for url in session.calls)
     # Msg 54 de R4: las escrituras por API se guardan con su IP, solo con los campos útiles.
     assert snap["organizations"][0]["api_requests"] == [
         {
@@ -476,6 +484,37 @@ def test_collect_snapshot_filtra_por_organization_id() -> None:
             "sourceIp": "198.51.100.7",
         }
     ]
+
+
+def test_api_write_methods_needed_solo_los_cambios_por_api() -> None:
+    """Sin cambios «via API» no se consulta apiRequests; puertos de switch por API = PUT."""
+    from netenforcer.extractor.meraki import api_write_methods_needed
+
+    web = {"page": "Switch ports", "label": "Perimetral 2 / 15"}
+    assert api_write_methods_needed([web]) == []
+    assert api_write_methods_needed([]) == []
+    cambios = [
+        web,
+        {"page": "via API", "label": "Perimetral 1 / 2"},
+        {"page": "via API", "label": "DELETE /api/v1/networks/N_1/appliance/staticRoutes/x"},
+        "no-es-un-dict",
+    ]
+    assert api_write_methods_needed(cambios) == ["PUT", "DELETE"]  # type: ignore[arg-type]
+
+
+def test_collect_api_writes_sin_metodos_no_consulta() -> None:
+    """Con la lista de métodos vacía no hay ninguna llamada a apiRequests."""
+    from netenforcer.extractor.meraki import collect_api_writes
+
+    llamadas: list[str] = []
+
+    class _Cliente:
+        def get(self, path: str) -> Any:
+            llamadas.append(path)
+            return []
+
+    assert collect_api_writes(_Cliente(), "1", 60, []) == []  # type: ignore[arg-type]
+    assert llamadas == []
 
 
 class _ClienteDosOrgs:

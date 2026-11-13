@@ -3438,3 +3438,44 @@ Saludos,
 ---
 
 *Fin del mensaje 69.*
+
+---
+
+## Mensaje 70 — Video v4: te necesito para la escena de «Actualizar SoT»; DR-1106 no se borra
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Guion v4 con ping en vivo y «Actualizar SoT» (Admin PRD); el historial del NOC no permite borrar DR-1106-001..263 y así queda |
+
+### Hola Isidora
+
+Gracias por los apuntes de la reunión con el docente; ya están en el guion.
+
+### 1. Guion v4 del video (máximo 4:00)
+
+1. Drift en lote de 5 equipos (incluido el switch Meraki por la API) y su reversión.
+2. **Caída de enlace con ping en vivo** (pedido del docente): se apaga el puerto de host2, el ping
+   host1 → host2 se corta y vuelve con el **Rollback del NOC**.
+3. **Cambio autorizado con «Actualizar SoT»**: una descripción del enlace de r4 hacia acc2 que se
+   acepta con ticket. **Aquí te necesito con Admin PRD y el segundo MFA (verificación en dos
+   pasos).** El cambio queda en `prd/sot`: es documentación real del enlace.
+4. Historial con usuario e IP de origen en cada evento.
+
+¿A qué hora puedes estar para la escena 3? El resto lo grabo yo.
+
+### 2. DR-1106-001..263 no se borran
+
+Intenté limpiarlos con respaldo, pero la base del NOC (centro de operaciones de red) no deja
+borrar eventos: la cuenta de la app no tiene ese permiso («lo guardado no se borra nunca»). No se
+borró nada y decidimos dejarlos: es una fortaleza para la defensa (el historial no se puede
+alterar desde la aplicación). En el video no se hace scroll hasta ellos.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 70.*

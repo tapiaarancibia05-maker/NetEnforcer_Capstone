@@ -2722,3 +2722,50 @@ Saludos,
 ---
 
 *Fin del mensaje 55.*
+
+---
+
+## Mensaje 56 — Dos ajustes de velocidad en tu código de IP de origen (ya en PRD)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 ~19:00 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | La detección había subido de 12,4 a 17,2 s tras la #282: ajusté `ne-acceso` y el extractor de Meraki, con respaldo y reversa en PRD; la IP de origen se sigue registrando |
+
+### Hola Constanza
+
+Tu IP de origen funciona muy bien (todos los eventos del catálogo de hoy la tienen), pero el
+tiempo de detección en PRD (producción) subió de 12,4 s (12/11) a 17,2 s (13/11). Lo medí tramo
+por tramo y salieron dos causas, que corregí hoy con el OK de Giovanni:
+
+| Archivo | Qué pasaba | Qué cambié |
+|---------|------------|------------|
+| `ne-auth-vtysh.sh` | Con Run Command (`cmd:<id>`) consultaba CloudTrail **en el momento** dos veces por cambio (~1,5 s cada una) y siempre volvía vacío, porque CloudTrail publica el `SendCommand` recién al minuto | Con `cmd:` ya no consulta en el momento: la IP la deja `--origen-tardio` (igual que antes, a los 1–3 min). Las sesiones interactivas no cambian |
+| `extractor/meraki.py` | `collect_api_writes()` consultaba `apiRequests` tres veces (PUT, POST, DELETE) en **cada** ciclo, haya o no cambios por la API | Nueva `api_write_methods_needed()`: solo consulta los métodos de los cambios «via API» del change log; sin cambios por la API, ninguna consulta. La unión con la IP no cambia |
+
+### Cómo quedó en PRD
+
+- Instalados con respaldo y `REVERSA.txt`: `/opt/netenforcer/backups/ne-acceso-cmd-sin-espera-20261113T195942Z`
+  y `/opt/netenforcer/backups/meraki-apirequests-20261113T200647Z`.
+- Catálogo completo de las 17:30: 19/19 detectados, 0/3 falsos positivos, 22/22 restaurados,
+  detección **15,5 s** promedio (máx. 18 s), todos los eventos con usuario e IP.
+- Auditoría de confirmación de las 17:51: 0 fallas.
+- Pruebas nuevas en `tests/test_meraki.py`; CI (Integración Continua) en verde.
+
+Lo que falta para volver a ~12 s es el tramo de atribución (2–4 s, antes 1–2 s); lo miramos
+después de la entrega. Si ves algo raro en estos dos cambios, avísame y lo revertimos con la
+reversa.
+
+### FRR-05 y EC2-10
+
+Sigue lo del Mensaje 55: riesgo aceptado hasta el 03/12. No tocar PRD hasta que terminemos de
+grabar.
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 56.*

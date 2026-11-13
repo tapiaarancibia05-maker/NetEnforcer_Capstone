@@ -479,10 +479,11 @@ const VISTAS = {
             <button class="btn chico" data-accion="ciclo-volver">Volver al ciclo normal</button>
             <button class="btn chico" data-accion="ciclo-estado">Ver ciclo</button></div></div>
         <div class="bloque"><h3>🎬 Video</h3>
-          <p class="sub">1) Preparar grabación revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido. 2) Escenas del video corre las 3 escenas del guion en orden (r1 BGP, fwa firewall, Meraki puerto 2 de Perimetral 1), entrando a los equipos con tu login RADIUS; cada una espera tu Rollback en el NOC y anota su tiempo.</p>
+          <p class="sub">1) Preparar grabación revisa que no haya drift ni pendientes y apura el motor (cada 1 min) por el plazo elegido. 2) Video v4 corre el guion en orden y se detiene entre escenas para grabar: (1) drift en lote de 5 equipos (r1, r3, fwa, acc3 y el switch Meraki por la API) y su reversión desde la consola; (2) se apaga el puerto de host2 en acc2 con el ping host1 → host2 en vivo y se resuelve con el Rollback del NOC; (3) cambio autorizado en r4 que se acepta con «Actualizar SoT» (Admin PRD); (4) espera a que el historial tenga usuario e IP en todos los eventos. Ping en vivo abre una ventana con un ping por segundo (solo lectura).</p>
           <div class="fila-botones">
             <button class="btn chico primario" data-accion="preparar-grabacion">1 · Preparar grabación</button>
-            <button class="btn chico primario" data-accion="video">2 · 🎬 Escenas del video</button></div>
+            <button class="btn chico primario" data-accion="video">2 · 🎬 Video v4</button>
+            <button class="btn chico" data-accion="ping-vivo">📡 Ping en vivo (host1 → host2)</button></div>
           <p class="sub"><b>Drift en lote:</b> inyecta juntos los escenarios marcados «lote» en el catálogo (uno por equipo, con tu login RADIUS) y corre el pipeline una sola vez: todos aparecen en el NOC en segundos y quedan abiertos para el Rollback. Revisa antes que todo el NOC esté en sync; si una inyección falla, revierte todo. Después comprueba que cada evento del NOC tenga tu usuario.</p>
           <div class="fila-botones">
             <button class="btn chico primario" data-accion="drift-lote">⚡ Drift en lote</button>
@@ -772,10 +773,16 @@ const ACCIONES = {
     const t = await conPlan('video', {}, tareasDe('drift'));
     cargarPendientes();
     if (!t || !t.resultado) return marcar('drift', t && t.estado === 'falla' ? 'falla' : 'pendiente');
-    E.resultados.drift = { ...t.resultado, hora: t.fin };
-    (E.driftCorridas ||= []).push({ ...t.resultado, hora: t.fin });
-    pintarDriftResultado(t.resultado);
-    marcar('drift', t.resultado.sin_restaurar.length ? 'falla' : (t.resultado.pendientes.length || t.resultado.no_corridos.length) ? 'aviso' : 'ok');
+    const r = t.resultado;
+    const faltan = (r.historial && r.historial.faltan) || [];
+    aviso(`Video v4: lote ${r.lote ? r.lote.detectados : '—'} · historial ${faltan.length ? 'incompleto: ' + faltan.join(', ') : 'completo (usuario e IP)'}`, (r.pendientes.length || faltan.length) ? 'aviso' : '');
+    marcar('drift', r.pendientes.length ? 'aviso' : faltan.length ? 'aviso' : 'ok');
+  },
+  async 'ping-vivo'() {
+    try {
+      const r = await api('/api/drift/ping-vivo', { metodo: 'POST', cuerpo: {} });
+      aviso(`Ping en vivo abierto: ${r.origen} → ${r.destino} (${r.ip}). Ciérralo con Ctrl+C.`);
+    } catch (e) { aviso(`No se pudo abrir el ping: ${e.message}`, 'falla'); }
   },
   async drift() {
     const ids = $$('.drift-id:checked').map(c => c.value);
