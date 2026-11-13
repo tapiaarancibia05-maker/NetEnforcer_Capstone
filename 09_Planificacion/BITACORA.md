@@ -6110,6 +6110,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   Falta confirmar que una sesión interactiva (`start-session`) también registre la IP (punto 4 del
   Mensaje 89). Sin secretos ni IP reales.
 
+### 2026-11-13 ~17:05 — R2: Informe v15 — horas Rol 2 hasta semana 17 (Msg 65)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Informe Final **v15** a partir de la v14: fila Rol 2 de la Tabla 15 en
+  **12 h/semana × 15 semanas = 180 h-h** (19/08/2026 → domingo 29/11/2026, semana 17 del
+  cronograma) y nota bajo la tabla; total de la tabla 560 h-h con las filas R1/R3/R4 aún sin su
+  proyección. Mensaje 65 del buzón R2 queda `leído`; aviso a Giovanni (Msg 91).
+- **Por qué:** Msg 65 — corte común de horas hasta la semana 17 / 29/11; Gio indicó que la parte
+  pendiente de R2 era solo la fila de horas.
+- **Archivos:**
+  `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v15_borrador.docx`
+  (reemplaza v14), `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`,
+  `09_Planificacion/Mensajes_Equipo/Giovanni_R4.md`, `09_Planificacion/TAREAS_R2_Cristian.md`,
+  `BITACORA.md`.
+- **Notas:** control de cambios activo. Sin secretos ni IP públicas.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
