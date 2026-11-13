@@ -266,7 +266,7 @@ registrar_cambios() {
   total="$( { LC_ALL=C comm -13 "$antes" "$despues"; LC_ALL=C comm -23 "$antes" "$despues"; } | wc -l)"
   CAMBIOS="$total"
   ((total > 0)) || return 0
-  [[ -z "$IP" && -n "$SID" ]] && IP="$(ip_de_sesion "$SID")"
+  [[ -z "$IP" && -n "$SID" && "$SID" != cmd:* ]] && IP="$(ip_de_sesion "$SID")"
   while IFS='|' read -r op linea; do
     n=$((n + 1))
     if ((n > MAX_LINEAS)); then
@@ -287,7 +287,10 @@ registrar_cambios() {
 
 NS="$(date -u +%H%M%S)-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
 SID="$(ssm_session_id || true)"
-IP="$(ip_de_sesion "$SID")"
+# Run Command (cmd:<id>): CloudTrail publica SendCommand recién a los 1–2 min, así que buscarlo
+# aquí siempre vuelve vacío y suma ~1,5 s por consulta al cambio. La IP la deja --origen-tardio.
+IP=""
+[[ "$SID" == cmd:* ]] || IP="$(ip_de_sesion "$SID")"
 
 INTENTOS=1
 [[ "$MODE" == "shell" && -z "${NE_USER:-}" ]] && INTENTOS=3

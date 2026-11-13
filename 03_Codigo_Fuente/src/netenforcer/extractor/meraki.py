@@ -455,8 +455,30 @@ _API_WRITE_METHODS = ("PUT", "POST", "DELETE")
 _API_REQUEST_KEYS = ("ts", "adminId", "method", "path", "responseCode", "sourceIp")
 
 
+def api_write_methods_needed(changes: list[dict[str, Any]]) -> list[str]:
+    """Métodos de ``apiRequests`` que hace falta consultar según el change log.
+
+    Solo los cambios «via API» tienen solicitud en ``apiRequests``. Su label trae el método
+    (``PUT /api/v1/...``), salvo los puertos de switch («<switch> / <puerto>»), que son PUT.
+    Sin cambios por API no se consulta nada: cada consulta tarda ~1 s y alargaba la detección
+    (13/11, de 12 a 17 s promedio en PRD).
+    """
+    needed: set[str] = set()
+    for change in changes:
+        if not isinstance(change, dict):
+            continue
+        if "api" not in str(change.get("page") or "").lower():
+            continue
+        method = str(change.get("label") or "").strip().split(" ", 1)[0].upper()
+        needed.add(method if method in _API_WRITE_METHODS else "PUT")
+    return [m for m in _API_WRITE_METHODS if m in needed]
+
+
 def collect_api_writes(
-    client: MerakiDashboard, org_id: str, timespan_seconds: int
+    client: MerakiDashboard,
+    org_id: str,
+    timespan_seconds: int,
+    methods: tuple[str, ...] | list[str] = _API_WRITE_METHODS,
 ) -> list[dict[str, Any]]:
     """Escrituras por API de la organización, con la IP de origen de cada una.
 
@@ -469,13 +491,14 @@ def collect_api_writes(
         client: Cliente ya autenticado.
         org_id: Organización.
         timespan_seconds: Misma ventana que el change log.
+        methods: Métodos a consultar (por defecto, todos los de escritura).
 
     Returns:
         Lista de solicitudes (solo los campos de ``_API_REQUEST_KEYS``); vacía si la API no
         responde, porque la IP es un dato extra y no debe cortar la extracción.
     """
     writes: list[dict[str, Any]] = []
-    for method in _API_WRITE_METHODS:
+    for method in methods:
         try:
             rows = client.get(
                 f"/organizations/{org_id}/apiRequests"
@@ -590,7 +613,9 @@ def collect_snapshot(
             raw_changes = None
         change_log_available = isinstance(raw_changes, list)
         changes = raw_changes if change_log_available else []
-        api_writes = collect_api_writes(client, org_id, timespan_seconds)
+        api_writes = collect_api_writes(
+            client, org_id, timespan_seconds, api_write_methods_needed(changes)
+        )
         third_party_vpn_peers = client.get_optional(
             f"/organizations/{org_id}/appliance/vpn/thirdPartyVPNPeers"
         )
