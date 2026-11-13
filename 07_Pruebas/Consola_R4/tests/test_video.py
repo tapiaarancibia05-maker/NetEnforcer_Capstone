@@ -309,9 +309,64 @@ def test_no_inyectado_no_cuenta_como_sin_restaurar(sesion, monkeypatch):
 
 
 def test_las_escenas_del_video_las_restaura_el_noc():
+    """Guion v4: el lote reducido es válido y el drift de enlace lo restaura el NOC."""
     catalogo = {e["id"]: e for e in drift.cargar()}
-    for i, _ in acciones.ESCENAS_VIDEO:
-        assert drift.puede_noc(catalogo[i]), i
+    lote = acciones._lote_catalogo(acciones.LOTE_VIDEO)
+    assert [e["id"] for e in lote] and len(lote) == len(acciones.LOTE_VIDEO)
+    assert any(e["tipo"] == "meraki" for e in lote)  # Meraki por la API: usuario e IP al instante
+    assert drift.puede_noc(catalogo[acciones.ROLLBACK_VIDEO])
+    assert acciones.ROLLBACK_VIDEO not in acciones.LOTE_VIDEO
+    # El cambio para «Actualizar SoT» no está en el catálogo («Todo» no lo corre).
+    assert acciones.SOT_VIDEO["id"] not in catalogo and drift.puede_noc(acciones.SOT_VIDEO)
+
+
+def test_lote_reducido_rechaza_ids_fuera_del_lote():
+    with pytest.raises(GuardaError, match="no están marcados"):
+        acciones._lote_catalogo(["DRIFT-R1-BGP-01", "DRIFT-MX-MRK-01"])
+
+
+def test_comando_del_ping_en_vivo_es_de_solo_lectura():
+    p = drift.PING_VIDEO
+    cmd = drift.comando_ping_vivo(p["origen"], p["destino"], p["ip"])
+    assert (
+        cmd.startswith("bash -c '")
+        and "clab-netenforcer-dev-host1 ping -c 1 -W 1 10.1.23.10" in cmd
+    )
+    assert "SIN RESPUESTA" in cmd and "responde" in cmd
+    for prohibido in ("ip link", "vtysh", "iptables", " rm "):
+        assert prohibido not in cmd
+    with pytest.raises(ValueError):
+        drift.comando_ping_vivo("host1; rm -rf /", "host2", "10.1.23.10")
+
+
+def test_eventos_del_noc_dicen_si_ya_llego_la_ip():
+    salida = (
+        "LOTE|EV|18:40:09|DR-1|drift|r1|||giovanni|||neighbor x|sí\n"
+        "LOTE|EV|18:40:09|DR-2|drift|r3|||giovanni|||ip route x|\n"
+    )
+    ev = drift.leer_eventos_noc(salida)
+    assert [e.get("ip_origen") for e in ev] == ["sí", ""]
+
+
+def test_historial_espera_la_ip_y_avisa_cuando_esta_completo(sesion, monkeypatch):
+    lecturas = [
+        [{"id": "DR-1", "categoria": "drift", "usuario": "giovanni", "ip_origen": ""}],
+        [{"id": "DR-1", "categoria": "drift", "usuario": "giovanni", "ip_origen": "sí"}],
+    ]
+    monkeypatch.setattr(acciones, "_eventos_noc", lambda s, d: lecturas.pop(0))
+    monkeypatch.setattr(acciones.time, "sleep", lambda s: None)
+    t = tareas.Tarea("video", "Video")
+    r = acciones._esperar_historial(t, sesion, 0.0)
+    assert r == {"eventos": 1, "faltan": []}
+
+
+def test_historial_incompleto_se_informa_al_vencer_el_plazo(sesion, monkeypatch):
+    ev = [{"id": "DR-1", "categoria": "drift", "usuario": "giovanni", "ip_origen": ""}]
+    monkeypatch.setattr(acciones, "_eventos_noc", lambda s, d: ev)
+    monkeypatch.setattr(acciones.time, "sleep", lambda s: None)
+    t = tareas.Tarea("video", "Video")
+    r = acciones._esperar_historial(t, sesion, 0.0, limite_s=-1)
+    assert r["faltan"] == ["DR-1"]
 
 
 def test_plan_video_pide_prd_y_rechaza_pendientes(sesion, monkeypatch):

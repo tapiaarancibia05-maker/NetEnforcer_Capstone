@@ -1022,6 +1022,8 @@ for e in sorted(ev, key=lambda x: ts(x.get("createdAt"))):
         continue
     campos = [str(e.get(k) or "") for k in ("id", "category", "hostId", "action", "status",
               "user", "resolvedBy", "reason", "line")]
+    # Solo si la IP de origen ya llegó (sí/vacío): la IP misma no sale del NOC.
+    campos.append("sí" if e.get("sourceIp") else "")
     hora = datetime.fromtimestamp(t).strftime("%H:%M:%S")
     print("LOTE|EV|" + hora + "|" + "|".join(c.replace("|", "/")[:80] for c in campos))
 """
@@ -1031,7 +1033,7 @@ for e in sorted(ev, key=lambda x: ts(x.get("createdAt"))):
 
 def leer_eventos_noc(salida: str) -> list[dict[str, str]]:
     claves = ("hora_utc", "id", "categoria", "equipo", "accion", "estado", "usuario",
-              "resuelto_por", "motivo", "linea")  # fmt: skip
+              "resuelto_por", "motivo", "linea", "ip_origen")  # fmt: skip
     return [dict(zip(claves, f[1:])) for f in leer_lote(salida) if f[0] == "EV" and len(f) >= 11]
 
 
@@ -1405,4 +1407,26 @@ for i in IDS:
         "/opt/netenforcer/netenforcer-pipeline-ec2.sh > $D_LOTE/pipeline-revertir.log 2>&1 "
         "|| true\n"
         f"python3 - <<'EOP'\n{esperar.strip()}\nEOP\n"
+    )
+
+
+# Ping en vivo del video (guion v4): host1 (LAN A) → host2 (LAN B). DRIFT-ACC2-L2-01 apaga el
+# puerto de host2 en acc2: el ping se corta con el drift y vuelve con el Rollback del NOC.
+PING_VIDEO = {"origen": "host1", "destino": "host2", "ip": "10.1.23.10"}
+
+
+def comando_ping_vivo(origen: str, destino: str, ip: str) -> str:
+    """Comando de solo lectura para una sesión interactiva de SSM: una línea por segundo.
+
+    El ping de busybox (alpine) no avisa cuando no hay respuesta; por eso se hace un ping por
+    vuelta y se escribe «responde» o «SIN RESPUESTA» con la hora, para que el corte se vea.
+    """
+    for valor in (origen, destino, ip):
+        if not re.fullmatch(r"[A-Za-z0-9.-]+", valor):
+            raise ValueError(f"valor no permitido en el ping: {valor!r}")
+    ok = f"$(date +%H:%M:%S)  {origen} -> {destino} ({ip})  responde"
+    mal = f"$(date +%H:%M:%S)  {origen} -> {destino} ({ip})  SIN RESPUESTA"
+    return (
+        f"bash -c 'while true; do if sudo docker exec {X}-{origen} ping -c 1 -W 1 {ip} "
+        f'>/dev/null 2>&1; then echo "{ok}"; else echo "{mal}"; fi; sleep 1; done\''
     )

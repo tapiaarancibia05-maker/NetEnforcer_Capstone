@@ -1779,8 +1779,12 @@ def _correr_escenarios(
     nombres: dict[str, str] | None = None,
     esperar: bool = True,
     acceso: drift.Acceso | None = None,
+    instrucciones: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Corre los escenarios en orden; con `parar`, se detiene al primero que no termine bien.
+
+    ``instrucciones`` reemplaza, por escenario, el texto «Aplica Rollback…» que se muestra
+    mientras se espera al NOC (p. ej. «Actualizar SoT» en el video).
 
     «Detener» en la página corta la inyección o la espera (el comando SSM se cancela en la EC2),
     pero nunca la reversión del escenario en curso. Con `noc` y sin `esperar`, cada drift
@@ -1822,8 +1826,11 @@ def _correr_escenarios(
                         f"Queda abierto en {e['equipo']} para el Rollback del NOC; sigue con el "
                         "siguiente."
                         if acumular
-                        else f"Aplica Rollback a {e['equipo']} en el NOC; la consola espera a "
-                        "ver «sync»."
+                        else (instrucciones or {}).get(
+                            e["id"],
+                            f"Aplica Rollback a {e['equipo']} en el NOC; la consola espera a "
+                            "ver «sync».",
+                        )
                     ),
                 )
                 return
@@ -2172,13 +2179,45 @@ def tarea_drift_restos(t: Tarea, sesion: Sesion) -> dict[str, Any]:
     return _revisar_restos(t, sesion)
 
 
-# Escenas del video (guion v0): las tres las restaura el botón Rollback del NOC.
-ESCENAS_VIDEO = (
-    ("DRIFT-R1-BGP-01", "Escena 1 · router r1: se quita el filtro de prefijos hacia ISP1 (BGP)"),
-    ("DRIFT-FWA-FW-01", "Escena 2 · firewall fwa: regla «aceptar todo» al inicio de FORWARD"),
-    # 04/11: el drift rápido del switch (≈ 15 s) reemplaza al puerto pirata (DRIFT-MS-MRK-02).
-    ("DRIFT-MS-MRK-06", "Escena 3 · Meraki real: se apaga el puerto 2 de Perimetral 1 (switch)"),
+# Video (guion v4, 13/11): (1) drift en lote reducido, uno por tipo de equipo, revertido desde la
+# consola; (2) un drift de enlace con ping en vivo, resuelto con el Rollback del NOC; (3) un
+# cambio autorizado que se acepta con «Actualizar SoT»; (4) el historial con usuario e IP.
+LOTE_VIDEO = (
+    "DRIFT-R1-BGP-01",  # router de borde (BGP)
+    "DRIFT-R3-RUTA-01",  # núcleo (ruta a Null0)
+    "DRIFT-FWA-FW-01",  # firewall (crítico)
+    "DRIFT-ACC3-L2-02",  # switch L2
+    "DRIFT-MS-MRK-02",  # Meraki real, por la API (usuario e IP al instante)
 )
+ROLLBACK_VIDEO = "DRIFT-ACC2-L2-01"  # apaga el puerto de host2: corta el ping host1 → host2
+# Cambio autorizado (documentación del enlace r4 → acc2): no está en el catálogo para que «Todo»
+# no lo corra; en el video se acepta con «Actualizar SoT» (ticket + Admin PRD + segundo MFA).
+SOT_VIDEO: dict[str, Any] = {
+    "id": "SOT-R4-DESC-01",
+    "equipo": "r4",
+    "tipo": "frr",
+    "titulo": "Cambio autorizado: describir el enlace de r4 hacia acc2 (LAN B)",
+    "referencia": "Control de cambios: cambio aprobado con ticket entra a la línea base",
+    "inyectar": ("vtysh -c 'conf t' -c 'interface eth6' -c 'description Enlace a acc2 (LAN B)'"),
+    "esperado": "drift",
+    "linea": "description Enlace a acc2 (LAN B)",
+}
+ESCENAS_VIDEO = (
+    ("lote", f"Escena 1 · drift en lote ({len(LOTE_VIDEO)} equipos), revertido desde la consola"),
+    (ROLLBACK_VIDEO, "Escena 2 · enlace: se apaga el puerto de host2 (ping host1 → host2 cae)"),
+    (SOT_VIDEO["id"], "Escena 3 · cambio autorizado en r4: «Actualizar SoT» en el NOC"),
+    ("historial", "Escena 4 · historial del NOC con usuario e IP de origen"),
+)
+INSTRUCCION_SOT = (
+    "Haz «Actualizar SoT» en el NOC para r4 (ticket + Admin PRD + segundo MFA). NO uses Rollback: "
+    "la consola espera a ver «sync»."
+)
+INSTRUCCION_PING = (
+    "Mira el ping en vivo: debe decir SIN RESPUESTA. Aplica Rollback a acc2 en el NOC; la consola "
+    "espera a ver «sync» y el ping vuelve a responder."
+)
+#: Cuánto se espera a que el historial tenga usuario e IP en todos los eventos del video.
+LIMITE_HISTORIAL_S = 480
 
 
 def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
@@ -2324,26 +2363,70 @@ def plan_d3(sesion: Sesion, isidora_disponible: bool) -> Plan:
     )
 
 
+def _esperar_historial(
+    t: Tarea, sesion: Sesion, desde: float, limite_s: int = LIMITE_HISTORIAL_S
+) -> dict[str, Any]:
+    """Espera (solo lectura) a que cada drift del video tenga usuario e IP en el historial.
+
+    En el lab la IP llega a los 1–3 min (CloudTrail publica el SendCommand y `ne-acceso` la
+    deja después); en Meraki por la API llega al instante. Así se sabe cuándo grabar la escena.
+    """
+    texto = "Historial del NOC: usuario e IP de origen en cada drift del video"
+    t.paso("historial", texto, "corriendo", "leyendo el historial cada 20 s…")
+    inicio = time.time()
+    while True:
+        eventos = [
+            x for x in (_eventos_noc(sesion, desde) or []) if x["categoria"] in ("drift", "accion")
+        ]
+        faltan = [x["id"] for x in eventos if not x["usuario"] or not x.get("ip_origen")]
+        if eventos and not faltan:
+            t.paso(
+                "historial",
+                texto,
+                "ok",
+                f"{len(eventos)} eventos, todos con usuario e IP: ya se puede grabar el Historial",
+            )
+            return {"eventos": len(eventos), "faltan": []}
+        if time.time() - inicio > limite_s or t.cancelada():
+            t.paso(
+                "historial",
+                texto,
+                "aviso",
+                f"tras {int(time.time() - inicio)} s faltan: {', '.join(faltan) or 'eventos'}",
+            )
+            return {"eventos": len(eventos), "faltan": faltan}
+        t.paso(
+            "historial",
+            texto,
+            "corriendo",
+            f"{len(eventos) - len(faltan)}/{len(eventos)} completos; esperando la IP de "
+            f"{len(faltan)} ({int(time.time() - inicio)} s)",
+        )
+        time.sleep(20)
+
+
 def plan_video(sesion: Sesion, acceso_modo: str = "radius") -> Plan:
-    """Las escenas del video en orden, para resolver cada una con el botón Rollback del NOC.
+    """Guion v4 (13/11): lote reducido, su reversión, enlace con ping y Rollback del NOC,
+    «Actualizar SoT» e historial con usuario e IP. Entre escenas pausa para grabar.
 
     Por defecto entra a los equipos con login RADIUS: el video debe mostrar el drift atribuido
-    a una persona, que es lo que el proyecto promete.
+    a una persona, que es lo que el proyecto promete. Meraki va siempre por la API (usuario e
+    IP de origen en el historial).
     """
     _exigir_ec2_encendida(sesion)
     acceso = _acceso(sesion, acceso_modo)
     catalogo = {e["id"]: e for e in drift.cargar()}
-    faltan = [i for i, _ in ESCENAS_VIDEO if i not in catalogo or not drift.puede_noc(catalogo[i])]
-    if faltan:
-        raise GuardaError("El catálogo no tiene (o el NOC no restaura): " + ", ".join(faltan))
+    _lote_catalogo(LOTE_VIDEO)  # valida el lote reducido antes de pedir la confirmación
+    rollback = catalogo.get(ROLLBACK_VIDEO)
+    if rollback is None or not drift.puede_noc(rollback):
+        raise GuardaError(f"El catálogo no tiene (o el NOC no restaura): {ROLLBACK_VIDEO}")
     abiertos = [p["id"] for p in drift.listar_pendientes() if p["entorno"] == sesion.entorno]
     if abiertos:
         raise GuardaError(
             "Hay drift abiertos en Pendientes (" + ", ".join(abiertos) + "): resuélvelos antes."
         )
-    elegidos = [catalogo[i] for i, _ in ESCENAS_VIDEO]
     nombres = dict(ESCENAS_VIDEO)
-    cliente = _cliente_meraki()
+    ping = drift.PING_VIDEO
 
     def ejecutar_plan(t: Tarea) -> dict[str, Any]:
         restos = _revisar_restos(t, sesion)
@@ -2369,33 +2452,113 @@ def plan_video(sesion: Sesion, acceso_modo: str = "radius") -> Plan:
                 "falla",
                 "fuera de línea: " + ", ".join(caidos),
             )
-            raise RuntimeError("Hay equipos Meraki fuera de línea: no se graba la escena 3.")
+            raise RuntimeError("Hay equipos Meraki fuera de línea: no se graba.")
         t.paso("meraki", "Meraki: equipos en línea", "ok", f"{len(mk['equipos'])} en línea")
-        r = _correr_escenarios(
-            t, sesion, elegidos, True, False, True, True, cliente, nombres, acceso=acceso
+        desde = time.time()
+        # Escena 1: lote reducido, todos al NOC en una corrida; luego se revierte desde la consola.
+        t.pausa("Escena 1 · lote: empieza a grabar el NOC y pulsa Continuar para inyectar.")
+        lote = plan_drift_lote(sesion, LOTE_VIDEO).ejecutar(t)
+        t.pausa(
+            "Escena 1 · el NOC muestra los equipos en drift con su usuario. Graba la lista y un "
+            "detalle; pulsa Continuar para revertir el lote desde la consola."
         )
-        registrar("escenas del video (web)", sesion.ctx, json.dumps(r["metricas"]))
+        revertido = plan_drift_lote_revertir(sesion).ejecutar(t)
+        # Escena 2: enlace caído con ping en vivo y Rollback desde el NOC (registro «Resuelto por»).
+        t.pausa(
+            f"Escena 2 · abre «Ping en vivo» ({ping['origen']} → {ping['destino']}) y comprueba "
+            "que responde; pulsa Continuar para apagar el puerto de host2 en acc2."
+        )
+        escena2 = _correr_escenarios(
+            t,
+            sesion,
+            [rollback],
+            True,
+            False,
+            True,
+            True,
+            None,
+            nombres,
+            acceso=acceso,
+            instrucciones={ROLLBACK_VIDEO: INSTRUCCION_PING},
+        )
+        # Escena 3: cambio autorizado que se acepta con «Actualizar SoT».
+        t.pausa(
+            "Escena 3 · entra al NOC con la cuenta de custodia (Admin PRD) y ten el ticket a mano; "
+            "pulsa Continuar para hacer el cambio autorizado en r4."
+        )
+        escena3 = _correr_escenarios(
+            t,
+            sesion,
+            [SOT_VIDEO],
+            True,
+            False,
+            True,
+            True,
+            None,
+            nombres,
+            acceso=acceso,
+            instrucciones={SOT_VIDEO["id"]: INSTRUCCION_SOT},
+        )
+        # Escena 4: historial completo (en el lab la IP llega a los 1–3 min).
+        historial = _esperar_historial(t, sesion, desde)
+        r = {
+            "lote": lote.get("metricas"),
+            "lote_revertido": revertido,
+            "escena2": escena2.get("metricas"),
+            "escena3": escena3.get("metricas"),
+            "historial": historial,
+            "pendientes": escena2.get("pendientes", []) + escena3.get("pendientes", []),
+        }
+        registrar("video v4 (web)", sesion.ctx, json.dumps(r, default=str)[:900])
         return r
 
     return Plan(
         "video",
-        f"Escenas del video en {sesion.entorno} (3 escenas, Rollback desde el NOC)",
+        f"Video v4 en {sesion.entorno}: lote, enlace con ping, «Actualizar SoT» e historial",
         Riesgo.COMPARTIDO,
         sesion.entorno,
         [
             *(texto for _, texto in ESCENAS_VIDEO),
+            "Lote: " + ", ".join(LOTE_VIDEO) + " (Meraki por la API: usuario e IP al instante).",
             _texto_acceso(acceso),
             "Antes: revisa que no haya drift, pendientes ni comandos vivos, y Meraki en línea.",
-            "Cada escena: inyecta (solo si el equipo está en sync), espera el drift con el "
-            "pipeline forzado y te deja el Rollback en el NOC; la consola espera a ver «sync».",
+            "Entre escenas la consola se detiene («Continuar») para que grabes cada parte.",
+            "Escena 3 deja el cambio de r4 en la SoT (prd/sot) al aceptarlo: es documentación "
+            "real del enlace; si no se acepta en 15 min, queda en Pendientes con su reversión.",
             "Se detiene al primer error; «Detener» corta la espera, nunca una reversión.",
-            "Al final: tiempos de cada escena (para ajustar el guion).",
         ],
-        "Desde el NOC (botón Rollback). Si una escena no se resuelve en "
-        f"{drift.LIMITE_NOC_S // 60} min, queda en Pendientes con su reversión.",
+        "Lote: se revierte desde la consola. Escena 2: Rollback del NOC. Escena 3: «Actualizar "
+        f"SoT»; si no se hace en {drift.LIMITE_NOC_S // 60} min, queda en Pendientes con su "
+        "reversión.",
         ejecutar_plan,
-        datos={"escenas": len(elegidos)},
+        datos={"escenas": len(ESCENAS_VIDEO)},
     )
+
+
+def abrir_ping_vivo(sesion: Sesion) -> dict[str, Any]:
+    """Abre una ventana con el ping host1 → host2 en vivo (sesión interactiva de SSM).
+
+    Solo lectura: un ping por segundo desde el contenedor host1. Se cierra con Ctrl+C o
+    cerrando la ventana.
+    """
+    _exigir_ec2_encendida(sesion)
+    ping = drift.PING_VIDEO
+    comando = drift.comando_ping_vivo(ping["origen"], ping["destino"], ping["ip"])
+    ruta = Path(tempfile.gettempdir()) / "netenforcer-ping-vivo.json"
+    ruta.write_text(json.dumps({"command": [comando]}), encoding="utf-8")
+    cfg = sesion.config
+    aws = (
+        f"aws ssm start-session --profile {cfg['perfil_aws']} --region {cfg['region']} "
+        f"--target {sesion.ctx.ec2['id']} --document-name AWS-StartInteractiveCommand "
+        f"--parameters file://{ruta.as_posix()}"
+    )
+    titulo = f"Ping en vivo {ping['origen']} - {ping['destino']}"
+    subprocess.Popen(  # noqa: S603 S607 — comando fijo, sin datos de la página
+        ["cmd", "/c", "start", titulo, "powershell", "-NoExit", "-Command", aws],
+        close_fds=True,
+    )
+    registrar(f"ping en vivo abierto ({ping['origen']} → {ping['destino']})", sesion.ctx, "")
+    return {"ok": True, "origen": ping["origen"], "destino": ping["destino"], "ip": ping["ip"]}
 
 
 def _pendiente(sesion: Sesion, archivo: str) -> dict[str, Any]:
@@ -2521,9 +2684,15 @@ def _estado_noc(sesion: Sesion) -> dict[str, str]:
     return drift.estados_noc(salida)
 
 
-def _lote_catalogo() -> list[dict[str, Any]]:
+def _lote_catalogo(ids: tuple[str, ...] | list[str] | None = None) -> list[dict[str, Any]]:
+    """El lote del catálogo; con ``ids``, solo esos (deben estar marcados «lote»)."""
     try:
         lote = drift.del_lote(drift.cargar())
+        if ids is not None:
+            faltan = [i for i in ids if i not in {e["id"] for e in lote}]
+            if faltan:
+                raise ValueError("no están marcados «lote» en el catálogo: " + ", ".join(faltan))
+            lote = [e for e in lote if e["id"] in set(ids)]
         drift.validar_lote(lote)
     except ValueError as exc:
         raise GuardaError(f"Lote no válido: {exc}") from exc
@@ -2544,16 +2713,17 @@ def _plan_meraki_lote(
     return filas
 
 
-def plan_drift_lote(sesion: Sesion) -> Plan:
+def plan_drift_lote(sesion: Sesion, ids: tuple[str, ...] | list[str] | None = None) -> Plan:
     """Todos los drift del lote a la vez, para el video: quedan abiertos para el Rollback del NOC.
 
     Revisa antes (solo lectura) que todo el NOC esté en sync. Si una inyección falla, el lote
     entero se revierte. El acceso a los equipos del lab es siempre con login RADIUS personal:
-    sin usuario no hay evidencia de atribución.
+    sin usuario no hay evidencia de atribución. Con ``ids`` corre solo esos escenarios (el
+    lote reducido del video).
     """
     entorno = sesion.entorno
     _exigir_ec2_encendida(sesion)
-    lote = _lote_catalogo()
+    lote = _lote_catalogo(ids)
     acceso = _acceso(sesion, "radius")
     assert acceso is not None
     lab = [e for e in lote if e["tipo"] != "meraki"]
