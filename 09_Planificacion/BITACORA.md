@@ -6149,6 +6149,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** DR-1106-001..263 no se borran (la base del NOC no lo permite: historial inmutable).
   El tramo de atribución (2–4 s) queda para después de la entrega. Sin secretos ni IP reales.
 
+### 2026-11-13 ~19:20 — R4: guion v4 del video en PDF para el equipo
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** `01_Documentacion/Video/Guion_Video_NetEnforcer_v4.pdf` (3 páginas): cambios respecto
+  del v3, qué debe probar el video, 8 escenas hasta 4:00 con rótulos, cifras de PRD (producción)
+  del 13/11, roles, lista antes y después de grabar y calendario hasta el 19/11.
+- **Por qué:** grabación del 13/11 a las 21:00 con Isidora; el equipo lo revisa antes por WhatsApp.
+- **Archivos:** `01_Documentacion/Video/Guion_Video_NetEnforcer_v4.pdf`, `BITACORA.md`.
+- **Notas:** sin secretos ni IP reales.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
