@@ -3379,3 +3379,62 @@ Saludos,
 ---
 
 *Fin del mensaje 68.*
+
+---
+
+## Mensaje 69 — Nuevo plazo: todo al docente el lunes 16/11 a las 20:00; acuerdos con el docente
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | El docente adelantó la entrega: el lunes 16/11 hasta las 20:00 se envía el Informe Final, la presentación y el video para su retroalimentación; la presentación con nota (35 %) es el jueves 19/11 a las 20:30. Cuatro acuerdos que cambian el Informe |
+
+### Hola Isidora
+
+### 1. Fechas nuevas
+
+| Fecha | Qué |
+|-------|-----|
+| **Hoy, viernes 13/11** | Grabación del video en PRD (producción, `netenforcer-lab`). Por favor, no tocar PRD sin avisar por WhatsApp |
+| **Sábado 14/11, 23:59** | Cada uno deja su parte del Informe lista en el Word, con su fila de horas al día (punto 2.1) |
+| **Domingo 15/11** | Integro y reviso el Informe; reunión de revisión del equipo |
+| **Lunes 16/11, antes de las 20:00** | Envío por AVA (Ambiente Virtual de Aprendizaje, Blackboard): Informe en PDF y Word, Registro de auditorías y la presentación con el video embebido; el video va también aparte, como respaldo. Lo envío yo |
+| **Jueves 19/11, 20:30** | Presentación con nota (35 % de la nota final), ya corregida con la retroalimentación del docente |
+| **Jueves 03/12** | Defensa ante la comisión (sin cambios) |
+
+### 2. Acuerdos con el docente (reunión del 12/11, apuntes de Isidora)
+
+1. **Horas-hombre (Tabla 15):** cada rol cuenta sus horas **hasta la semana 17** del cronograma.
+   Todos usamos el mismo corte: **hasta el domingo 29/11**. Hoy cada fila corta en una fecha
+   distinta, así que cada uno proyecta su fila hasta ese día: horas por semana × semanas, y en una
+   línea de qué salen.
+2. **Registro de Control de Cambios:** quedan solo las **3 revisiones** que se hicieron; salen la
+   4 (26/10) y la 5 (10/11). Después de la retroalimentación del lunes se agrega una cuarta.
+3. **Anexo E (auditorías de seguridad):** se entrega **aparte**, como documento independiente
+   («Registro de auditorías»), porque con él el Informe pasa el límite de extensión. Son dos
+   documentos: Informe Final y Registro de auditorías. Lo armo yo.
+4. **No se menciona Agunsa** en el proyecto. Revisé el Informe v14 y el repositorio: hoy no
+   aparece en ninguna parte, así que solo hay que cuidarlo en lo que se agregue.
+
+### 3. Qué necesito de cada uno
+
+- Hasta el **sábado 14/11 a las 23:59**: tu parte del Informe y tu fila de la Tabla 15 hasta la
+  semana 17. Sigue la regla de siempre: aviso en WhatsApp, una persona a la vez y versión nueva al
+  guardar.
+- Si algo de tu parte no alcanza, avísame el sábado temprano para declararlo en el Informe en vez
+  de dejarlo a medias.
+
+### 4. Presentación y video
+
+Gracias por los apuntes de la reunión con el docente. La presentación queda contigo: el video
+lo edito el sábado en Clipchamp y te lo paso apenas esté, para embeberlo. ¿Me confirmas para cuándo tendrías un
+primer borrador de la presentación, así lo revisamos en la reunión del domingo?
+
+Saludos,
+**Giovanni (R4)**
+
+---
+
+*Fin del mensaje 69.*

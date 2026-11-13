@@ -3603,7 +3603,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~17:25 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | v14 en PR: sin limitación fwb/MX; respuestas a tus comentarios SoT / atribución / Fig. 12; `capturas_r2/` fuera del repo |
 
 ### Hola Giovanni
@@ -3642,7 +3642,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~20:00 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Corrección lista en la PR de `r1/constanza-origen-ip`: IP de origen para los cambios hechos con Run Command (consola R4) y para los cambios de Meraki hechos por API; falta instalar en PRD y tu prueba desde la consola |
 
 ### Hola Giovanni
@@ -3704,7 +3704,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~21:10 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Revisión de las caídas del túnel IPsec que viste: en PRD no las hay; el peer `netenforcer-qa` (sandbox apagado) salía `unreachable` en Meraki y ya lo quité de Meraki y de la SoT |
 
 ### Hola Giovanni
