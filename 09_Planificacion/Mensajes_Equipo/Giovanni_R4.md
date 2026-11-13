@@ -3737,3 +3737,38 @@ Saludos,
 ---
 
 *Fin del mensaje 90.*
+
+---
+
+## Mensaje 91 — Informe v15: horas Rol 2 hasta semana 17 (Msg 65)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 ~17:05 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tabla 15 Rol 2: 12 h/semana × 15 semanas = 180 h-h (19/08 → 29/11); v15 en PR |
+
+### Hola Giovanni
+
+Listo el pendiente de horas del Mensaje 65.
+
+| Campo | Valor |
+|-------|--------|
+| Ritmo | 12 h/semana (el ya declarado) |
+| Periodo | 19/08/2026 → domingo 29/11/2026 (semana 17) |
+| Semanas | 15 |
+| Total Rol 2 | **180 h-h** |
+
+Quedó en la **v15** del Informe (reemplaza v14): fila Rol 2 y nota bajo la Tabla 15, con control de
+cambios. El total de la tabla pasa a 560 h-h con R1/R3/R4 aún en sus cifras anteriores (ellos
+proyectan las suyas).
+
+Msg **65** de mi buzón queda `leído`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 91.*

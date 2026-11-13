@@ -11,12 +11,12 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Tarea** | Pendientes equipo cerrados: Informe v14 + Meraki «Resuelto por» + deps #273 en PRD |
-| **Estado** | `hecho` (12/11 ~18:05) — #278/#279/#280 en `main`; app redesplegada en lab |
-| **Repo** | Informe v14; fix `audit_log` Meraki |
-| **EC2** | `netenforcer-lab` **running** — **apagar al cerrar** |
-| **Plazo duro** | Informe R2 → **sábado 14/11 23:59** (Msg **59** Gio) |
-| **Buzón** | Msg **88** a Gio; Msgs 61/62/64 `leído` |
+| **Tarea** | Informe **v15** (horas Rol 2 → sem. 17) — PR y liberar WA |
+| **Estado** | `en_pr` (13/11 ~17:05) — 12×15=180 h-h; Msg 65 `leído` |
+| **Repo** | `Informe_..._v15` (reemplaza v14) |
+| **EC2** | apagada salvo video/equipo — **no tocar PRD sin WA** (Msg 65) |
+| **Plazo duro** | Parte Informe + horas → **sábado 14/11 23:59**; envío docente **lun 16/11 20:00** |
+| **Buzón** | Msg **91** a Gio; Msg 65 `leído` |
 | **No hacer** | `docker exec` para conf · Sandbox · force `main` · secretos en buzón |
 
 ---
