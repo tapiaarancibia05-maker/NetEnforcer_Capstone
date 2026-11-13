@@ -644,6 +644,79 @@ def test_par_ha_en_rojo_si_un_mx_cae_o_queda_sin_rol(tmp_path: Path) -> None:
     assert topo._link_state(dos_primary, ok, {}, {})[0] == "down"
 
 
+def _snap_wan(primario: str | None, respaldo: str | None) -> dict:
+    """latest.json del par HA con el estado de ``wan1`` de cada MX (None = sin uplinks)."""
+    snap = _snap_par_ha(("primary", "spare"))
+    for item, status in zip(
+        snap["organizations"][0]["appliance_uplink_statuses"], (primario, respaldo)
+    ):
+        if status is not None:
+            item["uplinks"] = [
+                {"interface": "wan1", "status": status},
+                {"interface": "wan2", "status": "not connected"},
+            ]
+    return snap
+
+
+def _lineas_isp(tmp_path: Path, snap: dict) -> dict[str, dict]:
+    links = _carga_par_ha(tmp_path, snap, [])
+    return {lk["b"]: lk for lk in links if lk["source"] == "wan"}
+
+
+def test_linea_isp_sigue_el_estado_de_la_wan(tmp_path: Path) -> None:
+    """H8: MX online y WAN caída → solo la línea del ISP en rojo; ready/active en verde."""
+    a, b = "meraki-q2jn-aaaa-aaaa", "meraki-q2jn-bbbb-bbbb"
+    ok = {"meraki": True, a: True, b: True}
+
+    lineas = _lineas_isp(tmp_path, _snap_wan("failed", "ready"))
+    assert lineas[a]["wanStatus"] == "failed"  # toma wan1, no wan2
+    assert topo._link_state(lineas[a], ok, {}, {}) == ("down", "WAN wan1: failed")
+    assert topo._link_state(lineas[b], ok, {}, {}) == ("up", "WAN wan1: ready")
+
+    lineas = _lineas_isp(tmp_path, _snap_wan("active", "not connected"))
+    assert topo._link_state(lineas[a], ok, {}, {}) == ("up", "WAN wan1: active")
+    assert topo._link_state(lineas[b], ok, {}, {})[0] == "down"
+
+    lineas = _lineas_isp(tmp_path, _snap_wan("connecting", "ready"))
+    assert topo._link_state(lineas[a], ok, {}, {})[0] == "degraded"
+
+
+def test_linea_isp_mx_apagado_manda_sobre_la_wan(tmp_path: Path) -> None:
+    """MX offline: la línea queda roja por el equipo, aunque Meraki aún informe la WAN activa."""
+    a = "meraki-q2jn-aaaa-aaaa"
+    lineas = _lineas_isp(tmp_path, _snap_wan("active", "ready"))
+    estado, detalle = topo._link_state(lineas[a], {"meraki": True, a: False}, {}, {})
+    assert estado == "down" and detalle == f"{a} down"
+
+
+def test_linea_isp_sin_dato_de_wan_conserva_el_criterio_anterior(tmp_path: Path) -> None:
+    """Sin ``uplinks`` en latest.json (extract anterior): verde con el MX online, como antes."""
+    a = "meraki-q2jn-aaaa-aaaa"
+    lineas = _lineas_isp(tmp_path, _snap_wan(None, None))
+    assert "wanStatus" not in lineas[a]
+    assert topo._link_state(lineas[a], {"meraki": True, a: True}, {}, {}) == (
+        "up",
+        "ambos nodos Up",
+    )
+
+
+def test_wan_status_ignora_entradas_invalidas() -> None:
+    orgs = [
+        {
+            "appliance_uplink_statuses": [
+                "basura",
+                {
+                    "serial": "q2jn-cccc",
+                    "uplinks": ["x", {"interface": "wan1", "status": "Active"}],
+                },
+                {"serial": "Q2JN-DDDD", "uplinks": [{"interface": "wan1", "status": ""}]},
+            ]
+        },
+        {},
+    ]
+    assert topo._wan_status_by_serial(orgs) == {"Q2JN-CCCC": "active"}
+
+
 def test_par_ha_desactivado_no_dibuja_enlace() -> None:
     orgs = [{"warm_spare": [{"enabled": False, "primarySerial": "A", "spareSerial": "B"}]}]
     assert topo._ha_pair_links(orgs, {"A": "meraki-a", "B": "meraki-b"}) == []
