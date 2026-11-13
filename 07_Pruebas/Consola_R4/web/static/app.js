@@ -112,7 +112,7 @@ function abrirModal(plan) {
     $('#modal-sub').innerHTML = `<span class="riesgo">${esc(plan.riesgo)}</span> · ${siglas(`entorno ${plan.entorno}`)}`;
     const prd = $('#modal-prd');
     prd.classList.toggle('oculto', plan.palabra !== 'PRD');
-    prd.textContent = 'PRD es el lab canónico: lo usa todo el equipo. Revisa dos veces antes de confirmar.';
+    prd.textContent = 'PRD es el Laboratorio Productivo: lo usa todo el equipo. Revisa dos veces antes de confirmar.';
     $('#modal-resumen').innerHTML = (plan.resumen || []).map(x => `<li>${siglas(x)}</li>`).join('');
     $('#modal-reversion').innerHTML = siglas(plan.reversion || '—');
     $('#modal-pide').innerHTML = `Para confirmar, escribe <b class="mono">${esc(plan.palabra)}</b>:`;
@@ -144,9 +144,9 @@ function pedirEntorno() {
     $('#modal-sub').textContent = 'Consola recién iniciada: nada corre hasta confirmar el entorno.';
     const prd = $('#modal-prd');
     prd.classList.remove('oculto');
-    prd.textContent = 'PRD es el lab canónico: lo usa todo el equipo.';
+    prd.textContent = 'PRD es el Laboratorio Productivo: lo usa todo el equipo.';
     $('#modal-resumen').innerHTML = [
-      '<b>PRD</b>: lab canónico (netenforcer-lab). Desde el 04/11 se trabaja aquí.',
+      '<b>PRD</b>: Laboratorio Productivo (netenforcer-lab). Desde el 04/11 se trabaja aquí.',
       '<b>QA</b>: sandbox (netenforcer-sandbox).',
     ].map(x => `<li>${x}</li>`).join('');
     $('#modal-reversion').textContent = 'Después se cambia con el chip de entorno de arriba.';
@@ -849,7 +849,7 @@ const ACCIONES = {
     let palabra = '';
     if (destino === 'PRD') {
       palabra = await abrirModal({ titulo: 'Cambiar a PRD', riesgo: '🔴 producción', entorno: 'PRD', palabra: 'PRD',
-        resumen: ['Las opciones pasan a apuntar al lab canónico (netenforcer-lab).', 'La consola no enciende ni apaga PRD; la línea base, su reversión y el drift en PRD piden escribir «PRD» (fase D del paso QA→PRD).'],
+        resumen: ['Las opciones pasan a apuntar al Laboratorio Productivo (netenforcer-lab).', 'La consola no enciende ni apaga PRD; la línea base, su reversión y el drift en PRD piden escribir «PRD» (fase D del paso QA→PRD).'],
         reversion: 'Volver a QA con el mismo botón.' });
       if (palabra === null) return;
     }
@@ -1182,7 +1182,7 @@ function resumenMd() {
 function pintarChips() {
   const s = E.sesion;
   const ce = $('#chip-entorno');
-  ce.textContent = s.entorno === 'PRD' ? 'PRD · lab canónico' : 'QA · sandbox';
+  ce.textContent = s.entorno === 'PRD' ? 'PRD · Laboratorio Productivo' : 'QA · sandbox';
   ce.className = `chip ${s.entorno === 'PRD' ? 'prd' : 'qa'}`;
   ce.dataset.accion = 'entorno';
   const aws = $('#chip-aws');

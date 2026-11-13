@@ -2,7 +2,7 @@
 
 El inventario SoT depende del ambiente (`NETENFORCER_AMBIENTE`):
 
-- **prd / vacío:** lab canónico en EC2 ``netenforcer-lab`` — topología HA (desde
+- **prd / vacío:** Laboratorio Productivo (PRD) en EC2 ``netenforcer-lab`` — topología HA (desde
   promote A2 ``qa/sot``→``main``, 2026-11): r1–r4, isp1/isp2, fw1, fwa/fwb,
   acc1–acc3, sw-transito-aaa, meraki. Sin sw1.
 - **qa:** sandbox HA — el mismo perímetro; la EC2 usa rama Git ``qa/sot``.

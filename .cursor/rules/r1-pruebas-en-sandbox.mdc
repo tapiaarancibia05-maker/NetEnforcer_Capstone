@@ -27,5 +27,5 @@ de experimentos; ajustes y demos van en **`netenforcer-lab`**.
 
 ## Nota de contexto
 
-El módulo AAA y la topología HA viven en el lab canónico. La sandbox puede
+El módulo AAA y la topología HA viven en el Laboratorio Productivo (PRD). La sandbox puede
 estar vacía o desactualizada; no asumir clon 1:1 ni usarla en paralelo con PRD.

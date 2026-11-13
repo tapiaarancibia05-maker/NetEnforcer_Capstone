@@ -415,7 +415,7 @@ def _drift(ctx: Contexto) -> None:
     )
     if ctx.es_prd:
         consola.print(
-            "[bold yellow]PRD:[/] el lab canónico (fase D del paso QA→PRD). Cada inyección se "
+            "[bold yellow]PRD:[/] el Laboratorio Productivo (fase D del paso QA→PRD). Cada inyección se "
             "confirma escribiendo PRD y se revierte al final del escenario."
         )
     if _preparar_ec2(ctx, "pruebas de drift") is not True:

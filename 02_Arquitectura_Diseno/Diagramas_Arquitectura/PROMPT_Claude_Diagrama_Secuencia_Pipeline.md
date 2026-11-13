@@ -10,7 +10,7 @@ flujo corto opcional de **promote** (cambio planificado). Salida preferida:
 ## PROMPT PARA CLAUDE
 
 Eres arquitecto NetDevOps. Diseña un **diagrama de secuencia** del ciclo de
-operación de **NetEnforcer** en el laboratorio canónico (EC2 + Containerlab +
+operación de **NetEnforcer** en el Laboratorio Productivo (PRD) (EC2 + Containerlab +
 Meraki API).
 
 ### Escenario A — Pipeline periódico (principal; dibujar completo)

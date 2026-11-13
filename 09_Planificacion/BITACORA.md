@@ -6159,6 +6159,25 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `01_Documentacion/Video/Guion_Video_NetEnforcer_v4.pdf`, `BITACORA.md`.
 - **Notas:** sin secretos ni IP reales.
 
+### 2026-11-13 ~20:00 — R4: «lab canónico» pasa a «Laboratorio Productivo (PRD)»
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la consola R4, los README del laboratorio, las guías de pruebas, el manual de
+  operación, `PROMPT_MAESTRO.md` y comentarios de código, «lab canónico» se reemplaza por
+  «Laboratorio Productivo (PRD)» (29 apariciones en 20 archivos). No se reescriben la bitácora ni
+  los mensajes ya enviados, ni otros usos de «canónico» (SoT canónica = Git, cuenta de GitHub).
+- **Por qué:** término más claro para el equipo y la comisión (decisión de Giovanni, 13/11). El
+  Informe Final se ajusta en la revisión del 14/11.
+- **Archivos:** `07_Pruebas/Consola_R4/` (nucleo.py, r4.py, web/acciones.py, web/servidor.py,
+  web/static/app.js), `05_Laboratorio/` (Convivencia_QA_PRD.md, dev/README.md, dev/aaa/README.md,
+  dev/lab.clab.yml, dev/propuesta_ha/lab.clab.yml), `07_Pruebas/` (CLI_PASO_A_PASO.md,
+  README_DIFF_LAB_AWS.md, Manual_Pruebas_R2_AWS.md, probar-atribucion.ps1),
+  `03_Codigo_Fuente/src/netenforcer/config/` (settings.py, sot_registry.py),
+  `02_Arquitectura_Diseno/.../PROMPT_Claude_Diagrama_Secuencia_Pipeline.md`,
+  `01_Documentacion/Manuales/Manual_Operacion_Laboratorio_Tecnico.md`,
+  `.cursor/rules/r1-pruebas-en-sandbox.mdc`, `09_Planificacion/PROMPT_MAESTRO.md`, `BITACORA.md`.
+- **Notas:** solo textos y comentarios; 305 pruebas de la consola y CI en verde. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

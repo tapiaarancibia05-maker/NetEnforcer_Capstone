@@ -1,4 +1,4 @@
-# Extract + diff contra lab canónico AWS (netenforcer-lab)
+# Extract + diff contra Laboratorio Productivo (PRD) AWS (netenforcer-lab)
 
 **Entrada rápida:** [`CLI_PASO_A_PASO.md`](./CLI_PASO_A_PASO.md) — guía completa paso a paso.
 

@@ -1,4 +1,4 @@
-# Módulo AAA en el lab canónico (netenforcer-lab)
+# Módulo AAA en el Laboratorio Productivo (PRD) (netenforcer-lab)
 
 Integra en la misma topología Containerlab `netenforcer-dev`:
 
@@ -139,4 +139,4 @@ sudo docker exec clab-netenforcer-dev-syslog grep -E 'device-auth|device-config'
 ## Origen
 
 Migrado desde `netenforcer-sandbox` (EC2 separada) el 2026-09-01.
-Prefijo contenedores: `clab-netenforcer-dev-*` (mismo lab canónico).
+Prefijo contenedores: `clab-netenforcer-dev-*` (mismo Laboratorio Productivo (PRD)).

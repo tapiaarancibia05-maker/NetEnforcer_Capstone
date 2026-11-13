@@ -69,7 +69,7 @@ docker ps --format '{{.Names}} {{.Status}}'
 ```
 
 **Bien:** 12 líneas `Up` (5 FRR + sw1 + 2 hosts + 4 AAA: fw1, radius, syslog, host-aaa).  
-También puede aparecer `gns3-server` (opcional, no es parte del lab canónico).  
+También puede aparecer `gns3-server` (opcional, no es parte del Laboratorio Productivo (PRD)).  
 **Mal:** menos de 5 nodos FRR `Up` → redeploy/fix (ver `README_DIFF_LAB_AWS.md`).  
 **Prohibido:** `docker restart` en nodos FRR.
 

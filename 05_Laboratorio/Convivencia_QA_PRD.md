@@ -9,7 +9,7 @@ El proyecto tiene dos ambientes en AWS (Amazon Web Services):
 
 | Ambiente | EC2 (Elastic Compute Cloud) | Uso |
 |---|---|---|
-| PRD (Producción) | `netenforcer-lab` (`i-074bb42f940068d89`) | Lab canónico, dashboard NOC (Network Operations Center) y demo |
+| PRD (Producción) | `netenforcer-lab` (`i-074bb42f940068d89`) | Laboratorio Productivo, dashboard NOC (Network Operations Center) y demo |
 | QA (Quality Assurance, pruebas) | `netenforcer-sandbox` (`i-030df5c146b501406`) | Pruebas, auditorías y drift (desvío de configuración) antes de PRD |
 
 Los dos deben ser una **réplica idéntica en equipos y funcionalidad** y poder **funcionar al mismo

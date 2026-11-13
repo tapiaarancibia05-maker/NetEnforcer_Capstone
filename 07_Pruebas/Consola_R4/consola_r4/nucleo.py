@@ -71,7 +71,7 @@ def elegir_entorno(predeterminado: str = "PRD") -> str:
     """Pregunta QA o PRD al iniciar. PRD exige escribir la palabra completa."""
     eleccion = Prompt.ask("Entorno de trabajo", choices=["QA", "PRD"], default=predeterminado)
     if eleccion == "PRD":
-        consola.print("[bold red]PRD es el lab canónico: lo usa todo el equipo.[/]")
+        consola.print("[bold red]PRD es el Laboratorio Productivo: lo usa todo el equipo.[/]")
         if Prompt.ask("Escribe PRD para confirmar") != "PRD":
             consola.print("Se queda en QA.")
             return "QA"
