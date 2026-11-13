@@ -184,13 +184,14 @@ riesgos:
       sw-transito-aaa) y FRR y fw1 necesitan /proc/sys con escritura (ip_forward); sin privilegios
       Docker los monta de solo lectura (Mensaje 48 de Constanza, R1). Los demás contenedores
       privilegiados siguen como falla hasta que se justifiquen o se les quite el privilegio.
-      Después de grabar el video (09 al 12-11) y antes del 17-11 se reemplaza privileged por las
-      capacidades justas (NET_ADMIN, SYS_ADMIN), decisión de R4 del 04-11-2026.
+      Después de grabar el video se reemplaza privileged por las capacidades justas (NET_ADMIN,
+      SYS_ADMIN). Plazo movido al 03-12-2026 por decisión de R4 del 13-11-2026: no se redespliega
+      el lab entre la grabación y la presentación del 19-11.
     compensacion: >-
       Laboratorio aislado de la red de AFP UNO; acceso a la EC2 solo por SSM con MFA.
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
     fecha: 2026-11-02
-    revisar_antes: 2026-11-17
+    revisar_antes: 2026-12-03
 
   - id: [EC2-10-host1, EC2-10-host2, EC2-10-host3, EC2-10-host-aaa, EC2-10-radius,
          EC2-10-syslog, EC2-10-db-sot]
@@ -198,14 +199,14 @@ riesgos:
     justificacion: >-
       Estos 7 nodos no necesitan privileged (el motor solo los lee), pero quitárselo en
       propuesta_ha/lab.clab.yml exige redesplegar el lab, lo que corta las demos y el video
-      (Mensaje 56 de Constanza, R1). Se corrige después de grabar el video y antes del 17-11
-      (decisión de R4 del 04-11-2026), en el mismo redespliegue de FRR-05.
+      (Mensaje 56 de Constanza, R1). Se corrige después de grabar el video, en el mismo
+      redespliegue de FRR-05, con plazo al 03-12-2026 (decisión de R4 del 13-11-2026).
     compensacion: >-
       Laboratorio aislado de la red de AFP UNO; acceso a la EC2 solo por SSM con MFA; ningún
       puerto de estos contenedores se publica fuera de la EC2.
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
     fecha: 2026-11-03
-    revisar_antes: 2026-11-17
+    revisar_antes: 2026-12-03
 
   - id: [FRR-05-r1, FRR-05-r2, FRR-05-r3, FRR-05-r4, FRR-05-fwa, FRR-05-fwb]
     evidencia_igual: "Imagen oficial quay.io/frrouting/frr:10.0.0."
@@ -213,15 +214,15 @@ riesgos:
       Revisión de CVE de FRR 10.0.0 hecha por Constanza (R1) en la bitácora (02-11-2026): los que
       aplican son de denegación de servicio y exigen ser vecino BGP u OSPF; todos los vecinos son
       contenedores del propio lab, sin sesiones de enrutamiento hacia Internet ni por el túnel.
-      Se actualiza después de grabar el video y antes del 17-11 (decisión de R4 del 04-11-2026),
-      probando en PRD que OSPF, BGP y el drift sigan funcionando.
+      Se actualiza después de grabar el video, con plazo al 03-12-2026 (decisión de R4 del
+      13-11-2026), probando en PRD que OSPF, BGP y el drift sigan funcionando.
       Solo cubre la versión 10.0.0: si cambia la imagen, FRR-05 se vuelve a evaluar.
     compensacion: >-
       Autenticación OSPF en todos los enlaces (R2 de la línea base), vecinos solo dentro del lab y
-      subida a la última 10.x estable antes del 17-11.
+      subida a la última 10.x estable antes del 03-12.
     aprobado_por: Giovanni (R4), propuesto por Constanza (R1)
     fecha: 2026-11-02
-    revisar_antes: 2026-11-17
+    revisar_antes: 2026-12-03
 
   # --- Segunda revisión del 04-11-2026 (R4): cuentas genéricas y menor privilegio ---
   - id: [DSH-02-usuario1, DSH-02-usuario2, DSH-02-usuario3]

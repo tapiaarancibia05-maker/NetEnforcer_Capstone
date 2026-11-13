@@ -6084,6 +6084,32 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `04_Source_of_Truth/meraki/netenforcer_duoc.txt`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** cambio en PRD con aviso por WhatsApp. Sin secretos ni IP reales en el repo.
 
+### 2026-11-13 ~14:30 — R4: prueba de la IP de origen, auditoría de confirmación y plazo nuevo de la entrega
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** (1) Prueba del Mensaje 89 de R1 desde la consola R4 en el ambiente de producción
+  (PRD = `netenforcer-lab`): `DRIFT-R3-RUTA-01` por Run Command (ejecución remota de AWS Systems
+  Manager) con login RADIUS (Remote Authentication Dial-In User Service) personal y
+  `DRIFT-MX-MRK-03` por la API (Application Programming Interface) de Meraki: 2/2 detectados
+  (17 y 15 s), 2/2 restaurados (18 y 17 s) y 3 eventos del historial del NOC (Network Operations
+  Center) con usuario e IP de origen. (2) Auditoría de confirmación de PRD `2026-11-13_1406_PRD`:
+  0 fallas, sin cambios respecto del 12/11 tras el redespliegue de dependencias, la IP de origen,
+  H8 y el retiro del peer de QA. (3) FRR-05 (versión de FRR) y EC2-10 (contenedores privilegiados)
+  pasan su plazo de aceptación del 17/11 al 03/12, para no redesplegar el lab entre la grabación y
+  la presentación. (4) Mensajes 55 (Constanza), 65 (Cristian) y 69 (Isidora): el docente adelantó
+  el envío al lunes 16/11 a las 20:00 (Informe, presentación y video, por AVA) y la presentación con
+  nota al jueves 19/11 a las 20:30; horas de cada rol hasta el domingo 29/11 (semana 17); Control de
+  Cambios con 3 revisiones; Anexo E como documento aparte («Registro de auditorías»); sin mención de
+  Agunsa. Mensajes 88, 89 y 90 de R4 quedan `leído`.
+- **Por qué:** cierre de pendientes antes de grabar el video (13/11) y acuerdos de la reunión con el
+  docente del 12/11.
+- **Archivos:** `07_Pruebas/Auditoria_Seguridad/riesgos_aceptados.yaml`,
+  `09_Planificacion/Mensajes_Equipo/{Constanza_R1,Cristian_R2,Isidora_R3,Giovanni_R4}.md`,
+  `BITACORA.md`.
+- **Notas:** el informe completo de la auditoría queda fuera de Git y se comparte por WhatsApp.
+  Falta confirmar que una sesión interactiva (`start-session`) también registre la IP (punto 4 del
+  Mensaje 89). Sin secretos ni IP reales.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
