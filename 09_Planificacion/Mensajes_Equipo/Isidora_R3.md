@@ -3360,7 +3360,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-12 ~20:00 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Recibido tu Mensaje 53; aviso de un cambio que verás en el historial del NOC |
 
 ### Hola Isidora
@@ -3388,7 +3388,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El docente adelantó la entrega: el lunes 16/11 hasta las 20:00 se envía el Informe Final, la presentación y el video para su retroalimentación; la presentación con nota (35 %) es el jueves 19/11 a las 20:30. Cuatro acuerdos que cambian el Informe |
 
 ### Hola Isidora
@@ -3447,7 +3447,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Guion v4 con ping en vivo y «Actualizar SoT» (Admin PRD); el historial del NOC no permite borrar DR-1106-001..263 y así queda |
 
 ### Hola Isidora
