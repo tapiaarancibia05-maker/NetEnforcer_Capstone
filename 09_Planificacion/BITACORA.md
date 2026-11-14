@@ -6227,6 +6227,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `SO-1113-001.antes.json`); hashes verificados.
   394 pruebas, flake8 y `node --check` en verde. Sin secretos.
 
+### 2026-11-14 ~15:10 — R4: ping en vivo de la consola con el ping estándar de Linux
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** el «Ping en vivo» de la consola R4 (video v4) deja el ciclo de un ping por segundo con
+  «responde» o «SIN RESPUESTA» y pasa a correr el `ping` de iputils de la EC2 dentro de la red de
+  host1 (`nsenter -n` sobre el PID del contenedor). La salida es la habitual de Linux y, con `-O`,
+  muestra «no answer yet» cuando hay corte; Ctrl+C entrega las estadísticas de paquetes perdidos.
+  Sigue siendo de solo lectura y valida los argumentos antes de armar el comando.
+- **Por qué:** el ping de busybox del contenedor no avisa cuando no hay respuesta; la salida
+  estándar se lee mejor en el video grabado el 13/11.
+- **Archivos:** `07_Pruebas/Consola_R4/consola_r4/drift.py`,
+  `07_Pruebas/Consola_R4/tests/test_video.py`, `BITACORA.md`.
+- **Notas:** 305 pruebas de la consola, black y flake8 en verde. Sin cambios en PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
