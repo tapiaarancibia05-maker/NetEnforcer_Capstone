@@ -6199,6 +6199,34 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin cambios de código ni de PRD. Sin secretos.
 
+### 2026-11-13 ~22:30 — R3: Historial de solicitudes coherente y topología sin subtítulos (PRD)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora revisó tres observaciones de la grabación del video en PRD:
+  1. **Rollback de r2 «sin confirmar»:** no era un error del NOC. El registro de la API no tiene
+     ningún Rollback de r2 esa noche; el ping se recuperó por la reconvergencia de OSPF tras el
+     cambio de costo. El drift DR-1113-127 (`ip ospf cost 500`) sigue abierto. Sin cambios de código.
+  2. **Solicitudes resueltas que se veían «Activo»:** SO-1113-001 quedó `expired` porque el barrido
+     del NOC vio el drift resuelto (la SoT ya se había actualizado, AC-1113-003) y la venció antes
+     de que la API la cerrara como aprobada. La API ahora la deja `approved` si venció después de
+     iniciada la aprobación (`approve_expired`). Por decisión de Isidora, una solicitud pendiente
+     vive solo en Solicitudes y llega al Historial cuando el administrador la decide: «Autorizado»
+     o «Rechazado» (antes «Actualizado»/«Rollback»). Las vencidas no se muestran (siguen en la
+     base). La fila de SO-1113-001 se corrigió en PRD a `approved` (ref AC-1113-003, decidida por
+     admin), con la fila original respaldada.
+  3. **Topología:** se quitan los subtítulos de las zonas «Core OSPF · Área 0» y «Proveedores de
+     Internet».
+- **Por qué:** la columna Situación debe ser coherente con el estado real de cada solicitud, y los
+  subtítulos no se leían bien.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/dashboard/api.py`, `audit_log.py`,
+  `tests/dashboard/test_audit_log.py`, `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`,
+  `BITACORA.md`.
+- **Notas:** publicado en PRD con respaldo
+  `/opt/netenforcer/backups/noc-pendientes-20261114T012710Z/restaurar.sh` (API y front) y
+  `/opt/netenforcer/backups/noc-historial-solicitudes-20261114T013250Z/` (front y fila
+  `SO-1113-001.antes.json`); hashes verificados.
+  394 pruebas, flake8 y `node --check` en verde. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
