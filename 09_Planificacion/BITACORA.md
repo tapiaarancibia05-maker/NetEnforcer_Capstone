@@ -6241,6 +6241,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `07_Pruebas/Consola_R4/tests/test_video.py`, `BITACORA.md`.
 - **Notas:** 305 pruebas de la consola, black y flake8 en verde. Sin cambios en PRD. Sin secretos.
 
+### 2026-11-14 ~20:45 — R4: guía de trabajo futuro del OE4 (notificación y ventanas de mantenimiento) y Mensaje 71 a R3
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** documento `02_Arquitectura_Diseno/Trabajo_Futuro_OE4_Notificaciones_y_Mantenimiento.md`
+  con el diseño de las dos piezas pendientes del Objetivo Específico 4 (OE4): notificación de
+  desviaciones (opciones de canal, punto de integración en `audit_log.sync()` y `scan()`, código
+  propuesto, variables, pruebas, despliegue y reversión) y ventanas de mantenimiento (opciones de
+  declaración, migración de `audit_events`, cambios en el NOC y casos de prueba). Mensaje 71 a
+  Isidora (R3) con el resumen y la consulta para la reunión del 15/11.
+- **Por qué:** la revisión del Informe v15 mostró que el OE4 promete filtrar mantenimientos y
+  notificar, y que `src/netenforcer/alertas/` está vacío. El Informe v16 las declara como trabajo
+  futuro; la guía permite implementarlas rápido si el equipo lo acuerda.
+- **Archivos:** `02_Arquitectura_Diseno/Trabajo_Futuro_OE4_Notificaciones_y_Mantenimiento.md`,
+  `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `09_Planificacion/BITACORA.md`.
+- **Notas:** sin cambios de código ni en PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
