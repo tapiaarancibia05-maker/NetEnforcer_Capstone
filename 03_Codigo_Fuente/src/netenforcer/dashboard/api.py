@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import threading
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import Any, AsyncIterator, Literal
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
@@ -319,6 +320,7 @@ def api_sot_refresh(request: Request, device_id: str, body: dict[str, Any] = Bod
         body["confirm"] = device_id
         if len(str(body.get("reason") or "").strip()) < 10:
             body["reason"] = "Actualizar SoT directo desde Inventario"
+    started = datetime.now(timezone.utc)
     try:
         result = apply_sot_refresh(device_id, body)
     except PromoteError as exc:
@@ -327,14 +329,15 @@ def api_sot_refresh(request: Request, device_id: str, body: dict[str, Any] = Bod
         raise HTTPException(status_code=400, detail=detail) from exc
     action_id = _record_action(request, "promote", device_id, body, result)
     if store is not None:
-        store.decide_request(
-            request_id,
-            "approved",
+        decision = (
             str(body.get("operator") or "") or None,
             request_ip(request),
             str(body.get("reason") or "").strip(),
-            action_id,
         )
+        if not store.decide_request(request_id, "approved", *decision, action_id):
+            # Mientras se aplicaba, el barrido vio el drift resuelto y la venció: es aprobada.
+            if action_id and not store.approve_expired(request_id, *decision, action_id, started):
+                logger.warning("Solicitud %s no quedó aprobada tras %s", request_id, action_id)
         result = {**result, "requestId": request_id}
     return result
 

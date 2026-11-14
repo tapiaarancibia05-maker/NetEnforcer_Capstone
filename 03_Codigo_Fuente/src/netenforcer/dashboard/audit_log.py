@@ -128,6 +128,10 @@ class AuditStore(Protocol):
         self, event_id: str, status: str, by: str | None, ip: str, note: str, ref: str | None
     ) -> bool: ...
 
+    def approve_expired(
+        self, event_id: str, by: str | None, ip: str, note: str, ref: str, since: datetime
+    ) -> bool: ...
+
     def list(
         self,
         category: str | None,
@@ -320,6 +324,25 @@ class PgAuditStore:
             " WHERE event_id = %s AND category = 'solicitud' AND status = 'pending'"
             " RETURNING event_id",
             (status, by, ip or None, note or None, ref, event_id),
+        )
+        return bool(rows)
+
+    def approve_expired(
+        self, event_id: str, by: str | None, ip: str, note: str, ref: str, since: datetime
+    ) -> bool:
+        """Aprueba una solicitud que el barrido venció mientras se aplicaba su aprobación.
+
+        El barrido ve que el drift desapareció (porque la SoT ya se actualizó) y la marca
+        ``expired`` antes de que la API alcance a cerrarla. Solo se corrige si venció
+        después de ``since`` (inicio de la aprobación) y no la decidió una persona.
+        """
+        rows = self._run(
+            "UPDATE audit_events SET status = 'approved', decided_by = %s, decided_ip = %s,"
+            " decision_note = %s, ref = %s"
+            " WHERE event_id = %s AND category = 'solicitud' AND status = 'expired'"
+            " AND decided_by IS NULL AND resolved_at >= %s"
+            " RETURNING event_id",
+            (by, ip or None, note or None, ref, event_id, since),
         )
         return bool(rows)
 

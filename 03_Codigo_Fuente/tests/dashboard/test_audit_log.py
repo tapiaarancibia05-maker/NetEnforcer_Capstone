@@ -137,6 +137,17 @@ class FakeStore:
         row["resolved_at"] = datetime.now(timezone.utc)
         return True
 
+    def approve_expired(
+        self, event_id: str, by: str | None, ip: str, note: str, ref: str, since: datetime
+    ) -> bool:
+        row = self.get(event_id)
+        if not row or row.get("status") != "expired" or row.get("decided_by"):
+            return False
+        if row["resolved_at"] < since:
+            return False
+        row.update(status="approved", decided_by=by, decided_ip=ip, decision_note=note, ref=ref)
+        return True
+
     def list(
         self,
         category: str | None,
@@ -554,6 +565,27 @@ def test_api_solicitud_crear_rechazar_y_aprobar(
     assert row["ref"].startswith("AC-")
     assert seen[0]["confirm"] == "r1"
     assert seen[0]["reason"] == f"Aprobación de {so2}: Cambio aprobado por CHG-051"
+
+
+def test_api_aprobar_solicitud_que_el_barrido_vence_durante_la_aprobacion(
+    client: tuple[TestClient, FakeStore], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SO-1113-001: el barrido vio el drift resuelto y la venció antes de cerrarla la API."""
+    http, store = client
+    _drift_device(monkeypatch)
+    body = {"operator": "giovanni", "reason": "Descripción del enlace r4-acc2", "confirm": "r1"}
+    so = http.post("/api/devices/r1/sot-request", json=body).json()["id"]
+
+    def apply_y_barrido(_d: str, _b: dict[str, Any]) -> dict[str, Any]:
+        store.decide_request(so, "expired", None, "", audit_log.EXPIRED_NOTE, None)
+        return {"status": "applied"}
+
+    monkeypatch.setattr(api_module, "apply_sot_refresh", apply_y_barrido)
+    r = http.post("/api/devices/r1/sot/refresh", json={"operator": "admin", "requestId": so})
+    assert r.status_code == 200
+    row = store.get(so)
+    assert row["status"] == "approved" and row["decided_by"] == "admin"
+    assert row["ref"].startswith("AC-")
 
 
 def test_api_aprobar_solicitud_vencida_no_aplica(
