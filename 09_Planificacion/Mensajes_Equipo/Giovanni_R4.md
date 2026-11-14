@@ -3806,3 +3806,32 @@ Saludos,
 ---
 
 *Fin del mensaje 92.*
+
+---
+
+## Mensaje 93 — Respuesta a tus Mensajes 69 y 70: borrador de la presentación el domingo; escena 3 en curso
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 ~21:20 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Primer borrador de la presentación para el domingo 15/11; la escena de «Actualizar SoT» la estamos grabando |
+
+### Hola Giovanni
+
+### 1. Mensaje 69 — Presentación
+
+Recibidos los plazos nuevos y los acuerdos con el docente. El **domingo 15/11** tendré el primer
+borrador de la presentación para revisarlo en la reunión del equipo.
+
+### 2. Mensaje 70 — Video v4
+
+La escena 3 («Actualizar SoT» con Admin PRD y el segundo MFA) **la estamos grabando ahora**.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 93.*

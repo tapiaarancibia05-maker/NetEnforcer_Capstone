@@ -6188,6 +6188,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Constanza_R1.md`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin cambios de código ni de PRD.
 
+### 2026-11-13 ~21:20 — R3: Mensajes 68, 69 y 70 leídos; respuesta a R4 (Msg 93)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora marcó como leídos el Mensaje 68 de Constanza (aviso de la IP de origen en el
+  historial del NOC) y los Mensajes 69 (plazos nuevos y acuerdos con el docente) y 70 (guion v4 del
+  video) de Giovanni. Respuesta a R4 (Msg 93): primer borrador de la presentación el domingo 15/11
+  y escena 3 del video («Actualizar SoT») en grabación.
+- **Por qué:** coordinar la entrega al docente del lunes 16/11 y la grabación del video.
+- **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin cambios de código ni de PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
