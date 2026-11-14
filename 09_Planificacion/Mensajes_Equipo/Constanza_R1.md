@@ -2663,7 +2663,7 @@ Gracias.
 |-------|-------|
 | **Fecha** | 2026-11-13 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El docente adelantó la entrega: el lunes 16/11 hasta las 20:00 se envía el Informe Final, la presentación y el video para su retroalimentación; la presentación con nota (35 %) es el jueves 19/11 a las 20:30. Cuatro acuerdos que cambian el Informe |
 
 ### Hola Constanza
@@ -2731,7 +2731,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | La detección había subido de 12,4 a 17,2 s tras la #282: ajusté `ne-acceso` y el extractor de Meraki, con respaldo y reversa en PRD; la IP de origen se sigue registrando |
 
 ### Hola Constanza
