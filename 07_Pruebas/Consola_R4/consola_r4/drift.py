@@ -1416,17 +1416,18 @@ PING_VIDEO = {"origen": "host1", "destino": "host2", "ip": "10.1.23.10"}
 
 
 def comando_ping_vivo(origen: str, destino: str, ip: str) -> str:
-    """Comando de solo lectura para una sesión interactiva de SSM: una línea por segundo.
+    """Comando de solo lectura para una sesión interactiva de SSM: el ping estándar de Linux.
 
-    El ping de busybox (alpine) no avisa cuando no hay respuesta; por eso se hace un ping por
-    vuelta y se escribe «responde» o «SIN RESPUESTA» con la hora, para que el corte se vea.
+    Corre el ``ping`` de iputils de la EC2 dentro de la red de ``origen`` (``nsenter -n``), así
+    la salida es la de siempre («64 bytes from … icmp_seq=… ttl=… time=… ms»). Con ``-O``
+    escribe «no answer yet for icmp_seq=N» cuando no hay respuesta, para que el corte se vea; al
+    cerrar con Ctrl+C muestra las estadísticas (paquetes perdidos).
     """
     for valor in (origen, destino, ip):
         if not re.fullmatch(r"[A-Za-z0-9.-]+", valor):
             raise ValueError(f"valor no permitido en el ping: {valor!r}")
-    ok = f"$(date +%H:%M:%S)  {origen} -> {destino} ({ip})  responde"
-    mal = f"$(date +%H:%M:%S)  {origen} -> {destino} ({ip})  SIN RESPUESTA"
     return (
-        f"bash -c 'while true; do if sudo docker exec {X}-{origen} ping -c 1 -W 1 {ip} "
-        f'>/dev/null 2>&1; then echo "{ok}"; else echo "{mal}"; fi; sleep 1; done\''
+        f'bash -c \'P=$(sudo docker inspect -f "{{{{.State.Pid}}}}" {X}-{origen}); '
+        f'echo "root@{origen}:~# ping {ip}"; '
+        f"sudo nsenter -t $P -n ping -O {ip}'"
     )

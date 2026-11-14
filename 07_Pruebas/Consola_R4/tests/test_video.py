@@ -328,11 +328,10 @@ def test_lote_reducido_rechaza_ids_fuera_del_lote():
 def test_comando_del_ping_en_vivo_es_de_solo_lectura():
     p = drift.PING_VIDEO
     cmd = drift.comando_ping_vivo(p["origen"], p["destino"], p["ip"])
-    assert (
-        cmd.startswith("bash -c '")
-        and "clab-netenforcer-dev-host1 ping -c 1 -W 1 10.1.23.10" in cmd
-    )
-    assert "SIN RESPUESTA" in cmd and "responde" in cmd
+    assert cmd.startswith("bash -c '") and cmd.endswith("'")
+    assert 'docker inspect -f "{{.State.Pid}}" clab-netenforcer-dev-host1' in cmd
+    assert "nsenter -t $P -n ping -O 10.1.23.10" in cmd  # ping estándar, avisa sin respuesta
+    assert "root@host1:~# ping 10.1.23.10" in cmd
     for prohibido in ("ip link", "vtysh", "iptables", " rm "):
         assert prohibido not in cmd
     with pytest.raises(ValueError):
