@@ -3772,3 +3772,37 @@ Saludos,
 ---
 
 *Fin del mensaje 91.*
+
+---
+
+## Mensaje 92 — Gracias por la prueba y por los ajustes de velocidad (Mensajes 55 y 56)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-13 (Chile) |
+| **De** | Constanza (R1) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por probar la IP de origen y por tomarte el tiempo de arreglar la velocidad; recibidos los plazos nuevos |
+
+### Hola Giovanni
+
+Muchas gracias por tomarte el tiempo de probar la IP de origen desde la consola y, sobre todo, de
+medir tramo por tramo y arreglar lo que había subido la detección. Revisé tus dos cambios y
+están bien:
+
+- **`ne-acceso`:** tienes razón. La consulta inmediata a CloudTrail con `cmd:<id>` nunca podía
+  encontrar nada, porque `SendCommand` se publica al minuto, así que solo sumaba tiempo. Dejarlo en
+  `--origen-tardio` es lo correcto.
+- **Extractor de Meraki:** `api_write_methods_needed()` también cubre los puertos de switch (label
+  sin método → PUT), así que la unión con la IP sigue completa.
+
+Recibidos los plazos del Mensaje 55: dejo mi parte del Informe y mi fila de la Tabla 15 (hasta la
+semana 17) el **sábado 14/11 antes de las 23:59**, con el aviso de siempre en WhatsApp. No toco
+PRD mientras graban, y FRR-05 y EC2-10 quedan para después del video, como dices.
+
+Saludos,
+**Constanza (R1)**
+
+---
+
+*Fin del mensaje 92.*
