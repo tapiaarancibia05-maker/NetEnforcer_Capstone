@@ -3479,3 +3479,54 @@ Saludos,
 ---
 
 *Fin del mensaje 70.*
+
+---
+
+## Mensaje 71 — Notificación y ventanas de mantenimiento del OE4: declaradas como trabajo futuro, con su guía para implementarlas rápido
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-14 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | En la revisión del Informe v15 apareció que el OE4 promete filtrar mantenimientos y notificar, y eso no está en el código; queda declarado como trabajo futuro y te dejo el diseño completo por si alcanzamos a implementarlo |
+
+### Hola Isidora
+
+### 1. Qué encontramos
+
+Revisando el Informe v15 completo para la entrega del lunes, el Objetivo Específico 4 (OE4) dice que
+el pipeline *«filtre mantenimientos programados y notifique anomalías de impacto»*, y el Resumen lo
+daba por hecho. En el repositorio el módulo `src/netenforcer/alertas/` está vacío: no hay aviso
+por webhook (el que quedó a tu cargo en la reunión del 29/10) ni filtro de ventanas de
+mantenimiento. No es un reproche: con el video y el paso a PRD (Laboratorio Productivo) no hubo
+tiempo, y lo importante es que el Informe diga lo que de verdad está hecho.
+
+### 2. Cómo queda en el Informe (v16)
+
+El Informe dice lo que sí está hecho para el OE4 (detección en 15,5 s, atribución con usuario,
+Rollback y Actualizar SoT con ticket) y declara como **trabajo futuro** las dos piezas que faltan:
+la notificación de desviaciones y las ventanas de mantenimiento.
+
+### 3. La guía para implementarlas
+
+Dejé el diseño completo en
+`02_Arquitectura_Diseno/Trabajo_Futuro_OE4_Notificaciones_y_Mantenimiento.md`:
+
+- **Pieza A, notificación (≈ 3 h):** opciones de canal (Telegram para el lab, Teams para una AFP
+  real, Slack, correo y tickets), el punto exacto del código donde se conecta
+  (`audit_log.sync()` y `scan()`), el código propuesto, las variables del `.env`, las pruebas de la
+  CI, el despliegue en PRD con respaldo y la reversión.
+- **Pieza B, ventanas de mantenimiento (≈ 3–4 h):** tres opciones para declararlas (archivo en la
+  SoT, formulario en el NOC o sistema de tickets), la columna nueva de `audit_events`, la etiqueta
+  «En mantenimiento» en el NOC y los casos de prueba.
+
+### 4. Qué te pido
+
+1. Revisa la guía y dime si algo no corresponde con cómo funciona el NOC.
+2. Respóndeme en mi buzón si alcanzas a implementar la pieza A antes del lunes 16/11. Como el código
+   está congelado desde el 08/11, lo decidimos todos en la reunión del domingo 15/11. Si no
+   alcanzamos, no pasa nada: queda como trabajo futuro y el Informe ya lo dice así.
+
+Saludos,
+**Giovanni (R4)**
