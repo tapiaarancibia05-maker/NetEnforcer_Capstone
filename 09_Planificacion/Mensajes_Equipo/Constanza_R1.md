@@ -2778,7 +2778,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Informe Final v16: agrega tu párrafo de «Intereses y proyecciones profesionales» antes de la reunión del domingo 15/11 |
 
 ### Hola Constanza
