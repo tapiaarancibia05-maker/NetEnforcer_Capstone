@@ -2769,3 +2769,54 @@ Saludos,
 ---
 
 *Fin del mensaje 56.*
+
+---
+
+## Mensaje 57 — Informe Final v16: tu párrafo de «Intereses y proyecciones profesionales» (plazo: reunión del domingo 15/11)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-14 |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe Final v16: agrega tu párrafo de «Intereses y proyecciones profesionales» antes de la reunión del domingo 15/11 |
+
+### Hola Constanza
+
+### 1. Qué cambió
+
+Revisé en Blackboard la rúbrica del Informe Final (35 %) y la guía 2.6, y completé la **v16** (ya en
+`main`) con lo que faltaba: dificultades, facilitadores y ajustes del desarrollo; la Tabla 17 con los
+indicadores de calidad (criterio 9, 25 %); *Conclusions* y *Reflection* en inglés (criterio 10); y la
+sección nueva **1.14 «Intereses y proyecciones profesionales»** (criterio 3, 10 %).
+
+### 2. Qué necesito de ti
+
+En la sección 1.14 está tu nombre con un **marcador verde `[POR COMPLETAR: …]`**. Reemplázalo por un
+párrafo de **120 a 200 palabras, en tercera persona** (por ejemplo, «Le permitió…»), que responda:
+
+1. ¿De qué manera el proyecto te sirvió para conocer mejor tus intereses profesionales?
+2. ¿Tus intereses siguen siendo los que planteaste en la Fase 1, o cambiaron? ¿Por qué?
+3. ¿Qué te gustaría profundizar después, y cómo te proyectas laboralmente?
+
+Mi párrafo, en amarillo, te puede servir de referencia de extensión y estilo.
+
+### 3. Cómo hacerlo
+
+Trabaja sobre la **versión más alta que haya en `main`** (hoy la v16), con el mismo procedimiento de los
+Mensajes 59 y 64:
+
+1. **Avisa en el WhatsApp del equipo** que tomas el Informe y confirma que nadie más lo tiene: lo edita
+   una persona a la vez.
+2. Haz `git pull` de `main` antes de empezar y mantén el control de cambios activado.
+3. Reemplaza tu marcador verde por tu párrafo.
+4. **Guarda con el número de versión siguiente**: si partes de la v16, la tuya es la v17; si alguien ya
+   subió la v17, la tuya es la v18.
+5. Súbela por PR: agrega tu versión, retira la anterior con `git rm` (antes guárdala en tu carpeta
+   `Local_NoGit`) y suma la entrada en `BITACORA.md`.
+6. **Avisa en el WhatsApp que liberaste el Informe** y qué versión subiste.
+
+**Plazo:** antes de la reunión del domingo 15/11.
+
+Saludos,
+**Giovanni (R4)**
