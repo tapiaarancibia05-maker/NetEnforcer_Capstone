@@ -6257,6 +6257,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `09_Planificacion/Mensajes_Equipo/Isidora_R3.md`, `09_Planificacion/BITACORA.md`.
 - **Notas:** sin cambios de código ni en PRD. Sin secretos.
 
+### 2026-11-14 ~23:30 — R4: Informe Final v16, Documento de Anexos y Mensajes 57, 67 y 72
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Informe Final **v16** sobre la v15 (cambios del equipo aceptados y comentarios cumplidos
+  retirados): cifras de PRD al 13/11 (detección 15,5 s, auditoría sin fallas abiertas, CI 84,77 %),
+  Figura 8 nueva con el catálogo del 13/11, Tabla 16 (Acceso seguro → Cumple y fila del OE4),
+  Resumen, Abstract y Conclusión con el estado real del OE4, Registro de Control de Cambios con una
+  fila por etapa, sección 1.8 coherente con la Tabla 5, glosario revisado término por término, 16
+  citas APA y NCG 278, separadores de las Tablas 8 y 9, «Dificultades, facilitadores y ajustes»,
+  Tabla 17 de indicadores de calidad, sección 1.14 «Intereses y proyecciones profesionales» y
+  *Conclusions* y *Reflection* en inglés. **Documento de Anexos v1** (A a I) en Word. Mensajes 57
+  (Constanza), 67 (Cristian) y 72 (Isidora): cada uno completa su párrafo de la sección 1.14.
+- **Por qué:** revisión de la rúbrica del Informe Final (35 %), la guía 2.6 y los indicadores de
+  calidad publicados en Blackboard; el formato pide los anexos en Word.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v16_borrador.docx`,
+  `01_Documentacion/Informe_Final/Documento_Anexos_NetEnforcer_AFPUNO_v1.docx`, retiro de la v15
+  (respaldada fuera de Git), `09_Planificacion/Mensajes_Equipo/Constanza_R1.md`, `Cristian_R2.md`,
+  `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** el Documento de Anexos no incluye claves, IP públicas reales ni números de serie. Sin
+  cambios de código ni en PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
