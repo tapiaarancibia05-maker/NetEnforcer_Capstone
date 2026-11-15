@@ -6278,6 +6278,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** el Documento de Anexos no incluye claves, IP públicas reales ni números de serie. Sin
   cambios de código ni en PRD. Sin secretos.
 
+### 2026-11-15 — R1: Informe Final v17 con el párrafo de Rol 1 en «Intereses y proyecciones profesionales»
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la sección 1.14 del Informe, se reemplaza el marcador `[POR COMPLETAR…]` de Rol 1 por
+  su párrafo (162 palabras, en tercera persona), con control de cambios a nombre de «Constanza
+  (R1)». No cambia nada más. v17 agregada y v16 retirada (copia en `Local_NoGit`). Mensaje 57 de
+  R4 leído.
+- **Por qué:** Mensaje 57 de R4 (criterio 3 de la rúbrica, plazo: reunión del domingo 15/11).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v17_borrador.docx`,
+  `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** Informe tomado con aviso en WhatsApp; validado (control de cambios y estructura) y
+  revisado en PDF. Pendientes de R2 y R3 en la misma sección.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
