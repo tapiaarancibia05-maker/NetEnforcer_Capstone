@@ -489,7 +489,9 @@
   table.grid td.mono{font-size:12px; white-space:nowrap;}
   .cell-name{font-family:var(--font-mono); font-weight:600; color:var(--brand);}
   .cell-sub{font-size:11px; color:var(--text-faint); margin-top:2px;}
-  .mnt-tag{display:inline-block; margin-top:4px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:600; color:var(--sev-medio); border:1px solid var(--sev-medio);}
+  .mnt-note{white-space:nowrap; cursor:help;}
+  .mnt-note svg{vertical-align:-2px; margin:0 3px 0 2px; opacity:.85;}
+  .mnt-note code{font-size:11px; color:var(--text-faint); background:none; padding:0;}
   .estado-ico{display:inline-flex; color:var(--ec);}
   .estado-ico svg{width:18px; height:18px; stroke-width:3;}
   .rev-check{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:6px; cursor:pointer;
@@ -2367,7 +2369,9 @@
   // Una alerta aquí es, por definición, un drift vigente sin revisar: se revisa con el botón
   // Resuelto del Rollback / Actualizar SoT y desde ese momento queda solo en Historial.
   // OE4: el drift nació dentro de una ventana de mantenimiento (no aprueba el cambio).
-  const mntTag = e => e.maintenanceTicket ? el('div', {class:'mnt-tag', title:'Dentro de la ventana de mantenimiento ' + e.maintenanceTicket + '. La ventana no aprueba el cambio: decidir con Actualizar SoT o Rollback.'}, ['En mantenimiento ' + e.maintenanceTicket]) : null;
+  // Nota discreta junto a «Línea agregada/eliminada»: el detalle completo va en el tooltip.
+  const WRENCH = [['path',{d:'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8Z'}]];
+  const mntNote = e => e.maintenanceTicket ? el('span', {class:'mnt-note', title:'Ocurrió dentro de la ventana de mantenimiento ' + e.maintenanceTicket + ' (cambio programado). La ventana no aprueba el cambio: decidir con Actualizar SoT o Rollback.'}, [' · ', icon(WRENCH, 12), 'Mantenimiento ', el('code', {}, [e.maintenanceTicket])]) : null;
   function driftRow(e){
     const add = e.operation === 'added';
     return { cells:[
@@ -2378,7 +2382,7 @@
       el('td', {class:'mono'}, [evWhen(e)]),
       el('td', {style:'min-width:260px'}, [
         el('div', {class:'np-chg ' + (add ? 'a' : 'r'), style:'margin-top:0'}, [el('span', {class:'sg'}, [add ? '+' : '−']), el('code', {}, [String(e.line || '').trim()])]),
-        el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada']), mntTag(e)]),
+        el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada', mntNote(e)])]),
       el('td', {style:'text-align:center'}, [reqSymbol(e.hostId)]),
     ], go:() => goDevice(e.hostId, 'comparacion') };
   }
@@ -2419,7 +2423,7 @@
     const add = e.operation === 'added';
     const detail = e.category === 'drift'
       ? [el('div', {class:'np-chg ' + (add ? 'a' : 'r'), style:'margin-top:0'}, [el('span', {class:'sg'}, [add ? '+' : '−']), el('code', {}, [String(e.line || '').trim()])]),
-         el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada']), mntTag(e)]
+         el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada', mntNote(e)])]
       : e.category === 'accion'
         ? [el('div', {style:'font-weight:600'}, [ACTION_LABEL[e.action] || e.action || '—']), el('div', {class:'cell-sub'}, [e.reason || 'Sin nota'])]
       : e.category === 'solicitud'
