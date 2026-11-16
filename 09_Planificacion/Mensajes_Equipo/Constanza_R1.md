@@ -2829,7 +2829,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~17:10 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El Acta de Constitución ya tiene las dos firmas y quedó en `01_Documentacion/Anteproyecto/` |
 
 ### Hola Conny

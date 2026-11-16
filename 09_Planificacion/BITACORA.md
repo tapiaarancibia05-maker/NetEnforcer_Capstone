@@ -6624,6 +6624,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Documento_Anexos_NetEnforcer_AFPUNO_v3.docx`,
   `Documento_Anexos_NetEnforcer_AFPUNO_v3.pdf`, `BITACORA.md`.
 - **Notas:** sin secretos.
+### 2026-11-16 ~18:15 — R1: Anexos v4 (Anexo J actas y Anexo K Acta de Constitución) e Informe v21 (Msg 100)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Documento de Anexos v4, hecho sobre la v3 de R2 (Word con control de cambios a nombre de
+  «Constanza (R1)» y PDF en vista final):
+  - **Anexo J. Actas de reunión del equipo:** las 17 actas (21-08 al 15-11-2026), una por página,
+    cada una con su fecha, su tema y 1 o 2 líneas sobre lo que se abordó.
+  - **Anexo K. Acta de Constitución del proyecto:** las 3 páginas del acta firmada que subió R4
+    (`01_Documentacion/Anteproyecto/Acta_Constitucion_NetEnforcer_AFPUNO_firmada.pdf`).
+  - Filas J y K en la tabla índice, con vínculo a cada anexo; se redujo el espacio sobre el título
+    para que el índice siga cabiendo en la página 1. Los ajustes de formato de R2 en la v3 se mantienen.
+
+  Informe Final v21 (desde la v20, con control de cambios): «(Anexo K)» en la fase de Iniciación de
+  la metodología, frase sobre el acta firmada en el párrafo del hito M1 de la Carta Gantt, y Anexos
+  J y K en la lista de ANEXOS. Mensaje 100 de R4 marcado como leído.
+- **Por qué:** pedido de R4 (Msg 100) de integrar el Acta de Constitución firmada al Informe antes
+  del envío de hoy, y dejar las actas de reunión como evidencia de la gestión del proyecto.
+- **Archivos:** `Documento_Anexos_NetEnforcer_AFPUNO_v4.docx` y `.pdf` (reemplazan a la v2 y a la v3 de R2),
+  `Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v21_borrador.docx` (reemplaza a la v20),
+  `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos. La página 3 del Acta de Constitución trae los RUT de quienes firman, tal
+  como está en el PDF de R4.
 
 ## Historial de fases (marcar al completar)
 
