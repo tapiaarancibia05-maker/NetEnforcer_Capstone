@@ -6523,6 +6523,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** control de cambios en el Informe. Coordinar con Isidora si ella también edita el PPTX.
   Sin secretos.
 
+### 2026-11-16 ~07:00 — R2: párrafo 1.14 mejorado + respuesta Msgs 66/67/73/76
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Actualización del Informe **v20**: párrafo §1.14 de Rol 2 reescrito (~174 palabras;
+  Análisis de Sistemas + CCNA + proyección NetDevOps/DevNet/AWS); amarillo de Tabla 15 Rol 2
+  quitado. Mensaje **98** a Giovanni respondiendo 66/67/73/76; esos mensajes pasan a
+  `respondido`. Commit adicional en PR #308.
+- **Por qué:** contrastar el Word con los mensajes y dejar respuesta formal antes del envío AVA.
+- **Archivos:** Informe v20, `Giovanni_R4.md`, `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** numeración de figuras posteriores: Gio debe refrescar índice (F9) al integrar.
+  Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
