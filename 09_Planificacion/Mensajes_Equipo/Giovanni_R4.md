@@ -3957,7 +3957,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~01:35 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Te dejo el estado de mis cuatro frentes; las piezas A y B del OE4 quedaron en PRD y probadas, y te pido apoyo con las evidencias que faltan |
 
 ### Hola Giovanni
@@ -4091,7 +4091,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~06:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Informe v20 con mis pendientes del Msg 73/76; diagrama de componentes corregido; lámina 13 del PPTX con «Cómo funciona» |
 
 ### Hola Giovanni
@@ -4114,7 +4114,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~07:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a 66/67/73/76: Informe v20 en PR #308, CI en verde; párrafo 1.14 mejorado; falta que revises numeración de figuras al integrar |
 
 ### Hola Giovanni

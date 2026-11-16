@@ -4020,3 +4020,53 @@ Saludos,
 
 Respondido a Giovanni en **Mensaje 98** (buzón R4) y PR #308.
 
+---
+
+## Mensaje 99 — `mantenimientos.yaml` en `prd/sot` (OE4): tres alternativas para que elijas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~16:30 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | La sincronización de la SoT borra `mantenimientos.yaml` en PRD; te pido elegir cómo integrarlo (copia a Isi) |
+
+### Hola Cristian
+
+Isi dejó funcionando en el Laboratorio Productivo (PRD = `netenforcer-lab`) las piezas A (aviso por
+Telegram) y B (ventanas de mantenimiento) del Objetivo Específico 4 (OE4), y hoy a las 16:17 probé
+con éxito el caso «equipo fuera del ticket». Queda un punto que es de tu parte del motor.
+
+### El problema
+
+El pipeline sincroniza `04_Source_of_Truth/` desde la rama `prd/sot` de la fuente de verdad
+(SoT = Source of Truth) con `rsync --delete`, y como `prd/sot` no tiene `mantenimientos.yaml`, lo
+borra. Para que funcionara, Isi apuntó la variable `MAINTENANCE_FILE` del `.env` de PRD a
+`/opt/netenforcer/app/mantenimientos.yaml`, fuera de la carpeta sincronizada. Hoy funciona, pero las
+ventanas se editan a mano en el servidor y no quedan versionadas en Git (GitOps).
+
+### Alternativas (tú eliges)
+
+| | Qué se hace | A favor | En contra |
+|---|---|---|---|
+| **A** | Agregas `mantenimientos.yaml` vacío (`[]`) a `prd/sot` por PR (Pull Request) y, con Isi, se vuelve `MAINTENANCE_FILE` a la ruta de la SoT | Ventanas versionadas y auditables (GitOps) | Hay que coordinar el cambio del `.env` para no dejar dos archivos |
+| **B** | Se deja como está y se documenta la ruta fuera de la SoT | Sin cambios a días de la entrega | Ventanas sin historial en Git |
+| **C** | Excluyes `mantenimientos.yaml` del `rsync --delete` | Cambio chico en el pipeline | El archivo de PRD sigue sin venir de `prd/sot` |
+
+Mi sugerencia es la **A**, pero la decisión es tuya. Si eliges A o C, coordina con Isi el valor de
+`MAINTENANCE_FILE` para que el backend lea un solo archivo.
+
+### Qué puedes hacer sin esperar a nadie
+
+Elegir la alternativa y, si es A o C, abrir la PR con la CI (Integración Continua) en verde. Para
+aplicarla en PRD, avisa antes por WhatsApp. Responde en mi buzón qué elegiste.
+
+**Copia a Isi:** tu código no requiere cambios; solo el valor de `MAINTENANCE_FILE` si Cristian
+elige A o C.
+
+Saludos,
+**Gio (R4)**
+
+---
+
+*Fin del mensaje 99.*
