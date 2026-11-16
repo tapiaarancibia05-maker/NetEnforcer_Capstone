@@ -6408,6 +6408,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `01_Documentacion/Informe_Final/Documento_Anexos_NetEnforcer_AFPUNO_v2.pdf`, `BITACORA.md`.
 - **Notas:** sin claves, IP públicas reales ni números de serie. Sin secretos.
 
+### 2026-11-16 — R4: Registro de auditorías de seguridad v1 (documento aparte del Informe)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se publica el Registro de auditorías v1 (Word y PDF, 11 páginas), el documento aparte que
+  pidió el docente (ex Anexo E): alcance, metodología, 12 auditorías de referencia de 49 corridas
+  (26 en QA y 23 en PRD), evolución de las fallas (de 70 abiertas el 14-10 en QA a 0 en PRD el
+  13-11), correcciones verificadas con su responsable y los 14 controles en riesgo aceptado con su
+  justificación, compensación y aprobación. Se genera desde los resultados reales de
+  `Local_NoGit/auditoria_resultados/`.
+- **Por qué:** entrega del 16-11 por AVA; decisión de Giovanni de dejarlo en el repositorio privado
+  para que lo vea el equipo.
+- **Archivos:** `01_Documentacion/Informe_Final/Registro_Auditorias_NetEnforcer_AFPUNO_v1.docx`,
+  `01_Documentacion/Informe_Final/Registro_Auditorias_NetEnforcer_AFPUNO_v1.pdf`, `BITACORA.md`.
+- **Notas:** sin contraseñas, claves, IP públicas reales ni identificadores de cuentas o instancias
+  (revisado). Los informes completos de cada corrida siguen fuera de Git.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
