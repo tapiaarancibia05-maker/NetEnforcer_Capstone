@@ -6306,6 +6306,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Informe validado (control de cambios y estructura) y abierto en Word. Pendiente en la
   misma sección: párrafo de R2. Sin cambios de código ni en PRD. Sin secretos.
 
+### 2026-11-15 — R3: presentación tentativa de la Etapa 3 expuesta por roles (v2)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora sube la presentación tentativa de la Etapa 3 sobre el formato oficial
+  `Formato tipo presentación Etapa 3 Final Capstone.pptx` (22 láminas), en `.pptx` y `.ppt`. Cada
+  lámina indica quién la expone según su rol (como las iniciales de la Etapa 1) y lleva notas del
+  orador en primera persona con su tiempo (≈ 14 min en vivo + 4 min de video). Cifras del Informe
+  v17: 765 h-h, detección promedio de 15,5 s, cobertura 84,77 %, OE4 parcial. La lámina «Dónde lo
+  probamos» incluye los dos AP del sitio Meraki.
+- **Por qué:** preparar la presentación del 19/11 (35 %) y que todo el equipo la revise.
+- **Archivos:** `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`,
+  `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.ppt`, `BITACORA.md`.
+- **Notas:** pendientes del equipo: insertar el video en la lámina 16, frase de reflexión de cada
+  integrante y capturas sugeridas en las notas (AWS Cost Explorer, historial de la SoT en GitHub,
+  inicio del NOC en PRD, login con MFA y GitHub Actions). Sin secretos.
+
 ### 2026-11-15 — R4: Mensajes 73 a Cristian y 74 a Isidora para el cierre del Informe Final
 
 - **Fase:** 7 — Testing + cierre
