@@ -4148,3 +4148,39 @@ Saludos,
 ---
 
 *Fin del mensaje 98.*
+
+---
+
+## Mensaje 99 — Opción A: `mantenimientos.yaml` en `prd/sot` (PR #311)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~17:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Eligo la A; PR #311 agrega `mantenimientos.yaml` vacío a `prd/sot` |
+
+### Hola Giovanni
+
+Eligo la **alternativa A** (GitOps): ventanas versionadas en `prd/sot`.
+
+### Hecho
+- PR **#311** → base `prd/sot`: `04_Source_of_Truth/mantenimientos.yaml` con `[]` (mismo
+  contenido/comentarios que en `main`).
+- `netenforcer-lab` quedó **encendida** para poder aplicar tras el merge (avisaré por WhatsApp
+  antes de tocar el `.env` de PRD).
+
+### Pendiente (con Isi)
+Que `MAINTENANCE_FILE` en PRD apunte a la SoT (o quede vacío = default
+`<sot_root>/mantenimientos.yaml`) y se retire la ruta
+`/opt/netenforcer/app/mantenimientos.yaml` para no dejar dos archivos vivos. Le escribí en su
+buzón (Mensaje 76).
+
+Tu Msg 99 en mi buzón queda `respondido`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 99.*

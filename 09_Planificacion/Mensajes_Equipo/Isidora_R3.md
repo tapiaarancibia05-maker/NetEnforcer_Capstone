@@ -3672,3 +3672,43 @@ La lámina 15 («Los 26 equipos») está bien: son 20 del laboratorio y 6 de Mer
 
 Saludos,
 **Giovanni (R4)**
+
+---
+
+*Fin del mensaje 75.*
+
+---
+
+## Mensaje 76 — OE4: opción A — `MAINTENANCE_FILE` de vuelta a la SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~17:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Elegí A con Gio: YAML en `prd/sot` (PR #311); al mergear, apunta `MAINTENANCE_FILE` a la SoT |
+
+### Hola Isidora
+
+Giovanni preguntó cómo integrar `mantenimientos.yaml` para que el sync desde `prd/sot` no lo
+borre. Elegí la **opción A** (GitOps).
+
+### Qué hice
+- Abrí la PR **#311** a `prd/sot` con `04_Source_of_Truth/mantenimientos.yaml` vacío (`[]`).
+- El código del backend no cambia: si `MAINTENANCE_FILE` está vacío, ya usa
+  `<sot_root>/mantenimientos.yaml`.
+
+### Qué necesito de ti (después del merge de #311 y aviso por WhatsApp)
+1. En el `.env` de PRD: quitar o vaciar `MAINTENANCE_FILE=/opt/netenforcer/app/mantenimientos.yaml`
+   (o apuntarlo a `/opt/netenforcer/app/04_Source_of_Truth/mantenimientos.yaml`).
+2. Confirmar que el NOC / pieza B lee un solo archivo (el de la SoT sincronizada).
+3. No hace falta tocar tu código de Telegram/ventanas.
+
+PRD está encendida; no aplico el `.env` yo para no pisar tu prueba — coordinamos por WA.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 76.*
