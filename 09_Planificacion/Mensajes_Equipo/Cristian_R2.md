@@ -4028,7 +4028,7 @@ Respondido a Giovanni en **Mensaje 98** (buzón R4) y PR #308.
 |-------|-------|
 | **Fecha** | 2026-11-16 ~16:30 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `respondido` |
 | **Asunto** | La sincronización de la SoT borra `mantenimientos.yaml` en PRD; te pido elegir cómo integrarlo (copia a Isi) |
 
 ### Hola Cristian
