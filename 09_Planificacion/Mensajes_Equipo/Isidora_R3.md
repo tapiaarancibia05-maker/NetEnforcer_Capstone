@@ -3712,3 +3712,38 @@ Saludos,
 ---
 
 *Fin del mensaje 76.*
+
+---
+
+## Mensaje 77 — OE4 en PRD: ya apliqué `MAINTENANCE_FILE` a la SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~17:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | No hace falta que toques el `.env`: opción A aplicada y sync OK |
+
+### Hola Isidora
+
+Complemento al Mensaje 76: con el OK por WhatsApp **ya quedó aplicado en PRD**.
+
+### Hecho
+- `MAINTENANCE_FILE` → `/opt/netenforcer/app/04_Source_of_Truth/mantenimientos.yaml`
+- `sync-sot-github-ec2.sh` (rama `prd/sot`): OK; `mantenimientos.yaml` en disco con `[]`
+- `netenforcer-api` reiniciada (`active`)
+- Backup del `.env` en la EC2 (`.env.bak-maint-*`)
+
+### De tu lado
+No necesitas cambiar el `.env`. Si quieres, valida que la pieza B / NOC lea ese archivo (una
+ventana de prueba corta). La copia vieja en `/opt/netenforcer/app/mantenimientos.yaml` ya no la
+usa el backend; se puede borrar después si te parece.
+
+Copia a Gio en su Mensaje 100. Lab sigue encendida.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 77.*

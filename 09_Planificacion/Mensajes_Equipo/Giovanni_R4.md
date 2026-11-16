@@ -4184,3 +4184,34 @@ Saludos,
 ---
 
 *Fin del mensaje 99.*
+
+---
+
+## Mensaje 100 — OE4 aplicado en PRD: `MAINTENANCE_FILE` → SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~17:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Opción A cerrada en lab: sync `prd/sot` OK y API reiniciada |
+
+### Hola Giovanni
+
+Cierre operativo de tu Msg 99 (opción A), tras el aviso por WhatsApp:
+
+1. **`MAINTENANCE_FILE`** en PRD apunta a
+   `/opt/netenforcer/app/04_Source_of_Truth/mantenimientos.yaml` (ya no a la copia fuera de la SoT).
+2. **`sync-sot-github-ec2.sh`** desde `prd/sot`: OK; el YAML quedó en disco con `[]`.
+3. **`netenforcer-api`** reiniciada → `active`.
+4. Backup del `.env` en la EC2 (`.env.bak-maint-*`). Bitácora en PR **#314**.
+
+Avisé también a Isidora (Mensaje 77): no necesita tocar el `.env`; ya quedó un solo archivo.
+Lab sigue encendida por si quieren validar una ventana de prueba.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 100.*
