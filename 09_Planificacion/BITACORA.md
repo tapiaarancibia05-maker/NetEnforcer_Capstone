@@ -6586,7 +6586,7 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   con el texto del Acta y página 3 con el escaneo original firmado por el patrocinador, Giuliano de
   la Rosa Vergara (AFP UNO), más la firma de Giovanni Borzone como Líder de Proyecto. La firma del
   patrocinador no se trasladó al Word: queda en el papel que firmó. Mensaje **100** a Constanza (R1)
-  con la ubicación del archivo.
+  con la ubicación del archivo y el pedido de integrarla al Informe Final.
 - **Por qué:** cerrar el pendiente de la firma del Acta (sección 3.5 del tablero de R4) e integrarla
   al Informe Final.
 - **Archivos:** `Acta_Constitucion_NetEnforcer_AFPUNO_firmada.pdf`, `Constanza_R1.md`, `BITACORA.md`.

@@ -2843,8 +2843,9 @@ Vergara (Jefe de Infraestructura y Soporte TI de AFP UNO), y por mí como Líder
 - Páginas 1 y 2: el texto del Acta.
 - Página 3: el escaneo original con la firma de Giuliano, más mi firma.
 
-Si en las actas de reunión o en algún documento tuyo se cita el Acta, puedes enlazar esa ruta.
-No necesitas hacer nada más.
+**Te pido integrarla al Informe Final** antes del envío de hoy (AVA, 20:00), en la sección o anexo
+donde corresponde el Acta de Constitución. Avísame por WhatsApp cuando esté lista para revisarla
+en la integración.
 
 Saludos,
 **Gio (R4)**
