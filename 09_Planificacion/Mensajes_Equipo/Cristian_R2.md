@@ -3912,10 +3912,9 @@ Saludos,
 
 ### 1. Dónde estamos
 
-La versión vigente en `main` es la **v17** (Constanza subió su párrafo de la sección 1.14 por la
-Solicitud de integración (PR = Pull Request) #298). **Isidora tiene tomado el Informe** en este
-momento para subir el suyo, así que vas después de ella: espera su aviso en el WhatsApp y trabaja
-sobre la versión más alta que haya en `main` (probablemente la v18, y la tuya sería la v19).
+La versión vigente en `main` es la **v18**: Constanza (v17, Solicitud de integración (PR = Pull
+Request) #298) e Isidora (v18, PR #299) ya subieron sus párrafos de la sección 1.14, así que **solo
+falta el tuyo**. Avisa en el WhatsApp al tomar el Informe y guarda tu versión como **v19**.
 
 ### 2. Lo que te falta en el Informe
 

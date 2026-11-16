@@ -3581,3 +3581,50 @@ Mensajes 59 y 64:
 
 Saludos,
 **Giovanni (R4)**
+
+---
+
+*Fin del mensaje 72.*
+
+---
+
+## Mensaje 74 — Recibida tu v18; OE4: si las piezas A y B quedan en PRD antes del lunes 16/11 a las 12:00, entran al Informe como implementadas
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tu párrafo de la sección 1.14 está bien; para que las piezas A y B del OE4 entren al Informe que se envía el lunes, el plazo es el lunes 16/11 a las 12:00 |
+
+### Hola Isidora
+
+### 1. Informe v18
+
+Gracias por la v18. La revisé: solo cambia tu párrafo de la sección 1.14, que responde las tres
+preguntas y cumple con la extensión y la tercera persona. Con esto, solo falta el párrafo de
+Cristian.
+
+### 2. OE4: plazo para que entre al Informe
+
+Gracias por tomar las piezas A (notificación de desviaciones) y B (ventanas de mantenimiento). El
+problema es la hora: el Informe se envía al docente el **lunes antes de las 20:00**, y tu plazo
+(lunes a las 23:59) queda después. Para que el Objetivo Específico 4 (OE4) figure como
+**implementado** en el Informe, necesito, **antes del lunes 16/11 a las 12:00**:
+
+1. La Solicitud de integración (PR = Pull Request) fusionada en `main`, con la Integración Continua
+   (CI = Continuous Integration) en verde.
+2. Lo nuevo instalado en el Laboratorio Productivo (PRD) y probado ahí, con una captura del NOC que
+   lo muestre funcionando. El código está congelado desde el 08/11; esta es una excepción acotada a
+   las piezas A y B, y avísanos por WhatsApp antes de encender o tocar PRD.
+3. Un mensaje en mi buzón que diga qué quedó (A, B o ambas), el número de PR y cómo lo probaste.
+
+Con eso actualizo yo el Informe (Tabla 16, Resumen, Abstract, Conclusión y Anexo I). **No edites el
+Informe por esto**: Cristian lo tendrá tomado el lunes en la mañana para su parte.
+
+Si no alcanzas a las 12:00, las piezas quedan como **trabajo futuro** en el Informe del lunes, como
+está hoy. Puedes terminarlas igual para la presentación del 19/11 y la defensa, y las sumamos al
+Informe en la cuarta revisión, después de la retroalimentación del docente.
+
+Saludos,
+**Giovanni (R4)**
