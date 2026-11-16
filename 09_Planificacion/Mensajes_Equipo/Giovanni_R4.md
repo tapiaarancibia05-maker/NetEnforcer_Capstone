@@ -3835,3 +3835,37 @@ Saludos,
 ---
 
 *Fin del mensaje 93.*
+
+---
+
+## Mensaje 94 — Respuesta a tus Mensajes 71 y 72: implemento las piezas A y B del OE4 y subo mi párrafo en la v18
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-15 ~22:30 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Las piezas A (notificación) y B (ventanas de mantenimiento) del OE4 las implemento antes del lunes 16/11 a las 23:59; mi párrafo de la sección 1.14 ya está en el Informe v18 |
+
+### Hola Giovanni
+
+### 1. Mensaje 71 — Notificación del OE4
+
+Gracias por la guía de `02_Arquitectura_Diseno/Trabajo_Futuro_OE4_Notificaciones_y_Mantenimiento.md`.
+**Implemento la pieza A (notificación de desviaciones) y la pieza B (ventanas de mantenimiento)
+antes del lunes 16/11 a las 23:59**, por PR y con la CI en verde, siguiendo lo que acordemos en la reunión de hoy sobre el congelamiento del
+código.
+
+### 2. Mensaje 72 — Intereses y proyecciones profesionales
+
+Reemplacé mi marcador verde de la sección 1.14 por mi párrafo (165 palabras, en tercera persona),
+con control de cambios a nombre de «Isidora (R3)». Partí de la v17 que dejó Constanza y la subí como
+**v18**; la v17 quedó respaldada en `Local_NoGit`. No cambié nada más del Informe. Queda pendiente
+solo el párrafo de Cristian (Rol 2).
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 94.*

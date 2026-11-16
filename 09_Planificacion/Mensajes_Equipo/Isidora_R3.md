@@ -3488,7 +3488,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | En la revisión del Informe v15 apareció que el OE4 promete filtrar mantenimientos y notificar, y eso no está en el código; queda declarado como trabajo futuro y te dejo el diseño completo por si alcanzamos a implementarlo |
 
 ### Hola Isidora
@@ -3539,7 +3539,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Informe Final v16: agrega tu párrafo de «Intereses y proyecciones profesionales» antes de la reunión del domingo 15/11 |
 
 ### Hola Isidora

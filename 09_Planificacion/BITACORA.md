@@ -6291,6 +6291,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Informe tomado con aviso en WhatsApp; validado (control de cambios y estructura) y
   revisado en PDF. Pendientes de R2 y R3 en la misma sección.
 
+### 2026-11-15 — R3: Informe Final v18 con el párrafo de Rol 3 y respuesta a los Mensajes 71 y 72
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la sección 1.14 del Informe, se reemplaza el marcador `[POR COMPLETAR…]` de Rol 3 por
+  su párrafo (165 palabras, en tercera persona), con control de cambios a nombre de «Isidora (R3)».
+  No cambia nada más. v18 agregada y v17 retirada (copia en `Local_NoGit`). Mensajes 71 y 72 de R4
+  leídos y respondidos (Mensaje 94): las piezas A (notificación) y B (ventanas de mantenimiento) del
+  OE4 se implementan antes del lunes 16/11 a las 23:59.
+- **Por qué:** Mensaje 72 de R4 (criterio 3 de la rúbrica, plazo: reunión del domingo 15/11) y
+  Mensaje 71 (OE4 como trabajo futuro).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v18_borrador.docx`,
+  `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** Informe validado (control de cambios y estructura) y abierto en Word. Pendiente en la
+  misma sección: párrafo de R2. Sin cambios de código ni en PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
