@@ -337,6 +337,18 @@ def test_los_cuatro_casos_de_la_ventana() -> None:
     assert not store.rows[0].get("resolved_at")
 
 
+def test_recordatorio_de_una_ventana_meraki_alcanza_al_equipo_del_sitio() -> None:
+    """Prueba PRD 16/11: la ventana dice «meraki» y el drift queda en ``meraki-<serial>``."""
+    v = parse_ventana({**CHG, "equipos": ["meraki"]})
+    store, canal, notif = FakeStore(), CanalFalso(), Notificador()
+    sw = _drift("meraki-q2dx-1", "switch-port Perimetral 1 2 enabled name SCL01-AP-prueba")
+    assert _ronda(store, [sw], canal, notif=notif, ventanas=[v]) == 0
+    tarde = T0 + timedelta(hours=2)
+    assert _ronda(store, [sw], canal, notif=notif, now=tarde, ventanas=[v]) == 1
+    assert "recordatorio del mantenimiento CHG-1234" in formatear(canal.avisos[0])
+    assert "meraki-q2dx-1" in formatear(canal.avisos[0])
+
+
 def test_meraki_cubre_los_equipos_del_sitio_y_la_evidencia_lo_dice() -> None:
     v = parse_ventana({**CHG, "equipos": ["meraki"]})
     assert ventana_vigente("meraki-q2dx-1", T0, [v]) is v

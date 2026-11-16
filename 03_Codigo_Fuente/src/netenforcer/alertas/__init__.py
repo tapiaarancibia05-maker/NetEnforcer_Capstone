@@ -217,8 +217,17 @@ class Notificador:
             if v.ticket in self.recordados or not (v.hasta <= now < v.hasta + _RECORDATORIO_HASTA):
                 continue
             self.recordados.add(v.ticket)
+            # Se recorren los drift abiertos con la misma regla de la ventana (``cubre``): así
+            # «meraki» alcanza a los equipos ``meraki-<serial>`` del sitio (prueba PRD 16/11).
+            hosts_abiertos = sorted(
+                {
+                    str(r["host_id"])
+                    for r in store.open_findings()
+                    if r.get("category") == "drift" and v.cubre(str(r["host_id"]))
+                }
+            )
             abiertos: list[dict[str, Any]] = []
-            for host in v.equipos:
+            for host in hosts_abiertos:
                 abiertos += [
                     r for r in store.open_drift(host) if r.get("maintenance_ticket") == v.ticket
                 ]
