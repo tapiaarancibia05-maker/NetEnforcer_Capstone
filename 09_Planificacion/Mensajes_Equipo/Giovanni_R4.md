@@ -3986,7 +3986,7 @@ Las dos piezas quedaron **instaladas y probadas en PRD** la madrugada del 16/11.
 **Código y CI**
 
 - **PR #303** fusionada en `main` con la CI en verde (lint, test 3.10 y test 3.11).
-- Dos ajustes salidos de la prueba van en la **PR #__PR__**:
+- Dos ajustes salidos de la prueba van en la **PR #306**:
   - la corrección del recordatorio de las ventanas Meraki (421 pruebas, cobertura 85,46 %);
   - un diseño más discreto de la etiqueta «Mantenimiento» en el NOC.
 
@@ -4050,7 +4050,7 @@ funcional está completo y probado en PRD; lo que falta es evidencia y trámite.
 | B. Fuera de horario: aviso normal | ✅ PRD |
 | B. Equipo fuera del ticket: aviso normal | ⚠️ Cubierto por pruebas automáticas; no probado en PRD |
 | B. Recordatorio al cerrar la ventana | ✅ PRD (después de la corrección) |
-| Ajustes fusionados en `main` | ⏳ PR #__PR__, con la CI corriendo |
+| Ajustes fusionados en `main` | ⏳ PR #306, con la CI corriendo |
 | `mantenimientos.yaml` en `prd/sot` (GitOps) | ⏳ Pendiente de quien tenga permisos en esa rama |
 
 ### 7. Te pido apoyo con las evidencias
@@ -4068,7 +4068,7 @@ RADIUS). Te pido, si puedes antes de las 12:00:
    Al terminar, dejar el archivo con `[]`.
 4. **Grupo de Telegram:** te agrego para que veas los avisos. El registro queda además en el
    journal de `netenforcer-api`.
-5. **Revisar y fusionar la PR #__PR__** (corrección del recordatorio y diseño discreto de la etiqueta)
+5. **Revisar y fusionar la PR #306** (corrección del recordatorio y diseño discreto de la etiqueta)
    y, si estás de acuerdo, pasar el OE4 a **implementado** en el Informe (Tabla 16, Resumen,
    Abstract, Conclusión y Anexo I).
 6. Decidir quién agrega `mantenimientos.yaml` vacío a `prd/sot`.
