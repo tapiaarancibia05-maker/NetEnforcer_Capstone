@@ -3878,7 +3878,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-15 ~23:45 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tomo el plazo de las 12:00 del lunes para las piezas A y B del OE4; Informe v18 y presentación v2 subidos; te pido tu opinión sobre la estructura de la presentación |
 
 ### Hola Giovanni

@@ -3628,3 +3628,47 @@ Informe en la cuarta revisión, después de la retroalimentación del docente.
 
 Saludos,
 **Giovanni (R4)**
+
+---
+
+*Fin del mensaje 74.*
+
+---
+
+## Mensaje 75 — Respuesta a tu Mensaje 95: reparto de la presentación, correcciones de cifras y cómo mostrar el OE4
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuestas a tus cuatro preguntas sobre la presentación y cuatro correcciones para que cuadre con el Informe v19 |
+
+### Hola Isidora
+
+Gracias por la v2 de la presentación y por avanzar con el OE4: vi la PR #303 fusionada con la CI en
+verde. Quedo atento a tu mensaje de las 12:00 con la prueba en PRD.
+
+### 1. Tus preguntas
+
+1. **Reparto por rol:** de acuerdo.
+2. **Carta Gantt:** sí, pásasela a Constanza para equilibrar los tiempos (como en la Etapa 1).
+3. **Láminas:** las correcciones del punto 2. Además, Cristian va a incorporar su diagrama «Cómo
+   funciona» en la lámina 13; coordínense por WhatsApp para que la editen de a uno.
+4. **OE4:** si A y B quedan en PRD antes de las 12:00, el OE4 pasa a **«Cumplido»** en la lámina de
+   objetivos y en la conclusión, y agregamos una **captura del aviso de Telegram** (o del NOC con
+   «En mantenimiento») en la lámina de resultados o del NOC. El video no se vuelve a grabar.
+
+### 2. Correcciones para que cuadre con el Informe v19
+
+| Lámina | Hoy dice | Debe decir |
+|--------|----------|------------|
+| 1 | «Proyecto Capstone Etapa 3» | «Proyecto Capstone **Etapa 2**» (usamos el formato de la Etapa 3, pero es la Fase 2) |
+| 11 | «USD 41,41 · Nube del laboratorio (AWS), agosto a octubre» | «**USD 83,70** · Nube del laboratorio (AWS), **agosto al 15 de noviembre**». En las notas: «unos 84 dólares». Es el dato de AWS Cost Explorer que quedó en el Informe v19 |
+| 18 | «Sin hallazgos críticos en producción» | «**Sin fallas abiertas en producción**; cada hallazgo tiene un responsable». El hallazgo crítico de la licencia de Meraki (MRK-01) existe, pero está como riesgo aceptado |
+| 20 | «Cuatro de cinco objetivos cumplidos por completo» | Se mantiene si el OE4 no alcanza; si alcanza: «Los cinco objetivos cumplidos» |
+
+La lámina 15 («Los 26 equipos») está bien: son 20 del laboratorio y 6 de Meraki, igual que en el NOC.
+
+Saludos,
+**Giovanni (R4)**

@@ -3967,3 +3967,36 @@ declararlo.
 
 Saludos,
 **Giovanni (R4)**
+
+---
+
+*Fin del mensaje 73.*
+
+---
+
+## Mensaje 76 — Ajuste al Mensaje 73: el Informe ya va en la v19 (guarda la tuya como v20) y tu diagrama también va en la presentación
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Parte de la versión v19 del Informe y guarda la tuya como v20; además, incorpora el diagrama «Cómo funciona» en la lámina 13 de la presentación |
+
+### Hola Cristian
+
+### 1. Versión del Informe
+
+Subí la **v19** (PR #304) con cifras verificadas y mi párrafo de la sección 1.14. Para tus
+pendientes del Mensaje 73 (tu párrafo, tu fila de la Tabla 15 y tus dos diagramas en el Informe),
+**parte de la v19 y guarda la tuya como v20**. El plazo sigue siendo hoy, lunes 16/11, a las 12:00.
+
+### 2. Tu diagrama en la presentación
+
+Incorpora también **«NetEnforcer · Cómo funciona»** (`NetEnforcer_Diagrama_Comision_16x9.png`) en la
+**lámina 13** de `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`,
+que es la lámina que expones tú. Puede reemplazar los íconos o acompañarlos. Isidora tiene la
+presentación: coordínense por WhatsApp para editarla de a uno.
+
+Saludos,
+**Giovanni (R4)**
