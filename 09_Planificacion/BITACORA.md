@@ -6394,6 +6394,10 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   (v18 y Anexos v1 retirados, con copia en `Local_NoGit`).
 - **Notas:** el Registro de auditorías v1 (documento aparte) queda fuera de Git por contener
   debilidades; se entrega por AVA. Cristian guarda su versión como v20. Sin secretos.
+- **Mensajes:** 75 a Isidora (respuestas a su Mensaje 95: reparto por rol, Carta Gantt a Constanza,
+  OE4 «Cumplido» con captura si A y B quedan en PRD antes de las 12:00; correcciones de las láminas
+  1, 11, 18 y 20) y 76 a Cristian (su versión del Informe es la v20; diagrama «Cómo funciona» en la
+  lámina 13). Mensaje 95 de Isidora leído. Archivos: `Isidora_R3.md`, `Cristian_R2.md`, `Giovanni_R4.md`.
 
 ## Historial de fases (marcar al completar)
 
