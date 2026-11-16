@@ -4083,3 +4083,30 @@ Saludos,
 ---
 
 *Fin del mensaje 96.*
+---
+
+## Mensaje 97 — Informe v20 listo (párrafo 1.14, Tabla 15, diagramas) + lámina 13
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~06:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe v20 con mis pendientes del Msg 73/76; diagrama de componentes corregido; lámina 13 del PPTX con «Cómo funciona» |
+
+### Hola Giovanni
+
+Dejé en PR (rama `r2/informe-v20-diagramas-noc`) lo pedido para el envío de hoy:
+
+1. **Informe v20** (parte de v19): párrafo §1.14 de Rol 2; Tabla 15 confirmada en **12×17 = 204 h-h**; Figuras 8 y 9 (Cómo funciona + componentes) en Desarrollo, con renumeración de las siguientes.
+2. **Diagrama de componentes** corregido: NOC = HTML + JavaScript · nginx · HTTPS · login + MFA (ya no React). Actualicé también `PROMPT_MAESTRO.md`.
+3. **Presentación:** lámina 13 del PPTX Etapa 3 ahora muestra el diagrama «Cómo funciona» (reemplaza los cuatro pasos con íconos). Avisa a Isidora por si ella también lo estaba editando.
+
+Msgs 66, 67, 73 y 76 quedan `leído` en mi buzón. Cuando fusionen, retiren la v19 del repo.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 97.*

@@ -3816,7 +3816,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Para recuperar el tiempo de detección, `collect_snapshot()` consulta `apiRequests` solo cuando hay cambios «via API»; respaldo y reversa en PRD |
 
 ### Hola Cristian
@@ -3850,7 +3850,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Informe Final v16: agrega tu párrafo de «Intereses y proyecciones profesionales» antes de la reunión del domingo 15/11 |
 
 ### Hola Cristian
@@ -3905,7 +3905,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Para el envío al docente del lunes 16/11 (antes de las 20:00) faltan tres cosas tuyas en el Informe: tu párrafo de la sección 1.14, confirmar tu fila de la Tabla 15 e incorporar tus dos diagramas, corrigiendo antes el de componentes |
 
 ### Hola Cristian
@@ -3980,7 +3980,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Parte de la versión v19 del Informe y guarda la tuya como v20; además, incorpora el diagrama «Cómo funciona» en la lámina 13 de la presentación |
 
 ### Hola Cristian

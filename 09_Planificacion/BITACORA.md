@@ -6445,6 +6445,84 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** respaldos en PRD `noc-mantenimiento-discreto-20261116T041319Z` y
   `oe4-recordatorio-20261116T041947Z`. 421 pruebas, cobertura 85,46 %. Sin secretos.
 
+### 2026-11-13 ~20:20 — R2: Estrategia_Infraestructura_Virtual v2.0 (AWS + Containerlab)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Reescritura de `02_Arquitectura_Diseno/Estrategia_Infraestructura_Virtual.docx`
+  a **v2.0**: documenta la estrategia operativa (ADR-001 AWS EC2 us-east-1, `netenforcer-lab`
+  PRD activo / sandbox fuera de uso, Containerlab `propuesta_ha` FRR+iptables+AAA, Meraki
+  IPsec, SoT Git, SSM, sin Tailscale/Oracle como guía de despliegue). Sección 7 conserva el
+  contraste con la propuesta v1.0 (Oracle Always Free + Tailscale).
+- **Por qué:** el doc seguía en el plan de agosto (Oracle/FortiGate/Tailscale) y desalineaba
+  informe, demos y arquitectura real.
+- **Archivos:** `02_Arquitectura_Diseno/Estrategia_Infraestructura_Virtual.docx`, `BITACORA.md`.
+- **Notas:** pendiente commit/PR si Cristian lo pide. Sin secretos ni IP reales.
+
+### 2026-11-13 ~22:35 — R2: documentación 02_Arquitectura_Diseno alineada a PRD
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Actualización del paquete de arquitectura: índice `README.md`; modelo de datos
+  `Modelo_Datos/` (db-sot); `Documento_Diseno_Arquitectura.md` v1.2; `Esquema_AWS_v3_Estado_Actual.md`;
+  apéndice en ADR-001; ADR-001-A marcada aceptada; Esquema v2 marcado histórico; README en
+  `Diagramas_Red/` y `Diagramas_Flujo/`; ajuste de `Diagrama_Componentes_Software_NetEnforcer.md`
+  (QA fuera de uso, `audit_events`, `SOT_HISTORY_DSN`).
+- **Por qué:** carpetas vacías o docs de ago-2026 (Tailscale/t3/QA activo) desalineados con el
+  lab PRD y la revisión de db-sot del mismo día.
+- **Archivos:** bajo `02_Arquitectura_Diseno/` (varios `.md`), `BITACORA.md`.
+- **Notas:** PNG/SVG de componentes no regenerados. Sin secretos ni IP reales. Pendiente PR.
+
+### 2026-11-13 ~22:40 — R2: entregables arquitectura en Word + imágenes
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Generación de entregables usables para Informe/defensa (no solo Markdown):
+  `Documento_Diseno_Arquitectura.docx`, `Modelo_Datos/Modelo_Datos_db-sot.docx`,
+  `Diagramas_Arquitectura/Esquema_AWS_Estado_Actual.docx`, `Indice_Entregables_Arquitectura.docx`;
+  figuras `Vista_Despliegue_PRD.jpg` y `Vista_Modelo_Datos_db-sot.jpg` embebidas en los Word.
+  README de la carpeta apunta a Word/imágenes como formato canónico de entrega.
+- **Por qué:** el equipo indicó que la información «así como se muestra» en MD no sirve;
+  necesitan Word o imágenes.
+- **Archivos:** bajo `02_Arquitectura_Diseno/` (docx + jpg), `README.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Pendiente PR.
+
+### 2026-11-13 ~22:45 — R2: carpeta Defensa_Final poblada (AVA / 19-11 / 03-12)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Se llena `08_Presentaciones/Defensa_Final/` (antes solo `.gitkeep`): checklist AVA,
+  guiones Word (video 4 min, presentación 19/11, defensa 03/12), estructura PPTX, slides HTML
+  `NetEnforcer_Presentacion_Defensa.html` y `media/` con figuras de arquitectura/topología.
+- **Por qué:** carpeta vacía y fechas adelantadas (Msg 65): entrega 16/11, nota 19/11, comisión 03/12.
+- **Archivos:** bajo `08_Presentaciones/Defensa_Final/`, `BITACORA.md`.
+- **Notas:** sin PPTX binario ni video embebido aún (lo arma el equipo / R4). Sin secretos.
+
+### 2026-11-13 ~22:50 — R2: 08_Presentaciones toda en Word visible
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Paquete de trabajo visible en toda `08_Presentaciones/`: índice raíz
+  `00_Indice_Presentaciones.docx`; en Defensa_Final `00_ABRIR_AQUI_Indice.docx` +
+  `Presentacion_NetEnforcer_Completa.docx` (~3,3 MB, 12 secciones con figuras embebidas);
+  Avance_1 y Avance_2 convertidos a Word (histórico ago-2026).
+- **Por qué:** el equipo necesita documentos abribles para trabajar (no MD/HTML).
+- **Archivos:** bajo `08_Presentaciones/` (varios `.docx`), `BITACORA.md`.
+- **Notas:** sin secretos. Pendiente PR / PPTX oficial si AVA lo exige.
+
+### 2026-11-16 ~06:10 — R2: Informe v20 + diagrama NOC HTML/JS + lámina 13
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Informe Final **v20** desde v19 (Msgs 73/76): párrafo §1.14 de Cristian
+  (~146 palabras, 3ª persona); Tabla 15 Rol 2 confirmada **12×17 = 204 h-h** (sin amarillo);
+  Figuras 8 y 9 («Cómo funciona» y componentes) en Desarrollo; renumeración de figuras
+  posteriores. Diagrama de componentes corregido (NOC HTML+JS · nginx · HTTPS · MFA, no React);
+  `PROMPT_MAESTRO.md` alineado. Lámina 13 del PPTX Etapa 3 con el diagrama «Cómo funciona».
+  Mensajes 66, 67, 73 y 76 → `leído`; aviso a Giovanni (Msg 97).
+- **Por qué:** plazo AVA lunes 16/11 (integración R4 a las 12:00 / envío 20:00).
+- **Archivos:**
+  `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v20_borrador.docx`
+  (reemplaza v19), `Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`,
+  `02_Arquitectura_Diseno/Diagramas_Arquitectura/Diagrama_Componentes_Software_NetEnforcer.{svg,png,md}`,
+  `09_Planificacion/PROMPT_MAESTRO.md`, buzones R2/R4, `BITACORA.md`.
+- **Notas:** control de cambios en el Informe. Coordinar con Isidora si ella también edita el PPTX.
+  Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
