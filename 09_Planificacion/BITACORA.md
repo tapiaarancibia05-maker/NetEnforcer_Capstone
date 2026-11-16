@@ -6647,6 +6647,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos. La página 3 del Acta de Constitución trae los RUT de quienes firman, tal
   como está en el PDF de R4.
 
+### 2026-11-16 ~18:40 — R1: Informe v22 (corrige la Figura 1 corrida en la v21)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se quita la frase sobre el acta firmada que la v21 agregó al párrafo del hito M1 de la
+  Carta Gantt. La Figura 1 está anclada a ese párrafo en posición fija: con la línea extra, la
+  imagen quedaba sobre el texto, tapaba el pie «Figura 1» y corría una línea las páginas 26 y 27.
+  La referencia al Anexo K se mantiene en la fase de Iniciación de la metodología y en la lista de
+  ANEXOS. Verificado en Word: las 74 páginas tienen las imágenes en la misma posición que la v20.
+- **Por qué:** aviso del equipo sobre imágenes corridas en la v21.
+- **Archivos:** `Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v22_borrador.docx` (reemplaza a la v21),
+  `BITACORA.md`.
+- **Notas:** sin secretos. Los Anexos v4 no tienen imágenes corridas respecto de la v3 de R2.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
