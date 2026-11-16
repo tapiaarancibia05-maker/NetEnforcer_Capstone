@@ -6550,6 +6550,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   supuesta de 19:00 a 20:00 (la del 15-11 no quedó registrada); asistentes, citación y presidente
   como en las actas anteriores; R4 (dueño de las actas) puede corregirlos.
 
+### 2026-11-16 16:30 — R4: mensaje 99 a R2 (`mantenimientos.yaml` en `prd/sot`) y mensajes 96–98 leídos
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje **99** a Cristian (R2), con copia a Isidora (R3): la sincronización de la fuente de
+  verdad (SoT = Source of Truth) desde `prd/sot` con `rsync --delete` borra `mantenimientos.yaml` en
+  el Laboratorio Productivo (PRD = `netenforcer-lab`); tres alternativas (A: archivo vacío en
+  `prd/sot` por PR; B: dejar la ruta actual fuera de la SoT; C: excluirlo del `rsync`). Mensajes 96
+  (Isidora) y 97 y 98 (Cristian) pasan a `leído`.
+- **Por qué:** dejar las ventanas de mantenimiento del Objetivo Específico 4 (OE4) versionadas en Git
+  (GitOps); la rama `prd/sot` y su sincronización son del motor (R2).
+- **Archivos:** `Cristian_R2.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** prueba «equipo fuera del ticket» del OE4 en PRD (16:17): ventana `CHG-PRUEBA-02` solo
+  para r1 y drift en fwa → aviso por Telegram (DR-1116-005); la ventana se devolvió a `[]` a las
+  16:20. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
