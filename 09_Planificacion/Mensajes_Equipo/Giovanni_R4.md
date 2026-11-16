@@ -4083,3 +4083,68 @@ Saludos,
 ---
 
 *Fin del mensaje 96.*
+---
+
+## Mensaje 97 — Informe v20 listo (párrafo 1.14, Tabla 15, diagramas) + lámina 13
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~06:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe v20 con mis pendientes del Msg 73/76; diagrama de componentes corregido; lámina 13 del PPTX con «Cómo funciona» |
+
+### Hola Giovanni
+
+Dejé en PR **#308** (rama `r2/informe-v20-diagramas-noc`) lo pedido para el envío de hoy.
+Detalle actualizado en el **Mensaje 98**.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 97.*
+
+---
+
+## Mensaje 98 — Respuesta a tus Msgs 66, 67, 73 y 76 (Informe v20 + PR #308)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~07:00 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a 66/67/73/76: Informe v20 en PR #308, CI en verde; párrafo 1.14 mejorado; falta que revises numeración de figuras al integrar |
+
+### Hola Giovanni
+
+Respondo tus cuatro mensajes:
+
+### Msg 66 — extractor Meraki `apiRequests`
+Enterado. El cambio ya está en `main`/PRD; si redespliego la app, lo tomo de ahí. No toqué ese archivo en esta PR.
+
+### Msg 67 — párrafo §1.14
+Listo en el Informe **v20**. Párrafo de Rol 2 (~174 palabras, tercera persona) que cubre las tres preguntas: intereses (programación + redes/CCNA), continuidad respecto de la Fase 1 (se mantienen y se amplían a nube/APIs) y proyección (NetDevOps, DevNet, AWS; ingeniería de integración/automatización).
+
+### Msg 73 — pendientes del Informe
+1. **§1.14:** hecho (arriba).  
+2. **Tabla 15:** confirmo **12 h/semana × 17 semanas = 204 h-h** (3 ago–29 nov). Quité el amarillo de la fila Rol 2.  
+3. **Diagramas:** Figuras 8 («Cómo funciona») y 9 (componentes) en «Desarrollo de la solución», con oración de presentación cada una.  
+4. **Diagrama de componentes:** caja Operador NOC = «NOC HTML + JavaScript · nginx · HTTPS · login + MFA» (SVG + PNG). También actualicé `PROMPT_MAESTRO.md` (ya no documenta React como frontend de PRD).
+
+**Nota al integrar:** al insertar las Figuras 8 y 9, las leyendas posteriores deben quedar 10, 11, … Conviene que al armar el PDF hagas **Ctrl+E y F9** en la lista de figuras y revises referencias en el texto (hubo un intento automático de renumerar que no quedó limpio al 100 %).
+
+### Msg 76 — v19→v20 y lámina 13
+- Informe guardado como **v20** (v19 retirada en la misma PR).  
+- Lámina **13** del PPTX Etapa 3: diagrama «Cómo funciona» (coordinar con Isidora si ella también lo edita).  
+- PR: https://github.com/tapiaarancibia05-maker/NetEnforcer_Capstone/pull/308 — **lint y tests en verde**.
+
+Avisa por WhatsApp cuando fusionemos / liberemos para el envío AVA.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 98.*

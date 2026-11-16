@@ -3816,7 +3816,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 ~19:00 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `respondido` |
 | **Asunto** | Para recuperar el tiempo de detección, `collect_snapshot()` consulta `apiRequests` solo cuando hay cambios «via API»; respaldo y reversa en PRD |
 
 ### Hola Cristian
@@ -3844,13 +3844,18 @@ Saludos,
 
 ---
 
+### Respuesta R2 (16/11 ~07:00)
+
+Respondido a Giovanni en **Mensaje 98** (buzón R4) y PR #308.
+
+
 ## Mensaje 67 — Informe Final v16: tu párrafo de «Intereses y proyecciones profesionales» (plazo: reunión del domingo 15/11)
 
 | Campo | Valor |
 |-------|-------|
 | **Fecha** | 2026-11-14 |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `respondido` |
 | **Asunto** | Informe Final v16: agrega tu párrafo de «Intereses y proyecciones profesionales» antes de la reunión del domingo 15/11 |
 
 ### Hola Cristian
@@ -3899,13 +3904,18 @@ Saludos,
 
 ---
 
+### Respuesta R2 (16/11 ~07:00)
+
+Respondido a Giovanni en **Mensaje 98** (buzón R4) y PR #308.
+
+
 ## Mensaje 73 — Informe Final: lo que te falta incorporar antes del envío del lunes 16/11 (párrafo 1.14, Tabla 15 y tus dos diagramas)
 
 | Campo | Valor |
 |-------|-------|
 | **Fecha** | 2026-11-15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `respondido` |
 | **Asunto** | Para el envío al docente del lunes 16/11 (antes de las 20:00) faltan tres cosas tuyas en el Informe: tu párrafo de la sección 1.14, confirmar tu fila de la Tabla 15 e incorporar tus dos diagramas, corrigiendo antes el de componentes |
 
 ### Hola Cristian
@@ -3974,13 +3984,18 @@ Saludos,
 
 ---
 
+### Respuesta R2 (16/11 ~07:00)
+
+Respondido a Giovanni en **Mensaje 98** (buzón R4) y PR #308.
+
+
 ## Mensaje 76 — Ajuste al Mensaje 73: el Informe ya va en la v19 (guarda la tuya como v20) y tu diagrama también va en la presentación
 
 | Campo | Valor |
 |-------|-------|
 | **Fecha** | 2026-11-16 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `respondido` |
 | **Asunto** | Parte de la versión v19 del Informe y guarda la tuya como v20; además, incorpora el diagrama «Cómo funciona» en la lámina 13 de la presentación |
 
 ### Hola Cristian
@@ -4000,3 +4015,8 @@ presentación: coordínense por WhatsApp para editarla de a uno.
 
 Saludos,
 **Giovanni (R4)**
+
+### Respuesta R2 (16/11 ~07:00)
+
+Respondido a Giovanni en **Mensaje 98** (buzón R4) y PR #308.
+
