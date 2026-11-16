@@ -24,9 +24,8 @@ aprobada. NetEnforcer:
 3. Compara con un motor **LCS** (`diff_engine`).
 4. Alerta por Slack/Teams.
 5. Permite rollback o incorporación del cambio al SoT.
-6. Expone un dashboard con visor de diff: **FastAPI como API JSON** +
-   **React (Vite)** como frontend (ver nota en §3; reemplaza la idea original
-   de Jinja2 server-side).
+6. Expone un dashboard NOC con visor de diff: **FastAPI como API JSON** +
+   **HTML + JavaScript** (`11_Diseño_Dashboard/`, nginx HTTPS + MFA) en PRD.
 
 ## 3. Stack obligatorio (no salir sin justificar)
 
@@ -37,22 +36,21 @@ aprobada. NetEnforcer:
 | Conexión | Netmiko + NAPALM |
 | SoT / VCS | Git (GitHub/GitLab) |
 | CI/CD | GitHub Actions |
-| Dashboard | FastAPI (API JSON) + React (Vite) — ver nota |
+| Dashboard | FastAPI (API JSON) + NOC HTML/JS (nginx) — ver nota |
 | Alertas | slack-sdk / webhooks Teams |
 | Lab | GNS3 / EVE-NG |
 | Vendors | Solo Cisco IOS/IOS-XE y Fortinet FortiOS |
 
-> **Nota (2026-08-30):** el dashboard se implementó como **React + Vite**
-> (conserva la maqueta de Isidora tal cual) consumiendo una **API JSON de
-> FastAPI** (`netenforcer.dashboard.api`), no como Jinja2 server-side. Esto
-> introduce Node.js como dependencia de desarrollo del frontend — antes el
-> stack decía explícitamente "sin Node obligatorio". Decisión tomada por
-> Isidora para el arranque de Fase 5; pendiente de ratificar con el equipo.
+> **Nota (actualizada 16/11/2026):** en PRD el NOC es **HTML + JavaScript sin
+> framework** (`11_Diseño_Dashboard/NetEnforcer_Dashboard.html` y `login.html`),
+> servido por nginx frente a la API FastAPI. El prototipo React/Vite de
+> `03_Codigo_Fuente/dashboard-frontend/` se retiró de producción el 13/10 y no
+> es el frontend desplegado. No documentar el stack PRD como «FastAPI + React».
 
 ## 4. Dónde va cada cosa
 
 - Todo código Python → `03_Codigo_Fuente/` (`src/extractor`, `diff_engine`, `alertas`, `remediacion`, `dashboard`).
-- Frontend del dashboard → `03_Codigo_Fuente/dashboard-frontend/` (proyecto Vite/React; requiere `npm install`).
+- Frontend NOC en PRD → `11_Diseño_Dashboard/` (HTML/JS). Prototipo histórico React → `03_Codigo_Fuente/dashboard-frontend/` (no desplegado).
 - SoT → `04_Source_of_Truth/`
 - Lab → `05_Laboratorio/`
 - CI → `06_CI_CD/github_actions/`
@@ -123,10 +121,9 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   (`DASHBOARD_CORS_ORIGINS` en `.env`).
 - **Atribución:** módulo `atribucion/` (correlate + syslog_lab); demo r1 drift
   → `operador1`, confianza `high` (RADIUS + device-config en syslog).
-- **Dashboard (Isidora — Fase 5):** React/Vite local (`:5173`) consume API.
-  **Pendiente R3 (+ R1 nginx):** servir `dashboard-frontend/dist` en EC2,
-  proxy `/api` → `:8000`, bloque atribución en UI, rollback (cuando exista R2).
-  Guía: [`Guia_Dashboard_FullStack_Isidora.md`](./Guia_Dashboard_FullStack_Isidora.md).
+- **NOC / Dashboard (Isidora — Fase 5, estado PRD):** HTML+JS en
+  `11_Diseño_Dashboard/`, nginx HTTPS + MFA, proxy `/api` → FastAPI `:8000`.
+  El prototipo React/Vite (`dashboard-frontend/`) no está en producción.
   Buzón: [`Mensajes_Equipo/Isidora_R3.md`](./Mensajes_Equipo/Isidora_R3.md).
 - **Pruebas R2:** [`07_Pruebas/CLI_PASO_A_PASO.md`](../07_Pruebas/CLI_PASO_A_PASO.md),
   [`README_EC2_APP.md`](../07_Pruebas/README_EC2_APP.md).
@@ -139,9 +136,8 @@ Ver detalle cronológico en [`BITACORA.md`](./BITACORA.md).
   (en Windows el 7680 lo ocupa svchost). Scripts:
   `05_Laboratorio/Scripts_Setup/install-cli-web-ec2.sh`,
   `abrir-cli-web-lab.ps1`, `ssm-sesion-lab-cliweb.json`.
-  La topología (`dashboard-frontend/public/topologia.html`) abre
-  `http://127.0.0.1:17680/<nodo>/`. No abre el túnel de sandbox y el de lab
-  a la vez (mismo puerto local).
+  La topología del NOC abre la CLI web en `http://127.0.0.1:17680/<nodo>/`.
+  No abrir el túnel de sandbox y el de lab a la vez (mismo puerto local).
 - **Qué no se copia de sandbox al lab:** running-config FRR de la sandbox
   (allí los routers quedaron sin SoT/OSPF). El lab conserva su SoT.
 - **Tras un stop/start del lab:** Docker solo no basta (eth1+/OSPF rotos).
@@ -246,7 +242,7 @@ Cuenta GitHub: tapiaarancibia05-maker (no critapiaa-beep).
 R1 Infraestructura: Constanza. R3 Full-Stack: Isidora.
 Ambiente activo: SOLO PRD = EC2 netenforcer-lab (sandbox/QA fuera de uso). SoT = GitHub main; sync en lab antes del pipeline.
 Motor EC2: cron pipeline + API :8000. Meraki solo por Dashboard API. Túnel IPsec del lab hacia el MX; timer cada 2 min sincroniza la IP pública del uplink (Movistar). Dashboard HTTPS en la IP elástica del lab (nginx, /api al localhost) con login/MFA. Sin Tailscale; la EC2 sí debe estar encendida.
-Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + React/Vite, GitHub Actions.
+Stack: Python 3.10+, Nornir, Netmiko/NAPALM, FastAPI + NOC HTML/JS (nginx), GitHub Actions.
 Vendors: Cisco IOS/IOS-XE, Fortinet FortiOS. Solo laboratorio.
 Código en 03_Codigo_Fuente/. No asumas; pregunta si hay ambigüedad.
 Fase 6 (rollback): se muestra funcionando en el video; congelamiento del código el 08/11.

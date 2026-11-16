@@ -4,11 +4,11 @@
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="40" y="80" font-size="40" font-weight="700" fill="#1B1B1B">NetEnforcer</text>
 <text x="40" y="122" font-size="24" fill="#455A64">Diagrama de componentes de software</text>
-<text x="40" y="156" font-size="18" fill="#607D8B">Ambiente PRD (topología HA) · repositorio al 11-11-2026</text>
+<text x="40" y="156" font-size="18" fill="#607D8B">Ambiente PRD (topología HA) · repositorio al 16-11-2026</text>
 <rect x="800" y="60" width="400" height="100" fill="#FFFFFF" stroke="#37474F" stroke-width="2" rx="4"/>
 <text x="1000.0" y="91.0" font-size="20" font-weight="700" fill="#1B1B1B" text-anchor="middle">Operador NOC</text>
-<text x="1000.0" y="117.0" font-size="18" font-weight="400" fill="#1B1B1B" text-anchor="middle">Dashboard React 19 · Vite</text>
-<text x="1000.0" y="143.0" font-size="18" font-weight="400" fill="#1B1B1B" text-anchor="middle">nginx · HTTPS</text>
+<text x="1000.0" y="117.0" font-size="13" font-weight="400" fill="#1B1B1B" text-anchor="middle">NOC HTML + JavaScript · nginx · HTTPS · login + MFA</text>
+
 <rect x="1560" y="30" width="800" height="175" fill="#FAFBFC" stroke="#90A4AE" stroke-width="2" rx="6"/>
 <text x="1576" y="58" font-size="19" font-weight="700" fill="#37474F" text-anchor="start">GitHub</text>
 <rect x="1590" y="66" width="380" height="120" fill="#FFFFFF" stroke="#37474F" stroke-width="2" rx="4"/>
