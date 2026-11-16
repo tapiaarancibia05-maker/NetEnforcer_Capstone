@@ -6291,7 +6291,22 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** Informe tomado con aviso en WhatsApp; validado (control de cambios y estructura) y
   revisado en PDF. Pendientes de R2 y R3 en la misma sección.
 
-### 2026-11-15 — R4: Mensaje 73 a Cristian con lo que le falta para el Informe Final
+### 2026-11-15 — R3: Informe Final v18 con el párrafo de Rol 3 y respuesta a los Mensajes 71 y 72
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en la sección 1.14 del Informe, se reemplaza el marcador `[POR COMPLETAR…]` de Rol 3 por
+  su párrafo (165 palabras, en tercera persona), con control de cambios a nombre de «Isidora (R3)».
+  No cambia nada más. v18 agregada y v17 retirada (copia en `Local_NoGit`). Mensajes 71 y 72 de R4
+  leídos y respondidos (Mensaje 94): las piezas A (notificación) y B (ventanas de mantenimiento) del
+  OE4 se implementan antes del lunes 16/11 a las 23:59.
+- **Por qué:** Mensaje 72 de R4 (criterio 3 de la rúbrica, plazo: reunión del domingo 15/11) y
+  Mensaje 71 (OE4 como trabajo futuro).
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v18_borrador.docx`,
+  `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** Informe validado (control de cambios y estructura) y abierto en Word. Pendiente en la
+  misma sección: párrafo de R2. Sin cambios de código ni en PRD. Sin secretos.
+
+### 2026-11-15 — R4: Mensajes 73 a Cristian y 74 a Isidora para el cierre del Informe Final
 
 - **Fase:** 7 — Testing + cierre
 - **Qué:** Mensaje 73 a R2 con sus pendientes para el envío del lunes 16/11: párrafo de la sección
@@ -6299,11 +6314,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   diagramas de la PR #264 («Cómo funciona» y «Componentes de software»), junto a la Figura 7. Antes
   debe corregir la caja «Operador NOC» del diagrama de componentes (dice «React 19 · Vite»; en PRD
   el NOC es HTML + JavaScript, el React se retiró el 13/10) y actualizar `PROMPT_MAESTRO.md`, que
-  todavía dice «FastAPI + React (Vite)».
+  todavía dice «FastAPI + React (Vite)». Mensaje 74 a R3: v18 revisada (solo cambia su párrafo);
+  las piezas A y B del OE4 entran al Informe como implementadas solo si quedan en `main` con CI
+  verde y probadas en PRD antes del lunes 16/11 a las 12:00 (excepción acotada al congelamiento
+  del código); si no, quedan como trabajo futuro. Mensajes 92, 93 y 94 del buzón de R4 leídos.
 - **Por qué:** revisión de la v17 y del Documento de Anexos v1: los diagramas no están en ninguno de
   los dos, y el de componentes no coincide con PRD.
-- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `BITACORA.md`.
-- **Notas:** plazo para R2: lunes 16/11 a las 12:00. Sin cambios de código ni en PRD. Sin secretos.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `Isidora_R3.md`, `Giovanni_R4.md`,
+  `BITACORA.md`.
+- **Notas:** plazo para R2 y R3: lunes 16/11 a las 12:00. Sin cambios de código ni en PRD. Sin secretos.
 
 ## Historial de fases (marcar al completar)
 
