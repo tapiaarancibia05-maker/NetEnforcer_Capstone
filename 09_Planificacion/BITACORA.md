@@ -6375,6 +6375,26 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** sin cambios de código ni en PRD. Sin secretos.
 
+### 2026-11-16 — R4: Informe Final v19 (cifras verificadas y párrafo de Rol 4) y Documento de Anexos v2
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Informe v19 sobre la v18, con control de cambios a nombre de Giovanni: (1) Resumen y
+  Abstract: 20 equipos de laboratorio (el NOC muestra 20 del laboratorio + 6 Meraki = 26, Figura 9;
+  el acceso RADIUS sigue en 19 nodos porque excluye `db-sot`); (2) costo del laboratorio actualizado
+  con AWS Cost Explorer: USD 83,70 entre agosto y el 15-11-2026, cubierto por créditos (incluye el
+  balanceador de carga de la demostración del dashboard de QA, USD 9,54); (3) Tabla 13, auditoría de
+  cierre: 14 controles en riesgo aceptado (no solo FRR-05 y EC2-10), detallados en el Registro de
+  auditorías; (4) párrafo de Rol 4 en la sección 1.14 con la oración de Scrum Master, sin
+  resaltado; (5) textos de la Figura 13 sin resaltado verde (imágenes verificadas). Documento de
+  Anexos v2: misma corrección de los riesgos aceptados en el Anexo C.2. Índices sin actualizar a
+  propósito: se actualizan una vez en la integración final.
+- **Por qué:** contraste de las cifras del Informe con los datos reales antes del envío del 16-11.
+- **Archivos:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v19_borrador.docx`,
+  `01_Documentacion/Informe_Final/Documento_Anexos_NetEnforcer_AFPUNO_v2.docx`, `BITACORA.md`
+  (v18 y Anexos v1 retirados, con copia en `Local_NoGit`).
+- **Notas:** el Registro de auditorías v1 (documento aparte) queda fuera de Git por contener
+  debilidades; se entrega por AVA. Cristian guarda su versión como v20. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
