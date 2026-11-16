@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Mapping, Protocol
 
+from netenforcer.alertas import notificador, ventanas_de
+from netenforcer.alertas.mantenimiento import Ventana, ventana_vigente
 from netenforcer.config.settings import Settings, get_settings
 from netenforcer.pipeline.boot_guard import lab_boot_block_reason
 
@@ -579,6 +581,8 @@ def sync(
     now: datetime | None = None,
     *,
     booting: bool = False,
+    ventanas: Iterable[Ventana] = (),
+    nuevos: list[tuple[str, Finding, str | None]] | None = None,
 ) -> dict[str, int]:
     """Guarda los hallazgos nuevos, completa atribución tardía y cierra los que ya no se ven.
 
@@ -586,32 +590,46 @@ def sync(
         booting: el lab está arrancando (candado de arranque, ``pipeline/boot_guard.py``). La
             lectura de los equipos aún no es confiable: no se guardan hallazgos nuevos (se
             cuentan en ``omitidos``) ni vencen solicitudes; sí se cierran los abiertos.
+        ventanas: mantenimientos declarados (OE4, pieza B). Un drift nuevo de un equipo con
+            ventana vigente se guarda con ``maintenance_ticket`` (cuenta en ``en_mantenimiento``).
+        nuevos: si se entrega, recibe ``(event_id, Finding, ticket)`` de cada evento guardado
+            para que ``scan()`` los notifique; ``sync`` sigue sin efectos externos.
     """
     now = now or datetime.now(timezone.utc)
+    ventanas = list(ventanas)
     opened = {row["dedupe_key"]: row for row in store.open_findings()}
     stats = {"nuevos": 0, "cerrados": 0, "atribuidos": 0, "vencidas": 0, "omitidos": 0}
+    if ventanas:
+        stats["en_mantenimiento"] = 0
     for key, f in snap.findings.items():
         row = opened.get(key)
         if row is None and booting:
             stats["omitidos"] += 1
         elif row is None:
-            store.insert(
-                {
-                    "category": f.category,
-                    "host_id": f.host_id,
-                    "dedupe_key": key,
-                    "operation": f.operation,
-                    "line": f.line,
-                    "state": f.state,
-                    "description": f.description,
-                    "username": f.username,
-                    "source_ip": f.source_ip,
-                    "channel": f.channel,
-                    "changed_at": f.changed_at,
-                    "context": f.context,
-                    "sot_commit": snap.sot_commit if f.category == "drift" else None,
-                }
-            )
+            data = {
+                "category": f.category,
+                "host_id": f.host_id,
+                "dedupe_key": key,
+                "operation": f.operation,
+                "line": f.line,
+                "state": f.state,
+                "description": f.description,
+                "username": f.username,
+                "source_ip": f.source_ip,
+                "channel": f.channel,
+                "changed_at": f.changed_at,
+                "context": f.context,
+                "sot_commit": snap.sot_commit if f.category == "drift" else None,
+            }
+            ventana = ventana_vigente(f.host_id, now, ventanas) if f.category == "drift" else None
+            if ventana:
+                # Solo se escribe la columna si hay ventana: sin mantenimientos declarados, el
+                # barrido funciona igual en una base sin la migración 10_audit_maintenance.sql.
+                data["maintenance_ticket"] = ventana.ticket
+                stats["en_mantenimiento"] += 1
+            event_id = store.insert(data)
+            if nuevos is not None:
+                nuevos.append((event_id, f, ventana.ticket if ventana else None))
             stats["nuevos"] += 1
         elif not row.get("username") and f.username:
             store.fill_attribution(row["event_id"], f)
@@ -795,13 +813,30 @@ def scan(
             return None
         # Msg 56 (R4): en el arranque la extracción sale incompleta y se veía como drift.
         booting = lab_boot_block_reason() is not None
-        stats = sync(store, snap, booting=booting)
+        settings = settings or get_settings()
+        try:
+            ventanas = ventanas_de(settings)
+        except Exception:  # noqa: BLE001 — sin ventanas legibles, todo drift se trata normal
+            logger.warning("Auditoría: ventanas de mantenimiento no disponibles", exc_info=True)
+            ventanas = []
+        nuevos: list[tuple[str, Finding, str | None]] = []
+        stats = sync(store, snap, booting=booting, ventanas=ventanas, nuevos=nuevos)
         try:
             stats["tardios"] = _late_attribution(store, settings)
         except Exception:  # noqa: BLE001 — la atribución tardía no debe cortar el barrido
             logger.warning("Auditoría: atribución tardía no disponible", exc_info=True)
             stats["tardios"] = 0
-        if any(stats[k] for k in ("nuevos", "cerrados", "vencidas", "tardios", "omitidos")):
+        try:
+            # Después de la atribución tardía, para que el aviso salga con el usuario.
+            stats["avisos"] = notificador.notificar(
+                nuevos, settings, store, ventanas=ventanas, booting=booting
+            )
+        except Exception:  # noqa: BLE001 — una falla de las alertas no corta el barrido
+            logger.warning("Auditoría: alertas no disponibles", exc_info=True)
+            stats["avisos"] = 0
+        if any(
+            stats[k] for k in ("nuevos", "cerrados", "vencidas", "tardios", "omitidos", "avisos")
+        ):
             logger.info("Auditoría: %s", stats)
         return stats
     except Exception:  # noqa: BLE001 — el NOC no debe caerse por la auditoría
@@ -910,6 +945,7 @@ def to_api(row: Mapping[str, Any]) -> dict[str, Any]:
         "decidedIp": row.get("decided_ip"),
         "decisionNote": row.get("decision_note"),
         "driftFingerprint": row.get("drift_fingerprint"),
+        "maintenanceTicket": row.get("maintenance_ticket"),
     }
 
 
@@ -980,6 +1016,11 @@ def _event_block(row: Mapping[str, Any], store: AuditStore) -> list[str]:
         if row.get("channel"):
             out.append(f"  Canal: {_CHANNEL_TEXT.get(row['channel'], row['channel'])}")
         out.append(f"  SoT comparada: {row.get('sot_commit') or 'no registrada'}")
+        if row.get("maintenance_ticket"):
+            out.append(
+                f"  Mantenimiento: dentro de la ventana {row['maintenance_ticket']}"
+                " (no aprueba el cambio; se decide con Actualizar SoT o Rollback)"
+            )
         out.append(f"  {row.get('description') or ''}:")
         out.append(f"    {_sign(row)} {row.get('line') or ''}")
         if row.get("context"):

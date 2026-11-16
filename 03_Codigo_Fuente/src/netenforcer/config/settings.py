@@ -73,6 +73,28 @@ class Settings(BaseSettings):
     sot_push_repo: str = "git@github.com:tapiaarancibia05-maker/NetEnforcer_Capstone.git"
     # Deploy key de escritura (archivo de root en la EC2, nunca en Git).
     sot_push_key: str = ""
+    # Alertas del OE4. Vacío = apagadas; "telegram" (lab) o "teams" (Workflows de Microsoft 365).
+    alert_channel: str = ""
+    # Severidad mínima que se avisa: "low", "medium" o "high".
+    alert_min_severity: str = "medium"
+    # Segundos que el aviso espera al usuario del cambio antes de salir «en búsqueda».
+    alert_wait_seconds: int = 60
+    # Bot y grupo de Telegram. Solo en .env de la EC2, nunca en Git.
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    # URL del flujo de Teams (Workflows). Solo en .env.
+    teams_workflow_url: str = ""
+    # URL pública del NOC que va en el aviso (nombre de dominio, nunca la IP pública).
+    noc_public_url: str = ""
+    # Ventanas de mantenimiento; vacío = <sot_root>/mantenimientos.yaml.
+    maintenance_file: str = ""
+
+    @property
+    def maintenance_path(self) -> Path:
+        """Archivo de ventanas de mantenimiento (pieza B del OE4)."""
+        if self.maintenance_file.strip():
+            return Path(self.maintenance_file.strip())
+        return self.sot_root / "mantenimientos.yaml"
 
     @property
     def attribution_json_path(self) -> Path:

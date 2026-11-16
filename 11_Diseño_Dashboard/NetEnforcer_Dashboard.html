@@ -489,6 +489,7 @@
   table.grid td.mono{font-size:12px; white-space:nowrap;}
   .cell-name{font-family:var(--font-mono); font-weight:600; color:var(--brand);}
   .cell-sub{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .mnt-tag{display:inline-block; margin-top:4px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:600; color:var(--sev-medio); border:1px solid var(--sev-medio);}
   .estado-ico{display:inline-flex; color:var(--ec);}
   .estado-ico svg{width:18px; height:18px; stroke-width:3;}
   .rev-check{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:6px; cursor:pointer;
@@ -2365,6 +2366,8 @@
 
   // Una alerta aquí es, por definición, un drift vigente sin revisar: se revisa con el botón
   // Resuelto del Rollback / Actualizar SoT y desde ese momento queda solo en Historial.
+  // OE4: el drift nació dentro de una ventana de mantenimiento (no aprueba el cambio).
+  const mntTag = e => e.maintenanceTicket ? el('div', {class:'mnt-tag', title:'Dentro de la ventana de mantenimiento ' + e.maintenanceTicket + '. La ventana no aprueba el cambio: decidir con Actualizar SoT o Rollback.'}, ['En mantenimiento ' + e.maintenanceTicket]) : null;
   function driftRow(e){
     const add = e.operation === 'added';
     return { cells:[
@@ -2375,7 +2378,7 @@
       el('td', {class:'mono'}, [evWhen(e)]),
       el('td', {style:'min-width:260px'}, [
         el('div', {class:'np-chg ' + (add ? 'a' : 'r'), style:'margin-top:0'}, [el('span', {class:'sg'}, [add ? '+' : '−']), el('code', {}, [String(e.line || '').trim()])]),
-        el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada'])]),
+        el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada']), mntTag(e)]),
       el('td', {style:'text-align:center'}, [reqSymbol(e.hostId)]),
     ], go:() => goDevice(e.hostId, 'comparacion') };
   }
@@ -2416,7 +2419,7 @@
     const add = e.operation === 'added';
     const detail = e.category === 'drift'
       ? [el('div', {class:'np-chg ' + (add ? 'a' : 'r'), style:'margin-top:0'}, [el('span', {class:'sg'}, [add ? '+' : '−']), el('code', {}, [String(e.line || '').trim()])]),
-         el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada'])]
+         el('div', {class:'cell-sub'}, [add ? 'Línea agregada' : 'Línea eliminada']), mntTag(e)]
       : e.category === 'accion'
         ? [el('div', {style:'font-weight:600'}, [ACTION_LABEL[e.action] || e.action || '—']), el('div', {class:'cell-sub'}, [e.reason || 'Sin nota'])]
       : e.category === 'solicitud'
@@ -2543,7 +2546,7 @@
 
   const EV_VIEW = {
     drift: { heads:['ID','Equipo','IP origen','Usuario','Fecha','Descripción','Estado'], row:driftRow,
-      text:e => [e.hostId, evDevice(e.hostId), e.line, e.user, e.sourceIp, e.description] },
+      text:e => [e.hostId, evDevice(e.hostId), e.line, e.user, e.sourceIp, e.description, e.maintenanceTicket] },
     solicitud: { heads:['ID','Equipo','Solicitado por','Fecha','Motivo','Estado','Acción'], row:requestRow,
       text:e => [e.hostId, evDevice(e.hostId), e.user, e.sourceIp, e.reason, (REQ_PILL[e.status] || [])[1], e.decidedBy, e.ref] },
     accion: { heads:['ID','Equipo','Acción','Usuario','IP origen','Fecha','Nota','Resultado'], row:actionRow,
@@ -2551,7 +2554,7 @@
     enlace: { heads:['ID','Enlace','Estado','Fecha','Descripción','Situación'], row:linkRow,
       text:e => [e.hostId, e.description] },
     historial: { heads:['ID','Tipo','Equipo / Enlace','Usuario','IP origen','Fecha','Detalle','Situación','Evidencia'], row:historyRow,
-      text:e => [e.hostId, evDevice(e.hostId), (CAT_PILL[e.category] || [])[1], e.line, e.user, e.sourceIp, e.reason, e.ref, ACTION_LABEL[e.action], e.description] },
+      text:e => [e.hostId, evDevice(e.hostId), (CAT_PILL[e.category] || [])[1], e.line, e.user, e.sourceIp, e.reason, e.ref, ACTION_LABEL[e.action], e.description, e.maintenanceTicket] },
   };
 
   function renderEventos(){
