@@ -6339,6 +6339,29 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `Isidora_R3.md`, `Giovanni_R4.md`,
   `BITACORA.md`.
 - **Notas:** plazo para R2 y R3: lunes 16/11 a las 12:00. Sin cambios de código ni en PRD. Sin secretos.
+### 2026-11-15 — R3: OE4, notificación de desviaciones y ventanas de mantenimiento (código, apagado)
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** implementación de las piezas A y B de la guía
+  `02_Arquitectura_Diseno/Trabajo_Futuro_OE4_Notificaciones_y_Mantenimiento.md` (Mensaje 71 de R4).
+  **A:** módulo `alertas/` con canal Telegram (lab) y Teams (Workflows), un mensaje por equipo y
+  barrido, severidad mínima `medium`, espera del usuario hasta 60 s, nada durante el arranque,
+  reintento único si el canal falla y limpieza de claves, PSK e IP públicas del texto. **B:**
+  `04_Source_of_Truth/mantenimientos.yaml` (vacío) con validaciones (ticket, zona horaria, 8 h
+  máx., equipos del inventario); el drift dentro de una ventana vigente se guarda con
+  `maintenance_ticket` y no avisa; recordatorio al terminar si el equipo sigue distinto; etiqueta
+  «En mantenimiento <ticket>» en Eventos e Historial del NOC y en la evidencia. Migración
+  `10_audit_maintenance.sql`. Con `ALERT_CHANNEL` vacío no cambia nada.
+- **Por qué:** OE4 del Informe («filtre mantenimientos programados y notifique anomalías»);
+  compromiso de R3 en el Mensaje 94.
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/alertas/` (`__init__.py`, `base.py`,
+  `canales.py`, `formato.py`, `mantenimiento.py`), `config/settings.py`, `dashboard/audit_log.py`,
+  `tests/alertas/test_alertas.py`, `.env.ec2.example`, `04_Source_of_Truth/mantenimientos.yaml`,
+  `05_Laboratorio/dev/propuesta_ha/db-sot/init/10_audit_maintenance.sql`,
+  `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`, `BITACORA.md`.
+- **Notas:** black, flake8 y pytest en local: 420 pruebas, cobertura 85,46 %. La CI nunca llama a
+  Telegram. Pendiente: bot y grupo de Telegram, despliegue en PRD con respaldo (migración antes de
+  declarar ventanas) y prueba real con `DRIFT-R1-BGP-01`. Sin secretos.
 
 ## Historial de fases (marcar al completar)
 
