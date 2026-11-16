@@ -6565,6 +6565,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   para r1 y drift en fwa → aviso por Telegram (DR-1116-005); la ventana se devolvió a `[]` a las
   16:20. Sin secretos.
 
+### 2026-11-16 17:10 — R4: Acta de Constitución firmada y mensaje 100 a R1
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Acta de Constitución del proyecto con las dos firmas en
+  `01_Documentacion/Anteproyecto/Acta_Constitucion_NetEnforcer_AFPUNO_firmada.pdf`: páginas 1 y 2
+  con el texto del Acta y página 3 con el escaneo original firmado por el patrocinador, Giuliano de
+  la Rosa Vergara (AFP UNO), más la firma de Giovanni Borzone como Líder de Proyecto. La firma del
+  patrocinador no se trasladó al Word: queda en el papel que firmó. Mensaje **100** a Constanza (R1)
+  con la ubicación del archivo.
+- **Por qué:** cerrar el pendiente de la firma del Acta (sección 3.5 del tablero de R4) e integrarla
+  al Informe Final.
+- **Archivos:** `Acta_Constitucion_NetEnforcer_AFPUNO_firmada.pdf`, `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

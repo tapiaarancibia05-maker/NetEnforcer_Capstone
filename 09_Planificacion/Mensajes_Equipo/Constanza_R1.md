@@ -2820,3 +2820,35 @@ Mensajes 59 y 64:
 
 Saludos,
 **Giovanni (R4)**
+
+---
+
+## Mensaje 100 — Acta de Constitución firmada: dónde quedó
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~17:10 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | El Acta de Constitución ya tiene las dos firmas y quedó en `01_Documentacion/Anteproyecto/` |
+
+### Hola Conny
+
+El Acta de Constitución del proyecto ya está firmada por el patrocinador, Giuliano de la Rosa
+Vergara (Jefe de Infraestructura y Soporte TI de AFP UNO), y por mí como Líder de Proyecto.
+
+**Dónde quedó:** `01_Documentacion/Anteproyecto/Acta_Constitucion_NetEnforcer_AFPUNO_firmada.pdf`
+(en `main` por PR = Pull Request, solicitud de integración).
+
+- Páginas 1 y 2: el texto del Acta.
+- Página 3: el escaneo original con la firma de Giuliano, más mi firma.
+
+Si en las actas de reunión o en algún documento tuyo se cita el Acta, puedes enlazar esa ruta.
+No necesitas hacer nada más.
+
+Saludos,
+**Gio (R4)**
+
+---
+
+*Fin del mensaje 100.*
