@@ -3641,7 +3641,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuestas a tus cuatro preguntas sobre la presentación y cuatro correcciones para que cuadre con el Informe v19 |
 
 ### Hola Isidora
