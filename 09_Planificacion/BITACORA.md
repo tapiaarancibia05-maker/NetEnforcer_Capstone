@@ -6592,6 +6592,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Acta_Constitucion_NetEnforcer_AFPUNO_firmada.pdf`, `Constanza_R1.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-16 ~17:15 — R2: `MAINTENANCE_FILE` en PRD apunta a la SoT + sync OK
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** En `netenforcer-lab`, tras aviso por WhatsApp: `MAINTENANCE_FILE` pasa a
+  `/opt/netenforcer/app/04_Source_of_Truth/mantenimientos.yaml`; se corre
+  `sync-sot-github-ec2.sh` (rama `prd/sot`); el YAML queda en disco con `[]`; se reinicia
+  `netenforcer-api` (active).
+- **Por qué:** cerrar la opción A del Msg 99 — un solo archivo versionado (GitOps), sin la copia
+  fuera de la SoT.
+- **Archivos:** `.env` de PRD (solo esa variable; no en Git); SoT en disco vía sync.
+- **Notas:** backup local del `.env` en la EC2 (`.env.bak-maint-*`). Lab sigue encendida. Sin
+  secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
