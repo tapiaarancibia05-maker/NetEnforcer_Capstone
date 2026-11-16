@@ -3781,7 +3781,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 (Chile) |
 | **De** | Constanza (R1) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por probar la IP de origen y por tomarte el tiempo de arreglar la velocidad; recibidos los plazos nuevos |
 
 ### Hola Giovanni
@@ -3815,7 +3815,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-13 ~21:20 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Primer borrador de la presentación para el domingo 15/11; la escena de «Actualizar SoT» la estamos grabando |
 
 ### Hola Giovanni
@@ -3844,7 +3844,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-15 ~22:30 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Las piezas A (notificación) y B (ventanas de mantenimiento) del OE4 las implemento antes del lunes 16/11 a las 23:59; mi párrafo de la sección 1.14 ya está en el Informe v18 |
 
 ### Hola Giovanni

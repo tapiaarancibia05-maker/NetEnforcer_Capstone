@@ -6322,6 +6322,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   integrante y capturas sugeridas en las notas (AWS Cost Explorer, historial de la SoT en GitHub,
   inicio del NOC en PRD, login con MFA y GitHub Actions). Sin secretos.
 
+### 2026-11-15 — R4: Mensajes 73 a Cristian y 74 a Isidora para el cierre del Informe Final
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje 73 a R2 con sus pendientes para el envío del lunes 16/11: párrafo de la sección
+  1.14 (Mensaje 67), confirmar su fila de la Tabla 15 (204 h-h) e incorporar al Informe sus dos
+  diagramas de la PR #264 («Cómo funciona» y «Componentes de software»), junto a la Figura 7. Antes
+  debe corregir la caja «Operador NOC» del diagrama de componentes (dice «React 19 · Vite»; en PRD
+  el NOC es HTML + JavaScript, el React se retiró el 13/10) y actualizar `PROMPT_MAESTRO.md`, que
+  todavía dice «FastAPI + React (Vite)». Mensaje 74 a R3: v18 revisada (solo cambia su párrafo);
+  las piezas A y B del OE4 entran al Informe como implementadas solo si quedan en `main` con CI
+  verde y probadas en PRD antes del lunes 16/11 a las 12:00 (excepción acotada al congelamiento
+  del código); si no, quedan como trabajo futuro. Mensajes 92, 93 y 94 del buzón de R4 leídos.
+- **Por qué:** revisión de la v17 y del Documento de Anexos v1: los diagramas no están en ninguno de
+  los dos, y el de componentes no coincide con PRD.
+- **Archivos:** `09_Planificacion/Mensajes_Equipo/Cristian_R2.md`, `Isidora_R3.md`, `Giovanni_R4.md`,
+  `BITACORA.md`.
+- **Notas:** plazo para R2 y R3: lunes 16/11 a las 12:00. Sin cambios de código ni en PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
