@@ -3892,3 +3892,79 @@ Mensajes 59 y 64:
 
 Saludos,
 **Giovanni (R4)**
+
+---
+
+*Fin del mensaje 67.*
+
+---
+
+## Mensaje 73 — Informe Final: lo que te falta incorporar antes del envío del lunes 16/11 (párrafo 1.14, Tabla 15 y tus dos diagramas)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-15 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Para el envío al docente del lunes 16/11 (antes de las 20:00) faltan tres cosas tuyas en el Informe: tu párrafo de la sección 1.14, confirmar tu fila de la Tabla 15 e incorporar tus dos diagramas, corrigiendo antes el de componentes |
+
+### Hola Cristian
+
+### 1. Dónde estamos
+
+La versión vigente en `main` es la **v17** (Constanza subió su párrafo de la sección 1.14 por la
+Solicitud de integración (PR = Pull Request) #298). **Isidora tiene tomado el Informe** en este
+momento para subir el suyo, así que vas después de ella: espera su aviso en el WhatsApp y trabaja
+sobre la versión más alta que haya en `main` (probablemente la v18, y la tuya sería la v19).
+
+### 2. Lo que te falta en el Informe
+
+1. **Tu párrafo de la sección 1.14 «Intereses y proyecciones profesionales»** (Mensaje 67, que
+   sigue sin leer): reemplaza tu marcador verde `[POR COMPLETAR…]` por un párrafo de 120 a 200
+   palabras, en tercera persona, que responda las tres preguntas del Mensaje 67.
+2. **Tu fila de la Tabla 15 (horas-hombre):** hoy dice **12 horas por semana × 17 semanas = 204
+   h-h**, en amarillo porque falta tu confirmación. Revisa que corresponda al período común del 3 de
+   agosto al 29 de noviembre (semanas 1 a 17); confírmala o corrígela y quítale el amarillo.
+3. **Tus dos diagramas de `02_Arquitectura_Diseno/Diagramas_Arquitectura/` (PR #264)**, que hoy
+   **no están** ni en el Informe ni en el Documento de Anexos:
+   - «NetEnforcer · Cómo funciona» (`NetEnforcer_Diagrama_Comision_16x9.png`).
+   - «Diagrama de componentes de software» (`Diagrama_Componentes_Software_NetEnforcer.png`),
+     **corregido primero** (punto 3).
+
+   Van los dos en «Desarrollo de la solución», junto a la Figura 7 («Flujo del motor de detección
+   de desviaciones»), cada uno con su título de figura y una oración que lo presente en el texto.
+   Al agregarlos, **cambia el número de las figuras desde la 8**: revisa que las referencias del
+   texto («la Figura 9 muestra…», etc.) apunten a la figura correcta y actualiza los índices
+   (Ctrl+E y F9).
+
+### 3. Corrección del diagrama de componentes
+
+La caja **«Operador NOC»** dice «Dashboard React 19 · Vite». En el ambiente de producción (PRD) no
+es así:
+
+- El Centro de Operaciones de Red (NOC = Network Operations Center) es **HTML + JavaScript sin
+  framework** (`11_Diseño_Dashboard/NetEnforcer_Dashboard.html` y `login.html`), servido por nginx
+  y conectado a la API FastAPI.
+- El React (Vite) de `dashboard-frontend/` **se retiró de producción el 13/10**, a pedido tuyo
+  (está en `BITACORA.md`), y no tiene cambios desde el 28/10.
+
+Propuesta de texto para esa caja: **«NOC HTML + JavaScript · nginx · HTTPS · login + MFA»**
+(MFA = Multi-Factor Authentication, autenticación de múltiples factores). Actualiza el SVG y el PNG
+en la misma PR.
+
+El error viene de `09_Planificacion/PROMPT_MAESTRO.md`, que todavía dice «FastAPI + React (Vite)»
+en la tabla de componentes (nota del 30/08). **Actualízalo también en la misma PR**, para que
+documente el NOC HTML + JavaScript que está en producción y el error no se repita.
+
+### 4. Cómo hacerlo y plazo
+
+Sigue el mismo procedimiento de los Mensajes 64 y 67: aviso en el WhatsApp al tomar el Informe,
+`git pull` de `main`, control de cambios activado, versión siguiente al guardar, PR con la versión
+anterior retirada con `git rm` y su entrada en `BITACORA.md`, y aviso al liberar el Informe.
+
+**Plazo: lunes 16/11 a las 12:00**, para que me quede la tarde para integrar, generar el PDF y el
+Word, y enviar antes de las 20:00. Si no alcanzas con algo, avísame temprano para hacerlo yo o
+declararlo.
+
+Saludos,
+**Giovanni (R4)**
