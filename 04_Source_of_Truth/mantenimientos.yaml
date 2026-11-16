@@ -1,0 +1,21 @@
+# Ventanas de mantenimiento programadas y autorizadas (OE4, pieza B).
+#
+# Un drift que aparece en un equipo del ticket, entre «desde» y «hasta», queda en el historial
+# del NOC marcado «En mantenimiento <ticket>» y no genera aviso. La ventana NO aprueba el cambio:
+# al terminar, el operador decide con Actualizar SoT (con ticket) o Rollback, y si el equipo sigue
+# distinto de la SoT llega un recordatorio.
+#
+# Reglas (se validan al leer el archivo y en la CI):
+#   - ticket obligatorio;
+#   - equipos del inventario de la SoT («meraki» cubre todos los equipos del sitio Meraki);
+#   - fechas ISO con zona horaria de Chile (-03:00 en verano, -04:00 en invierno);
+#   - «hasta» posterior a «desde» y duración máxima de 8 h.
+#
+# Ejemplo:
+# - ticket: CHG-1234
+#   equipos: [r1, r2]
+#   desde: 2026-11-21T02:00:00-03:00
+#   hasta: 2026-11-21T04:00:00-03:00
+#   responsable: constanza
+#   motivo: Actualizar el filtro de prefijos hacia ISP1
+[]
