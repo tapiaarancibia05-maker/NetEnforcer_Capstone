@@ -3948,3 +3948,138 @@ Saludos,
 ---
 
 *Fin del mensaje 95.*
+
+---
+
+## Mensaje 96 — Avances del cierre: Informe, presentación, video y OE4 (A y B en PRD, probadas)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~01:35 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Te dejo el estado de mis cuatro frentes; las piezas A y B del OE4 quedaron en PRD y probadas, y te pido apoyo con las evidencias que faltan |
+
+### Hola Giovanni
+
+### 1. Informe
+
+Mi párrafo de la sección 1.14 está en la **v18** (PR #299), que ya revisaste. No edité el Informe
+por el OE4, como pediste en el Mensaje 74: los resultados van en la sección 4 de este mensaje para
+que los incorpores tú.
+
+### 2. Presentación
+
+La **v2** está en `main` (PR #301): `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`.
+**No es el diseño oficial**, pero **sí la estructura**: el orden de las láminas, quién expone cada
+una según su rol, los tiempos y el guion en las notas del orador. El diseño final lo trabajo en
+Illustrator sobre esa estructura. Sigo atenta a tu opinión sobre el reparto (Mensaje 95).
+
+### 3. Video
+
+El video **ya está editado y subido al SharePoint**, en la carpeta **VIDEOS**.
+
+### 4. OE4: piezas A y B en PRD
+
+Las dos piezas quedaron **instaladas y probadas en PRD** la madrugada del 16/11.
+
+**Código y CI**
+
+- **PR #303** fusionada en `main` con la CI en verde (lint, test 3.10 y test 3.11).
+- Dos ajustes salidos de la prueba van en la **PR #__PR__**:
+  - la corrección del recordatorio de las ventanas Meraki (421 pruebas, cobertura 85,46 %);
+  - un diseño más discreto de la etiqueta «Mantenimiento» en el NOC.
+
+**Despliegue en PRD**, paso a paso y con respaldo:
+
+1. **Respaldo** del código, del NOC, del `.env` y de la tabla `audit_events` (1.001 filas) en
+   `/opt/netenforcer/backups/oe4-alertas-20261116T033320Z/`, con su `restaurar.sh`.
+2. **Migración** `10_audit_maintenance.sql`: se agregó la columna `maintenance_ticket`.
+3. **Archivos** copiados de `main` con el SHA-256 verificado uno por uno, y la API reiniciada.
+4. **Activación:** el token y el grupo de Telegram se leen de Parameter Store
+   (`/netenforcer/prd/telegram-*`) y quedan solo en el `.env` de PRD, nunca en Git ni en los
+   comandos.
+
+**Pruebas en PRD** (hora de Chile):
+
+| Prueba | Qué se hizo | Resultado |
+|---|---|---|
+| Conexión | Mensaje de prueba al grupo «NetEnforcer – Alertas» | ✅ Llegó (00:48) |
+| A. Aviso | Apagué el puerto 2 de Perimetral 1 desde el Dashboard de Meraki con mi cuenta (00:54:49) | ✅ Detectado a las 00:55:20 (DR-1116-001/002) y aviso en Telegram a las 00:55 **con mi usuario**: **≈ 31 s** (meta < 60 s). Llegó además el aviso del enlace del AP1 caído (EN-1116-001), en otro mensaje |
+| Reversión | Rollback desde el NOC (AC-1116-001, 01:01:24) | ✅ Drift cerrado a las 01:01:29; el enlace del AP1 volvió a las 01:05:30 |
+| Control negativo | `write memory` en r1 (NEG-R1-01, 01:02:31) | ✅ Sin drift ni aviso en el ciclo de las 01:05 |
+| B. Ventana | Ventana `CHG-PRUEBA-01` para Meraki (01:05–01:17); cambié el nombre del puerto 2 (01:07:09) | ✅ Registrado a las 01:07:45 (DR-1116-003/004) marcado «Mantenimiento CHG-PRUEBA-01» en el NOC, **sin aviso** |
+| B. Recordatorio | Cierre de la ventana a las 01:17 | ⚠️→✅ No salió por un error mío (el alias `meraki` no alcanzaba a `meraki-<serial>` en el recordatorio). Lo corregí y lo instalé con respaldo, y el recordatorio llegó a las ~01:20 |
+
+Al cierre:
+
+- el drift de prueba se revirtió con Rollback;
+- la ventana de prueba quedó vacía;
+- PRD quedó apagada.
+
+Tengo las capturas de Telegram y del NOC; dime si las quieres en la carpeta del Informe o por
+WhatsApp. En todas difumino el correo de la cuenta Meraki.
+
+### 5. Hallazgos de la prueba
+
+1. **Catálogo:** `DRIFT-MS-MRK-06` dice que el puerto 2 de Perimetral 1 no es el del AP, pero
+   **es el del AP1** (`name SCL01-AP`). Apagarlo deja el AP1 sin enlace por unos minutos. Propongo
+   corregir la nota del catálogo; para el video sirve igual, porque además muestra el aviso de
+   enlace caído.
+2. **Ventanas en `prd/sot`:** el pipeline sincroniza `04_Source_of_Truth/` desde la rama `prd/sot`
+   con `rsync --delete`, y borra `mantenimientos.yaml` porque esa rama no lo tiene. Para la prueba
+   usé `MAINTENANCE_FILE=/opt/netenforcer/app/mantenimientos.yaml` (fuera de la carpeta
+   sincronizada). Para dejarlo como dice tu guía (GitOps), propongo agregar el archivo vacío a
+   `prd/sot` por la vía formal de esa rama, con quien tenga los permisos.
+3. **Severidad:** un cambio de `description` es de severidad baja y **no avisa** con el mínimo en
+   media; el aviso del video conviene mostrarlo con un cambio de puerto o de BGP.
+4. **Privacidad:** el usuario que informa Meraki es el correo de la cuenta y aparece en el aviso de
+   Telegram. Es un grupo cerrado del equipo, pero en capturas y en el Informe hay que difuminarlo.
+
+### 6. Cuánto falta para completar el OE4
+
+Contra los criterios de aceptación de tu guía (3.5 y 4.5), el OE4 está en torno al **85–90 %**: lo
+funcional está completo y probado en PRD; lo que falta es evidencia y trámite.
+
+| Criterio | Estado |
+|---|---|
+| A. Aviso de drift alto en < 60 s con usuario | ✅ PRD (≈ 31 s) |
+| A. Controles negativos sin mensajes | ⚠️ 1 de 3 en PRD (NEG-R1-01); faltan NEG-FW1-02 y NEG-ACC1-03 |
+| A. Drift en lote = un mensaje por equipo | ⚠️ Cubierto por pruebas automáticas; en PRD solo un equipo |
+| B. Dentro de la ventana: marcado y sin aviso | ✅ PRD |
+| B. Fuera de horario: aviso normal | ✅ PRD |
+| B. Equipo fuera del ticket: aviso normal | ⚠️ Cubierto por pruebas automáticas; no probado en PRD |
+| B. Recordatorio al cerrar la ventana | ✅ PRD (después de la corrección) |
+| Ajustes fusionados en `main` | ⏳ PR #__PR__, con la CI corriendo |
+| `mantenimientos.yaml` en `prd/sot` (GitOps) | ⏳ Pendiente de quien tenga permisos en esa rama |
+
+### 7. Te pido apoyo con las evidencias
+
+Las pruebas que faltan son las de tu consola R4, con acceso RADIUS personal (yo no manipulo
+RADIUS). Te pido, si puedes antes de las 12:00:
+
+1. **Controles negativos:** correr NEG-FW1-02 y NEG-ACC1-03 con las alertas activas y confirmar que
+   no llega ningún mensaje al grupo de Telegram.
+2. **Drift en lote:** correr «Drift en lote (video)» y confirmar que llega **un mensaje por equipo**
+   (no uno por línea). Ojo: genera varios avisos seguidos en el grupo.
+3. **Equipo fuera del ticket:** declarar una ventana corta para r1 en
+   `/opt/netenforcer/app/mantenimientos.yaml` (formato en `04_Source_of_Truth/mantenimientos.yaml`)
+   e inyectar un drift en otro equipo (por ejemplo fwa) dentro de ese horario: debe llegar el aviso.
+   Al terminar, dejar el archivo con `[]`.
+4. **Grupo de Telegram:** te agrego para que veas los avisos. El registro queda además en el
+   journal de `netenforcer-api`.
+5. **Revisar y fusionar la PR #__PR__** (corrección del recordatorio y diseño discreto de la etiqueta)
+   y, si estás de acuerdo, pasar el OE4 a **implementado** en el Informe (Tabla 16, Resumen,
+   Abstract, Conclusión y Anexo I).
+6. Decidir quién agrega `mantenimientos.yaml` vacío a `prd/sot`.
+
+PRD quedó **apagada** al cierre de la sesión (sin drift abierto y con la ventana de prueba vacía):
+recuerda avisar por WhatsApp al encenderla. Si prefieres que yo corra las pruebas 1 a 3, dímelo y
+coordinamos cómo hacerlo sin usar mi acceso a RADIUS.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 96.*

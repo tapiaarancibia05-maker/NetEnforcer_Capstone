@@ -6424,6 +6424,27 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin contraseñas, claves, IP públicas reales ni identificadores de cuentas o instancias
   (revisado). Los informes completos de cada corrida siguen fuera de Git.
 
+### 2026-11-16 ~01:35 — R3: OE4 (piezas A y B) desplegado y probado en PRD; ajustes y Mensaje 96
+
+- **Fase:** 5 — Alertas + UI
+- **Qué:** Isidora despliega en PRD lo de la PR #303, paso a paso y con respaldo
+  (`/opt/netenforcer/backups/oe4-alertas-20261116T033320Z/`): migración `maintenance_ticket`,
+  archivos con SHA-256 verificado y alertas a Telegram con el token leído de Parameter Store.
+  Pruebas: aviso de drift Meraki en ≈ 31 s con usuario, control negativo sin aviso y ventana
+  `CHG-PRUEBA-01` sin aviso y con su recordatorio. Ajustes de esta rama: (1) el recordatorio de una
+  ventana con `meraki` ahora alcanza a los equipos `meraki-<serial>` (no salía en la prueba); (2)
+  la etiqueta amarilla «En mantenimiento» del NOC pasa a una nota discreta en gris («Línea
+  agregada · 🔧 Mantenimiento CHG-…», detalle en el tooltip). En PRD, `MAINTENANCE_FILE` apunta a
+  `/opt/netenforcer/app/mantenimientos.yaml`, porque el sync de la SoT desde `prd/sot` borra el
+  archivo de `04_Source_of_Truth/`. Mensaje 96 a R4 con el avance del Informe, la presentación,
+  el video y el OE4.
+- **Por qué:** Mensaje 74 de R4 (OE4 en PRD antes del lunes 16/11 a las 12:00).
+- **Archivos:** `03_Codigo_Fuente/src/netenforcer/alertas/__init__.py`,
+  `03_Codigo_Fuente/tests/alertas/test_alertas.py`, `11_Diseño_Dashboard/NetEnforcer_Dashboard.html`,
+  `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** respaldos en PRD `noc-mantenimiento-discreto-20261116T041319Z` y
+  `oe4-recordatorio-20261116T041947Z`. 421 pruebas, cobertura 85,46 %. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
