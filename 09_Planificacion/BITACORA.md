@@ -6565,6 +6565,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   para r1 y drift en fwa → aviso por Telegram (DR-1116-005); la ventana se devolvió a `[]` a las
   16:20. Sin secretos.
 
+### 2026-11-16 ~17:00 — R2: opción A OE4 — `mantenimientos.yaml` en `prd/sot` (PR #311)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Decisión **A** del Mensaje 99 (Giovanni): PR **#311** agrega
+  `04_Source_of_Truth/mantenimientos.yaml` vacío (`[]`) a `prd/sot` para que el sync con
+  `rsync --delete` no borre las ventanas. Mensaje **99** a Giovanni y **76** a Isidora
+  (apuntar `MAINTENANCE_FILE` a la SoT tras el merge). Msg 99 de R2 pasa a `respondido`.
+  Instancia `netenforcer-lab` encendida para aplicar después (con aviso WA).
+- **Por qué:** GitOps — ventanas de mantenimiento versionadas; alinea OE4 con la SoT única.
+- **Archivos:** `04_Source_of_Truth/mantenimientos.yaml` (rama `prd/sot` vía #311),
+  `Giovanni_R4.md`, `Isidora_R3.md`, `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** no se tocó el `.env` de PRD aún; coordinar con Isi. Sin secretos.
+
 ### 2026-11-16 17:10 — R4: Acta de Constitución firmada y mensaje 100 a R1
 
 - **Fase:** 7 — Testing + cierre
