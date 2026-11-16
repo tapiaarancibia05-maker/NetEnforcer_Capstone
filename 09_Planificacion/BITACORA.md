@@ -6535,6 +6535,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** numeración de figuras posteriores: Gio debe refrescar índice (F9) al integrar.
   Sin secretos.
 
+### 2026-11-16 — R1: actas de reunión 15 a 17
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** actas n.º 15 (05-11), 16 (12-11, con los acuerdos con el docente) y 17 (15-11, revisión
+  del Informe Final) en `01_Documentacion/Actas_Reuniones/`, en `.odt` con el mismo formato de la
+  n.º 14 y en `.jpg`. Cada una indica que se elaboró el 16-11-2026 a partir de la bitácora, de los
+  mensajes del equipo y del historial del repositorio.
+- **Por qué:** registro de las reuniones del equipo en Monitoreo y control posteriores al acta n.º 14
+  (03-11).
+- **Archivos:** `01_Documentacion/Actas_Reuniones/ACTA_REUNION_TRABAJO_{15,16,17}.{odt,jpg}`,
+  `BITACORA.md`.
+- **Notas:** solo reuniones registradas en la bitácora y los mensajes. Hora de las tres reuniones
+  supuesta de 19:00 a 20:00 (la del 15-11 no quedó registrada); asistentes, citación y presidente
+  como en las actas anteriores; R4 (dueño de las actas) puede corregirlos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
