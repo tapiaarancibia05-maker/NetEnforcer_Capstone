@@ -6399,6 +6399,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   1, 11, 18 y 20) y 76 a Cristian (su versión del Informe es la v20; diagrama «Cómo funciona» en la
   lámina 13). Mensaje 95 de Isidora leído. Archivos: `Isidora_R3.md`, `Cristian_R2.md`, `Giovanni_R4.md`.
 
+### 2026-11-16 — R4: PDF del Documento de Anexos v2
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se agrega el PDF del Documento de Anexos v2 (74 páginas, con los cambios aceptados), para
+  que el equipo lo revise sin abrir el Word.
+- **Por qué:** pedido de Giovanni; versión actualizada de los anexos disponible para todo el equipo.
+- **Archivos:** `01_Documentacion/Informe_Final/Documento_Anexos_NetEnforcer_AFPUNO_v2.pdf`, `BITACORA.md`.
+- **Notas:** sin claves, IP públicas reales ni números de serie. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
