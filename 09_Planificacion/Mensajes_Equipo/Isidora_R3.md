@@ -3594,7 +3594,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-15 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Tu párrafo de la sección 1.14 está bien; para que las piezas A y B del OE4 entren al Informe que se envía el lunes, el plazo es el lunes 16/11 a las 12:00 |
 
 ### Hola Isidora

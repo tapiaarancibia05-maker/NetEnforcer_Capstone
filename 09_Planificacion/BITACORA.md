@@ -6340,6 +6340,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** plazo para R2 y R3: lunes 16/11 a las 12:00. Sin cambios de código ni en PRD. Sin secretos.
 
+### 2026-11-15 ~23:45 — R3: respuesta al Mensaje 74 (plazo del OE4) y estructura de la presentación
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora lee el Mensaje 74 de R4 y responde con el Mensaje 95: toma el plazo del lunes
+  16/11 a las 12:00 para dejar las piezas A y B del OE4 en PRD (excepción acotada al congelamiento
+  del código), informa el avance y las decisiones de diseño, recuerda que el Informe v18 y la
+  presentación v2 tentativa están en `main` (no es el diseño final) y pide la opinión de R4 sobre la
+  estructura de la presentación por integrantes y roles.
+- **Por qué:** Mensaje 74 de R4 (plazo para que el OE4 entre como implementado en el Informe).
+- **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin cambios de código ni en PRD. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

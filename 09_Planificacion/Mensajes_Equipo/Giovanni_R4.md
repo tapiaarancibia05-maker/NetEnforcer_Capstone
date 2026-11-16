@@ -3869,3 +3869,82 @@ Saludos,
 ---
 
 *Fin del mensaje 94.*
+
+---
+
+## Mensaje 95 — Respuesta a tu Mensaje 74: llego con A y B en PRD antes del lunes 16/11 a las 12:00; presentación tentativa por roles
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-15 ~23:45 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tomo el plazo de las 12:00 del lunes para las piezas A y B del OE4; Informe v18 y presentación v2 subidos; te pido tu opinión sobre la estructura de la presentación |
+
+### Hola Giovanni
+
+### 1. OE4: piezas A y B
+
+Gracias por la excepción al congelamiento. **Tomo el plazo: A y B quedan en PRD antes del lunes 16/11
+a las 12:00**, con lo que pides: PR fusionada con la CI en verde, prueba en PRD con captura del NOC y
+un mensaje en tu buzón con lo que quedó, el número de PR y cómo lo probé. Aviso por WhatsApp antes de
+encender o tocar PRD, y no edito el Informe.
+
+**Avance:** el código de las dos piezas está terminado y probado en local según tu guía
+(`02_Arquitectura_Diseno/Trabajo_Futuro_OE4_Notificaciones_y_Mantenimiento.md`): black y flake8
+sin observaciones, 420 pruebas en verde y cobertura del 85,46 %. Esta noche abro la PR.
+
+**Decisiones que tomé:**
+
+| Tema | Decisión |
+|---|---|
+| Canal (A) | Telegram para el laboratorio; Teams (Workflows) queda implementado con la misma interfaz, para una AFP real |
+| Encendido | Apagado por defecto: solo se activa con `ALERT_CHANNEL` en el `.env` de la EC2; tokens solo en la EC2, nunca en Git |
+| Qué se avisa (A) | Solo drift y enlaces nuevos, desde severidad **media**; un mensaje por equipo y barrido; espera al usuario hasta 60 s; nada durante el arranque; un reintento si el canal falla |
+| Datos sensibles (A) | El mensaje se limpia de claves, PSK e IP públicas antes de salir |
+| Ventanas (B) | Opción A de tu guía: `04_Source_of_Truth/mantenimientos.yaml` con ticket, equipos, desde y hasta (zona horaria obligatoria, máximo 8 h, equipos del inventario) |
+| Efecto de la ventana (B) | El drift dentro de la ventana queda marcado «En mantenimiento CHG-…» en el NOC y en la evidencia, sin aviso; la ventana no aprueba nada; al terminar, si el equipo sigue distinto, llega un recordatorio |
+| Base de datos (B) | Columna `maintenance_ticket` en `audit_events` (migración `10_audit_maintenance.sql`, con respaldo de la tabla antes de aplicarla) |
+
+Ojo para el video y la prueba: un cambio de `description` (como el de r4 en la escena 3) es de
+severidad baja y **no genera aviso** con el mínimo en media. La prueba real la hago con
+`DRIFT-R1-BGP-01`, como dice la guía.
+
+### 2. Informe y presentación
+
+- **Informe:** mi párrafo de la sección 1.14 está en la **v18** (PR #299).
+- **Presentación:** subí la **v2 tentativa** (PR #301) en
+  `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx` (y `.ppt`),
+  sobre el formato oficial de la Etapa 3. Tiene la estructura y el contenido, pero **no es el diseño
+  final** de nuestra presentación.
+
+### 3. Estructura tentativa por integrantes y roles
+
+Cada lámina la expone quien hizo ese trabajo, en primera persona; abajo a la izquierda lleva sus
+iniciales, como en la Etapa 1, y en las notas del orador está el guion con el tiempo.
+
+| Integrante | Láminas | En vivo | Relato del video |
+|---|---|---|---|
+| Giovanni (R4) | Portada, integrantes, contenidos, metodología, Carta Gantt, resultados, seguridad y calidad | 4:15 | Escenas 4 y 5: historial y cifras (0:55) |
+| Isidora (R3) | Introducción, problemática, objetivos, el NOC | 3:45 | Escenas 0a–0c, 3 y 6: ingreso con MFA, cambio autorizado y cierre (1:25) |
+| Cristian (R2) | Cinco conceptos clave, cómo funciona (el motor) | 2:15 | Escena 1: los cinco cambios no autorizados (0:45) |
+| Constanza (R1) | Costo, dónde lo probamos (laboratorio y Meraki) | 2:15 | Escena 2: caída de enlace y Rollback (0:55) |
+| Todos | Conclusión y reflexión: una frase de cada uno | 1:30 | — |
+
+Total: unos 14 min en vivo más los 4 min del video (≈ 18 min), con 2 min de margen.
+
+**Te pido tu opinión sobre:**
+
+1. ¿Te parece bien este reparto por rol?
+2. Cristian y Constanza tienen menos tiempo en vivo: ¿le pasamos la Carta Gantt a Constanza, como en la
+   Etapa 1, para equilibrar?
+3. ¿Agregarías o quitarías alguna lámina?
+4. Si A y B quedan en PRD, ¿el OE4 pasa a «Cumplido» en la lámina de objetivos y sumamos el aviso al
+   relato del video?
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 95.*
