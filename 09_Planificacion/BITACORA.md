@@ -6605,6 +6605,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** backup local del `.env` en la EC2 (`.env.bak-maint-*`). Lab sigue encendida. Sin
   secretos.
 
+### 2026-11-16 ~17:20 — R2: mensajes a Gio e Isi (OE4 aplicado en PRD)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje **100** a Giovanni y **77** a Isidora: `MAINTENANCE_FILE` ya apunta a la SoT,
+  sync `prd/sot` OK, API reiniciada; Isi no debe tocar el `.env`.
+- **Por qué:** avisar formalmente el cierre operativo de la opción A (Msg 99).
+- **Archivos:** `Giovanni_R4.md`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Lab sigue encendida.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
