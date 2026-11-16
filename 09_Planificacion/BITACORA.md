@@ -6614,6 +6614,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Giovanni_R4.md`, `Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** sin secretos. Lab sigue encendida.
 
+### 2026-11-16 ~17:45 — R2: Documento de Anexos v3 (docx + pdf)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se suben al repo el Documento de Anexos **v3** en Word y PDF
+  (`Documento_Anexos_NetEnforcer_AFPUNO_v3.docx` / `.pdf`) en
+  `01_Documentacion/Informe_Final/`. Se mantienen las v2 previas.
+- **Por qué:** versión actualizada de anexos para el envío AVA / cierre Etapa 2.
+- **Archivos:** `Documento_Anexos_NetEnforcer_AFPUNO_v3.docx`,
+  `Documento_Anexos_NetEnforcer_AFPUNO_v3.pdf`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
