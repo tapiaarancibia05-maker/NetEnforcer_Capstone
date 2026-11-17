@@ -6724,6 +6724,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `Constanza_R1.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-17 ~20:30 — R1: Informe Final v25 (retira v24)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** correcciones de Constanza sobre la v24, con control de cambios: la Carta Gantt separa
+  Monitoreo y control (Figura 4) y Cierre (nueva Figura 5); se renumeran las Figuras 5 a 21
+  (ahora 6 a 22) y las Tablas 16 y 17 (ahora 17 y 18), con la nueva Tabla 16 «Costo total del
+  proyecto» en el índice de tablas.
+- **Por qué:** una sola versión activa del Informe; la v24 queda respaldada en `Local_NoGit/`.
+- **Archivos:** Informe v25 (add), Informe v24 (delete), `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
