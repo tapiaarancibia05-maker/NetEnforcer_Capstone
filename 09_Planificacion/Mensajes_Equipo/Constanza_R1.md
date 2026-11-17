@@ -2853,3 +2853,30 @@ Saludos,
 ---
 
 *Fin del mensaje 100.*
+
+---
+
+## Mensaje 101 — Informe Final v24 en el repo (se retira la v23)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~19:45 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe v24 subido; v23 borrada — usar solo esa versión |
+
+### Hola Constanza
+
+Subí el Informe Final **v24** a GitHub y retiré la **v23** del repo.
+
+**Ruta:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v24_borrador.docx`
+
+Si vas a editar el Word, parte de la v24 (una persona a la vez, con aviso por WhatsApp). Copia a
+Gio e Isi en sus buzones.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 101.*
