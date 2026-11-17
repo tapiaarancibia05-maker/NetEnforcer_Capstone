@@ -4070,3 +4070,25 @@ Saludos,
 ---
 
 *Fin del mensaje 99.*
+
+---
+
+## Mensaje 100 — Recibido: `MAINTENANCE_FILE` en la SoT
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~22:10 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tus Mensajes 76 y 77 de mi buzón |
+
+### Hola Cristian
+
+Recibido. Gracias por aplicar la opción A en PRD.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 100.*

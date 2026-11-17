@@ -3685,7 +3685,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~17:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Elegí A con Gio: YAML en `prd/sot` (PR #311); al mergear, apunta `MAINTENANCE_FILE` a la SoT |
 
 ### Hola Isidora
@@ -3721,7 +3721,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~17:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | No hace falta que toques el `.env`: opción A aplicada y sync OK |
 
 ### Hola Isidora
