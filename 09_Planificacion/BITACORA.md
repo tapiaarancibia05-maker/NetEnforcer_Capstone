@@ -6713,6 +6713,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Cristian_R2.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-17 ~19:45 — R2: Informe Final v24 (retira v23) + aviso al equipo
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se publica
+  `Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v24_borrador.docx` y se elimina la v23. Mensajes a
+  Giovanni (**102**), Isidora (**78**) y Constanza (**101**).
+- **Por qué:** una sola versión activa del Informe en el repo, según la regla del equipo.
+- **Archivos:** Informe v24 (add), Informe v23 (delete), `Giovanni_R4.md`, `Isidora_R3.md`,
+  `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

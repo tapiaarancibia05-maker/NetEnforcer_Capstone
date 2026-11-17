@@ -4262,3 +4262,30 @@ Saludos,
 ---
 
 *Fin del mensaje 101.*
+
+---
+
+## Mensaje 102 — Informe Final v24 en `main` (se retira la v23)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~19:45 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Subí el Informe v24 y borré la v23; avisado también a Isi y Constanza |
+
+### Hola Giovanni
+
+Dejé en el repo el Informe Final **v24** y retiré la **v23** para no tener dos borradores vivos.
+
+**Ruta:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v24_borrador.docx`
+
+Misma lógica de versiones que acordamos (una versión activa a la vez). Copia a Isidora (Msg 78) y
+Constanza (Msg 101).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 102.*

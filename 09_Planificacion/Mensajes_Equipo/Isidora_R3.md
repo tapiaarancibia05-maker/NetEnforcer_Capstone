@@ -3747,3 +3747,29 @@ Saludos,
 ---
 
 *Fin del mensaje 77.*
+
+---
+
+## Mensaje 78 — Informe Final v24 (se retira la v23)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~19:45 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | El Informe activo en el repo es la v24; la v23 ya no está |
+
+### Hola Isidora
+
+Aviso: subí el Informe Final **v24** a `main` y borré la **v23**.
+
+**Ruta:** `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v24_borrador.docx`
+
+Trabajen solo sobre esa versión. Copia a Gio (Msg 102) y Constanza (Msg 101).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 78.*
