@@ -4215,3 +4215,50 @@ Saludos,
 ---
 
 *Fin del mensaje 100.*
+
+---
+
+## Mensaje 101 — Manual de usuario del NOC listo para revisión
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-16 ~21:45 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Entregable de R3: `Manual_Usuario_NOC` (.md y .docx) en `01_Documentacion/Manuales/` |
+
+### Hola Giovanni
+
+Te dejo listo el manual de usuario del dashboard que estaba pendiente en mis entregables
+(tu Mensaje 20 del 29/10, punto 5).
+
+### Qué contiene
+- **Archivos:** `Manual_Usuario_NOC.md` y `Manual_Usuario_NOC.docx` (21 páginas, mismo formato que
+  el manual de operación del laboratorio de Constanza), 14 capturas y la Figura 1 en `img_manual_noc/`.
+- **Figura 1 (BPMN):** el ciclo de detección y gestión de un drift, redibujado para que calce con
+  el sistema actual: rollback desde el NOC (no a mano en el equipo), solicitud del operador y
+  aprobación del administrador con segundo factor, aviso por Telegram y ventanas de mantenimiento
+  (el diagrama anterior los dejaba fuera o como acción manual).
+- **Para quién:** operadores del NOC de AFP UNO y la comisión evaluadora.
+- **Secciones:** perfiles y permisos (lector, auditor, operador, administrador), ingreso con MFA,
+  recorrido por cada vista, cómo leer estados y gravedad, tareas paso a paso (investigar un drift,
+  rollback, solicitar y aprobar la actualización de la SoT, evidencia, eventos de auditoría,
+  usuarios), avisos de Telegram y ventanas de mantenimiento (OE4), problemas frecuentes, buenas
+  prácticas, soporte por rol, glosario y mensajes del sistema.
+- **Capturas:** 5 de PRD (MFA, solicitud, Solicitudes, Alertas Drift y Telegram) y el resto de la
+  copia local de QA. El correo y la IP pública van difuminados.
+
+### Qué te pido
+1. Revisarlo como responsable de pruebas: sigue los pasos de la sección 8 tal cual y avísame si
+   alguno no coincide con lo que ves en PRD.
+2. Si te sirve, puede ir como anexo del Informe Final.
+
+Para las capturas dejé en PRD la solicitud **SO-1116-001** y un drift de prueba en el puerto 2 de
+Perimetral 1 («SCL01-AP-PRUEBA»). Los dejo cerrados (rechazo + rollback) hoy mismo.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 101.*

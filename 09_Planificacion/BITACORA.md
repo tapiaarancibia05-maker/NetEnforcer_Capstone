@@ -6660,6 +6660,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** sin secretos. Los Anexos v4 no tienen imágenes corridas respecto de la v3 de R2.
 
+### 2026-11-16 ~21:45 — R3: Isidora redacta el Manual de usuario del NOC
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora deja el manual de usuario del dashboard (entregable de R3): perfiles y permisos,
+  ingreso con MFA, recorrido por las vistas, estados y gravedad, tareas paso a paso (drift,
+  rollback, solicitudes y actualización de la SoT, evidencia, auditoría, usuarios), avisos de
+  Telegram y ventanas de mantenimiento, problemas frecuentes, soporte por rol y glosario. El
+  contenido se revisó contra el código de `main` (permisos de `auth/routes.py`, NOC y clasificación
+  del motor). Mensaje 101 a R4 para que lo revise.
+- **Por qué:** entregable pendiente de R3 pedido por R4 (`01_Documentacion/Manuales/` estaba sin
+  manual del dashboard).
+- **Archivos:** `01_Documentacion/Manuales/Manual_Usuario_NOC.md`, `Manual_Usuario_NOC.docx`,
+  `img_manual_noc/` (14 capturas y `figura_01_ciclo_drift.png`, BPMN del ciclo de drift ajustado
+  al sistema actual), `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** sin secretos. Capturas de PRD con el correo y la IP pública difuminados; el resto
+  sale de la copia local de QA con usuarios de ejemplo.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
