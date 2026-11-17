@@ -6677,6 +6677,16 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** sin secretos. Capturas de PRD con el correo y la IP pública difuminados; el resto
   sale de la copia local de QA con usuarios de ejemplo.
 
+### 2026-11-16 ~22:10 — R3: Isidora responde a Cristian por `MAINTENANCE_FILE`
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora marca como leídos los Mensajes 76 y 77 de R2 (opción A del OE4 aplicada en PRD:
+  `MAINTENANCE_FILE` apunta a `mantenimientos.yaml` de la SoT) y le responde «recibido» (Mensaje 100
+  en el buzón de R2).
+- **Por qué:** cierre de los mensajes pendientes del buzón de R3.
+- **Archivos:** `Isidora_R3.md`, `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
