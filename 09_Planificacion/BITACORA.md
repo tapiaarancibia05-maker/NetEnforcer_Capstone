@@ -6704,6 +6704,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `.gitignore`, `Giovanni_R4.md`, `BITACORA.md`.
 - **Notas:** pendiente de R4: revisar el Manual de usuario del NOC (Mensaje 101). Sin secretos.
 
+### 2026-11-16 ~22:55 — R2: Mensaje 100 (Isidora) marcado como leído
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Mensaje **100** de Isidora (acuse de recibo de la opción A / `MAINTENANCE_FILE` en SoT)
+  pasa de `nuevo` a `leído` en el buzón de R2.
+- **Por qué:** cierre del buzón tras el acuse.
+- **Archivos:** `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

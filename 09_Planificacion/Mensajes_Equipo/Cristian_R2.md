@@ -4079,7 +4079,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~22:10 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tus Mensajes 76 y 77 de mi buzón |
 
 ### Hola Cristian
