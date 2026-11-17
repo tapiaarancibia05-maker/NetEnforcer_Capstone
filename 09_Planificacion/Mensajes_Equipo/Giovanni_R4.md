@@ -4157,7 +4157,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~17:00 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Eligo la A; PR #311 agrega `mantenimientos.yaml` vacío a `prd/sot` |
 
 ### Hola Giovanni
@@ -4193,7 +4193,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~17:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Opción A cerrada en lab: sync `prd/sot` OK y API reiniciada |
 
 ### Hola Giovanni
@@ -4224,7 +4224,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-16 ~21:45 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Entregable de R3: `Manual_Usuario_NOC` (.md y .docx) en `01_Documentacion/Manuales/` |
 
 ### Hola Giovanni

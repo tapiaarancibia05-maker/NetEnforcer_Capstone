@@ -6687,6 +6687,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Isidora_R3.md`, `Cristian_R2.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-16 22:45 — R4: Informe v23 (OE4 cumplido, evidencias y formato) y video en SharePoint
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Informe **v23** sobre la v22 de Constanza: el Objetivo Específico 4 (OE4) pasa a
+  «Cumple (PRD)» en el Resumen, el Abstract, el ajuste de alcance, la Tabla 16, la Conclusión, las
+  Conclusions, la Reflection y el Anexo I; cuatro figuras de evidencia de las pruebas del 16/11 en
+  el Laboratorio Productivo (PRD); leyendas, posición de figuras y numeración corregidas (Cartas
+  Gantt en línea, Figuras 8 y 9 fuera del título «Única Fuente de Verdad en Git», sin página en
+  blanco, numeración 1 a 21). Se retira la v22. Video final fuera de Git (~96 MB): enlace de
+  SharePoint en `01_Documentacion/Video/README.md` y `*.mp4` de esa carpeta en `.gitignore`.
+  Mensajes 99 y 100 (Cristian) y 101 (Isidora) pasan a `leído`.
+- **Por qué:** envío del Informe, la presentación y el video al docente para retroalimentación
+  (16/11, antes de las 20:00).
+- **Archivos:** `Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v23_borrador.docx`, `Video/README.md`,
+  `.gitignore`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Notas:** pendiente de R4: revisar el Manual de usuario del NOC (Mensaje 101). Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

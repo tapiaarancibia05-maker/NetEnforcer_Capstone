@@ -87,3 +87,6 @@ Local_NoGit/
 
 # Caché local que genera la API al correr en el PC (topología Meraki)
 03_Codigo_Fuente/var/
+
+# Video final del proyecto: se guarda en SharePoint (ver 01_Documentacion/Video/README.md)
+01_Documentacion/Video/*.mp4
