@@ -6775,6 +6775,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `01_Documentacion/Informe_Final/capturas_r2/`, presentación `.ppt`, `Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-17 ~22:55 — R2: diagrama Cómo funciona con Alertas OE4 + lámina 13
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se actualiza `NetEnforcer_Diagrama_Comision_16x9` (SVG/PNG): Alertas = Telegram +
+  ventanas de mantenimiento (línea continua); leyenda sin «fase futura». Se reemplaza la imagen
+  en la lámina 13 (pptx/ppt) y en `capturas_r2/` / `Defensa_Final/media/`. Mensaje **81** a
+  Isidora.
+- **Por qué:** OE4 ya está Cumplido en la presentación; el diagrama no podía seguir como
+  «fase futura».
+- **Archivos:** `NetEnforcer_Diagrama_Comision_16x9.svg/.png`, presentación Etapa 3 pptx/ppt,
+  copias en capturas/media, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** Figuras 9/10 del Informe (intercambiadas) quedan pendientes. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
