@@ -3903,3 +3903,30 @@ Saludos,
 ---
 
 *Fin del mensaje 82.*
+
+---
+
+## Mensaje 83 — Informe Final v28 (única versión activa)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-18 ~13:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe v28: revisión de Gio + Gantt de Constanza; se retira v27 |
+
+### Hola Isidora
+
+El Informe Completo queda en **v28** (se retira la v27):
+
+- Base: v26 de Giovanni (correcciones del docente + OE4).
+- Encima: Carta Gantt unificada de Constanza (Figura 4 = monitoreo y cierre; 21 figuras).
+
+Los diagramas Cómo funciona / Componentes con Alertas OE4 se mantienen.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 83.*
