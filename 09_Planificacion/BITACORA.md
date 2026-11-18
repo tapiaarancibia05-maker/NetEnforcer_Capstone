@@ -6803,6 +6803,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   capturas/media, `Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-18 ~00:10 — R3: presentación v3 OFICIAL (estilo Illustrator)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora sube `Presentacion_Etapa2_NetEnforcer_v3_OFICIAL.pptx` como presentación
+  oficial de la Etapa 2. Mismo contenido que la v2 por roles, rediseñado con su estilo de
+  Illustrator: fondo negro, verde #1DA698, portadillas 01 a 08 (Problemática, Conceptos,
+  Objetivos, Metodología, Tiempo, Costo, NetEnforcer, Conclusión) y logo Duoc UC como marca
+  de agua. Incluye la metodología híbrida Waterfall + Scrum, las correcciones del Mensaje 75,
+  el diagrama «Cómo funciona» corregido por Cristian (PR #328, Alertas OE4 implementadas),
+  la lámina del NOC con Inicio → Topología en vivo → Detalle, el logo de NetEnforcer en
+  Resultados y la captura de Telegram con el correo difuminado. 27 láminas.
+- **Por qué:** dejar una versión oficial para la defensa con el diseño acordado por R3.
+- **Archivos:** `Presentacion_Etapa2_NetEnforcer_v3_OFICIAL.pptx` (add), `BITACORA.md`.
+- **Notas:** la lámina 2 («FRASE») queda en pausa hasta que el equipo acuerde la frase; falta
+  insertar el video en la lámina 22. La v2 por roles se mantiene en el repo hasta que el
+  equipo confirme retirarla. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
