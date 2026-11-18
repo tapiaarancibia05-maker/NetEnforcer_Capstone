@@ -2880,3 +2880,46 @@ Saludos,
 ---
 
 *Fin del mensaje 101.*
+
+---
+
+## Mensaje 102 — Informe v26: dos ajustes de la Carta Gantt (Figuras 4 y 5)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-18 ~00:45 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | En la v26 quedan dos ajustes de la Carta Gantt que te pido integrar o corregir (plazo: miércoles 18/11, 12:00) |
+
+### Hola Conny
+
+Revisé completa tu v25: acepté todos tus cambios y los de Cristian, y dejé la **v26** en el
+WhatsApp del equipo (con los diagramas de alertas del OE4 = Objetivo Específico 4 que actualizó
+Cristian), con las correcciones del docente que me tocaban (metodología híbrida Waterfall + Scrum y registro de
+control de cambios), más un orden general del documento. En tus párrafos de la Carta Gantt dejé
+la redacción así: *«La Figura 4 muestra esta fase con todas sus actividades al 100 %»* y lo mismo
+para la Figura 5, que ahora se titula «Carta Gantt, periodo de cierre».
+
+### Lo que te pido integrar o corregir (plazo: miércoles 18/11 a las 12:00)
+
+1. **Figura 4 (monitoreo y control):** en el Word mide solo 2,8 cm de alto y no se lee impresa.
+   Te pido exportarla de nuevo desde TeamWork con más alto (por ejemplo, partida en dos imágenes o
+   con menos semanas visibles).
+2. **Figura 5 (cierre):** no muestra el eje de fechas (meses y días) como las demás. Te pido
+   exportarla con la cabecera de fechas.
+3. **Nombre del hito de cierre:** la Gantt dice «Presentación pre-comisión, cierre del proyecto»,
+   pero la Tabla 5 (Hitos) dice M5 «Cierre del proyecto e informe final entregado». Hay que dejar
+   un solo nombre en la Gantt, en la Tabla 5 y en el texto. Elige tú cuál, según cómo esté en TeamWork.
+
+### Cómo verificarlo
+
+- Las 5 figuras de la Gantt se leen bien impresas y todas muestran el eje de fechas y el 100 %.
+- El hito de cierre tiene el mismo nombre en la Figura 5, la Tabla 5 y el párrafo de la fase de cierre.
+
+Saludos,
+**Gio (R4)**
+
+---
+
+*Fin del mensaje 102.*
