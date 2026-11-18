@@ -6822,6 +6822,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   queda en el historial de Git. La lámina 2 («FRASE») queda en pausa hasta que el equipo
   acuerde la frase; falta insertar el video en la lámina 22. Sin secretos.
 
+### 2026-11-18 ~00:40 — R3: presentación v4 OFICIAL (lámina 22 para el video)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora sube `Presentacion_Etapa2_NetEnforcer_v4_OFICIAL.pptx`. Único cambio respecto
+  a la v3: la lámina 22 («Demostración: NetEnforcer funcionando», sin «(video, 4 minutos)»)
+  tiene un recuadro de video más grande (8,8 × 4,95 pulgadas, 16:9) y «Lo que verán» en una
+  columna angosta a la derecha. Se retira la v3 OFICIAL (una sola versión activa).
+- **Por qué:** que el video se vea más grande en la defensa.
+- **Archivos:** `Presentacion_Etapa2_NetEnforcer_v4_OFICIAL.pptx` (add),
+  `Presentacion_Etapa2_NetEnforcer_v3_OFICIAL.pptx` (delete), `BITACORA.md`.
+- **Notas:** la copia con el video incrustado (~103 MB, supera el límite de GitHub) la sube
+  Isidora a SharePoint; no va en Git. Respaldo local de la v3 en `Local_NoGit/`. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
