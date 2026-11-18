@@ -6835,6 +6835,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** la copia con el video incrustado (~103 MB, supera el límite de GitHub) la sube
   Isidora a SharePoint; no va en Git. Respaldo local de la v3 en `Local_NoGit/`. Sin secretos.
 
+### 2026-11-18 ~00:45 — R4: revisión completa del Informe (v26 de Giovanni) y Mensaje 102 a Constanza
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Giovanni revisa completo el Informe v25 (texto, tablas, 22 figuras y referencias): acepta
+  los cambios marcados de Cristian y Constanza (aritmética de la Tabla 16 verificada) y aplica las
+  correcciones del docente que le corresponden (metodología híbrida Waterfall + Scrum, autor del
+  registro de control de cambios) más un orden general: referencias a figuras renumeradas, Figuras
+  9 y 10 en su lugar, certificado de Let's Encrypt, glosario (12 siglas nuevas), páginas en blanco,
+  imágenes dentro del margen, cita de NetBox, Rollback L2 y Anexo A con `prd/sot`. Integra los
+  diagramas de alertas del OE4 (Objetivo Específico 4) de Cristian (PR = Pull Request #328 y
+  #329). La versión resultante es la **v26** que Giovanni avisó al equipo y comparte por WhatsApp;
+  la v26 que Cristian subió en paralelo (PR #329) queda en el repositorio hasta que él la resuelva.
+  Mensaje **102** a Constanza: Figuras 4 y 5 de la Carta Gantt y nombre del hito de cierre (plazo:
+  18/11, 12:00).
+- **Por qué:** retroalimentación del docente del 17/11 para la presentación con nota del 19/11.
+- **Archivos:** `Constanza_R1.md`, `BITACORA.md`.
+- **Notas:** el Informe no se sube en esta PR. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
