@@ -6815,10 +6815,12 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   la lámina del NOC con Inicio → Topología en vivo → Detalle, el logo de NetEnforcer en
   Resultados y la captura de Telegram con el correo difuminado. 27 láminas.
 - **Por qué:** dejar una versión oficial para la defensa con el diseño acordado por R3.
-- **Archivos:** `Presentacion_Etapa2_NetEnforcer_v3_OFICIAL.pptx` (add), `BITACORA.md`.
-- **Notas:** la lámina 2 («FRASE») queda en pausa hasta que el equipo acuerde la frase; falta
-  insertar el video en la lámina 22. La v2 por roles se mantiene en el repo hasta que el
-  equipo confirme retirarla. Sin secretos.
+- **Archivos:** `Presentacion_Etapa2_NetEnforcer_v3_OFICIAL.pptx` (add),
+  `Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx` y `.ppt` (delete), `BITACORA.md`.
+- **Notas:** una sola versión activa: se retira la v2 por roles (con la lámina 13 de Cristian);
+  Isidora guarda un respaldo local en `Local_NoGit/` por si hay que volver a ella, y además
+  queda en el historial de Git. La lámina 2 («FRASE») queda en pausa hasta que el equipo
+  acuerde la frase; falta insertar el video en la lámina 22. Sin secretos.
 
 ## Historial de fases (marcar al completar)
 
