@@ -6764,6 +6764,17 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `.ppt`, `Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-17 ~22:20 — R2: respaldo WIP a GitHub + Msg 80 a Isidora
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se sube el trabajo local pendiente (arquitectura Word/diagramas, `08_Presentaciones`
+  Defensa_Final y avances, `capturas_r2/`) y el `.ppt` re-guardado. Mensaje **80** a Isidora:
+  respuesta explícita a su pedido WA de la lámina 13 (archivo libre; PR #326).
+- **Por qué:** dejar respaldo en GitHub del WIP de R2 y cerrar el hilo con Isi en el buzón.
+- **Archivos:** `02_Arquitectura_Diseno/**` (nuevos), `08_Presentaciones/**` (nuevos),
+  `01_Documentacion/Informe_Final/capturas_r2/`, presentación `.ppt`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

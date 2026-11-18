@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NetEnforcer — Presentación final</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root {
+    --bg: #0b1220;
+    --surface: #121c2c;
+    --border: #243247;
+    --text: #e8eef7;
+    --muted: #8b9bb0;
+    --accent: #3d8bfd;
+    --ok: #34d399;
+    --warn: #f0b429;
+    --font-d: "IBM Plex Sans Condensed", sans-serif;
+    --font-b: "IBM Plex Sans", sans-serif;
+    --font-m: "IBM Plex Mono", monospace;
+    --bar: 56px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: var(--font-b); background: var(--bg); color: var(--text);
+    scroll-snap-type: y mandatory; height: 100vh; overflow-y: scroll;
+  }
+  nav {
+    position: fixed; inset: 0 0 auto 0; height: var(--bar); z-index: 20;
+    display: flex; align-items: center; gap: 12px; padding: 0 20px;
+    background: rgba(11,18,32,.92); border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px); font-family: var(--font-m); font-size: .75rem;
+  }
+  nav strong { color: var(--accent); letter-spacing: .06em; }
+  nav .hint { color: var(--muted); margin-left: auto; }
+  section {
+    min-height: 100vh; scroll-snap-align: start; scroll-margin-top: var(--bar);
+    padding: calc(var(--bar) + 36px) 56px 48px;
+    display: flex; flex-direction: column; justify-content: center;
+    border-bottom: 1px solid #1a2536;
+  }
+  .eyebrow {
+    font-family: var(--font-m); font-size: .78rem; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 14px;
+  }
+  h1 {
+    font-family: var(--font-d); font-size: 3rem; line-height: 1.05; margin: 0 0 12px;
+    max-width: 18ch;
+  }
+  h2 {
+    font-family: var(--font-d); font-size: 2.1rem; margin: 0 0 22px; max-width: 28ch;
+  }
+  p.lead { font-size: 1.15rem; color: var(--muted); max-width: 52ch; line-height: 1.45; }
+  .grid { display: grid; gap: 16px; }
+  .grid.2 { grid-template-columns: 1.1fr 1fr; align-items: center; }
+  .grid.3 { grid-template-columns: repeat(3, 1fr); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 18px 16px;
+  }
+  .card h3 { margin: 0 0 8px; font-family: var(--font-d); font-size: 1.15rem; }
+  .card p, .card li { color: var(--muted); font-size: .95rem; line-height: 1.4; }
+  ul { margin: 0; padding-left: 1.1rem; }
+  .tag {
+    display: inline-block; font-family: var(--font-m); font-size: .72rem;
+    padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+    color: var(--ok); margin-bottom: 10px;
+  }
+  img.fig {
+    width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px;
+    border: 1px solid var(--border); background: #0a101a;
+  }
+  .caption { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+  .kpi { font-family: var(--font-d); font-size: 2rem; color: var(--accent); margin: 0; }
+  .team { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .chip {
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+    background: var(--surface); font-size: .9rem;
+  }
+  .chip span { color: var(--muted); font-family: var(--font-m); font-size: .75rem; }
+  footer.slide-f {
+    margin-top: 28px; color: var(--muted); font-family: var(--font-m); font-size: .72rem;
+  }
+  @media (max-width: 960px) {
+    section { padding: calc(var(--bar) + 24px) 22px 36px; }
+    .grid.2, .grid.3 { grid-template-columns: 1fr; }
+    h1 { font-size: 2.2rem; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <strong>NETENFORCER</strong>
+  <span>Presentación final · AFP UNO</span>
+  <span class="hint">↓ / PgDn · F11 pantalla completa</span>
+</nav>
+
+<section id="s01">
+  <div class="eyebrow">01 · Portada</div>
+  <h1>NetEnforcer</h1>
+  <p class="lead">Pipeline NetDevOps / GitOps para detectar y remediar configuration drift en menos de 5 minutos.</p>
+  <div class="team">
+    <div class="chip">Constanza <span>R1 Infra</span></div>
+    <div class="chip">Cristian <span>R2 Automatización</span></div>
+    <div class="chip">Isidora <span>R3 Full-stack</span></div>
+    <div class="chip">Giovanni <span>R4 CI/CD · PM</span></div>
+  </div>
+  <footer class="slide-f">Presentación con nota · 19/11/2026 · Defensa comisión · 03/12/2026</footer>
+</section>
+
+<section id="s02">
+  <div class="eyebrow">02 · Problema</div>
+  <h2>Cambios no autorizados en la red pasan horas o días sin verse</h2>
+  <div class="grid 3">
+    <div class="card"><h3>Sin SoT viva</h3><p>La configuración “oficial” y la real se desalinean.</p></div>
+    <div class="card"><h3>Sin atribución</h3><p>No se sabe quién cambió qué ni desde dónde.</p></div>
+    <div class="card"><h3>Remediación lenta</h3><p>Volver al estado aprobado depende de trabajo manual disperso.</p></div>
+  </div>
+</section>
+
+<section id="s03">
+  <div class="eyebrow">03 · Objetivo</div>
+  <h2>Detectar drift en &lt; 5 minutos, con trazabilidad completa</h2>
+  <div class="grid 2">
+    <div>
+      <p class="lead">Comparar continuamente el estado real (lab + Meraki) contra la Source of Truth versionada en Git.</p>
+      <ul>
+        <li>Extraer → comparar (LCS) → atribuir → mostrar en el NOC</li>
+        <li>Rollback o incorporar el cambio a la SoT</li>
+        <li>Expediente en PostgreSQL (db-sot)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag">Meta medible</div>
+      <p class="kpi">&lt; 5 min</p>
+      <p>Ciclo automatizado cada 5 minutos en PRD (AWS).</p>
+    </div>
+  </div>
+</section>
+
+<section id="s04">
+  <div class="eyebrow">04 · Despliegue PRD</div>
+  <h2>Una EC2 en AWS concentra lab, API y NOC</h2>
+  <img class="fig" src="media/Vista_Despliegue_PRD.jpg" alt="Vista de despliegue PRD" />
+  <p class="caption">netenforcer-lab · us-east-1 · SSM · HTTPS + MFA · IPsec a Meraki · QA fuera de uso</p>
+</section>
+
+<section id="s05">
+  <div class="eyebrow">05 · Topología</div>
+  <h2>Laboratorio HA + sitio Meraki del cliente</h2>
+  <img class="fig" src="media/Topologia_NetEnforcer_PRD_2026-11-12.jpg" alt="Topología PRD" />
+  <p class="caption">Containerlab propuesta_ha · FRR · iptables · AAA · Meraki MX/MS/MR</p>
+</section>
+
+<section id="s06">
+  <div class="eyebrow">06 · Software</div>
+  <h2>Motor, API y persistencia</h2>
+  <img class="fig" src="media/Diagrama_Componentes_Software_NetEnforcer.png" alt="Componentes de software" />
+</section>
+
+<section id="s07">
+  <div class="eyebrow">07 · Cómo funciona</div>
+  <h2>Del drift a la acción del operador</h2>
+  <img class="fig" src="media/NetEnforcer_Diagrama_Comision_16x9.png" alt="Diagrama comisión" />
+</section>
+
+<section id="s08">
+  <div class="eyebrow">08 · NOC</div>
+  <h2>Operación con MFA y cuatro roles</h2>
+  <div class="grid 2">
+    <div class="card">
+      <h3>Roles</h3>
+      <ul>
+        <li>Lector / Auditor — consulta</li>
+        <li>Operador — Rollback con nota</li>
+        <li>Administrador — Actualizar SoT (+ step-up MFA)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Trazabilidad</h3>
+      <ul>
+        <li>RADIUS + ne-acceso en el lab</li>
+        <li>Change log Meraki</li>
+        <li>audit_events en db-sot</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s09">
+  <div class="eyebrow">09 · Datos</div>
+  <h2>db-sot audita; Git sigue siendo la SoT</h2>
+  <img class="fig" src="media/Vista_Modelo_Datos_db-sot.jpg" alt="Modelo db-sot" />
+</section>
+
+<section id="s10">
+  <div class="eyebrow">10 · Resultados</div>
+  <h2>Evidencia de pruebas del equipo</h2>
+  <div class="grid 3">
+    <div class="card"><h3>Detección</h3><p>Ciclo ≤ 5 min; pipeline forzado en segundos.</p></div>
+    <div class="card"><h3>Exactitud</h3><p>Línea exacta del cambio; clasificación de severidad.</p></div>
+    <div class="card"><h3>Remediación</h3><p>Rollback lab + Meraki verificado desde el NOC.</p></div>
+  </div>
+  <footer class="slide-f">Detalle en Informe de métricas y bitácora de auditorías PRD.</footer>
+</section>
+
+<section id="s11">
+  <div class="eyebrow">11 · Video</div>
+  <h2>Demostración grabada (máx. 4 min)</h2>
+  <div class="grid 3">
+    <div class="card"><div class="tag">Escena 1</div><h3>r1 BGP</h3><p>DRIFT-R1-BGP-01 → Rollback NOC</p></div>
+    <div class="card"><div class="tag">Escena 2</div><h3>fwa iptables</h3><p>DRIFT-FWA-FW-01 → Rollback NOC</p></div>
+    <div class="card"><div class="tag">Escena 3</div><h3>Meraki MS</h3><p>DRIFT-MS-MRK-06 → Rollback API</p></div>
+  </div>
+  <p class="lead" style="margin-top:18px">Insertar aquí el video embebido en el PPTX / AVA. Sin demo en vivo ante la comisión.</p>
+</section>
+
+<section id="s12">
+  <div class="eyebrow">12 · Cierre</div>
+  <h2>NetEnforcer acerca GitOps a la operación de red</h2>
+  <div class="grid 2">
+    <div class="card">
+      <h3>Logros</h3>
+      <ul>
+        <li>Lab HA reproducible en AWS</li>
+        <li>Motor extract/diff/atribución</li>
+        <li>NOC con MFA y expediente</li>
+        <li>Meraki real integrado</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Límites</h3>
+      <ul>
+        <li>Solo laboratorio + Meraki aportado</li>
+        <li>Webhook de alertas pendiente</li>
+        <li>Sin IOL/FortiGate qcow2 en EC2</li>
+      </ul>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:22px">Gracias. Preguntas.</p>
+</section>
+
+<script>
+  document.addEventListener("keydown", (e) => {
+    const sections = [...document.querySelectorAll("section")];
+    const y = window.scrollY + 10;
+    let i = sections.findIndex((s, idx) => {
+      const n = sections[idx + 1];
+      return y >= s.offsetTop && (!n || y < n.offsetTop);
+    });
+    if (i < 0) i = 0;
+    if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+      e.preventDefault();
+      sections[Math.min(i + 1, sections.length - 1)].scrollIntoView({ behavior: "smooth" });
+    }
+    if (e.key === "ArrowUp" || e.key === "PageUp") {
+      e.preventDefault();
+      sections[Math.max(i - 1, 0)].scrollIntoView({ behavior: "smooth" });
+    }
+  });
+</script>
+</body>
+</html>

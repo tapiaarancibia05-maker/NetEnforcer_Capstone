@@ -3808,3 +3808,33 @@ Saludos,
 ---
 
 *Fin del mensaje 79.*
+
+---
+
+## Mensaje 80 — Respuesta a tu pedido de la lámina 13 (archivo libre)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~22:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Respuesta a tu WA: lámina 13 hecha; presentación libre para que revises |
+
+### Hola Isidora
+
+Respondo tu mensaje de WhatsApp sobre la presentación y la lámina 13:
+
+1. **Tomé** el archivo desde `main` (post #325), en rama propia, y **solo** toqué la lámina 13.
+2. El diagrama «Cómo funciona» quedó **centrado y legible**; notas del guion (1:15) alineadas.
+3. Subí **`.pptx` y `.ppt`** en la PR **#326** (ya en `main`). Detalle en el Mensaje 79.
+4. **Archivo libre** de nuevo: puedes revisarla cuando quieras.
+
+**Carpeta:** `01_Documentacion/Informes_Etapas/`  
+**Archivos:** `Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx` y `.ppt`
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 80.*
