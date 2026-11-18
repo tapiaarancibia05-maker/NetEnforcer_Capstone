@@ -3871,3 +3871,35 @@ Saludos,
 ---
 
 *Fin del mensaje 81.*
+
+---
+
+## Mensaje 82 — Informe Final v26: Figuras 8 y 9 con OE4 (orden corregido)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~23:10 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe v26: Cómo funciona + Componentes con Alertas OE4; se retira v25 |
+
+### Hola Isidora
+
+Actualicé el Informe Completo de la Etapa 2:
+
+1. **v26** en `01_Documentacion/Informe_Final/` (se retira la **v25**).
+2. **Figura 8** («Cómo funciona»): Alertas = Telegram + ventanas de mantenimiento (implementado).
+3. **Figura 9** (Componentes): `alertas/` = Telegram + ventanas de mantenimiento (OE4); ya no
+   aparece como «previsto».
+4. En la v25 esas dos imágenes estaban **intercambiadas** respecto a los pies de figura; en
+   v26 quedan alineadas (Fig. 8 = flujo, Fig. 9 = componentes).
+
+Los PNG/SVG fuente viven en `02_Arquitectura_Diseno/Diagramas_Arquitectura/` y hay copia en
+`capturas_r2/`.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 82.*
