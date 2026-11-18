@@ -6788,6 +6788,21 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   copias en capturas/media, `Isidora_R3.md`, `BITACORA.md`.
 - **Notas:** Figuras 9/10 del Informe (intercambiadas) quedan pendientes. Sin secretos.
 
+### 2026-11-17 ~23:10 — R2: Informe v26 — Figuras 8/9 OE4 y orden corregido
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se actualiza el Diagrama de Componentes (SVG/PNG) con `alertas/` = Telegram +
+  ventanas de mantenimiento (OE4, línea continua; sin «previsto»). En el Informe Completo
+  Etapa 2 se pasa de v25 a **v26**: Figura 8 = Cómo funciona (OE4) y Figura 9 = Componentes
+  (OE4); en v25 las imágenes estaban intercambiadas respecto a los pies de figura. Se
+  actualizan también las copias en `capturas_r2/` y `Defensa_Final/media/`. Mensaje **82**
+  a Isidora.
+- **Por qué:** OE4 ya está implementado; el Informe no puede mostrar Alertas como fase futura
+  ni con las Figuras 8/9 cruzadas.
+- **Archivos:** Informe v26 (add), Informe v25 (delete), diagramas Componentes/Cómo funciona,
+  capturas/media, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
