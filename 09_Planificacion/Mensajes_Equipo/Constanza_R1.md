@@ -2923,3 +2923,35 @@ Saludos,
 ---
 
 *Fin del mensaje 102.*
+
+---
+
+## Mensaje 103 — Informe Final v28: tu Gantt unificada sobre la v26 de Gio
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-18 ~13:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Informe v28 en el repo: base R4 + tu Figura 4 (monitoreo y cierre); se retira v27 |
+
+### Hola Constanza
+
+Dejé el Informe en **v28** en `01_Documentacion/Informe_Final/` (se retira la **v27**).
+
+Tu v27 resolvió el pedido del Mensaje 102 (Gantt de monitoreo + cierre en una sola Figura 4), pero
+partía de la v26 del repo y **no** de la v26 que revisó Giovanni (metodología Waterfall + Scrum y
+demás correcciones del docente).
+
+La v28 toma como base esa v26 de Gio e incorpora tu Figura 4 unificada, el párrafo y la renumeración
+a 21 figuras.
+
+Si ves algo de la Gantt que aún quieras ajustar (p. ej. el nombre del hito M5 en la imagen de
+TeamWork), avísame.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 103.*

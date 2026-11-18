@@ -6866,6 +6866,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** Informe v27 (add), Informe v26 (delete), `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-18 ~13:20 — R2: Informe Final v28 (base R4 + Gantt v27)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se unifica el Informe: base = v26 de Giovanni (correcciones del docente, metodología
+  híbrida Waterfall + Scrum, OE4, orden general; 0 marcas de revisión) + Carta Gantt unificada de
+  Constanza (Figura 4 = monitoreo y control + cierre; 21 figuras; referencias alineadas). Se retira
+  la v27 del repo. Mensajes **103** a Constanza, **83** a Isidora y **103** a Giovanni.
+- **Por qué:** la v27 partió de la v26 del repo (#329) y no incluía la revisión completa de R4; la
+  v26 de Gio existía fuera del repo (`v26_R4_borrador.docx`).
+- **Archivos:** Informe v28 (add), Informe v27 (delete), buzones, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

@@ -4289,3 +4289,30 @@ Saludos,
 ---
 
 *Fin del mensaje 102.*
+
+---
+
+## Mensaje 103 — Informe Final v28: tu v26 como base + Gantt de Constanza
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-18 ~13:20 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Integré tu v26_R4 con la Figura 4 unificada de Constanza; v28 en el repo |
+
+### Hola Giovanni
+
+Partí de tu `v26_R4_borrador.docx` (correcciones del docente, Waterfall + Scrum, OE4, documento
+limpio) y le apliqué la Carta Gantt unificada de Constanza (respuesta a tu Mensaje 102): una sola
+Figura 4 (monitoreo y control + cierre) y renumeración a 21 figuras.
+
+Queda como **v28** en `01_Documentacion/Informe_Final/` (se retira la v27, que había partido de la
+v26 del repo y no de la tuya).
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 103.*
