@@ -6752,6 +6752,18 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Notas:** solo la presentación; el Informe, el guion y el video quedan para el equipo. Pendiente:
   lámina 13 con el diagrama de Cristian. Sin secretos.
 
+### 2026-11-17 ~22:15 — R2: lámina 13 de la presentación con diagrama «Cómo funciona»
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en `Presentacion_Etapa3_NetEnforcer_v2_por_roles` (pptx + ppt) se centra y agranda el
+  diagrama del motor en la lámina 13; notas alineadas al guion (1:15). Mensaje **79** a Isidora.
+  No se tocaron otras láminas.
+- **Por qué:** pedido de Isi tras PR #325; la lámina tenía título/expositor pero el diagrama no
+  se veía usable en proyección.
+- **Archivos:** `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`,
+  `.ppt`, `Isidora_R3.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

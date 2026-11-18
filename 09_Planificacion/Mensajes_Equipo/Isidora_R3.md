@@ -3773,3 +3773,38 @@ Saludos,
 ---
 
 *Fin del mensaje 78.*
+
+---
+
+## Mensaje 79 — Lámina 13 lista: diagrama «Cómo funciona» en la presentación
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~22:15 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Lámina 13 con diagrama del motor; solo toqué esa lámina (pptx + ppt) |
+
+### Hola Isidora
+
+Listo tu pedido de la lámina 13 («Cómo funciona NetEnforcer»).
+
+### Qué hice
+- Partí de `main` (post PR #325).
+- Solo edité la **lámina 13**: el diagrama del motor ya estaba embebido pero quedaba chico a la
+  izquierda; lo **centré y agrandé** para que ocupe el área útil bajo el título.
+- Notas alineadas al diagrama (Extraer → Comparar → Atribuir → Mostrar; gravedad en la
+  comparación; 1:15).
+- Guardé **`.pptx` y `.ppt`**.
+
+**Ruta:** `01_Documentacion/Informes_Etapas/Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`
+(y el `.ppt` junto a ella).
+
+Quedo atento a tu revisión. El archivo queda libre de nuevo.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 79.*
