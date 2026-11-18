@@ -6853,6 +6853,19 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Constanza_R1.md`, `BITACORA.md`.
 - **Notas:** el Informe no se sube en esta PR. Sin secretos.
 
+### 2026-11-18 ~12:00 — R1: Informe Final v27 (retira v26)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** respuesta al Mensaje 102 de R4, con control de cambios: la Carta Gantt de Monitoreo y
+  control y de Cierre queda en una sola Figura 4 (18,5 × 9,4 cm, con cabecera de fechas, al 100 % y
+  sin los botones de TeamWork); se eliminan la Figura 5 anterior y los dos párrafos con errores
+  («PMBOOK», «pre-comision»); se actualiza el índice de figuras.
+- **Base:** la v26 que está en el repositorio (PR #329). No se encontró en el WhatsApp otro archivo
+  v26; si la v26 de R4 con las correcciones del docente existe, hay que integrarla sobre esta v27.
+- **Por qué:** una sola versión activa del Informe; la v26 queda respaldada en `Local_NoGit/`.
+- **Archivos:** Informe v27 (add), Informe v26 (delete), `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
