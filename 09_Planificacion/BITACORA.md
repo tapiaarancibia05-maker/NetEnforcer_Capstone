@@ -6735,6 +6735,23 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** Informe v25 (add), Informe v24 (delete), `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-17 ~21:30 — R3: presentación v2 con metodología híbrida Waterfall + Scrum y correcciones del Mensaje 75
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** Isidora aplica a la presentación v2 la retroalimentación del profesor guía: PMBOK no es
+  una metodología, sino la guía de buenas prácticas que formaliza las cinco fases; la lámina 9 pasa
+  a «Metodología híbrida: Waterfall + Scrum» (fases Waterfall + sprints Scrum dentro de la
+  ejecución), con notas de las láminas 9 y 10 reescritas y Royce (1970) en la bibliografía. Además,
+  las correcciones del Mensaje 75 de Giovanni: lámina 1 «Etapa 2»; lámina 8 OE4 «Cumplido»;
+  lámina 10 (Carta Gantt) pasa a Constanza; lámina 11 «USD 83,70 · agosto al 15 de noviembre»;
+  lámina 18 «Sin fallas abiertas en producción»; lámina 20 «Los cinco objetivos cumplidos»; y
+  lámina 17 con la captura del aviso de Telegram (desviación ALTA, 16/11) con el correo difuminado.
+- **Por qué:** retroalimentación del docente sobre la metodología y cuadrar la presentación con el
+  Informe.
+- **Archivos:** `Presentacion_Etapa3_NetEnforcer_v2_por_roles.pptx`, `.ppt`, `BITACORA.md`.
+- **Notas:** solo la presentación; el Informe, el guion y el video quedan para el equipo. Pendiente:
+  lámina 13 con el diagrama de Cristian. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
