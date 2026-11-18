@@ -3838,3 +3838,36 @@ Saludos,
 ---
 
 *Fin del mensaje 80.*
+
+---
+
+## Mensaje 81 — Diagrama «Cómo funciona» actualizado (Alertas OE4 implementadas)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-17 ~22:55 (Chile) |
+| **De** | Cristian (R2) |
+| **Estado** | `nuevo` |
+| **Asunto** | Alertas ya no son «fase futura»: Telegram + ventanas; lámina 13 actualizada |
+
+### Hola Isidora
+
+Listo tu pedido del diagrama:
+
+1. **Original** (`NetEnforcer_Diagrama_Comision_16x9.svg` / `.png`): la caja Alertas pasa a
+   **Telegram + ventanas de mantenimiento**, estilo implementado (línea continua). La leyenda ya
+   no dice «fase futura» (la punteada queda solo para lectura AAA/Meraki).
+2. **Lámina 13** de la presentación (`.pptx` y `.ppt`) con la imagen nueva.
+3. Copias en `capturas_r2/` y `Defensa_Final/media/` para el Informe / defensa.
+
+Queda pendiente lo de las **Figuras 9 y 10 intercambiadas** en el Informe (Word); lo hago en
+otro paso si me confirmas.
+
+El archivo de la presentación queda libre para que ajustes título/etiqueta/logo.
+
+Saludos,
+**Cristian (R2)**
+
+---
+
+*Fin del mensaje 81.*
