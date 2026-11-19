@@ -3930,3 +3930,57 @@ Saludos,
 ---
 
 *Fin del mensaje 83.*
+
+---
+
+## Mensaje 84 — Presentación v4: cinco ajustes antes de hoy a las 20:30, y versiones finales del Informe y los Anexos
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-19 ~02:02 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Revisé la presentación con el video contra el Informe v29: cinco ajustes; Informe v29 y Anexos v5 activos |
+
+### Hola Isi
+
+Revisé la presentación v4 con el video embebido contra el Informe v29. El video está bien (3:35,
+1920×1080, sin sonido) y las cifras de las láminas 21, 23 y 24 coinciden con el Informe. Antes de
+la presentación de hoy a las 20:30 faltan estos ajustes:
+
+1. **Lámina 2:** solo dice «FRASE»; falta completar la frase o quitar la lámina.
+2. **Lámina 3:** no tiene las fotos del equipo (hay círculos de color en su lugar). El docente
+   las pidió en la subportada.
+3. **Lámina 17 «Costo total del proyecto»:** falta el costo total, que pidió el docente (recursos
+   físicos + humanos + ganancia, en CLP y USD). Con el Informe v29 (Tabla 16):
+   - Recursos humanos: CLP 8.280.700 (765 horas-hombre)
+   - Recursos físicos: CLP 350.466
+   - Costo total: CLP 8.631.166 · Ganancia (20 %): CLP 1.726.233 · IVA (19 %): CLP 1.967.906
+   - **Total del proyecto: CLP 12.325.305 (USD 12.310,90), IVA incluido**
+
+   Los sueldos de referencia cambiaron a fuentes formales (Mi Futuro del Ministerio de Educación y
+   la Guía Salarial 2027 de Robert Half); el detalle está en el Mensaje 101 a Cristian. La lámina es
+   de Constanza: coordina con ella.
+4. **Lámina 20:** dice «Figura 6 del Informe»; en la v29 la topología es la **Figura 5**. Además, la
+   imagen no es la misma de la Figura 5.
+5. **Lámina 27:** cita Royce (1970), que no está en la bibliografía del Informe; conviene quitarla
+   o avisarme para agregarla al Informe.
+
+**Ojo con Git:** la presentación con el video pesa 103 MB y GitHub no acepta archivos de más de
+100 MB. Esa versión va por AVA (Ambiente Virtual de Aprendizaje) y fuera del repositorio; en Git
+queda la versión sin video.
+
+### Versiones finales
+
+- **Informe v29** (se retira la v28) y **Anexos v5** (se retira la v4), en
+  `01_Documentacion/Informe_Final/`.
+- En el **Anexo I** quedó tu implementación del OE4 (Objetivo Específico 4): ahora se titula «Diseño
+  e implementación» y suma la sección I.6 con tus resultados en PRD del 16-11 (aviso por Telegram en
+  31 s y ventanas de mantenimiento). Ya no dice «trabajo futuro».
+
+Saludos,
+**Gio (R4)**
+
+---
+
+*Fin del mensaje 84.*

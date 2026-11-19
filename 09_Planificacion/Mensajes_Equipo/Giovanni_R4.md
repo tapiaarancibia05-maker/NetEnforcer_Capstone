@@ -4271,7 +4271,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-17 ~19:45 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Subí el Informe v24 y borré la v23; avisado también a Isi y Constanza |
 
 ### Hola Giovanni
@@ -4298,7 +4298,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-18 ~13:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Integré tu v26_R4 con la Figura 4 unificada de Constanza; v28 en el repo |
 
 ### Hola Giovanni

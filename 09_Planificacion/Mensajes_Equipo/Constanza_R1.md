@@ -2955,3 +2955,59 @@ Saludos,
 ---
 
 *Fin del mensaje 103.*
+
+---
+
+## Mensaje 104 — Informe v29: tus figuras integradas y cómo mejorar la topología
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-19 ~02:02 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Tus Figuras 1, 2 y 4 están en la v29; la topología nueva puede entrar si corriges 5 direcciones |
+
+### Hola Constanza
+
+Las versiones activas son el **Informe v29** y los **Anexos v5** (el detalle de todos los cambios
+está en el Mensaje 101 a Cristian). Lo tuyo quedó así:
+
+- **Figura 4 (Gantt unificada):** integrada, ahora dentro del margen y con su proporción. La imagen
+  se mantiene como está.
+- **Figuras 1 y 2:** entran tus recapturas de la v27, que se leen mejor.
+- **Anexos J y K:** tus 17 actas y el Acta de Constitución quedaron aceptados en los Anexos v5.
+
+### Topología (punto 4 del docente): opcional, si alcanzas antes de la entrega
+
+El Informe se entrega con la topología actual (Figura 5), que es correcta. Tu versión de la v27 se
+lee mucho mejor y la integramos si la corriges a tiempo. Tiene direcciones que no coinciden con la
+Tabla 9 (plan de direccionamiento de PRD):
+
+| En tu figura | Debe decir |
+|---|---|
+| LAN A 10.1.11.0/24 | 10.1.13.0/24 |
+| host1 10.1.10.10 | 10.1.13.10 |
+| host2 10.1.25.10 | 10.1.23.10 |
+| host3 10.1.35.10 | 10.1.33.10 |
+| Módulo AAA 10.1.10.0/24 | 10.2.10.0/24 |
+
+Para que se lea bien impresa en una página (15,6 cm de ancho útil):
+
+- **Exportar en alta resolución:** PNG de al menos 2400 px de ancho (o SVG), no captura de pantalla.
+- **Letra más grande:** nombres de equipos de 14 a 16 pt y direcciones de 11 a 12 pt al tamaño
+  original; una sola fuente sin serifa (por ejemplo, Arial o Inter).
+- **Quitar lo que ya está en otra figura o tabla:** el detalle de direcciones de cada interfaz va en
+  la Figura 6 y en la Tabla 9; en la topología basta el nombre del equipo, su rol y su subred.
+- **Quitar el borde de nube decorativo** y reducir los márgenes en blanco, para que el diagrama use
+  todo el ancho.
+- **Formato horizontal** y una leyenda corta solo si hace falta (colores por capa: borde, núcleo,
+  acceso y módulo AAA).
+
+Si la tienes, déjala en `01_Documentacion/Informe_Final/` o envíamela, y la reemplazo como Figura 5.
+
+Saludos,
+**Gio (R4)**
+
+---
+
+*Fin del mensaje 104.*

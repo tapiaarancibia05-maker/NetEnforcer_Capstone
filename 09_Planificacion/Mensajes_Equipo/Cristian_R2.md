@@ -4092,3 +4092,76 @@ Saludos,
 ---
 
 *Fin del mensaje 100.*
+
+---
+
+## Mensaje 101 — Informe v29 y Anexos v5: revisión de la v28, cambios integrados y su justificación
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-19 ~01:39 (Chile) |
+| **De** | Giovanni (R4) |
+| **Estado** | `nuevo` |
+| **Asunto** | Versiones finales: Informe v29 (retira la v28) y Anexos v5 (retira la v4); costos de la Tabla 16 con fuentes formales |
+
+### Hola Cristian
+
+Gracias por integrar la v28. Revisé el Informe completo contra mi v26 y la v27 de Constanza (texto,
+tablas, cada figura, referencias cruzadas y PDF), y después el Documento de Anexos. La base de la
+v28 era correcta: todas mis correcciones estaban y 20 de las 23 imágenes eran idénticas a la v26.
+Quedan como únicas versiones activas el **Informe v29** y los **Anexos v5**.
+
+### 1. Hallazgos de la v28 corregidos en la v29
+
+- **Referencias a figuras dentro de tablas sin renumerar:** Tabla 13 (Figura 11 → 10) y Tabla 18
+  (Figura 6 → 5, dos veces; Figura 8 → 7).
+- **Figura 4 (Gantt unificada):** medía 18,48 cm de ancho (el área útil es 15,6 cm), estaba
+  aplastada y tenía un salto de página forzado. Ahora está dentro del margen, con su proporción y en
+  la misma página que su párrafo.
+- **Figuras 8 y 9:** habían bajado de 2400 a 1350 píxeles de ancho; vuelven a la alta resolución.
+- **Figuras 1 y 2:** entran las recapturas más legibles de Constanza (v27).
+- **Redacción:** párrafo y pie de la Figura 4; fila 5 en el control de cambios.
+- **Glosario:** «Pipeline» antes de «PMBOK»; GTSM con TTL (Time To Live) desarrollado; entradas
+  nuevas de Kanban, PRINCE2 y XP (Programación Extrema), que se usan en la Tabla 4.
+
+### 2. Costos de la Tabla 16 (tu sección): fuentes formales
+
+La bibliografía citaba una oferta laboral puntual (Chiletrabajos), una nota de un portal (Portal
+Innova) e Indeed. Para la comisión se reemplazaron por dos fuentes formales de sueldos brutos
+mensuales en Chile:
+
+| Rol | Antes | Ahora | Fuente |
+|---|---|---|---|
+| Ingeniero/a de redes | 1.300.000 | 1.787.440 | Mi Futuro (Ministerio de Educación): Ingeniería en Conectividad y Redes, institutos profesionales, 4.º año de titulación |
+| Ingeniero/a DevOps | 1.757.909 | 1.861.905 | Robert Half, Guía Salarial 2027 Chile: DevOps, percentil 25 (persona nueva en el cargo) |
+| Desarrollador/a de software | 1.189.363 | 1.993.042 | Mi Futuro: Ingeniería en Computación e Informática, institutos profesionales, 4.º año |
+| Analista de ciberseguridad SOC (centro de operaciones de seguridad) | 1.500.000 | 2.108.802 | Robert Half 2027: Analista SOC, percentil 25 |
+
+Se mantiene tu método (sueldo ÷ 180 h, ganancia del 20 %, IVA del 19 %, dólar a $1.001,17); con
+los sueldos antiguos reproduce exactamente tu tabla. El **total del proyecto pasa de CLP 9.374.461 a
+CLP 12.325.305 (USD 12.310,90), IVA incluido**, y los recursos humanos suben del 95 % al 96 % del
+costo. Se actualizaron la tabla, sus dos párrafos y la bibliografía (salen Indeed, Chiletrabajos y
+Portal Innova; entran Robert Half y la Subsecretaría de Educación Superior).
+
+### 3. Documento de Anexos v5
+
+- Se aceptaron los 141 cambios marcados que quedaban (los tuyos del Anexo G y del código de alertas,
+  los Anexos J y K de Constanza y los míos del Anexo C).
+- El **Anexo I** decía que el OE4 (Objetivo Específico 4) era «trabajo futuro» y que
+  `src/netenforcer/alertas/` estaba vacío, en contradicción con el Informe. Ahora se titula «Diseño e
+  implementación del OE4» y suma la sección I.6 con los resultados en PRD del 16-11.
+
+### Rutas
+
+- `01_Documentacion/Informe_Final/Informe_Completo_Etapa2_NetEnforcer_AFPUNO_v29_borrador.docx`
+  (y su PDF)
+- `01_Documentacion/Informe_Final/Documento_Anexos_NetEnforcer_AFPUNO_v5.docx` (y su PDF)
+
+Si al abrirlos en Word ves algo distinto, avísame antes de la presentación de hoy a las 20:30.
+
+Saludos,
+**Gio (R4)**
+
+---
+
+*Fin del mensaje 101.*
