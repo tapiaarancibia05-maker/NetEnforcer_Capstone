@@ -4101,7 +4101,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-19 ~01:39 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Versiones finales: Informe v29 (retira la v28) y Anexos v5 (retira la v4); costos de la Tabla 16 con fuentes formales |
 
 ### Hola Cristian
