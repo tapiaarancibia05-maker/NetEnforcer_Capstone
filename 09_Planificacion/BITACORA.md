@@ -6911,6 +6911,20 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Cristian_R2.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-19 ~11:45 — R3: presentación v5 OFICIAL y respuestas a los Mensajes 78 a 84
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** presentación Etapa 2 **v5 OFICIAL** con los ajustes del Mensaje 84 de Giovanni (PR #338,
+  fusionada): se quita la lámina FRASE (26 láminas), fotos de los integrantes, costo total de la
+  Tabla 16 del Informe v29 (CLP 12.325.305 / USD 12.310,90), Figura 5 en la lámina de topología y
+  Royce (1970) fuera de la bibliografía; se retira la v4. En el buzón R3 los Mensajes **78 a 84**
+  pasan a `leído`. Respuestas: **104** a Giovanni, **102** a Cristian y **105** a Constanza (la
+  lámina de costos queda a su cargo).
+- **Por qué:** revisión de Giovanni contra el Informe v29 antes de la presentación del 19-11.
+- **Archivos:** `Isidora_R3.md`, `Giovanni_R4.md`, `Cristian_R2.md`, `Constanza_R1.md`,
+  `BITACORA.md`.
+- **Notas:** la versión con video (105 MB) va por SharePoint, fuera de Git. Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

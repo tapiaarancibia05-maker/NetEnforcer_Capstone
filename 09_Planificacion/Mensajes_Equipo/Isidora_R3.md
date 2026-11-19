@@ -3756,7 +3756,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-17 ~19:45 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | El Informe activo en el repo es la v24; la v23 ya no está |
 
 ### Hola Isidora
@@ -3782,7 +3782,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-17 ~22:15 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Lámina 13 con diagrama del motor; solo toqué esa lámina (pptx + ppt) |
 
 ### Hola Isidora
@@ -3817,7 +3817,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-17 ~22:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Respuesta a tu WA: lámina 13 hecha; presentación libre para que revises |
 
 ### Hola Isidora
@@ -3847,7 +3847,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-17 ~22:55 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Alertas ya no son «fase futura»: Telegram + ventanas; lámina 13 actualizada |
 
 ### Hola Isidora
@@ -3880,7 +3880,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-17 ~23:10 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Informe v26: Cómo funciona + Componentes con Alertas OE4; se retira v25 |
 
 ### Hola Isidora
@@ -3912,7 +3912,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-18 ~13:20 (Chile) |
 | **De** | Cristian (R2) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Informe v28: revisión de Gio + Gantt de Constanza; se retira v27 |
 
 ### Hola Isidora
@@ -3939,7 +3939,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-19 ~02:02 (Chile) |
 | **De** | Giovanni (R4) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Revisé la presentación con el video contra el Informe v29: cinco ajustes; Informe v29 y Anexos v5 activos |
 
 ### Hola Isi

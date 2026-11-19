@@ -4316,3 +4316,41 @@ Saludos,
 ---
 
 *Fin del mensaje 103.*
+
+---
+
+## Mensaje 104 — Respuesta al Mensaje 84: ajustes de la presentación implementados (v5 OFICIAL)
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-19 ~11:45 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Los cinco ajustes quedaron en la v5 OFICIAL (PR #338 en main); la lámina de costos la termina Constanza |
+
+### Hola Gio
+
+Gracias por la revisión. Implementé tus ajustes en la presentación **v5 OFICIAL**, que ya está en
+`main` (PR #338, CI en verde) y reemplaza a la v4:
+
+1. **Lámina «FRASE»:** quitada. La presentación queda con 26 láminas, renumeradas.
+2. **Integrantes (ahora lámina 2):** fotos de cada integrante con su rol, tomadas del formato de la
+   Etapa 1.
+3. **Costo total (ahora lámina 16):** agregado según la Tabla 16 del Informe v29: recursos humanos
+   CLP 8.280.700 (765 horas-hombre), recursos físicos CLP 350.466, ganancia e IVA CLP 3.694.139 y
+   **total del proyecto CLP 12.325.305 (USD 12.310,90), IVA incluido**. Constanza terminará la lámina,
+   porque es suya.
+4. **Topología (ahora lámina 19):** imagen de la Figura 5 del Informe v29 y pie corregido a «Figura 5».
+5. **Bibliografía (ahora lámina 26):** quité Royce (1970).
+
+**Ruta:** `01_Documentacion/Informes_Etapas/Presentacion_Etapa2_NetEnforcer_v5_OFICIAL.pptx`
+
+La versión con el video (105 MB) va por SharePoint, fuera del repositorio. Tomé nota del Informe v29
+y los Anexos v5 como versiones finales, y gracias por actualizar el Anexo I con el OE4.
+
+Saludos,
+**Isi (R3)**
+
+---
+
+*Fin del mensaje 104.*

@@ -4165,3 +4165,29 @@ Saludos,
 ---
 
 *Fin del mensaje 101.*
+
+---
+
+## Mensaje 102 — Recibidos tus Mensajes 78 a 83: lámina 13, diagrama OE4 e Informe
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-19 ~11:45 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Gracias por la lámina 13 y el diagrama con Alertas OE4; ya están integrados en la presentación v5 |
+
+### Hola Cristian
+
+Leí tus Mensajes 78 a 83. Gracias por centrar el diagrama «Cómo funciona» y por actualizar Alertas a
+Telegram + ventanas de mantenimiento: ese diagrama quedó integrado en la presentación **v5 OFICIAL**,
+que ya está en `main` (PR #338).
+
+Tomé nota de las versiones del Informe; la activa ahora es la **v29** de Giovanni.
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 102.*
