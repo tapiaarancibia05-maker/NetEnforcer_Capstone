@@ -6894,9 +6894,11 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Por qué:** la v28 tenía referencias desfasadas y una figura fuera del margen; las fuentes de
   sueldos no eran formales; el Anexo I contradecía al Informe (OE4 implementado el 16-11).
 - **Archivos:** Informe v29 (.docx y .pdf, add), Informe v28 (delete), Anexos v5 (.docx y .pdf,
-  add), Anexos v4 (.docx y .pdf, delete), `Cristian_R2.md`, `Giovanni_R4.md`, `BITACORA.md`.
-- **Mensajes:** 101 a Cristian; mensajes 102 y 103 de Giovanni leídos. Los mensajes a Constanza
-  (104) e Isidora (84) van en una PR aparte.
+  add), Anexos v4 (.docx y .pdf, delete), `Cristian_R2.md`, `Constanza_R1.md`, `Isidora_R3.md`,
+  `Giovanni_R4.md`, `BITACORA.md`.
+- **Mensajes:** 101 a Cristian (cambios y su justificación), 104 a Constanza (sus figuras
+  integradas y cómo mejorar la topología) y 84 a Isidora (cinco ajustes de la presentación);
+  mensajes 102 y 103 de Giovanni leídos.
 - **Notas:** la presentación con el video (103 MB) queda fuera de Git (GitHub no acepta archivos de
   más de 100 MB). Sin secretos.
 
