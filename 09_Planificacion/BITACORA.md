@@ -6878,6 +6878,28 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** Informe v28 (add), Informe v27 (delete), buzones, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-19 ~01:39 — R4: Informe Final v29 y Documento de Anexos v5 (versiones finales)
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** revisión completa de la v28 contra la v26 de Giovanni y la v27 de Constanza, y versión
+  integrada **v29**: 4 referencias a figuras en las Tablas 13 y 18 renumeradas; Figura 4 dentro del
+  margen, con su proporción y sin salto de página forzado; Figuras 8 y 9 de nuevo en alta
+  resolución; Figuras 1 y 2 con las recapturas de Constanza; párrafo y pie de la Figura 4; fila 5
+  del control de cambios; glosario (Kanban, PRINCE2, XP, GTSM con TTL, orden de Pipeline). Tabla 16
+  con sueldos de referencia de fuentes formales (Mi Futuro del Ministerio de Educación y Guía
+  Salarial 2027 de Robert Half): total del proyecto de CLP 9.374.461 a CLP 12.325.305 (USD
+  12.310,90), IVA incluido; salen de la bibliografía Indeed, Chiletrabajos y Portal Innova.
+  **Anexos v5**: 141 cambios marcados aceptados (Anexos C, G, I, J y K) y Anexo I actualizado a
+  «Diseño e implementación del OE4», con la sección I.6 de resultados en PRD del 16-11.
+- **Por qué:** la v28 tenía referencias desfasadas y una figura fuera del margen; las fuentes de
+  sueldos no eran formales; el Anexo I contradecía al Informe (OE4 implementado el 16-11).
+- **Archivos:** Informe v29 (.docx y .pdf, add), Informe v28 (delete), Anexos v5 (.docx y .pdf,
+  add), Anexos v4 (.docx y .pdf, delete), `Cristian_R2.md`, `Giovanni_R4.md`, `BITACORA.md`.
+- **Mensajes:** 101 a Cristian; mensajes 102 y 103 de Giovanni leídos. Los mensajes a Constanza
+  (104) e Isidora (84) van en una PR aparte.
+- **Notas:** la presentación con el video (103 MB) queda fuera de Git (GitHub no acepta archivos de
+  más de 100 MB). Sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
