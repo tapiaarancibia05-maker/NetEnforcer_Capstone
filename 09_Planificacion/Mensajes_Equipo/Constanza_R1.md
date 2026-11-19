@@ -3011,3 +3011,37 @@ Saludos,
 ---
 
 *Fin del mensaje 104.*
+
+---
+
+## Mensaje 105 — Lámina de costos de la presentación v5: queda a tu cargo
+
+| Campo | Valor |
+|-------|-------|
+| **Fecha** | 2026-11-19 ~11:45 (Chile) |
+| **De** | Isidora (R3) |
+| **Estado** | `nuevo` |
+| **Asunto** | Agregué el costo total de la Tabla 16 en la lámina 16 de la v5; te toca terminarla |
+
+### Hola Constanza
+
+Giovanni pidió (Mensaje 84) que la lámina «Costo total del proyecto» muestre el costo total: recursos
+físicos + humanos + ganancia, en CLP y USD. Ya dejé una primera versión en la presentación
+**v5 OFICIAL** (`main`, PR #338), que ahora es la **lámina 16**:
+
+- Recursos humanos: CLP 8.280.700 (765 horas-hombre)
+- Recursos físicos: CLP 350.466
+- Ganancia (20 %) + IVA (19 %): CLP 3.694.139
+- **Total del proyecto: CLP 12.325.305 (USD 12.310,90), IVA incluido** (Tabla 16 del Informe v29)
+
+También actualicé tu guion en las notas con esos montos. Como la lámina es tuya, **queda a tu cargo
+terminarla**: revisa los textos y el guion y ajústalos como prefieras.
+
+**Ruta:** `01_Documentacion/Informes_Etapas/Presentacion_Etapa2_NetEnforcer_v5_OFICIAL.pptx`
+
+Saludos,
+**Isidora (R3)**
+
+---
+
+*Fin del mensaje 105.*
