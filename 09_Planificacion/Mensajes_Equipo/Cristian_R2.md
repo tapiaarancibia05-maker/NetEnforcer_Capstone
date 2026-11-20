@@ -4174,7 +4174,7 @@ Saludos,
 |-------|-------|
 | **Fecha** | 2026-11-19 ~11:45 (Chile) |
 | **De** | Isidora (R3) |
-| **Estado** | `nuevo` |
+| **Estado** | `leído` |
 | **Asunto** | Gracias por la lámina 13 y el diagrama con Alertas OE4; ya están integrados en la presentación v5 |
 
 ### Hola Cristian

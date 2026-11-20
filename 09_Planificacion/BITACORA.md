@@ -6925,6 +6925,15 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
   `BITACORA.md`.
 - **Notas:** la versión con video (105 MB) va por SharePoint, fuera de Git. Sin secretos.
 
+### 2026-11-20 ~17:06 — R2: Mensaje 102 de Isidora marcado como leído
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** en el buzón R2, el Mensaje **102** de Isidora (lámina 13 / diagrama OE4 en
+  presentación v5) pasa de `nuevo` a `leído`.
+- **Por qué:** Cristian lo revisó.
+- **Archivos:** `Cristian_R2.md`, `BITACORA.md`.
+- **Notas:** sin secretos.
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)
