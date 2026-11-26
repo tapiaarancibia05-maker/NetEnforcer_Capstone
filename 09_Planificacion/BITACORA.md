@@ -6934,6 +6934,24 @@ Cada entrada debe indicar: fecha, fase, qué se hizo, por qué, y archivos tocad
 - **Archivos:** `Cristian_R2.md`, `BITACORA.md`.
 - **Notas:** sin secretos.
 
+### 2026-11-26 — R4: documentación final oficial en Git
+
+- **Fase:** 7 — Testing + cierre
+- **Qué:** se agrega `01_Documentacion/DOCUMENTACION_FINAL/` con las versiones oficiales:
+  Informe Completo v31, Documento de Anexos v5 y Registro de Auditorías v2 (Word y PDF),
+  presentación Etapa 2 v9 OFICIAL sin video y el video final (`6- VIDEO DASHBOARD.mp4`,
+  95,8 MB). La presentación con video (99,1 MB) queda fuera de Git (`*_con_video.pptx`
+  en `.gitignore`). Se retiran de `01_Documentacion/Informe_Final/` el Informe v29, los
+  Anexos v5 y el Registro de Auditorías v1 (quedan en el historial de Git). Se actualiza el
+  README de `01_Documentacion/Video/`.
+- **Por qué:** que todo el equipo tenga los documentos finales y su historial en el
+  repositorio, de cara a la defensa del 03-12, con una sola versión vigente de cada uno.
+- **Archivos:** `01_Documentacion/DOCUMENTACION_FINAL/` (8 archivos),
+  `01_Documentacion/Informe_Final/` (6 retirados), `.gitignore`,
+  `01_Documentacion/Video/README.md`, `BITACORA.md`.
+- **Notas:** el video vuelve a Git por decisión de Giovanni (antes iba solo por
+  SharePoint). Sin secretos (revisados los textos de los documentos).
+
 ## Historial de fases (marcar al completar)
 
 - [ ] Fase 1 — Investigación (documento de diseño)

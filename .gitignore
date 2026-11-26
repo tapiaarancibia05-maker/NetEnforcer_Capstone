@@ -90,3 +90,6 @@ Local_NoGit/
 
 # Video final del proyecto: se guarda en SharePoint (ver 01_Documentacion/Video/README.md)
 01_Documentacion/Video/*.mp4
+
+# Presentaciones con video embebido (> 100 MB, límite de GitHub): fuera de Git
+*_con_video.pptx
