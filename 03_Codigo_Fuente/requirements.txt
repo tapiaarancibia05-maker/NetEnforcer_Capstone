@@ -58,4 +58,4 @@ pytest-mock==3.14.0
 # --- Lint / formato ---
 black==26.10.1
 flake8==7.1.0
-mypy==1.10.0
+mypy==2.4.1
